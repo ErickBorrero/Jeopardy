@@ -1,0 +1,10 @@
+{
+  "name": "At the Movies",
+  "clues": [
+    { "clue": "In this 1997 film, Jack and Rose meet aboard an ill-fated ocean liner.", "answer": "What is Titanic?" },
+    { "clue": "Mark Hamill played this farm boy turned Jedi in Star Wars.", "answer": "Who is Luke Skywalker?" },
+    { "clue": "This director made Jaws, E.T., and Jurassic Park.", "answer": "Who is Steven Spielberg?" },
+    { "clue": "\"Life is like a box of chocolates\" is a line from this 1994 film.", "answer": "What is Forrest Gump?" },
+    { "clue": "In the book they were silver, but in the 1939 film Dorothy's magic shoes were this color.", "answer": "What is ruby red?" }
+  ]
+}

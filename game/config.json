@@ -1,0 +1,21 @@
+{
+	"title": "JEOPARDY!",
+	"values": [200, 400, 600, 800, 1000],
+	"dailyDoubles": 1,
+	"maxTeams": 6,
+	"defaultTeams": ["Team 1", "Team 2", "Team 3"],
+	"clueSeconds": 20,
+	"finalJeopardy": true,
+	"finalSeconds": 30,
+	"readCluesAloud": false,
+	"sounds": {
+		"intro": "/sounds/jeopardy-intro.mp3",
+		"select": "/sounds/undertale-select.mp3",
+		"dailyDouble": "/sounds/jeopardy-daily-double.mp3",
+		"correct": "/sounds/jeopardy-right-answer.mp3",
+		"wrong": "/sounds/jeopardy-incorrect-answer.mp3",
+		"timeUp": "/sounds/jeopardy-times-up.mp3",
+		"think": "/sounds/jeopardy-theme.mp3",
+		"fanfare": "/sounds/crowd-cheer-and-applause.mp3"
+	}
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Food & Drink",
+  "clues": [
+    { "clue": "This Italian dish is flattened dough topped with tomato sauce and cheese.", "answer": "What is pizza?" },
+    { "clue": "This Japanese dish features vinegared rice, often topped with raw fish.", "answer": "What is sushi?" },
+    { "clue": "Guacamole is mainly made from this fruit.", "answer": "What is an avocado?" },
+    { "clue": "The world's most expensive spice by weight comes from the stigmas of this flower.", "answer": "What is the crocus (saffron)?" },
+    { "clue": "The Scoville scale measures the heat of these.", "answer": "What are chili peppers?" }
+  ]
+}

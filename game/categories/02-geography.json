@@ -1,0 +1,10 @@
+{
+  "name": "World Geography",
+  "clues": [
+    { "clue": "Flowing north through Egypt, this is the longest river in Africa.", "answer": "What is the Nile?" },
+    { "clue": "Canberra, not Sydney, is the capital of this country.", "answer": "What is Australia?" },
+    { "clue": "This mountain range runs through Russia and traditionally separates Europe from Asia.", "answer": "What are the Ural Mountains?" },
+    { "clue": "Located in Siberia, this is the deepest lake in the world.", "answer": "What is Lake Baikal?" },
+    { "clue": "This landlocked kingdom is completely surrounded by South Africa.", "answer": "What is Lesotho?" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "COPY ME (files starting with _ are ignored)",
+  "clues": [
+    { "clue": "Tier 1 clue (cheapest)", "answer": "What is ...?" },
+    { "clue": "Tier 2 clue", "answer": "What is ...?" },
+    { "clue": "Tier 3 clue", "answer": "What is ...?" },
+    { "clue": "Tier 4 clue", "answer": "What is ...?", "dailyDouble": true },
+    { "clue": "Tier 5 clue (most expensive)", "answer": "What is ...?", "image": "/images/optional.png" }
+  ]
+}

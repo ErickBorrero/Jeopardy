@@ -1,0 +1,10 @@
+{
+  "name": "History",
+  "clues": [
+    { "clue": "He was the first President of the United States.", "answer": "Who is George Washington?" },
+    { "clue": "Built for Pharaoh Khufu, this is the only one of the Seven Wonders of the Ancient World still standing.", "answer": "What is the Great Pyramid of Giza?" },
+    { "clue": "The Berlin Wall fell in this year.", "answer": "What is 1989?" },
+    { "clue": "His 1492 voyage across the Atlantic was funded by the Spanish crown.", "answer": "Who is Christopher Columbus?" },
+    { "clue": "Sealed by King John in 1215, this charter limited the power of English monarchs.", "answer": "What is the Magna Carta?" }
+  ]
+}

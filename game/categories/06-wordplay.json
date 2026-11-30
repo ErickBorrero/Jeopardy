@@ -1,0 +1,10 @@
+{
+  "name": "Word Nerds",
+  "clues": [
+    { "clue": "A word that reads the same forwards and backwards, like \"level\".", "answer": "What is a palindrome?" },
+    { "clue": "This word describes a word with the opposite meaning of another.", "answer": "What is an antonym?" },
+    { "clue": "This figure of speech names a thing by imitating its sound, like \"buzz\" or \"sizzle\".", "answer": "What is onomatopoeia?" },
+    { "clue": "A group of crows is called this ominous word.", "answer": "What is a murder?" },
+    { "clue": "Ironically, this is the name for the fear of long words.", "answer": "What is hippopotomonstrosesquippedaliophobia?" }
+  ]
+}

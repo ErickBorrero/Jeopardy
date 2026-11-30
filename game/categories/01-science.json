@@ -1,0 +1,10 @@
+{
+  "name": "Science",
+  "clues": [
+    { "clue": "This planet, fourth from the Sun, is nicknamed the Red Planet.", "answer": "What is Mars?" },
+    { "clue": "This gas makes up about 78% of Earth's atmosphere.", "answer": "What is nitrogen?" },
+    { "clue": "This cell structure is known as the powerhouse of the cell.", "answer": "What are the mitochondria?" },
+    { "clue": "The SI unit of force is named for this English scientist.", "answer": "Who is Isaac Newton? (the newton)" },
+    { "clue": "This element has atomic number 79 and the symbol Au.", "answer": "What is gold?", "dailyDouble": true }
+  ]
+}
