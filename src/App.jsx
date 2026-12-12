@@ -8,6 +8,8 @@ import Scoreboard from './components/Scoreboard.jsx';
 import ClueModal from './components/ClueModal.jsx';
 import FinalJeopardy from './components/FinalJeopardy.jsx';
 import Results from './components/Results.jsx';
+import PhonesPanel from './components/PhonesPanel.jsx';
+import { buzzersWanted, startHost, syncGame, useBuzzHost } from './buzz/host.js';
 
 const SAVE_KEY = 'jeopardy-save-v1';
 
@@ -26,6 +28,18 @@ export default function App() {
   const [selected, setSelected] = useState(null); // { c, r }
   const [muted, setMutedState] = useState(isMuted());
   const [speak, setSpeakState] = useState(isSpeaking());
+  const [showPhones, setShowPhones] = useState(false);
+  const buzzHost = useBuzzHost();
+
+  // Phone buzzers stay on across refreshes once turned on.
+  useEffect(() => {
+    if (buzzersWanted()) startHost();
+  }, []);
+
+  // Keep phones up to date with the teams, scores and game phase.
+  useEffect(() => {
+    syncGame(game?.phase ?? null, game?.teams ?? []);
+  }, [game?.phase, game?.teams]);
 
   useEffect(() => {
     if (game) localStorage.setItem(SAVE_KEY, JSON.stringify(game));
@@ -94,6 +108,9 @@ export default function App() {
       <header className="topbar">
         <span className="topbar-title">{config.title}</span>
         <div className="row">
+          <button className="btn small" onClick={() => setShowPhones(true)}>
+            📱 Buzzers{buzzHost.status === 'off' ? '' : ` (${buzzHost.phones.length})`}
+          </button>
           <button className="btn small" onClick={toggleMute} aria-pressed={muted}>
             {muted ? '🔇 Sound off' : '🔊 Sound on'}
           </button>
@@ -151,6 +168,8 @@ export default function App() {
           onClose={closeClue}
         />
       )}
+
+      {showPhones && <PhonesPanel teams={game?.teams ?? []} onClose={() => setShowPhones(false)} />}
     </div>
   );
 }

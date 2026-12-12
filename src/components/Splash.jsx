@@ -9,6 +9,9 @@ export default function Splash({ onEnter }) {
       <button type="button" className="btn primary splash-btn" onClick={onEnter} autoFocus>
         Click to start
       </button>
+      <a className="phone-link" href="/?room=">
+        On a phone? Join as a buzzer
+      </a>
     </div>
   );
 }

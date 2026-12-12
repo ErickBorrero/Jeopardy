@@ -142,3 +142,45 @@ input { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; border: 2px 
   color: #111;
 }
 .board-picker .muted { font-weight: 400; }
+
+/* ---- Phone buzzers ---- */
+.phone-link { color: var(--white); opacity: 0.7; font-size: 0.95rem; }
+
+/* TV side */
+.phones-panel .modal-head .btn { text-transform: none; }
+.join { display: flex; gap: 1.5rem; align-items: center; justify-content: center; flex-wrap: wrap; }
+.qr { width: 240px; height: 240px; background: #fff; padding: 8px; border-radius: 8px; image-rendering: pixelated; }
+.join-info { display: flex; flex-direction: column; gap: 0.35rem; align-items: center; max-width: 22rem; }
+.join-url { font-weight: 700; word-break: break-all; }
+.room-code { font-family: Impact, sans-serif; font-size: 3rem; letter-spacing: 0.2em; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+.phone-counts { display: flex; flex-direction: column; gap: 0.4rem; width: min(420px, 100%); }
+.phone-count { display: flex; justify-content: space-between; background: rgba(0, 0, 0, 0.3); padding: 0.45rem 0.8rem; border-radius: 8px; }
+.buzzed-in { font-family: Impact, sans-serif; font-size: clamp(2rem, 6vw, 3.5rem); color: var(--gold); text-shadow: 3px 3px 0 #000; animation: pulse 0.5s infinite alternate; }
+.buzz-open { font-weight: 800; font-size: 1.4rem; color: #7dffa8; animation: pulse 0.8s infinite alternate; }
+.judge-team.buzzed { outline: 3px solid var(--gold); background: rgba(255, 204, 51, 0.25); }
+
+/* Phone side */
+.phone {
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.2rem; padding: 1.2rem; text-align: center; user-select: none; -webkit-user-select: none;
+}
+.phone-code { font-weight: 800; letter-spacing: 0.15em; color: var(--gold); }
+.phone-title { font-family: Impact, sans-serif; color: var(--gold); letter-spacing: 0.05em; margin: 0; font-size: 2.2rem; }
+.phone-msg { font-size: 1.15rem; opacity: 0.85; margin: 0; min-height: 1.4em; }
+.phone-teams { display: flex; flex-direction: column; gap: 0.75rem; width: min(360px, 100%); }
+.phone-team { font-size: 1.4rem; padding: 1rem; }
+.phone-head { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.9rem; background: rgba(0, 0, 0, 0.35); }
+.code-input { font-size: 2.2rem; width: 9rem; text-align: center; letter-spacing: 0.25em; text-transform: uppercase; }
+.buzzer {
+  width: min(78vw, 60vh); aspect-ratio: 1; border-radius: 50%; border: 8px solid rgba(0, 0, 0, 0.4);
+  font-family: Impact, sans-serif; font-size: clamp(2rem, 11vw, 3.5rem); letter-spacing: 0.05em; color: #1a1a1a;
+  background: #8a90b8; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer;
+  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.45); transition: transform 0.05s, background 0.15s;
+}
+.buzzer:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); }
+.buzzer.open { background: var(--gold); animation: pulse 0.6s infinite alternate; }
+.buzzer.won { background: #2ecc71; color: #fff; text-shadow: 2px 2px 0 #000; }
+.buzzer.lost { background: #555a78; color: #ddd; }
+.buzzer.out { background: #c0392b; color: #fff; }
+.buzzer.early { animation: shake 0.35s; }
+@keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }

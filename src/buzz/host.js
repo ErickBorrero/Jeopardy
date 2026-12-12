@@ -1,0 +1,163 @@
+// The TV side of the phone buzzers. It lives outside React (one per page) so
+// re-renders never drop the connection. Components read it with useBuzzHost().
+import { useSyncExternalStore } from 'react';
+import { Peer, newRoomCode, peerIdFor } from './peer.js';
+import { playSound } from '../sounds.js';
+
+const CODE_KEY = 'jeopardy-room';
+const ON_KEY = 'jeopardy-buzzers-on';
+
+const idleBuzz = { open: false, winner: null, lockedOut: [] };
+
+let state = {
+  status: 'off', // off | connecting | ready | error
+  code: null,
+  error: null,
+  phones: [], // [{ id, team }]
+  buzz: idleBuzz,
+};
+let game = { phase: null, teams: [] };
+let peer = null;
+const conns = new Map(); // connectionId -> { conn, team }
+const listeners = new Set();
+
+function emit(patch = {}) {
+  state = {
+    ...state,
+    ...patch,
+    phones: [...conns.entries()].map(([id, c]) => ({ id, team: c.team })),
+  };
+  listeners.forEach((l) => l());
+}
+
+const snapshotFor = (entry) => ({
+  type: 'state',
+  phase: game.phase,
+  teams: game.teams,
+  buzz: state.buzz,
+  you: entry.team,
+});
+
+function send(entry) {
+  if (entry.conn.open) entry.conn.send(snapshotFor(entry));
+}
+const broadcast = () => conns.forEach(send);
+
+function setBuzz(buzz) {
+  emit({ buzz });
+  broadcast();
+}
+
+function handle(id, msg) {
+  const entry = conns.get(id);
+  if (!entry || !msg) return;
+  if (msg.type === 'join') {
+    const t = msg.team;
+    entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
+    emit();
+    send(entry);
+  } else if (msg.type === 'buzz') {
+    const t = entry.team;
+    const b = state.buzz;
+    if (t == null || !b.open || b.winner != null || b.lockedOut.includes(t)) return;
+    playSound('buzz');
+    setBuzz({ ...b, open: false, winner: t });
+  }
+}
+
+function connect(code, attempt) {
+  emit({ status: 'connecting', code, error: null });
+  const p = new Peer(peerIdFor(code));
+  peer = p;
+
+  p.on('open', () => {
+    localStorage.setItem(CODE_KEY, code);
+    emit({ status: 'ready' });
+  });
+
+  p.on('connection', (conn) => {
+    const id = conn.connectionId;
+    const drop = () => {
+      if (conns.delete(id)) emit();
+    };
+    conn.on('open', () => {
+      conns.set(id, { conn, team: null });
+      emit();
+      send(conns.get(id));
+    });
+    conn.on('data', (msg) => handle(id, msg));
+    conn.on('close', drop);
+    conn.on('error', drop);
+  });
+
+  // Lost touch with the PeerJS server (not the phones): ask to be re-registered.
+  p.on('disconnected', () => {
+    if (!p.destroyed) p.reconnect();
+  });
+
+  p.on('error', (err) => {
+    if (peer !== p) return;
+    if (err.type === 'unavailable-id') {
+      // The code is still held, usually by this same TV from just before a refresh.
+      // Give the server a moment to let it go, then pick a fresh code.
+      p.destroy();
+      peer = null;
+      if (attempt < 3) setTimeout(() => peer === null && connect(code, attempt + 1), 2500);
+      else connect(newRoomCode(), 0);
+    } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(err.type)) {
+      emit({ status: 'error', error: "Can't reach the buzzer server. Check this computer's internet connection." });
+    }
+  });
+}
+
+// ---- public API ----
+
+export const buzzersWanted = () => localStorage.getItem(ON_KEY) === '1';
+
+export function startHost() {
+  localStorage.setItem(ON_KEY, '1');
+  if (peer) return;
+  connect(localStorage.getItem(CODE_KEY) || newRoomCode(), 0);
+}
+
+export function stopHost() {
+  localStorage.setItem(ON_KEY, '0');
+  conns.forEach(({ conn }) => conn.close());
+  conns.clear();
+  if (peer) peer.destroy();
+  peer = null;
+  state = { ...state, buzz: idleBuzz };
+  emit({ status: 'off', error: null });
+}
+
+// Called by App whenever the game changes, so phones see the teams and scores.
+export function syncGame(phase, teams) {
+  const names = teams.map((t) => ({ name: t.name, score: t.score }));
+  const changedTeams = JSON.stringify(names.map((t) => t.name)) !== JSON.stringify(game.teams.map((t) => t.name));
+  game = { phase, teams: names };
+  if (changedTeams) {
+    // A new game: forget which phone was on which team (phones re-join by name).
+    conns.forEach((c) => (c.team = null));
+    state = { ...state, buzz: idleBuzz };
+    emit();
+  }
+  broadcast();
+}
+
+export const openBuzzing = () => setBuzz({ ...state.buzz, open: true, winner: null });
+
+// Wrong answer: lock that team out and let the others buzz in.
+export function lockOut(team) {
+  const lockedOut = [...new Set([...state.buzz.lockedOut, team])];
+  const anyoneLeft = game.teams.some((_, i) => !lockedOut.includes(i));
+  setBuzz({ open: anyoneLeft, winner: null, lockedOut });
+}
+
+export const closeBuzzing = () => setBuzz({ ...state.buzz, open: false });
+export const resetBuzz = () => setBuzz(idleBuzz);
+
+const subscribe = (l) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+export const useBuzzHost = () => useSyncExternalStore(subscribe, () => state);

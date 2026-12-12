@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { config } from '../content.js';
 import { playSound, playThink, speakText, stopSpeaking } from '../sounds.js';
 import { fmt } from './Scoreboard.jsx';
+import { closeBuzzing, lockOut, openBuzzing, resetBuzz, useBuzzHost } from '../buzz/host.js';
 
 export default function ClueModal({ category, clue, isDouble, teams, active, maxBoardValue, onScore, onClose }) {
   const seconds = config.clueSeconds ?? 0;
@@ -16,6 +17,30 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
   const maxWager = Math.max(teams[active].score, maxBoardValue);
   const value = isDouble ? wager : clue.value;
   const running = stage === 'clue' && !revealed && !locked && seconds > 0;
+
+  // Phone buzzers: used for regular clues once at least one phone has joined a team.
+  const host = useBuzzHost();
+  const buzz = host.buzz;
+  const buzzOn = host.status === 'ready' && !isDouble && host.phones.some((p) => p.team != null);
+  const showBuzz = buzzOn && stage === 'clue' && !revealed && !locked;
+
+  // Every clue starts with buzzing closed, and closes it again when it's done.
+  useEffect(() => {
+    resetBuzz();
+    return resetBuzz;
+  }, []);
+
+  // Space bar opens buzzing, so the host doesn't need the mouse after reading the clue.
+  useEffect(() => {
+    if (!showBuzz || buzz.open || buzz.winner != null) return undefined;
+    const onKey = (e) => {
+      if (e.code !== 'Space' || e.target.tagName === 'INPUT') return;
+      e.preventDefault();
+      openBuzzing();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showBuzz, buzz.open, buzz.winner]);
 
   useEffect(() => {
     if (stage === 'clue') speakText(clue.clue);
@@ -45,6 +70,7 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
     setWinner(i);
     setRevealed(true);
     setLocked(true);
+    closeBuzzing();
   };
 
   const wrong = (i) => {
@@ -52,6 +78,7 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
     playSound('wrong');
     const next = [...attempted, i];
     setAttempted(next);
+    if (buzzOn) lockOut(i);
     if (isDouble || next.length === teams.length) {
       setRevealed(true);
       setLocked(true);
@@ -116,12 +143,23 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
               </div>
             )}
 
+            {showBuzz &&
+              (buzz.winner != null ? (
+                <div className="buzzed-in">🔔 {teams[buzz.winner]?.name}!</div>
+              ) : buzz.open ? (
+                <div className="buzz-open">Buzzing is open…</div>
+              ) : (
+                <button className="btn primary" onClick={openBuzzing}>
+                  🔔 Open buzzing <span className="muted">(space)</span>
+                </button>
+              ))}
+
             {revealed && <div className="answer">{clue.answer}</div>}
 
             {!locked && (
               <div className="judge">
                 {eligible.map((i) => (
-                  <div className="judge-team" key={i}>
+                  <div className={`judge-team ${showBuzz && buzz.winner === i ? 'buzzed' : ''}`} key={i}>
                     <span>{teams[i].name}</span>
                     <button
                       className="btn good"
@@ -146,7 +184,13 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
 
             <div className="row">
               {!revealed && (
-                <button className="btn" onClick={() => setRevealed(true)}>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setRevealed(true);
+                    closeBuzzing();
+                  }}
+                >
                   Reveal answer
                 </button>
               )}

@@ -52,6 +52,10 @@ const synth = {
     );
     tone({ midi: 84, start: 0.9, dur: 0.9, type: 'triangle', gain: 0.2 });
   },
+  buzz: () => {
+    tone({ midi: 81, dur: 0.12, type: 'square', gain: 0.12 });
+    tone({ midi: 88, start: 0.1, dur: 0.35, type: 'square', gain: 0.12 });
+  },
   correct: () => {
     tone({ midi: 79, dur: 0.18, type: 'triangle', gain: 0.25 });
     tone({ midi: 86, start: 0.14, dur: 0.7, type: 'triangle', gain: 0.25 });
