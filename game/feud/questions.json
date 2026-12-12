@@ -1,0 +1,1956 @@
+{
+ "rounds": [
+  {
+   "question": "Name something people do right before going to bed",
+   "answers": [
+    {
+     "text": "Brush teeth",
+     "points": 38
+    },
+    {
+     "text": "Check phone",
+     "points": 22
+    },
+    {
+     "text": "Read",
+     "points": 12
+    },
+    {
+     "text": "Use the bathroom",
+     "points": 9
+    },
+    {
+     "text": "Watch TV",
+     "points": 7
+    },
+    {
+     "text": "Set an alarm",
+     "points": 5
+    },
+    {
+     "text": "Pray",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name a food that's messy to eat",
+   "answers": [
+    {
+     "text": "Ribs",
+     "points": 30
+    },
+    {
+     "text": "Spaghetti",
+     "points": 24
+    },
+    {
+     "text": "Tacos",
+     "points": 15
+    },
+    {
+     "text": "Wings",
+     "points": 12
+    },
+    {
+     "text": "Burgers",
+     "points": 8
+    },
+    {
+     "text": "Corn on the cob",
+     "points": 5
+    }
+   ]
+  },
+  {
+   "question": "Name something you'd find in a junk drawer",
+   "answers": [
+    {
+     "text": "Batteries",
+     "points": 26
+    },
+    {
+     "text": "Rubber bands",
+     "points": 18
+    },
+    {
+     "text": "Pens",
+     "points": 16
+    },
+    {
+     "text": "Tape",
+     "points": 12
+    },
+    {
+     "text": "Keys",
+     "points": 10
+    },
+    {
+     "text": "Scissors",
+     "points": 8
+    },
+    {
+     "text": "Takeout menus",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name a reason you might be late for work",
+   "answers": [
+    {
+     "text": "Traffic",
+     "points": 40
+    },
+    {
+     "text": "Overslept",
+     "points": 30
+    },
+    {
+     "text": "Car trouble",
+     "points": 12
+    },
+    {
+     "text": "Kids",
+     "points": 8
+    },
+    {
+     "text": "Weather",
+     "points": 5
+    }
+   ]
+  },
+  {
+   "question": "Name something people are afraid of",
+   "answers": [
+    {
+     "text": "Spiders",
+     "points": 32
+    },
+    {
+     "text": "Snakes",
+     "points": 22
+    },
+    {
+     "text": "Heights",
+     "points": 18
+    },
+    {
+     "text": "Clowns",
+     "points": 10
+    },
+    {
+     "text": "The dark",
+     "points": 8
+    },
+    {
+     "text": "Dying",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name an animal you'd see on a farm",
+   "answers": [
+    {
+     "text": "Cow",
+     "points": 36
+    },
+    {
+     "text": "Pig",
+     "points": 22
+    },
+    {
+     "text": "Horse",
+     "points": 16
+    },
+    {
+     "text": "Chicken",
+     "points": 12
+    },
+    {
+     "text": "Sheep",
+     "points": 7
+    },
+    {
+     "text": "Goat",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something you take on a beach vacation",
+   "answers": [
+    {
+     "text": "Sunscreen",
+     "points": 34
+    },
+    {
+     "text": "Towel",
+     "points": 24
+    },
+    {
+     "text": "Swimsuit",
+     "points": 18
+    },
+    {
+     "text": "Sunglasses",
+     "points": 10
+    },
+    {
+     "text": "Umbrella",
+     "points": 6
+    },
+    {
+     "text": "Cooler",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name a word that comes after \"birthday\"",
+   "answers": [
+    {
+     "text": "Cake",
+     "points": 42
+    },
+    {
+     "text": "Party",
+     "points": 30
+    },
+    {
+     "text": "Present",
+     "points": 12
+    },
+    {
+     "text": "Card",
+     "points": 8
+    },
+    {
+     "text": "Suit",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something that has a lot of buttons",
+   "answers": [
+    {
+     "text": "Remote",
+     "points": 40
+    },
+    {
+     "text": "Keyboard",
+     "points": 22
+    },
+    {
+     "text": "Phone",
+     "points": 12
+    },
+    {
+     "text": "Shirt",
+     "points": 10
+    },
+    {
+     "text": "Calculator",
+     "points": 8
+    },
+    {
+     "text": "Elevator",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name a place where you have to be quiet",
+   "answers": [
+    {
+     "text": "Library",
+     "points": 55
+    },
+    {
+     "text": "Church",
+     "points": 18
+    },
+    {
+     "text": "Hospital",
+     "points": 10
+    },
+    {
+     "text": "Movie theater",
+     "points": 8
+    },
+    {
+     "text": "Test room",
+     "points": 5
+    }
+   ]
+  },
+  {
+   "question": "Name something parents always tell their kids to do",
+   "answers": [
+    {
+     "text": "Clean your room",
+     "points": 34
+    },
+    {
+     "text": "Do your homework",
+     "points": 22
+    },
+    {
+     "text": "Eat your vegetables",
+     "points": 14
+    },
+    {
+     "text": "Go to bed",
+     "points": 12
+    },
+    {
+     "text": "Brush your teeth",
+     "points": 8
+    },
+    {
+     "text": "Say please and thank you",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a pizza topping",
+   "answers": [
+    {
+     "text": "Pepperoni",
+     "points": 45
+    },
+    {
+     "text": "Sausage",
+     "points": 15
+    },
+    {
+     "text": "Mushrooms",
+     "points": 12
+    },
+    {
+     "text": "Extra cheese",
+     "points": 9
+    },
+    {
+     "text": "Onions",
+     "points": 6
+    },
+    {
+     "text": "Peppers",
+     "points": 5
+    },
+    {
+     "text": "Pineapple",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something people lose all the time",
+   "answers": [
+    {
+     "text": "Keys",
+     "points": 48
+    },
+    {
+     "text": "Phone",
+     "points": 20
+    },
+    {
+     "text": "Glasses",
+     "points": 10
+    },
+    {
+     "text": "TV remote",
+     "points": 9
+    },
+    {
+     "text": "Wallet",
+     "points": 7
+    },
+    {
+     "text": "Socks",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name a sport played with a ball",
+   "answers": [
+    {
+     "text": "Basketball",
+     "points": 30
+    },
+    {
+     "text": "Football",
+     "points": 26
+    },
+    {
+     "text": "Baseball",
+     "points": 18
+    },
+    {
+     "text": "Soccer",
+     "points": 14
+    },
+    {
+     "text": "Tennis",
+     "points": 6
+    },
+    {
+     "text": "Golf",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name something you see at a wedding",
+   "answers": [
+    {
+     "text": "Bride",
+     "points": 30
+    },
+    {
+     "text": "Cake",
+     "points": 22
+    },
+    {
+     "text": "Flowers",
+     "points": 16
+    },
+    {
+     "text": "Rings",
+     "points": 12
+    },
+    {
+     "text": "Dress",
+     "points": 8
+    },
+    {
+     "text": "Officiant",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a job where you wear a uniform",
+   "answers": [
+    {
+     "text": "Police officer",
+     "points": 34
+    },
+    {
+     "text": "Nurse or doctor",
+     "points": 22
+    },
+    {
+     "text": "Firefighter",
+     "points": 16
+    },
+    {
+     "text": "Military",
+     "points": 12
+    },
+    {
+     "text": "Mail carrier",
+     "points": 6
+    },
+    {
+     "text": "Chef",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something that gets really hot",
+   "answers": [
+    {
+     "text": "Stove",
+     "points": 34
+    },
+    {
+     "text": "Oven",
+     "points": 20
+    },
+    {
+     "text": "The sun",
+     "points": 16
+    },
+    {
+     "text": "Coffee",
+     "points": 10
+    },
+    {
+     "text": "Car seat",
+     "points": 8
+    },
+    {
+     "text": "Iron",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a superhero",
+   "answers": [
+    {
+     "text": "Superman",
+     "points": 40
+    },
+    {
+     "text": "Batman",
+     "points": 26
+    },
+    {
+     "text": "Spider-Man",
+     "points": 18
+    },
+    {
+     "text": "Wonder Woman",
+     "points": 8
+    },
+    {
+     "text": "Hulk",
+     "points": 5
+    }
+   ]
+  },
+  {
+   "question": "Name something you do at a sleepover",
+   "answers": [
+    {
+     "text": "Watch movies",
+     "points": 32
+    },
+    {
+     "text": "Gossip",
+     "points": 18
+    },
+    {
+     "text": "Eat snacks",
+     "points": 16
+    },
+    {
+     "text": "Play games",
+     "points": 14
+    },
+    {
+     "text": "Pillow fight",
+     "points": 10
+    },
+    {
+     "text": "Stay up late",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a fruit that's yellow",
+   "answers": [
+    {
+     "text": "Banana",
+     "points": 66
+    },
+    {
+     "text": "Lemon",
+     "points": 20
+    },
+    {
+     "text": "Pineapple",
+     "points": 6
+    },
+    {
+     "text": "Mango",
+     "points": 4
+    },
+    {
+     "text": "Star fruit",
+     "points": 2
+    }
+   ]
+  },
+  {
+   "question": "Name something you might forget to pack for a trip",
+   "answers": [
+    {
+     "text": "Toothbrush",
+     "points": 38
+    },
+    {
+     "text": "Phone charger",
+     "points": 26
+    },
+    {
+     "text": "Underwear",
+     "points": 14
+    },
+    {
+     "text": "Socks",
+     "points": 8
+    },
+    {
+     "text": "Medicine",
+     "points": 6
+    },
+    {
+     "text": "Deodorant",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something people do while driving",
+   "answers": [
+    {
+     "text": "Sing",
+     "points": 30
+    },
+    {
+     "text": "Talk on the phone",
+     "points": 22
+    },
+    {
+     "text": "Eat",
+     "points": 18
+    },
+    {
+     "text": "Listen to music",
+     "points": 12
+    },
+    {
+     "text": "Text",
+     "points": 8
+    },
+    {
+     "text": "Put on makeup",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a room in a house",
+   "answers": [
+    {
+     "text": "Kitchen",
+     "points": 34
+    },
+    {
+     "text": "Bedroom",
+     "points": 26
+    },
+    {
+     "text": "Bathroom",
+     "points": 18
+    },
+    {
+     "text": "Living room",
+     "points": 14
+    },
+    {
+     "text": "Dining room",
+     "points": 4
+    },
+    {
+     "text": "Basement",
+     "points": 2
+    }
+   ]
+  },
+  {
+   "question": "Name something kids collect",
+   "answers": [
+    {
+     "text": "Trading cards",
+     "points": 32
+    },
+    {
+     "text": "Stamps",
+     "points": 16
+    },
+    {
+     "text": "Rocks",
+     "points": 14
+    },
+    {
+     "text": "Toys",
+     "points": 12
+    },
+    {
+     "text": "Stickers",
+     "points": 10
+    },
+    {
+     "text": "Coins",
+     "points": 9
+    }
+   ]
+  },
+  {
+   "question": "Name something that has wheels",
+   "answers": [
+    {
+     "text": "Car",
+     "points": 50
+    },
+    {
+     "text": "Bike",
+     "points": 22
+    },
+    {
+     "text": "Skateboard",
+     "points": 8
+    },
+    {
+     "text": "Wagon",
+     "points": 6
+    },
+    {
+     "text": "Bus",
+     "points": 5
+    },
+    {
+     "text": "Shopping cart",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name a reason people go to the mall",
+   "answers": [
+    {
+     "text": "Clothes shopping",
+     "points": 52
+    },
+    {
+     "text": "Food court",
+     "points": 16
+    },
+    {
+     "text": "Walk around",
+     "points": 10
+    },
+    {
+     "text": "Movies",
+     "points": 8
+    },
+    {
+     "text": "Meet friends",
+     "points": 6
+    },
+    {
+     "text": "Returns",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name something associated with Halloween",
+   "answers": [
+    {
+     "text": "Candy",
+     "points": 36
+    },
+    {
+     "text": "Costumes",
+     "points": 24
+    },
+    {
+     "text": "Pumpkins",
+     "points": 18
+    },
+    {
+     "text": "Ghosts",
+     "points": 8
+    },
+    {
+     "text": "Witches",
+     "points": 6
+    },
+    {
+     "text": "Trick-or-treating",
+     "points": 5
+    }
+   ]
+  },
+  {
+   "question": "Name something you put on a hot dog",
+   "answers": [
+    {
+     "text": "Mustard",
+     "points": 40
+    },
+    {
+     "text": "Ketchup",
+     "points": 32
+    },
+    {
+     "text": "Relish",
+     "points": 12
+    },
+    {
+     "text": "Onions",
+     "points": 8
+    },
+    {
+     "text": "Chili",
+     "points": 4
+    },
+    {
+     "text": "Sauerkraut",
+     "points": 2
+    }
+   ]
+  },
+  {
+   "question": "Name something that's sticky",
+   "answers": [
+    {
+     "text": "Glue",
+     "points": 34
+    },
+    {
+     "text": "Tape",
+     "points": 22
+    },
+    {
+     "text": "Honey",
+     "points": 16
+    },
+    {
+     "text": "Gum",
+     "points": 14
+    },
+    {
+     "text": "Candy",
+     "points": 6
+    },
+    {
+     "text": "Syrup",
+     "points": 5
+    }
+   ]
+  },
+  {
+   "question": "Name an animal that lives in the ocean",
+   "answers": [
+    {
+     "text": "Shark",
+     "points": 34
+    },
+    {
+     "text": "Whale",
+     "points": 26
+    },
+    {
+     "text": "Dolphin",
+     "points": 22
+    },
+    {
+     "text": "Octopus",
+     "points": 8
+    },
+    {
+     "text": "Jellyfish",
+     "points": 4
+    },
+    {
+     "text": "Sea turtle",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name something you'd find in a doctor's office",
+   "answers": [
+    {
+     "text": "Stethoscope",
+     "points": 28
+    },
+    {
+     "text": "Magazines",
+     "points": 22
+    },
+    {
+     "text": "Exam table",
+     "points": 14
+    },
+    {
+     "text": "Thermometer",
+     "points": 12
+    },
+    {
+     "text": "Scale",
+     "points": 10
+    },
+    {
+     "text": "Tongue depressors",
+     "points": 8
+    }
+   ]
+  },
+  {
+   "question": "Name a breakfast food",
+   "answers": [
+    {
+     "text": "Eggs",
+     "points": 32
+    },
+    {
+     "text": "Pancakes",
+     "points": 22
+    },
+    {
+     "text": "Bacon",
+     "points": 16
+    },
+    {
+     "text": "Cereal",
+     "points": 12
+    },
+    {
+     "text": "Waffles",
+     "points": 8
+    },
+    {
+     "text": "Toast",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name something people do when they can't sleep",
+   "answers": [
+    {
+     "text": "Watch TV",
+     "points": 28
+    },
+    {
+     "text": "Count sheep",
+     "points": 20
+    },
+    {
+     "text": "Read",
+     "points": 16
+    },
+    {
+     "text": "Look at their phone",
+     "points": 14
+    },
+    {
+     "text": "Drink warm milk",
+     "points": 10
+    },
+    {
+     "text": "Take a sleeping pill",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a color of the rainbow",
+   "answers": [
+    {
+     "text": "Red",
+     "points": 30
+    },
+    {
+     "text": "Blue",
+     "points": 20
+    },
+    {
+     "text": "Yellow",
+     "points": 16
+    },
+    {
+     "text": "Green",
+     "points": 14
+    },
+    {
+     "text": "Purple",
+     "points": 8
+    },
+    {
+     "text": "Orange",
+     "points": 6
+    },
+    {
+     "text": "Indigo",
+     "points": 2
+    }
+   ]
+  },
+  {
+   "question": "Name something associated with winter",
+   "answers": [
+    {
+     "text": "Snow",
+     "points": 52
+    },
+    {
+     "text": "Christmas",
+     "points": 14
+    },
+    {
+     "text": "Cold",
+     "points": 12
+    },
+    {
+     "text": "Snowman",
+     "points": 8
+    },
+    {
+     "text": "Hot chocolate",
+     "points": 6
+    },
+    {
+     "text": "Sledding",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something you might do on a first date",
+   "answers": [
+    {
+     "text": "Dinner",
+     "points": 50
+    },
+    {
+     "text": "Movie",
+     "points": 28
+    },
+    {
+     "text": "Coffee",
+     "points": 8
+    },
+    {
+     "text": "Walk in the park",
+     "points": 6
+    },
+    {
+     "text": "Bowling",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name a household chore people hate",
+   "answers": [
+    {
+     "text": "Dishes",
+     "points": 34
+    },
+    {
+     "text": "Laundry",
+     "points": 22
+    },
+    {
+     "text": "Cleaning the bathroom",
+     "points": 18
+    },
+    {
+     "text": "Vacuuming",
+     "points": 12
+    },
+    {
+     "text": "Taking out the trash",
+     "points": 8
+    },
+    {
+     "text": "Mopping",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something that makes a loud noise",
+   "answers": [
+    {
+     "text": "Siren",
+     "points": 22
+    },
+    {
+     "text": "Thunder",
+     "points": 20
+    },
+    {
+     "text": "Fireworks",
+     "points": 16
+    },
+    {
+     "text": "Crying baby",
+     "points": 14
+    },
+    {
+     "text": "Alarm clock",
+     "points": 12
+    },
+    {
+     "text": "Barking dog",
+     "points": 8
+    }
+   ]
+  },
+  {
+   "question": "Name something you need to make a sandwich",
+   "answers": [
+    {
+     "text": "Bread",
+     "points": 60
+    },
+    {
+     "text": "Meat",
+     "points": 14
+    },
+    {
+     "text": "Cheese",
+     "points": 10
+    },
+    {
+     "text": "Mayo",
+     "points": 8
+    },
+    {
+     "text": "Knife",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name an excuse for not doing homework",
+   "answers": [
+    {
+     "text": "The dog ate it",
+     "points": 46
+    },
+    {
+     "text": "Forgot",
+     "points": 20
+    },
+    {
+     "text": "Too busy",
+     "points": 12
+    },
+    {
+     "text": "Left it at school",
+     "points": 10
+    },
+    {
+     "text": "Was sick",
+     "points": 6
+    },
+    {
+     "text": "Didn't understand it",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something grandparents always seem to have",
+   "answers": [
+    {
+     "text": "Candy",
+     "points": 30
+    },
+    {
+     "text": "Wrinkles",
+     "points": 18
+    },
+    {
+     "text": "Glasses",
+     "points": 16
+    },
+    {
+     "text": "Stories",
+     "points": 14
+    },
+    {
+     "text": "Old photos",
+     "points": 10
+    },
+    {
+     "text": "Cookies",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a board game",
+   "answers": [
+    {
+     "text": "Monopoly",
+     "points": 44
+    },
+    {
+     "text": "Scrabble",
+     "points": 18
+    },
+    {
+     "text": "Chess",
+     "points": 12
+    },
+    {
+     "text": "Clue",
+     "points": 10
+    },
+    {
+     "text": "Sorry",
+     "points": 6
+    },
+    {
+     "text": "Candy Land",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something that has stripes",
+   "answers": [
+    {
+     "text": "Zebra",
+     "points": 52
+    },
+    {
+     "text": "Tiger",
+     "points": 18
+    },
+    {
+     "text": "Flag",
+     "points": 12
+    },
+    {
+     "text": "Shirt",
+     "points": 8
+    },
+    {
+     "text": "Candy cane",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name something people bring to a picnic",
+   "answers": [
+    {
+     "text": "Sandwiches",
+     "points": 30
+    },
+    {
+     "text": "Blanket",
+     "points": 24
+    },
+    {
+     "text": "Basket",
+     "points": 14
+    },
+    {
+     "text": "Drinks",
+     "points": 12
+    },
+    {
+     "text": "Chips",
+     "points": 10
+    },
+    {
+     "text": "Fruit",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a place people go on vacation",
+   "answers": [
+    {
+     "text": "Beach",
+     "points": 36
+    },
+    {
+     "text": "Theme park",
+     "points": 22
+    },
+    {
+     "text": "Mountains",
+     "points": 12
+    },
+    {
+     "text": "Las Vegas",
+     "points": 10
+    },
+    {
+     "text": "Hawaii",
+     "points": 8
+    },
+    {
+     "text": "Cruise",
+     "points": 6
+    }
+   ]
+  }
+ ],
+ "fastMoney": [
+  {
+   "question": "Name something you put in coffee",
+   "answers": [
+    {
+     "text": "Sugar",
+     "points": 40
+    },
+    {
+     "text": "Cream",
+     "points": 32
+    },
+    {
+     "text": "Milk",
+     "points": 14
+    },
+    {
+     "text": "Creamer",
+     "points": 6
+    },
+    {
+     "text": "Whiskey",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name a pet that lives in a cage",
+   "answers": [
+    {
+     "text": "Bird",
+     "points": 38
+    },
+    {
+     "text": "Hamster",
+     "points": 30
+    },
+    {
+     "text": "Guinea pig",
+     "points": 12
+    },
+    {
+     "text": "Rabbit",
+     "points": 10
+    },
+    {
+     "text": "Mouse",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a number people think is lucky",
+   "answers": [
+    {
+     "text": "Seven",
+     "points": 62
+    },
+    {
+     "text": "Three",
+     "points": 12
+    },
+    {
+     "text": "Thirteen",
+     "points": 8
+    },
+    {
+     "text": "Eight",
+     "points": 6
+    },
+    {
+     "text": "Twenty-one",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something that's always cold",
+   "answers": [
+    {
+     "text": "Ice",
+     "points": 40
+    },
+    {
+     "text": "Freezer",
+     "points": 22
+    },
+    {
+     "text": "Refrigerator",
+     "points": 12
+    },
+    {
+     "text": "Snow",
+     "points": 10
+    },
+    {
+     "text": "Antarctica",
+     "points": 8
+    }
+   ]
+  },
+  {
+   "question": "Name a vegetable kids hate",
+   "answers": [
+    {
+     "text": "Broccoli",
+     "points": 46
+    },
+    {
+     "text": "Brussels sprouts",
+     "points": 20
+    },
+    {
+     "text": "Spinach",
+     "points": 12
+    },
+    {
+     "text": "Peas",
+     "points": 10
+    },
+    {
+     "text": "Carrots",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something you do at a red light",
+   "answers": [
+    {
+     "text": "Wait",
+     "points": 34
+    },
+    {
+     "text": "Check your phone",
+     "points": 24
+    },
+    {
+     "text": "Change the radio",
+     "points": 14
+    },
+    {
+     "text": "Sing",
+     "points": 8
+    },
+    {
+     "text": "Put on makeup",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a breed of dog",
+   "answers": [
+    {
+     "text": "Labrador",
+     "points": 30
+    },
+    {
+     "text": "German shepherd",
+     "points": 18
+    },
+    {
+     "text": "Poodle",
+     "points": 14
+    },
+    {
+     "text": "Golden retriever",
+     "points": 12
+    },
+    {
+     "text": "Chihuahua",
+     "points": 10
+    },
+    {
+     "text": "Bulldog",
+     "points": 8
+    }
+   ]
+  },
+  {
+   "question": "Name something you see in the sky",
+   "answers": [
+    {
+     "text": "Clouds",
+     "points": 34
+    },
+    {
+     "text": "Sun",
+     "points": 26
+    },
+    {
+     "text": "Birds",
+     "points": 14
+    },
+    {
+     "text": "Stars",
+     "points": 10
+    },
+    {
+     "text": "Airplane",
+     "points": 8
+    },
+    {
+     "text": "Moon",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name something you'd find in a purse",
+   "answers": [
+    {
+     "text": "Wallet",
+     "points": 30
+    },
+    {
+     "text": "Makeup",
+     "points": 24
+    },
+    {
+     "text": "Keys",
+     "points": 18
+    },
+    {
+     "text": "Phone",
+     "points": 10
+    },
+    {
+     "text": "Gum",
+     "points": 8
+    },
+    {
+     "text": "Tissues",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a drink served at a birthday party",
+   "answers": [
+    {
+     "text": "Soda",
+     "points": 40
+    },
+    {
+     "text": "Punch",
+     "points": 26
+    },
+    {
+     "text": "Juice",
+     "points": 14
+    },
+    {
+     "text": "Water",
+     "points": 8
+    },
+    {
+     "text": "Beer",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name an animal with a long neck",
+   "answers": [
+    {
+     "text": "Giraffe",
+     "points": 70
+    },
+    {
+     "text": "Swan",
+     "points": 10
+    },
+    {
+     "text": "Ostrich",
+     "points": 8
+    },
+    {
+     "text": "Llama",
+     "points": 6
+    },
+    {
+     "text": "Goose",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name a reason people wake up in the middle of the night",
+   "answers": [
+    {
+     "text": "Bathroom",
+     "points": 50
+    },
+    {
+     "text": "Noise",
+     "points": 16
+    },
+    {
+     "text": "Baby crying",
+     "points": 12
+    },
+    {
+     "text": "Bad dream",
+     "points": 10
+    },
+    {
+     "text": "Thirsty",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a game played at kids' parties",
+   "answers": [
+    {
+     "text": "Musical chairs",
+     "points": 30
+    },
+    {
+     "text": "Pin the tail on the donkey",
+     "points": 26
+    },
+    {
+     "text": "Tag",
+     "points": 12
+    },
+    {
+     "text": "Hide and seek",
+     "points": 10
+    },
+    {
+     "text": "Duck duck goose",
+     "points": 8
+    },
+    {
+     "text": "Piñata",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a sound a car makes",
+   "answers": [
+    {
+     "text": "Honk",
+     "points": 44
+    },
+    {
+     "text": "Vroom",
+     "points": 26
+    },
+    {
+     "text": "Screech",
+     "points": 12
+    },
+    {
+     "text": "Beep",
+     "points": 8
+    },
+    {
+     "text": "Rattle",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something you can't live without",
+   "answers": [
+    {
+     "text": "Phone",
+     "points": 34
+    },
+    {
+     "text": "Water",
+     "points": 22
+    },
+    {
+     "text": "Food",
+     "points": 16
+    },
+    {
+     "text": "Family",
+     "points": 12
+    },
+    {
+     "text": "Coffee",
+     "points": 8
+    },
+    {
+     "text": "Air",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name something people do on New Year's Eve",
+   "answers": [
+    {
+     "text": "Party",
+     "points": 30
+    },
+    {
+     "text": "Kiss",
+     "points": 24
+    },
+    {
+     "text": "Drink",
+     "points": 18
+    },
+    {
+     "text": "Watch the ball drop",
+     "points": 14
+    },
+    {
+     "text": "Fireworks",
+     "points": 8
+    },
+    {
+     "text": "Make resolutions",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name a flavor of ice cream",
+   "answers": [
+    {
+     "text": "Chocolate",
+     "points": 38
+    },
+    {
+     "text": "Vanilla",
+     "points": 30
+    },
+    {
+     "text": "Strawberry",
+     "points": 14
+    },
+    {
+     "text": "Cookies and cream",
+     "points": 8
+    },
+    {
+     "text": "Mint chip",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name something you wear on your head",
+   "answers": [
+    {
+     "text": "Hat",
+     "points": 54
+    },
+    {
+     "text": "Baseball cap",
+     "points": 14
+    },
+    {
+     "text": "Helmet",
+     "points": 12
+    },
+    {
+     "text": "Headband",
+     "points": 8
+    },
+    {
+     "text": "Crown",
+     "points": 4
+    },
+    {
+     "text": "Sunglasses",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name something that comes in pairs",
+   "answers": [
+    {
+     "text": "Shoes",
+     "points": 42
+    },
+    {
+     "text": "Socks",
+     "points": 30
+    },
+    {
+     "text": "Earrings",
+     "points": 10
+    },
+    {
+     "text": "Twins",
+     "points": 6
+    },
+    {
+     "text": "Gloves",
+     "points": 6
+    }
+   ]
+  },
+  {
+   "question": "Name a reason to call 911",
+   "answers": [
+    {
+     "text": "Fire",
+     "points": 34
+    },
+    {
+     "text": "Car accident",
+     "points": 26
+    },
+    {
+     "text": "Heart attack",
+     "points": 16
+    },
+    {
+     "text": "Robbery",
+     "points": 12
+    },
+    {
+     "text": "Someone is hurt",
+     "points": 8
+    }
+   ]
+  },
+  {
+   "question": "Name something people do at the gym",
+   "answers": [
+    {
+     "text": "Lift weights",
+     "points": 38
+    },
+    {
+     "text": "Run on the treadmill",
+     "points": 24
+    },
+    {
+     "text": "Stretch",
+     "points": 10
+    },
+    {
+     "text": "Swim",
+     "points": 8
+    },
+    {
+     "text": "Yoga",
+     "points": 6
+    },
+    {
+     "text": "Shower",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name a holiday people decorate for",
+   "answers": [
+    {
+     "text": "Christmas",
+     "points": 62
+    },
+    {
+     "text": "Halloween",
+     "points": 20
+    },
+    {
+     "text": "Easter",
+     "points": 8
+    },
+    {
+     "text": "Fourth of July",
+     "points": 4
+    },
+    {
+     "text": "Thanksgiving",
+     "points": 4
+    }
+   ]
+  },
+  {
+   "question": "Name something you find at the bottom of a backpack",
+   "answers": [
+    {
+     "text": "Crumbs",
+     "points": 22
+    },
+    {
+     "text": "Pencils",
+     "points": 20
+    },
+    {
+     "text": "Old papers",
+     "points": 18
+    },
+    {
+     "text": "Wrappers",
+     "points": 14
+    },
+    {
+     "text": "Coins",
+     "points": 10
+    },
+    {
+     "text": "Snacks",
+     "points": 8
+    }
+   ]
+  },
+  {
+   "question": "Name an animal that hops",
+   "answers": [
+    {
+     "text": "Kangaroo",
+     "points": 50
+    },
+    {
+     "text": "Rabbit",
+     "points": 32
+    },
+    {
+     "text": "Frog",
+     "points": 12
+    },
+    {
+     "text": "Grasshopper",
+     "points": 3
+    }
+   ]
+  },
+  {
+   "question": "Name something made of glass",
+   "answers": [
+    {
+     "text": "Window",
+     "points": 38
+    },
+    {
+     "text": "Cups",
+     "points": 22
+    },
+    {
+     "text": "Mirror",
+     "points": 16
+    },
+    {
+     "text": "Bottle",
+     "points": 10
+    },
+    {
+     "text": "Eyeglasses",
+     "points": 8
+    },
+    {
+     "text": "Vase",
+     "points": 4
+    }
+   ]
+  }
+ ]
+}

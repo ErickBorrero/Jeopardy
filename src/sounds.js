@@ -6,7 +6,7 @@ let ctx = null;
 let muted = localStorage.getItem('jeopardy-muted') === '1';
 let intro = null; // currently active intro (team setup) audio element
 
-function getCtx() {
+export function getCtx() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
@@ -23,9 +23,9 @@ export function setMuted(value) {
   }
 }
 
-const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
-function tone({ midi, freq, start = 0, dur = 0.2, type = 'sine', gain = 0.2, slideTo, dest }) {
+export function tone({ midi, freq, start = 0, dur = 0.2, type = 'sine', gain = 0.2, slideTo, dest }) {
   const c = getCtx();
   const t = c.currentTime + start;
   const osc = c.createOscillator();

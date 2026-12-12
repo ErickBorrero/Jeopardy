@@ -22,7 +22,11 @@ let state = {
   wager: null, // Daily Double wager asked of a team's phones: { team, min, max, amount }
   final: null, // Final Jeopardy: { stage: 'wager'|'answer'|'done', category, maxes, wagers, answers }
 };
-let game = { phase: null, teams: [] };
+let game = { phase: null, teams: [], kind: 'jeopardy' };
+// Host remote (a phone that runs the game, e.g. Family Feud): what it should show,
+// and who wants to hear about the buttons it presses.
+let hostInfo = null;
+const remoteListeners = new Set();
 let peer = null;
 const conns = new Map(); // connectionId -> { conn, team }
 const listeners = new Set();
@@ -31,13 +35,15 @@ function emit(patch = {}) {
   state = {
     ...state,
     ...patch,
-    phones: [...conns.entries()].map(([id, c]) => ({ id, team: c.team, name: c.name })),
+    phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name })),
+    remotes: [...conns.values()].filter((c) => c.role === 'host').length,
   };
   listeners.forEach((l) => l());
 }
 
-const snapshotFor = (entry) => ({
+const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hostInfo, buzz: state.buzz } : ({
   type: 'state',
+  kind: game.kind,
   phase: game.phase,
   teams: game.teams,
   buzz: state.buzz,
@@ -68,7 +74,14 @@ function setBuzz(buzz) {
 function handle(id, msg) {
   const entry = conns.get(id);
   if (!entry || !msg) return;
-  if (msg.type === 'join') {
+  if (msg.type === 'host') {
+    entry.role = 'host';
+    entry.team = null;
+    emit();
+    send(entry);
+  } else if (msg.type === 'remote') {
+    if (entry.role === 'host' && typeof msg.action === 'string') remoteListeners.forEach((l) => l(msg.action, msg.arg));
+  } else if (msg.type === 'join') {
     const t = msg.team;
     entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
     entry.name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 20) : '';
@@ -171,10 +184,10 @@ export function stopHost() {
 }
 
 // Called by App whenever the game changes, so phones see the teams and scores.
-export function syncGame(phase, teams) {
+export function syncGame(phase, teams, kind = 'jeopardy') {
   const names = teams.map((t) => ({ name: t.name, score: t.score }));
   const changedTeams = JSON.stringify(names.map((t) => t.name)) !== JSON.stringify(game.teams.map((t) => t.name));
-  game = { phase, teams: names };
+  game = { phase, teams: names, kind };
   if (changedTeams) {
     // A new game: forget which phone was on which team (phones re-join by name).
     conns.forEach((c) => (c.team = null));
@@ -228,6 +241,17 @@ export function clearWager() {
   if (!state.wager) return;
   emit({ wager: null });
   broadcast();
+}
+
+// Host remote: the TV tells the remote what to show...
+export function setHostInfo(info) {
+  hostInfo = info;
+  conns.forEach((c) => c.role === 'host' && send(c));
+}
+// ...and hears about its button presses: callback(action, arg).
+export function onRemote(callback) {
+  remoteListeners.add(callback);
+  return () => remoteListeners.delete(callback);
 }
 
 const subscribe = (l) => {

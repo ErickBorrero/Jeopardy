@@ -1,0 +1,24 @@
+// First screen: pick tonight's game. Each game lives at /?game=<name>.
+const GAMES = [
+  { id: 'jeopardy', name: 'JEOPARDY!', blurb: 'Pick a category, answer in the form of a question', className: 'menu-jeopardy' },
+  { id: 'feud', name: 'FAMILY FEUD', blurb: 'Survey says! Two teams, face-offs and Fast Money', className: 'menu-feud' },
+];
+
+export default function GameMenu() {
+  return (
+    <div className="setup game-menu">
+      <h1 className="logo">Family Game Night</h1>
+      <div className="menu-games">
+        {GAMES.map((g) => (
+          <a key={g.id} className={`menu-game ${g.className}`} href={`/?game=${g.id}`}>
+            <span className="menu-name">{g.name}</span>
+            <span className="menu-blurb">{g.blurb}</span>
+          </a>
+        ))}
+      </div>
+      <a className="phone-link" href="/?room=">
+        On a phone? Join as a buzzer
+      </a>
+    </div>
+  );
+}

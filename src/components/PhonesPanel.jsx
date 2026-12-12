@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { joinUrls } from '../buzz/peer.js';
 import { startHost, stopHost, useBuzzHost } from '../buzz/host.js';
 
-export default function PhonesPanel({ teams, onClose }) {
+export default function PhonesPanel({ teams, onClose, children }) {
   const host = useBuzzHost();
   const urls = host.code ? joinUrls(host.code) : [];
   const [which, setWhich] = useState(0);
@@ -85,6 +85,7 @@ export default function PhonesPanel({ teams, onClose }) {
                   </div>
                 )}
               </div>
+              {children}
             </>
           )}
 

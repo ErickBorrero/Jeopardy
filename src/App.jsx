@@ -108,6 +108,9 @@ export default function App() {
       <header className="topbar">
         <span className="topbar-title">{config.title}</span>
         <div className="row">
+          <a className="btn small" href="/">
+            🎮 Games
+          </a>
           <button className="btn small" onClick={() => setShowPhones(true)}>
             📱 Buzzers{buzzHost.status === 'off' ? '' : ` (${buzzHost.phones.length})`}
           </button>

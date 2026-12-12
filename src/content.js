@@ -134,7 +134,7 @@ export function fromRows(table) {
 }
 
 // The spreadsheet ID from a normal share/edit link (not a "Publish to web" link).
-function spreadsheetId(url) {
+export function spreadsheetId(url) {
   try {
     const m = new URL(url.trim()).pathname.match(/\/spreadsheets\/d\/(?!e\/)([^/]+)/);
     return m ? m[1] : null;
@@ -144,7 +144,7 @@ function spreadsheetId(url) {
 }
 
 // CSV link for one tab, picked by its name.
-function tabCsvUrl(id, tabName) {
+export function tabCsvUrl(id, tabName) {
   const out = new URL(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq`);
   out.searchParams.set('tqx', 'out:csv');
   out.searchParams.set('headers', '1');
@@ -152,7 +152,7 @@ function tabCsvUrl(id, tabName) {
   return out.toString();
 }
 
-async function fetchCsv(csvUrl) {
+export async function fetchCsv(csvUrl) {
   const res = await fetch(csvUrl, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Google returned ${res.status}. Check that the sheet is shared or published.`);
   const text = await res.text();

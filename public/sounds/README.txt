@@ -5,7 +5,12 @@ To override a sound, drop a file here and point to it in game/config.json, e.g.
 
   "sounds": { "correct": "/sounds/correct.mp3" }
 
-Sound names: intro, select, dailyDouble, correct, wrong, timeUp, think, fanfare
+Sound names: intro, select, dailyDouble, correct, wrong, timeUp, think, fanfare, buzz, pop
+
+"buzz" plays when a phone buzzes in. "pop" is the fireworks on the winner screen.
+
+Family Feud has its own list in game/feud/config.json -> "sounds":
+  intro, ding, strike, roundWin, tick, timeUp, fanfare
 
 "intro" loops on the team setup screen until the game starts.
 

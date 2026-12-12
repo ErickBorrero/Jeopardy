@@ -2,18 +2,40 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import PhoneEntry from './components/BuzzerPhone.jsx';
+import GameMenu from './components/GameMenu.jsx';
 import { loadContent } from './content.js';
 import './styles.css';
 
 const root = createRoot(document.getElementById('root'));
+const params = new URLSearchParams(window.location.search);
 
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
-const room = new URLSearchParams(window.location.search).get('room');
+// The Family Feud host remote adds &host=1.
+const room = params.get('room');
+// Which game: ?game=jeopardy or ?game=feud. Without it, the menu is shown.
+const which = params.get('game');
 
-if (room !== null) {
+const loading = (text) => root.render(<div className="loading">{text}</div>);
+
+if (room !== null && params.get('host') !== null) {
+  import('./feud/HostRemote.jsx').then(({ default: HostRemote }) =>
+    root.render(<HostRemote code={room.trim().toUpperCase()} />)
+  );
+} else if (room !== null) {
   root.render(<PhoneEntry code={room.trim().toUpperCase()} />);
-} else {
-  root.render(<div className="loading">Loading questions…</div>);
+} else if (which === 'feud') {
+  loading('Loading survey questions…');
+  Promise.all([import('./feud/FeudApp.jsx'), import('./feud/content.js')]).then(async ([app, content]) => {
+    await content.loadFeud();
+    const FeudApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <FeudApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'jeopardy') {
+  loading('Loading questions…');
   loadContent().then(() =>
     root.render(
       <React.StrictMode>
@@ -21,4 +43,6 @@ if (room !== null) {
       </React.StrictMode>
     )
   );
+} else {
+  root.render(<GameMenu />);
 }

@@ -4,6 +4,9 @@ import { Peer, hasRelay, loadRelay, peerIdFor } from '../buzz/peer.js';
 import { fmt } from './Scoreboard.jsx';
 import Celebration from './Celebration.jsx';
 
+// Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
+const BUZZ_PHASES = ['board', 'faceoff'];
+
 const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
 const PENALTY_MS = 750;
@@ -199,7 +202,7 @@ function BuzzerPhone({ code }) {
   const buzz = (e) => {
     e.preventDefault();
     const b = game?.buzz;
-    if (!b || game.phase !== 'board' || game.wager || b.winner != null || b.lockedOut.includes(game.you)) return;
+    if (!b || !BUZZ_PHASES.includes(game.phase) || game.wager || b.winner != null || b.lockedOut.includes(game.you)) return;
     if (b.open && !penalty) {
       send({ type: 'buzz' });
       return;
@@ -298,6 +301,8 @@ function BuzzerPhone({ code }) {
   }
 
   const me = game.teams[game.you];
+  const feud = game.kind === 'feud';
+  const money = feud ? (n) => `${n} pts` : fmt;
   const b = game.buzz;
   const w = game.wager;
 
@@ -305,7 +310,7 @@ function BuzzerPhone({ code }) {
     <div className="phone-head">
       <span>
         {player.trim() && player.trim().toLowerCase() !== me.name.trim().toLowerCase() && <>{player.trim()} · </>}
-        {me.name} · <strong>{fmt(me.score)}</strong>
+        {me.name} · <strong>{money(me.score)}</strong>
       </span>
       <button className="btn small" onClick={() => joinTeam(null, '')}>
         Change team
@@ -477,7 +482,7 @@ function BuzzerPhone({ code }) {
         {head}
         <div className={`buzzer ${won ? 'won' : 'lost'} static`}>{won ? 'YOU WON!' : 'Game over'}</div>
         <p className="phone-msg">
-          {won ? `🎉 Champion with ${fmt(me.score)}!` : `${place}${suffix} place with ${fmt(me.score)}`}
+          {won ? `🎉 Champion with ${money(me.score)}!` : `${place}${suffix} place with ${money(me.score)}`}
         </p>
       </div>
     );
@@ -491,6 +496,9 @@ function BuzzerPhone({ code }) {
     sub = `${game.teams[w.team]?.name} is wagering`;
   } else if (game.phase === 'final') {
     sub = 'Final Jeopardy: no buzzing';
+  } else if (feud && game.phase !== 'faceoff') {
+    label = 'Watch the TV';
+    sub = game.phase === 'fast' ? 'Fast Money: no buzzing' : 'Buzzing opens for the face-off';
   } else if (game.phase === 'over') {
     label = 'Game over';
     sub = '';

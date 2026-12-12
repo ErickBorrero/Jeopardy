@@ -217,3 +217,20 @@ input { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; border: 2px 
 /* Early-buzz penalty */
 .buzzer.penalty { background: #4a4f6a; color: #ff9f9f; font-size: clamp(1.6rem, 9vw, 2.8rem); animation: shake 0.3s; }
 .buzz-opening { font-weight: 800; font-size: 1.4rem; opacity: 0.75; }
+
+/* Game menu (first screen) */
+a.btn { text-decoration: none; display: inline-block; }
+.game-menu { width: min(760px, 92vw); margin-top: 10vh; gap: 2rem; }
+.game-menu .logo { font-size: clamp(2.4rem, 8vw, 4.2rem); }
+.menu-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+.menu-game {
+  display: flex; flex-direction: column; gap: 0.6rem; padding: 2rem 1.25rem; border-radius: 14px;
+  text-decoration: none; color: var(--white); border: 3px solid rgba(255, 255, 255, 0.25);
+  transition: transform 0.12s, border-color 0.12s;
+}
+.menu-game:hover, .menu-game:focus-visible { transform: translateY(-4px) scale(1.02); border-color: var(--gold); }
+.menu-name { font-family: Impact, 'Arial Narrow Bold', sans-serif; font-size: 2.4rem; letter-spacing: 0.06em; color: var(--gold); text-shadow: 3px 3px 0 #000; }
+.menu-blurb { opacity: 0.85; }
+.menu-jeopardy { background: linear-gradient(160deg, #1426d8, #060d6b); }
+.menu-feud { background: linear-gradient(160deg, #ff8a00, #b33a00 55%, #4a1200); }
+.menu-feud .menu-name { color: #fff3c4; }

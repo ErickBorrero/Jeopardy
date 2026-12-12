@@ -1,6 +1,8 @@
 # Jeopardy!
 
-A React (Vite) Jeopardy game for in-person play. One person hosts and judges answers; teams play.
+A React (Vite) family game night site for in-person play: **Jeopardy!** and **Family Feud**. One person hosts; teams play.
+
+The first screen is a game menu. Each game also has its own address: `/?game=jeopardy` and `/?game=feud`.
 
 ## Run it
 
@@ -121,7 +123,7 @@ To use your own audio, put files in `public/sounds/` and set them in `game/confi
 "sounds": { "correct": "/sounds/correct.mp3", "think": "/sounds/think.mp3" }
 ```
 
-Sound names: `intro`, `select`, `dailyDouble`, `correct`, `wrong`, `timeUp`, `think`, `fanfare`.
+Sound names: `intro`, `select`, `dailyDouble`, `correct`, `wrong`, `timeUp`, `think`, `fanfare`, `buzz` (a phone buzzes in), `pop` (the winner fireworks).
 `intro` loops on the team setup screen until you press Start game (if the browser blocks autoplay, it starts on your first click or keypress).
 The header has buttons to mute everything and to have clues read aloud with text-to-speech.
 
@@ -134,3 +136,36 @@ The header has buttons to mute everything and to have clues read aloud with text
 5. Final scores and the winner are shown.
 
 The game state is saved in the browser, so a refresh resumes where you left off. Click a team name to give it control, and use the ±100 buttons to fix scores.
+
+## Family Feud
+
+Everything for Family Feud is in `src/feud/` (screens and rules) and `game/feud/` (settings and questions).
+It shares the phone buzzers, sound on/off and celebration with Jeopardy.
+
+**How a game plays**
+1. **Face-off:** one player from each team. Press Space (or 🔔 on the host remote) to open buzzing; the first phone to buzz answers.
+   Reveal the answer if it's on the board (click it or press 1–8), or X if not. Then pick which team plays (← / →).
+2. **Playing:** the team guesses. Reveal the answers they get; X the ones they miss. Clear the board to win the points.
+3. **Steal:** after 3 strikes the other team gets one guess. Click their answer to steal everything, or X to give the points to the playing team.
+4. Rounds 4 and 5 are double and triple points (`multipliers` in `game/feud/config.json`). First team to the target score (300 by default) wins.
+5. **Fast Money (optional):** two players from the winning team, 5 questions each against the clock. Type what they say, then reveal
+   each answer and click the matching survey answer. 200 points between them wins. Player 2 gets a "Duplicate" buzzer if they repeat an answer.
+
+Host keys: `1–8` reveal · `X` strike · `Space` open buzzing · `←` `→` pick the team that plays · `Enter` next round · `U` undo.
+Mistakes are fine: ↩ Undo steps back one action at a time, and the −10 / +10 buttons fix scores.
+
+**Host remote:** in the 📱 Phones panel, open "Host remote" and scan it with the host's phone. It shows every answer with its points and
+has buttons for reveal, strike, buzzing and next round, so you can run the game from the couch. Only the host should scan that one.
+
+**Questions:** 45 rounds and 25 Fast Money questions are built in (`game/feud/questions.json`). The point values are made-up estimates, not real survey results.
+Played questions are remembered on that computer, so the next game picks new ones first.
+To use your own, add a tab named **Feud** to the same Google Sheet as Jeopardy. Import `game/feud/sheet-starter.csv` into it to start with the built-in questions. Columns:
+
+| Question | Round | Answer 1 | Points 1 | Answer 2 | Points 2 | … | Answer 8 | Points 8 |
+|---|---|---|---|---|---|---|---|---|
+
+Leave **Round** blank for a normal round, or write `Fast Money` for a Fast Money question. When the sheet has a Feud tab, it's used instead of the built-in questions.
+
+**Sounds:** all built in. To use your own files, put them in `public/sounds/` and list them in `game/feud/config.json`, for example
+`"sounds": { "ding": "/sounds/feud-ding.mp3", "strike": "/sounds/feud-strike.mp3" }`.
+Sound names: `intro` (loops on the setup screen), `ding` (answer revealed), `strike` (the big X), `roundWin`, `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.

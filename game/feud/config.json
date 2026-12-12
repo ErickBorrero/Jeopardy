@@ -1,0 +1,12 @@
+{
+	"title": "FAMILY FEUD",
+	"sheetUrl": "",
+	"sheetTab": "Feud",
+	"defaultTeams": ["Team 1", "Team 2"],
+	"targetScore": 300,
+	"multipliers": [1, 1, 1, 2, 3],
+	"fastMoney": true,
+	"fastMoneySeconds": [20, 25],
+	"fastMoneyTarget": 200,
+	"sounds": {}
+}
