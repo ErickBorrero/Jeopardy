@@ -7,7 +7,11 @@ import { playSound } from '../sounds.js';
 const CODE_KEY = 'jeopardy-room';
 const ON_KEY = 'jeopardy-buzzers-on';
 
-const idleBuzz = { open: false, winner: null, winnerName: null, lockedOut: [] };
+// opening: the host pressed "open", and buzzing opens after a short random delay
+// so nobody can time their taps to the keypress.
+const idleBuzz = { open: false, opening: false, winner: null, winnerName: null, lockedOut: [] };
+const OPEN_DELAY = [500, 2000]; // ms
+let openTimer = null;
 
 let state = {
   status: 'off', // off | connecting | ready | error
@@ -56,6 +60,7 @@ function send(entry) {
 const broadcast = () => conns.forEach(send);
 
 function setBuzz(buzz) {
+  clearTimeout(openTimer);
   emit({ buzz });
   broadcast();
 }
@@ -179,16 +184,23 @@ export function syncGame(phase, teams) {
   broadcast();
 }
 
-export const openBuzzing = () => setBuzz({ ...state.buzz, open: true, winner: null });
+function openAfterDelay(buzz) {
+  setBuzz({ ...buzz, open: false, opening: true, winner: null, winnerName: null });
+  const [min, max] = OPEN_DELAY;
+  openTimer = setTimeout(() => setBuzz({ ...state.buzz, open: true, opening: false }), min + Math.random() * (max - min));
+}
+
+export const openBuzzing = () => openAfterDelay(state.buzz);
 
 // Wrong answer: lock that team out and let the others buzz in.
 export function lockOut(team) {
   const lockedOut = [...new Set([...state.buzz.lockedOut, team])];
   const anyoneLeft = game.teams.some((_, i) => !lockedOut.includes(i));
-  setBuzz({ open: anyoneLeft, winner: null, lockedOut });
+  if (anyoneLeft) openAfterDelay({ ...state.buzz, lockedOut });
+  else setBuzz({ ...idleBuzz, lockedOut });
 }
 
-export const closeBuzzing = () => setBuzz({ ...state.buzz, open: false });
+export const closeBuzzing = () => setBuzz({ ...state.buzz, open: false, opening: false });
 export const resetBuzz = () => setBuzz(idleBuzz);
 
 // Daily Double: let the team's phones enter the wager. The TV picks up the amount

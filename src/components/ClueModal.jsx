@@ -55,7 +55,7 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
 
   // Space bar opens buzzing, so the host doesn't need the mouse after reading the clue.
   useEffect(() => {
-    if (!showBuzz || buzz.open || buzz.winner != null) return undefined;
+    if (!showBuzz || buzz.open || buzz.opening || buzz.winner != null) return undefined;
     const onKey = (e) => {
       if (e.code !== 'Space' || e.target.tagName === 'INPUT') return;
       e.preventDefault();
@@ -63,7 +63,7 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showBuzz, buzz.open, buzz.winner]);
+  }, [showBuzz, buzz.open, buzz.opening, buzz.winner]);
 
   useEffect(() => {
     if (stage === 'clue') speakText(clue.clue);
@@ -181,6 +181,8 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
                 </div>
               ) : buzz.open ? (
                 <div className="buzz-open">Buzzing is open…</div>
+              ) : buzz.opening ? (
+                <div className="buzz-opening">Opening…</div>
               ) : (
                 <button className="btn primary" onClick={openBuzzing}>
                   🔔 Open buzzing <span className="muted">(space)</span>

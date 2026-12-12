@@ -6,6 +6,7 @@ import Celebration from './Celebration.jsx';
 
 const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
+const PENALTY_MS = 750;
 
 // Opened without a code (e.g. from the "join from a phone" link): ask for it.
 export default function PhoneEntry({ code: initial }) {
@@ -42,7 +43,11 @@ export default function PhoneEntry({ code: initial }) {
 function BuzzerPhone({ code }) {
   const [status, setStatus] = useState('connecting'); // connecting | connected | missing | offline
   const [game, setGame] = useState(null); // latest state from the TV
-  const [tooEarly, setTooEarly] = useState(false);
+  // Early-buzz penalty: tapping before buzzing opens locks this phone briefly,
+  // and every extra early tap restarts the lock, so mashing doesn't pay.
+  const [penalty, setPenalty] = useState(false);
+  const penaltyTimer = useRef(null);
+  useEffect(() => () => clearTimeout(penaltyTimer.current), []);
   const [attempts, setAttempts] = useState(0);
   const [player, setPlayer] = useState(() => localStorage.getItem(NAME_KEY) || '');
   const [wagerInput, setWagerInput] = useState('');
@@ -194,13 +199,14 @@ function BuzzerPhone({ code }) {
   const buzz = (e) => {
     e.preventDefault();
     const b = game?.buzz;
-    if (!b || b.winner != null || b.lockedOut.includes(game.you)) return;
-    if (b.open) {
+    if (!b || game.phase !== 'board' || game.wager || b.winner != null || b.lockedOut.includes(game.you)) return;
+    if (b.open && !penalty) {
       send({ type: 'buzz' });
-    } else {
-      setTooEarly(true);
-      setTimeout(() => setTooEarly(false), 700);
+      return;
     }
+    setPenalty(true);
+    clearTimeout(penaltyTimer.current);
+    penaltyTimer.current = setTimeout(() => setPenalty(false), PENALTY_MS);
   };
 
   if (status !== 'connected' || !game) {
@@ -479,7 +485,7 @@ function BuzzerPhone({ code }) {
 
   let look = 'wait';
   let label = 'Get ready';
-  let sub = 'Buzzing opens after the clue is read';
+  let sub = 'Wait for BUZZ! Tapping early locks you out for a moment.';
   if (w) {
     label = 'Daily Double';
     sub = `${game.teams[w.team]?.name} is wagering`;
@@ -511,13 +517,13 @@ function BuzzerPhone({ code }) {
     <div className="phone">
       {head}
       <button
-        className={`buzzer ${look} ${tooEarly ? 'early' : ''}`}
+        className={`buzzer ${penalty ? 'penalty' : look}`}
         onPointerDown={buzz}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {tooEarly ? 'Not yet!' : label}
+        {penalty ? 'Too early! 🔒' : label}
       </button>
-      <p className="phone-msg">{sub}</p>
+      <p className="phone-msg">{penalty ? 'Locked for a moment. Wait for BUZZ!' : sub}</p>
     </div>
   );
 }
