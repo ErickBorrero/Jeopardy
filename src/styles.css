@@ -129,3 +129,16 @@ input { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; border: 2px 
   background: rgba(255, 196, 0, 0.15);
   border: 1px solid rgba(255, 196, 0, 0.6);
 }
+
+/* Game picker on the setup screen (from the sheet's Boards tab) */
+.board-picker { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; }
+.board-picker select {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  border: 2px solid #5566ff;
+  background: #fff;
+  color: #111;
+}
+.board-picker .muted { font-weight: 400; }
