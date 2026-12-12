@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { config, categories } from '../content.js';
+import { config, categories, source } from '../content.js';
 import { playIntro } from '../sounds.js';
 
 export default function Setup({ onStart }) {
@@ -24,8 +24,14 @@ export default function Setup({ onStart }) {
     <form className="setup" onSubmit={start}>
       <h1 className="logo">{config.title}</h1>
       <p className="muted">
-        {categories.length} categories loaded from the <code>game/categories</code> folder
+        {categories.length} categories loaded from{' '}
+        {source.kind === 'sheet' ? 'the Google Sheet' : <code>game/categories</code>}
       </p>
+      {source.error && (
+        <p className="notice">
+          Couldn't load the Google Sheet ({source.error}). Using the built-in questions instead.
+        </p>
+      )}
       <h2>Who is playing?</h2>
       {names.map((n, i) => (
         <div className="team-row" key={i}>

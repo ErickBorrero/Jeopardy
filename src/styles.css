@@ -110,3 +110,22 @@ input { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; border: 2px 
 .podium { list-style: none; padding: 0; margin: 0; width: min(420px, 100%); display: flex; flex-direction: column; gap: 0.5rem; }
 .podium li { display: flex; justify-content: space-between; background: rgba(0, 0, 0, 0.35); padding: 0.7rem 1rem; border-radius: 8px; font-size: 1.3rem; font-weight: 700; }
 .podium li.winner { background: var(--gold); color: #1a1a1a; }
+
+/* Shown while questions load from the Google Sheet */
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  font-size: 1.5rem;
+  opacity: 0.8;
+}
+
+/* Warning on the setup screen when the sheet couldn't be loaded */
+.notice {
+  max-width: 36rem;
+  margin: 0 auto 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background: rgba(255, 196, 0, 0.15);
+  border: 1px solid rgba(255, 196, 0, 0.6);
+}

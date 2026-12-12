@@ -11,6 +11,42 @@ npm run dev
 
 Open the URL Vite prints (usually http://localhost:5173).
 
+## Hosting on Netlify
+
+`netlify.toml` already has the settings. In Netlify, choose **Add new site → Import an existing project → GitHub** and pick this repo. Netlify reads the build command (`npm run build`) and publish folder (`dist`) from the file. After that, every push to `main` redeploys the site.
+
+## Editing the questions from a Google Sheet (no redeploy)
+
+When `sheetUrl` is set in `game/config.json`, the game loads its questions from a Google Sheet every time the page opens. Edit the sheet, refresh the game, and the new board is there.
+
+**One-time setup**
+
+1. In Google Sheets, choose **File → Import → Upload** and upload `game/sheet-starter.csv`. It contains the current questions, so you start with a working board.
+2. Make the sheet readable by the game, using either option:
+   - **Share → General access → Anyone with the link → Viewer**, then copy the link. Changes show up almost immediately.
+   - Or **File → Share → Publish to web**, then copy that link. Google caches published sheets, so changes can take about 5 minutes to appear.
+3. Paste the link into `game/config.json` as `"sheetUrl": "https://docs.google.com/..."` and commit. This is the last time you need to commit for question changes.
+
+For several boards, use one tab per game and copy that tab's link (the `gid=` in the link selects the tab).
+
+**Sheet columns** (first row is the header, order and capitalization don't matter)
+
+| Column | Required | Meaning |
+| --- | --- | --- |
+| Category | yes | Category name. Categories appear on the board in the order they first show up. |
+| Clue | yes | The clue shown on screen. |
+| Answer | yes | The answer shown to the host. |
+| Value | no | Overrides the tier value from `config.json` (e.g. `1200`). |
+| Daily Double | no | `TRUE`, `yes` or `x` to make the clue a Daily Double (a checkbox works too). |
+| Image | no | Image URL or a file in `public/`. |
+| Round | no | `Final` marks the Final Jeopardy row (its Category is the Final category). |
+
+Within a category, list the clues from cheapest to most expensive. Blank rows are skipped. Without a `Final` row, Final Jeopardy is skipped.
+
+If the sheet can't be loaded (bad link, not shared, offline), the setup screen shows a warning and the game falls back to the JSON files below. Leave `sheetUrl` empty (`""`) to always use the JSON files.
+
+A saved game in progress keeps its scores but follows the board in the sheet, so change the sheet between games, not during one.
+
 ## Editing the questions: the `game/` folder
 
 ```
