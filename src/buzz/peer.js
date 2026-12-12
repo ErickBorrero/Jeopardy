@@ -18,9 +18,33 @@ const serverOptions = env.VITE_PEER_HOST
     }
   : {};
 
+// Relay ("TURN") servers. Phones normally talk to the TV directly, but some phones
+// and networks block that, and the messages then have to go through a relay.
+// Set VITE_TURN_CREDENTIALS_URL (e.g. in Netlify's environment variables) to the
+// credentials URL from a free Metered / Open Relay account to turn this on.
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+let iceServers = STUN;
+let loading = null;
+
+export const hasRelay = () => iceServers.length > STUN.length;
+
+export function loadRelay() {
+  const url = env.VITE_TURN_CREDENTIALS_URL;
+  if (!url) return Promise.resolve();
+  if (!loading) {
+    loading = fetch(url)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((servers) => {
+        if (Array.isArray(servers) && servers.length) iceServers = [...STUN, ...servers];
+      })
+      .catch(() => {});
+  }
+  return loading;
+}
+
 export class Peer extends BasePeer {
   constructor(id) {
-    super(id ?? undefined, serverOptions);
+    super(id ?? undefined, { ...serverOptions, config: { iceServers } });
   }
 }
 

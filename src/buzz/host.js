@@ -1,7 +1,7 @@
 // The TV side of the phone buzzers. It lives outside React (one per page) so
 // re-renders never drop the connection. Components read it with useBuzzHost().
 import { useSyncExternalStore } from 'react';
-import { Peer, newRoomCode, peerIdFor } from './peer.js';
+import { Peer, loadRelay, newRoomCode, peerIdFor } from './peer.js';
 import { playSound } from '../sounds.js';
 
 const CODE_KEY = 'jeopardy-room';
@@ -114,9 +114,15 @@ function connect(code, attempt) {
 
 export const buzzersWanted = () => localStorage.getItem(ON_KEY) === '1';
 
-export function startHost() {
+let starting = false;
+export async function startHost() {
   localStorage.setItem(ON_KEY, '1');
-  if (peer) return;
+  if (peer || starting) return;
+  starting = true;
+  emit({ status: 'connecting', error: null });
+  await loadRelay();
+  starting = false;
+  if (localStorage.getItem(ON_KEY) !== '1' || peer) return; // turned off while loading
   connect(localStorage.getItem(CODE_KEY) || newRoomCode(), 0);
 }
 

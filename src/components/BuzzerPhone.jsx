@@ -1,6 +1,6 @@
 // The page each player opens on their phone (via the QR code on the TV).
 import { useEffect, useRef, useState } from 'react';
-import { Peer, peerIdFor } from '../buzz/peer.js';
+import { Peer, hasRelay, loadRelay, peerIdFor } from '../buzz/peer.js';
 import { fmt } from './Scoreboard.jsx';
 
 const TEAM_KEY = 'jeopardy-phone-team';
@@ -41,6 +41,7 @@ function BuzzerPhone({ code }) {
   const [status, setStatus] = useState('connecting'); // connecting | connected | missing | offline
   const [game, setGame] = useState(null); // latest state from the TV
   const [tooEarly, setTooEarly] = useState(false);
+  const [attempts, setAttempts] = useState(0);
   const connRef = useRef(null);
   const wantTeam = useRef(localStorage.getItem(TEAM_KEY));
 
@@ -56,7 +57,8 @@ function BuzzerPhone({ code }) {
   useEffect(() => {
     let dead = false;
     let retry = null;
-    const peer = new Peer();
+    let giveUp = null;
+    let peer = null;
 
     const schedule = (ms = 2000) => {
       if (dead) return;
@@ -65,7 +67,7 @@ function BuzzerPhone({ code }) {
     };
 
     function connectToHost() {
-      if (dead || peer.destroyed) return;
+      if (dead || !peer || peer.destroyed) return;
       if (peer.disconnected) {
         peer.reconnect();
         return schedule();
@@ -73,7 +75,21 @@ function BuzzerPhone({ code }) {
       connRef.current?.close();
       const conn = peer.connect(peerIdFor(code), { reliable: true });
       connRef.current = conn;
-      conn.on('open', () => setStatus('connected'));
+      setAttempts((n) => n + 1);
+      // Some phones/networks never finish connecting and never report an error,
+      // so give each attempt a time limit and try again.
+      clearTimeout(giveUp);
+      giveUp = setTimeout(() => {
+        if (connRef.current === conn && !conn.open) {
+          conn.close();
+          schedule(500);
+        }
+      }, 10000);
+      conn.on('open', () => {
+        clearTimeout(giveUp);
+        setStatus('connected');
+        setAttempts(0);
+      });
       conn.on('data', (msg) => {
         if (msg?.type !== 'state') return;
         setGame(msg);
@@ -91,11 +107,15 @@ function BuzzerPhone({ code }) {
       });
     }
 
-    peer.on('open', connectToHost);
-    peer.on('error', (err) => {
-      if (err.type === 'peer-unavailable') setStatus('missing');
-      else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) setStatus('offline');
-      schedule(3000);
+    loadRelay().then(() => {
+      if (dead) return;
+      peer = new Peer();
+      peer.on('open', connectToHost);
+      peer.on('error', (err) => {
+        if (err.type === 'peer-unavailable') setStatus('missing');
+        else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) setStatus('offline');
+        schedule(3000);
+      });
     });
 
     // Phones drop the connection when the screen locks; reconnect when it comes back.
@@ -107,8 +127,9 @@ function BuzzerPhone({ code }) {
     return () => {
       dead = true;
       clearTimeout(retry);
+      clearTimeout(giveUp);
       document.removeEventListener('visibilitychange', onVisible);
-      peer.destroy();
+      peer?.destroy();
     };
   }, [code]);
 
@@ -133,8 +154,15 @@ function BuzzerPhone({ code }) {
             ? "Can't find this game yet. Make sure buzzers are turned on on the TV."
             : status === 'offline'
               ? "Can't connect. Check this phone's Wi-Fi or internet."
-              : 'Connecting…'}
+              : attempts > 1
+                ? `Still trying to reach the TV (try ${attempts})…`
+                : 'Connecting…'}
         </p>
+        {status === 'connecting' && attempts > 3 && !hasRelay() && (
+          <p className="muted">
+            This phone can't reach the TV directly. A relay server needs to be set up for it.
+          </p>
+        )}
       </div>
     );
   }
