@@ -56,6 +56,10 @@ const synth = {
     tone({ midi: 81, dur: 0.12, type: 'square', gain: 0.12 });
     tone({ midi: 88, start: 0.1, dur: 0.35, type: 'square', gain: 0.12 });
   },
+  pop: () => {
+    tone({ freq: 160, dur: 0.35, type: 'sawtooth', gain: 0.07, slideTo: 45 });
+    tone({ freq: 900, start: 0.05, dur: 0.25, type: 'triangle', gain: 0.03, slideTo: 300 });
+  },
   correct: () => {
     tone({ midi: 79, dur: 0.18, type: 'triangle', gain: 0.25 });
     tone({ midi: 86, start: 0.14, dur: 0.7, type: 'triangle', gain: 0.25 });

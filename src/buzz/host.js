@@ -7,14 +7,16 @@ import { playSound } from '../sounds.js';
 const CODE_KEY = 'jeopardy-room';
 const ON_KEY = 'jeopardy-buzzers-on';
 
-const idleBuzz = { open: false, winner: null, lockedOut: [] };
+const idleBuzz = { open: false, winner: null, winnerName: null, lockedOut: [] };
 
 let state = {
   status: 'off', // off | connecting | ready | error
   code: null,
   error: null,
-  phones: [], // [{ id, team }]
+  phones: [], // [{ id, team, name }]
   buzz: idleBuzz,
+  wager: null, // Daily Double wager asked of a team's phones: { team, min, max, amount }
+  final: null, // Final Jeopardy: { stage: 'wager'|'answer'|'done', category, maxes, wagers, answers }
 };
 let game = { phase: null, teams: [] };
 let peer = null;
@@ -25,7 +27,7 @@ function emit(patch = {}) {
   state = {
     ...state,
     ...patch,
-    phones: [...conns.entries()].map(([id, c]) => ({ id, team: c.team })),
+    phones: [...conns.entries()].map(([id, c]) => ({ id, team: c.team, name: c.name })),
   };
   listeners.forEach((l) => l());
 }
@@ -35,7 +37,17 @@ const snapshotFor = (entry) => ({
   phase: game.phase,
   teams: game.teams,
   buzz: state.buzz,
+  wager: state.wager && { team: state.wager.team, min: state.wager.min, max: state.wager.max },
+  // Each phone only sees its own team's Final Jeopardy wager and answer.
+  final: state.final && {
+    stage: state.final.stage,
+    category: state.final.category,
+    max: state.final.maxes[entry.team] ?? 0,
+    wager: state.final.wagers[entry.team] ?? null,
+    answer: state.final.answers[entry.team] ?? null,
+  },
   you: entry.team,
+  me: entry.name,
 });
 
 function send(entry) {
@@ -54,6 +66,7 @@ function handle(id, msg) {
   if (msg.type === 'join') {
     const t = msg.team;
     entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
+    entry.name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 20) : '';
     emit();
     send(entry);
   } else if (msg.type === 'buzz') {
@@ -61,7 +74,23 @@ function handle(id, msg) {
     const b = state.buzz;
     if (t == null || !b.open || b.winner != null || b.lockedOut.includes(t)) return;
     playSound('buzz');
-    setBuzz({ ...b, open: false, winner: t });
+    setBuzz({ ...b, open: false, winner: t, winnerName: entry.name || null });
+  } else if (msg.type === 'finalWager' || msg.type === 'finalAnswer') {
+    const f = state.final;
+    const t = entry.team;
+    if (!f || t == null) return;
+    if (msg.type === 'finalWager' && f.stage === 'wager') {
+      const n = Math.round(Number(msg.amount));
+      if (!Number.isFinite(n)) return;
+      setFinal({ ...f, wagers: { ...f.wagers, [t]: Math.max(0, Math.min(f.maxes[t] ?? 0, n)) } });
+    } else if (msg.type === 'finalAnswer' && f.stage === 'answer' && typeof msg.text === 'string') {
+      setFinal({ ...f, answers: { ...f.answers, [t]: msg.text.trim().slice(0, 120) } });
+    }
+  } else if (msg.type === 'wager') {
+    const w = state.wager;
+    const amount = Math.round(Number(msg.amount));
+    if (!w || w.amount != null || entry.team !== w.team || !Number.isFinite(amount)) return;
+    emit({ wager: { ...w, amount: Math.max(w.min, Math.min(w.max, amount)) } });
   }
 }
 
@@ -81,7 +110,7 @@ function connect(code, attempt) {
       if (conns.delete(id)) emit();
     };
     conn.on('open', () => {
-      conns.set(id, { conn, team: null });
+      conns.set(id, { conn, team: null, name: '' });
       emit();
       send(conns.get(id));
     });
@@ -132,7 +161,7 @@ export function stopHost() {
   conns.clear();
   if (peer) peer.destroy();
   peer = null;
-  state = { ...state, buzz: idleBuzz };
+  state = { ...state, buzz: idleBuzz, wager: null, final: null };
   emit({ status: 'off', error: null });
 }
 
@@ -144,7 +173,7 @@ export function syncGame(phase, teams) {
   if (changedTeams) {
     // A new game: forget which phone was on which team (phones re-join by name).
     conns.forEach((c) => (c.team = null));
-    state = { ...state, buzz: idleBuzz };
+    state = { ...state, buzz: idleBuzz, wager: null, final: null };
     emit();
   }
   broadcast();
@@ -161,6 +190,33 @@ export function lockOut(team) {
 
 export const closeBuzzing = () => setBuzz({ ...state.buzz, open: false });
 export const resetBuzz = () => setBuzz(idleBuzz);
+
+// Daily Double: let the team's phones enter the wager. The TV picks up the amount
+// from useBuzzHost().wager.amount.
+export function requestWager(team, min, max) {
+  emit({ wager: { team, min, max, amount: null } });
+  broadcast();
+}
+// Final Jeopardy on the phones.
+function setFinal(final) {
+  emit({ final });
+  broadcast();
+}
+export function startFinal(category, maxes) {
+  setFinal({ stage: 'wager', category, maxes, wagers: {}, answers: {} });
+}
+export function setFinalStage(stage) {
+  if (state.final) setFinal({ ...state.final, stage });
+}
+export function endFinal() {
+  if (state.final) setFinal(null);
+}
+
+export function clearWager() {
+  if (!state.wager) return;
+  emit({ wager: null });
+  broadcast();
+}
 
 const subscribe = (l) => {
   listeners.add(l);

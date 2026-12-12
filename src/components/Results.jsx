@@ -1,12 +1,18 @@
 import { useEffect } from 'react';
 import { playIntro, playSound } from '../sounds.js';
 import { fmt } from './Scoreboard.jsx';
+import Celebration from './Celebration.jsx';
 
 export default function Results({ teams, onNewGame }) {
-  // Fanfare and the looping intro music play together; the intro stops when leaving.
+  // The crowd cheers first, then the intro music loops until leaving this screen.
   useEffect(() => {
     playSound('fanfare');
-    return playIntro();
+    let stop = () => {};
+    const id = setTimeout(() => (stop = playIntro()), 7000);
+    return () => {
+      clearTimeout(id);
+      stop();
+    };
   }, []);
 
   const ranked = [...teams].sort((a, b) => b.score - a.score);
@@ -15,6 +21,7 @@ export default function Results({ teams, onNewGame }) {
 
   return (
     <div className="final">
+      <Celebration sound />
       <h2 className="final-title">{winners.length > 1 ? "IT'S A TIE!" : 'WE HAVE A CHAMPION!'}</h2>
       <div className="final-category">{winners.map((w) => w.name).join(' & ')}</div>
       <ol className="podium">

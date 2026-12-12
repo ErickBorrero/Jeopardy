@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Peer, hasRelay, loadRelay, peerIdFor } from '../buzz/peer.js';
 import { fmt } from './Scoreboard.jsx';
+import Celebration from './Celebration.jsx';
 
 const TEAM_KEY = 'jeopardy-phone-team';
+const NAME_KEY = 'jeopardy-phone-name';
 
 // Opened without a code (e.g. from the "join from a phone" link): ask for it.
 export default function PhoneEntry({ code: initial }) {
@@ -42,16 +44,64 @@ function BuzzerPhone({ code }) {
   const [game, setGame] = useState(null); // latest state from the TV
   const [tooEarly, setTooEarly] = useState(false);
   const [attempts, setAttempts] = useState(0);
+  const [player, setPlayer] = useState(() => localStorage.getItem(NAME_KEY) || '');
+  const [wagerInput, setWagerInput] = useState('');
+  const [wagerSent, setWagerSent] = useState(false);
+  const [finalWager, setFinalWager] = useState('');
+  const [finalAnswer, setFinalAnswer] = useState('');
+  const [editingAnswer, setEditingAnswer] = useState(false);
+  // Has this phone told the TV its name? (Remembered, so refreshes rejoin on their own.)
+  const [registered, setRegistered] = useState(() => Boolean(localStorage.getItem(NAME_KEY)));
+  const registeredRef = useRef(registered);
+  registeredRef.current = registered;
   const connRef = useRef(null);
+  // Team to (re)join by name. null = the team named after this player; '' = let me pick.
   const wantTeam = useRef(localStorage.getItem(TEAM_KEY));
+  const playerRef = useRef(player);
+  playerRef.current = player.trim();
 
   const send = (msg) => connRef.current?.open && connRef.current.send(msg);
 
-  const joinTeam = (index, name) => {
-    wantTeam.current = name;
-    if (name == null) localStorage.removeItem(TEAM_KEY);
-    else localStorage.setItem(TEAM_KEY, name);
-    send({ type: 'join', team: index });
+  const joinTeam = (index, teamName) => {
+    wantTeam.current = teamName;
+    if (teamName == null) localStorage.removeItem(TEAM_KEY);
+    else localStorage.setItem(TEAM_KEY, teamName);
+    localStorage.setItem(NAME_KEY, playerRef.current);
+    send({ type: 'join', team: index, name: playerRef.current });
+  };
+
+  // Before the game starts: send our name so the TV lists us as a team.
+  const register = (e) => {
+    e.preventDefault();
+    if (!playerRef.current) return;
+    localStorage.setItem(NAME_KEY, playerRef.current);
+    localStorage.removeItem(TEAM_KEY);
+    wantTeam.current = null;
+    setRegistered(true);
+    send({ type: 'join', team: null, name: playerRef.current });
+  };
+
+  // A new Daily Double wager request clears the last one's "sent" state.
+  const wagerKey = game?.wager ? `${game.wager.team}-${game.wager.max}` : null;
+  useEffect(() => {
+    setWagerSent(false);
+    if (game?.wager) setWagerInput('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wagerKey]);
+
+  // Start each Final Jeopardy with empty boxes.
+  useEffect(() => {
+    setFinalWager('');
+    setFinalAnswer('');
+    setEditingAnswer(false);
+  }, [game?.phase]);
+
+  const sendWager = (amount) => {
+    const w = game.wager;
+    const n = Math.round(Number(amount));
+    if (!Number.isFinite(n) || n < w.min || n > w.max) return;
+    send({ type: 'wager', amount: n });
+    setWagerSent(true);
   };
 
   useEffect(() => {
@@ -93,10 +143,18 @@ function BuzzerPhone({ code }) {
       conn.on('data', (msg) => {
         if (msg?.type !== 'state') return;
         setGame(msg);
-        // Re-join our team automatically (after a refresh, a dropped connection or a new game).
-        if (msg.you == null && wantTeam.current != null) {
-          const i = msg.teams.findIndex((t) => t.name === wantTeam.current);
-          if (i >= 0) conn.send({ type: 'join', team: i });
+        const name = playerRef.current;
+        if (msg.you == null && registeredRef.current && name) {
+          if (!msg.teams.length) {
+            // Game not started yet: make sure the TV has our name.
+            if (msg.me !== name) conn.send({ type: 'join', team: null, name });
+          } else if (wantTeam.current !== '') {
+            // Join our own team (named after us) or the team we picked before,
+            // after the game starts, a refresh or a dropped connection.
+            const target = (wantTeam.current ?? name).toLowerCase();
+            const i = msg.teams.findIndex((t) => t.name.trim().toLowerCase() === target);
+            if (i >= 0) conn.send({ type: 'join', team: i, name });
+          }
         }
         if (msg.buzz.winner != null && msg.buzz.winner === msg.you) navigator.vibrate?.(250);
       });
@@ -168,21 +226,63 @@ function BuzzerPhone({ code }) {
   }
 
   if (!game.teams.length) {
+    if (!registered) {
+      return (
+        <form className="phone" onSubmit={register}>
+          <h1 className="phone-title">Who's playing?</h1>
+          <input
+            className="name-input"
+            value={player}
+            maxLength={20}
+            placeholder="Your name"
+            aria-label="Your name"
+            autoComplete="off"
+            onChange={(e) => setPlayer(e.target.value)}
+            autoFocus
+          />
+          <button className="btn primary phone-team" type="submit" disabled={!player.trim()}>
+            Join the game
+          </button>
+        </form>
+      );
+    }
     return (
       <div className="phone">
-        <div className="phone-code">Game {code}</div>
-        <p className="phone-msg">Connected! Waiting for the game to start…</p>
+        <h1 className="phone-title">You're in, {player.trim()}!</h1>
+        <p className="phone-msg">Look for your name on the TV. Waiting for the game to start…</p>
+        <button className="btn small" onClick={() => setRegistered(false)}>
+          Change name
+        </button>
       </div>
     );
   }
 
   if (game.you == null) {
+    const named = player.trim().length > 0;
     return (
       <div className="phone">
         <h1 className="phone-title">Pick your team</h1>
+        <input
+          className="name-input"
+          value={player}
+          maxLength={20}
+          placeholder="Your name"
+          aria-label="Your name"
+          autoComplete="off"
+          onChange={(e) => setPlayer(e.target.value)}
+        />
+        <p className="phone-msg">{named ? 'Now pick your team' : 'Type your name, then pick your team'}</p>
         <div className="phone-teams">
           {game.teams.map((t, i) => (
-            <button key={i} className="btn phone-team" onClick={() => joinTeam(i, t.name)}>
+            <button
+              key={i}
+              className="btn phone-team"
+              disabled={!named}
+              onClick={() => {
+                setRegistered(true);
+                joinTeam(i, t.name);
+              }}
+            >
               {t.name}
             </button>
           ))}
@@ -193,10 +293,197 @@ function BuzzerPhone({ code }) {
 
   const me = game.teams[game.you];
   const b = game.buzz;
+  const w = game.wager;
+
+  const head = (
+    <div className="phone-head">
+      <span>
+        {player.trim() && player.trim().toLowerCase() !== me.name.trim().toLowerCase() && <>{player.trim()} · </>}
+        {me.name} · <strong>{fmt(me.score)}</strong>
+      </span>
+      <button className="btn small" onClick={() => joinTeam(null, '')}>
+        Change team
+      </button>
+    </div>
+  );
+
+  // Daily Double for this team: enter the wager here.
+  if (w && w.team === game.you) {
+    const n = Number(wagerInput);
+    const valid = wagerInput !== '' && Number.isFinite(n) && n >= w.min && n <= w.max;
+    return (
+      <form
+        className="phone"
+        onSubmit={(e) => {
+          e.preventDefault();
+          sendWager(wagerInput);
+        }}
+      >
+        {head}
+        <div className="daily-double phone-dd">DAILY DOUBLE!</div>
+        {wagerSent ? (
+          <p className="phone-msg">Wager sent! Look at the TV.</p>
+        ) : (
+          <>
+            <p className="phone-msg">
+              How much will you wager?
+              <br />
+              <span className="muted">
+                {fmt(w.min)} – {fmt(w.max)}
+              </span>
+            </p>
+            <input
+              className="wager-input"
+              type="number"
+              inputMode="numeric"
+              min={w.min}
+              max={w.max}
+              value={wagerInput}
+              placeholder="$"
+              onChange={(e) => setWagerInput(e.target.value)}
+              autoFocus
+            />
+            <div className="row">
+              <button className="btn primary" type="submit" disabled={!valid}>
+                Lock in wager
+              </button>
+              <button className="btn" type="button" onClick={() => sendWager(w.max)}>
+                True Daily Double ({fmt(w.max)})
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    );
+  }
+
+  // Final Jeopardy: wager, then answer, all on the phone.
+  const f = game.phase === 'final' ? game.final : null;
+  if (f) {
+    let body;
+    if (f.stage === 'wager') {
+      const n = Number(finalWager);
+      const valid = finalWager !== '' && Number.isInteger(n) && n >= 0 && n <= f.max;
+      body =
+        f.max === 0 ? (
+          <p className="phone-msg">You have {fmt(me.score)}, so you can't wager. You can still answer the clue!</p>
+        ) : f.wager != null ? (
+          <>
+            <p className="phone-msg">Wager locked in: {fmt(f.wager)}</p>
+            <p className="muted">Wait for the clue on the TV</p>
+          </>
+        ) : (
+          <form
+            className="phone-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (valid) send({ type: 'finalWager', amount: n });
+            }}
+          >
+            <p className="phone-msg">
+              How much will you wager?
+              <br />
+              <span className="muted">$0 – {fmt(f.max)} (kept secret until everyone's in)</span>
+            </p>
+            <input
+              className="wager-input"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={f.max}
+              value={finalWager}
+              placeholder="$"
+              onChange={(e) => setFinalWager(e.target.value)}
+            />
+            <div className="row">
+              <button className="btn primary" type="submit" disabled={!valid}>
+                Lock in wager
+              </button>
+              <button className="btn" type="button" onClick={() => send({ type: 'finalWager', amount: f.max })}>
+                All in ({fmt(f.max)})
+              </button>
+            </div>
+          </form>
+        );
+    } else if (f.stage === 'answer' && (f.answer == null || editingAnswer)) {
+      body = (
+        <form
+          className="phone-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!finalAnswer.trim()) return;
+            send({ type: 'finalAnswer', text: finalAnswer });
+            setEditingAnswer(false);
+          }}
+        >
+          <p className="phone-msg">Type your answer</p>
+          <textarea
+            className="answer-input"
+            value={finalAnswer}
+            maxLength={120}
+            rows={3}
+            placeholder="What is…"
+            onChange={(e) => setFinalAnswer(e.target.value)}
+            autoFocus
+          />
+          <button className="btn primary" type="submit" disabled={!finalAnswer.trim()}>
+            Submit answer
+          </button>
+        </form>
+      );
+    } else if (f.stage === 'answer') {
+      body = (
+        <>
+          <p className="phone-msg">Answer sent ✓</p>
+          <div className="phone-answer">{f.answer}</div>
+          <button className="btn small" onClick={() => setEditingAnswer(true)}>
+            Change answer
+          </button>
+        </>
+      );
+    } else {
+      body = (
+        <>
+          <p className="phone-msg">Answers are in! Look at the TV 📺</p>
+          {f.answer && <div className="phone-answer">{f.answer}</div>}
+        </>
+      );
+    }
+    return (
+      <div className="phone">
+        {head}
+        <div className="daily-double phone-dd">FINAL JEOPARDY!</div>
+        <div className="phone-code">{f.category}</div>
+        {body}
+      </div>
+    );
+  }
+
+  // Game over: celebrate on the winners' phones.
+  if (game.phase === 'over') {
+    const top = Math.max(...game.teams.map((t) => t.score));
+    const won = me.score === top;
+    const place = game.teams.filter((t) => t.score > me.score).length + 1;
+    const suffix = ['th', 'st', 'nd', 'rd'][place % 100 > 10 && place % 100 < 14 ? 0 : place % 10 < 4 ? place % 10 : 0];
+    return (
+      <div className="phone">
+        {won && <Celebration duration={10000} />}
+        {head}
+        <div className={`buzzer ${won ? 'won' : 'lost'} static`}>{won ? 'YOU WON!' : 'Game over'}</div>
+        <p className="phone-msg">
+          {won ? `🎉 Champion with ${fmt(me.score)}!` : `${place}${suffix} place with ${fmt(me.score)}`}
+        </p>
+      </div>
+    );
+  }
+
   let look = 'wait';
-  let label = 'Wait…';
+  let label = 'Get ready';
   let sub = 'Buzzing opens after the clue is read';
-  if (game.phase === 'final') {
+  if (w) {
+    label = 'Daily Double';
+    sub = `${game.teams[w.team]?.name} is wagering`;
+  } else if (game.phase === 'final') {
     sub = 'Final Jeopardy: no buzzing';
   } else if (game.phase === 'over') {
     label = 'Game over';
@@ -208,7 +495,8 @@ function BuzzerPhone({ code }) {
   } else if (b.winner != null) {
     look = 'lost';
     label = 'Too slow';
-    sub = `${game.teams[b.winner]?.name} buzzed in`;
+    const team = game.teams[b.winner]?.name;
+    sub = `${b.winnerName ? `${b.winnerName} (${team})` : team} buzzed in`;
   } else if (b.lockedOut.includes(game.you)) {
     look = 'out';
     label = 'Locked out';
@@ -221,14 +509,7 @@ function BuzzerPhone({ code }) {
 
   return (
     <div className="phone">
-      <div className="phone-head">
-        <span>
-          {me.name} · <strong>{fmt(me.score)}</strong>
-        </span>
-        <button className="btn small" onClick={() => joinTeam(null, null)}>
-          Change team
-        </button>
-      </div>
+      {head}
       <button
         className={`buzzer ${look} ${tooEarly ? 'early' : ''}`}
         onPointerDown={buzz}

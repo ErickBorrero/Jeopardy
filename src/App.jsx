@@ -132,7 +132,7 @@ export default function App() {
 
       {!game && !entered && <Splash onEnter={() => setEntered(true)} />}
 
-      {!game && entered && <Setup onStart={startGame} />}
+      {!game && entered && <Setup onStart={startGame} onPhones={() => setShowPhones(true)} />}
 
       {game?.phase === 'board' && (
         <main>

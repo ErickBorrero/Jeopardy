@@ -18,6 +18,11 @@ export default function PhonesPanel({ teams, onClose }) {
 
   const on = host.status !== 'off';
   const count = (i) => host.phones.filter((p) => p.team === i).length;
+  const names = (i) =>
+    host.phones
+      .filter((p) => p.team === i && p.name && p.name.toLowerCase() !== teams[i].name.trim().toLowerCase())
+      .map((p) => p.name)
+      .join(', ');
   const unassigned = host.phones.filter((p) => p.team == null).length;
 
   return (
@@ -63,7 +68,10 @@ export default function PhonesPanel({ teams, onClose }) {
                 {teams.length ? (
                   teams.map((t, i) => (
                     <div key={i} className="phone-count">
-                      <span>{t.name}</span>
+                      <span>
+                        {t.name}
+                        {names(i) && <span className="muted"> · {names(i)}</span>}
+                      </span>
                       <strong>{count(i)} 📱</strong>
                     </div>
                   ))

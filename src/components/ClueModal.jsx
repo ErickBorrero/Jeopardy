@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import { config } from '../content.js';
 import { playSound, playThink, speakText, stopSpeaking } from '../sounds.js';
 import { fmt } from './Scoreboard.jsx';
-import { closeBuzzing, lockOut, openBuzzing, resetBuzz, useBuzzHost } from '../buzz/host.js';
+import {
+  clearWager,
+  closeBuzzing,
+  lockOut,
+  openBuzzing,
+  requestWager,
+  resetBuzz,
+  useBuzzHost,
+} from '../buzz/host.js';
 
 export default function ClueModal({ category, clue, isDouble, teams, active, maxBoardValue, onScore, onClose }) {
   const seconds = config.clueSeconds ?? 0;
@@ -23,6 +31,21 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
   const buzz = host.buzz;
   const buzzOn = host.status === 'ready' && !isDouble && host.phones.some((p) => p.team != null);
   const showBuzz = buzzOn && stage === 'clue' && !revealed && !locked;
+
+  const phonesOnActive = host.status === 'ready' ? host.phones.filter((p) => p.team === active) : [];
+
+  // Daily Double: the team can also type their wager on a phone.
+  useEffect(() => {
+    if (stage !== 'wager' || host.status !== 'ready') return undefined;
+    requestWager(active, 5, maxWager);
+    return clearWager;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, host.status]);
+
+  useEffect(() => {
+    if (stage === 'wager' && host.wager?.amount != null) lockWager(host.wager.amount);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [host.wager?.amount]);
 
   // Every clue starts with buzzing closed, and closes it again when it's done.
   useEffect(() => {
@@ -85,11 +108,12 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
     }
   };
 
-  const lockWager = () => {
-    const w = Math.max(5, Math.min(maxWager, Number(wager) || 5));
+  const lockWager = (amount = wager) => {
+    const w = Math.max(5, Math.min(maxWager, Number(amount) || 5));
     setWager(w);
     playSound('select');
     setStage('clue');
+    clearWager();
   };
 
   const eligible = isDouble ? [active] : teams.map((_, i) => i);
@@ -123,13 +147,16 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
               autoFocus
             />
             <div className="row">
-              <button className="btn primary" onClick={lockWager}>
+              <button className="btn primary" onClick={() => lockWager()}>
                 Lock in wager
               </button>
               <button className="btn" onClick={() => setWager(maxWager)}>
                 True Daily Double
               </button>
             </div>
+            {phonesOnActive.length > 0 && (
+              <p className="muted">📱 Or {teams[active].name} can enter it on their phone</p>
+            )}
           </div>
         ) : (
           <div className="modal-body">
@@ -145,7 +172,13 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
 
             {showBuzz &&
               (buzz.winner != null ? (
-                <div className="buzzed-in">🔔 {teams[buzz.winner]?.name}!</div>
+                <div>
+                  <div className="buzzed-in">🔔 {teams[buzz.winner]?.name}!</div>
+                  {buzz.winnerName &&
+                    buzz.winnerName.toLowerCase() !== teams[buzz.winner]?.name.trim().toLowerCase() && (
+                      <div className="buzzed-name">{buzz.winnerName}</div>
+                    )}
+                </div>
               ) : buzz.open ? (
                 <div className="buzz-open">Buzzing is open…</div>
               ) : (
