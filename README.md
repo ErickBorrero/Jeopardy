@@ -27,7 +27,22 @@ When `sheetUrl` is set in `game/config.json`, the game loads its questions from 
    - Or **File → Share → Publish to web**, then copy that link. Google caches published sheets, so changes can take about 5 minutes to appear.
 3. Paste the link into `game/config.json` as `"sheetUrl": "https://docs.google.com/..."` and commit. This is the last time you need to commit for question changes.
 
-For several boards, use one tab per game and copy that tab's link (the `gid=` in the link selects the tab).
+**Several games in one sheet (game picker)**
+
+Put each game on its own tab. Then add a tab named exactly **Boards** that lists the games:
+
+| Board | Description |
+| --- | --- |
+| Disney Plus Kids | Zootopia, Toy Story, Moana… |
+| Classic Trivia 1 | Capitals, presidents, science… |
+
+- **Board** must match the tab's name exactly. **Description** is optional and appears under the picker.
+- The setup screen shows a **Choose a game** dropdown with these boards, in this order. The first one is the default.
+- The browser remembers the last game you picked. A game in progress keeps its board after a refresh.
+- To add a game: make a new tab with the usual columns, then add its name to Boards. No commit needed.
+- To hide a game, remove its row from Boards. The tab itself can stay.
+
+The picker needs the normal share link ("Anyone with the link can view") in `sheetUrl`, not a "Publish to web" link. Without a Boards tab, the game loads the tab in the link (the `gid=` part picks the tab, or the first tab if there's none).
 
 **Sheet columns** (first row is the header, order and capitalization don't matter)
 

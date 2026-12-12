@@ -16,6 +16,12 @@ export let rows = 0;
 export let hasFinal = false;
 // Where the questions came from: { kind: 'sheet' | 'files', error?: string }
 export let source = { kind: 'files' };
+// Games listed in the sheet's "Boards" tab: [{ name, description }]
+export let boards = [];
+export let currentBoard = null;
+
+const BOARDS_TAB = 'Boards';
+const BOARD_KEY = 'jeopardy-board';
 
 export { config };
 
@@ -127,14 +133,77 @@ export function fromRows(table) {
   return { categories: cats, final };
 }
 
-async function fromSheet(url) {
-  const res = await fetch(toCsvUrl(url), { cache: 'no-store' });
+// The spreadsheet ID from a normal share/edit link (not a "Publish to web" link).
+function spreadsheetId(url) {
+  try {
+    const m = new URL(url.trim()).pathname.match(/\/spreadsheets\/d\/(?!e\/)([^/]+)/);
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+// CSV link for one tab, picked by its name.
+function tabCsvUrl(id, tabName) {
+  const out = new URL(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq`);
+  out.searchParams.set('tqx', 'out:csv');
+  out.searchParams.set('headers', '1');
+  out.searchParams.set('sheet', tabName);
+  return out.toString();
+}
+
+async function fetchCsv(csvUrl) {
+  const res = await fetch(csvUrl, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Google returned ${res.status}. Check that the sheet is shared or published.`);
   const text = await res.text();
   if (/^\s*<(!doctype|html)/i.test(text)) {
     throw new Error('Got a web page instead of CSV. Share the sheet as "Anyone with the link can view", or publish it to the web.');
   }
-  return fromRows(parseCsv(text));
+  return parseCsv(text);
+}
+
+// Reads the "Boards" tab: a "Board" column with tab names, optional "Description".
+async function fetchBoards(id) {
+  const [header = [], ...body] = await fetchCsv(tabCsvUrl(id, BOARDS_TAB));
+  const key = (h) => h.toLowerCase().replace(/[^a-z]/g, '');
+  const nameCol = header.findIndex((h) => key(h) === 'board');
+  if (nameCol < 0) return []; // no Boards tab (Google returns the first tab instead)
+  const descCol = header.findIndex((h) => key(h) === 'description');
+  return body
+    .map((r) => ({ name: (r[nameCol] ?? '').trim(), description: (r[descCol] ?? '').trim() }))
+    .filter((b) => b.name && b.name !== BOARDS_TAB);
+}
+
+function remembered() {
+  try {
+    return localStorage.getItem(BOARD_KEY);
+  } catch {
+    return null;
+  }
+}
+
+// Loads one board (a tab of the sheet) by name. Used by the setup screen's picker.
+export async function loadBoard(name) {
+  const id = spreadsheetId(config.sheetUrl ?? '');
+  currentBoard = name;
+  try {
+    localStorage.setItem(BOARD_KEY, name);
+  } catch {
+    /* storage unavailable */
+  }
+  try {
+    const sheet = fromRows(await fetchCsv(tabCsvUrl(id, name)));
+    apply(sheet.categories, sheet.final);
+    source = { kind: 'sheet' };
+  } catch (err) {
+    console.error(`Could not load the "${name}" board, using the game/ files instead.`, err);
+    source = { kind: 'files', error: `"${name}": ${err.message || err}` };
+    apply(fromFiles(), bundledFinal);
+  }
+}
+
+async function fromSheet(url) {
+  return fromRows(await fetchCsv(toCsvUrl(url)));
 }
 
 function apply(cats, final) {
@@ -147,6 +216,19 @@ function apply(cats, final) {
 // Call once before rendering the app.
 export async function loadContent() {
   const url = config.sheetUrl?.trim();
+  const id = url && spreadsheetId(url);
+  if (id) {
+    try {
+      boards = await fetchBoards(id);
+    } catch {
+      boards = [];
+    }
+    if (boards.length) {
+      const saved = remembered();
+      await loadBoard(boards.some((b) => b.name === saved) ? saved : boards[0].name);
+      return;
+    }
+  }
   if (url) {
     try {
       const sheet = await fromSheet(url);
