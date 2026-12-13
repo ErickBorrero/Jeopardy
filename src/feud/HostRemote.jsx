@@ -119,8 +119,11 @@ export default function HostRemote({ code }) {
 
   const { stage, control } = info;
   const buzzed = buzz?.winner != null ? (buzz.winnerName ? `${buzz.winnerName} (${teams[buzz.winner]?.name})` : teams[buzz.winner]?.name) : null;
+  const ups = (info.facing ?? []).map((f, i) => f?.up ?? teams[i]?.name);
   const status2 =
-    stage === 'faceoff'
+    stage === 'ready'
+      ? `Face-off: ${ups[0]} vs ${ups[1]} · question hidden on the TV`
+      : stage === 'faceoff'
       ? buzzed
         ? `🔔 ${buzzed} buzzed in`
         : buzz?.open
@@ -156,7 +159,34 @@ export default function HostRemote({ code }) {
       </ol>
 
       <div className="remote-buttons">
-        {stage !== 'done' && (
+        {stage === 'ready' && (
+          <>
+            <button className="btn primary remote-big" onClick={() => press('startFaceoff')}>
+              ▶ Reveal question &amp; open buzzing
+            </button>
+            {(info.facing ?? []).map(
+              (f, i) =>
+                f?.options?.length > 0 && (
+                  <label key={i} className="remote-facer">
+                    🎤 {teams[i]?.name}
+                    <select value={f.pick ?? ''} onChange={(e) => press('facer', { team: i, name: e.target.value || null })}>
+                      <option value="">Take turns ({f.options[(info.roundNum - 1) % f.options.length]})</option>
+                      {f.options.map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                      <option value="*">Anyone on the team</option>
+                    </select>
+                  </label>
+                )
+            )}
+            <button className="btn" onClick={() => press('swapQuestion')}>
+              🔀 Different question
+            </button>
+          </>
+        )}
+        {stage !== 'done' && stage !== 'ready' && (
           <button className="btn bad remote-big" onClick={() => press('strike')}>
             ✗ {stage === 'faceoff' ? 'Not on the board' : stage === 'steal' ? 'Steal fails' : 'Strike'}
           </button>

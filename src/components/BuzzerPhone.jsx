@@ -235,6 +235,9 @@ function BuzzerPhone({ code }) {
     e.preventDefault();
     const b = game?.buzz;
     if (!b || !BUZZ_PHASES.includes(game.phase) || game.wager || b.winner != null || b.lockedOut.includes(game.you)) return;
+    // Feud face-off: only the player who's up for the team can buzz.
+    const up = game.buzzers?.[game.you];
+    if (up != null && up.trim().toLowerCase() !== (game.me || '').trim().toLowerCase()) return;
     if (b.open && !penalty) {
       send({ type: 'buzz' });
       return;
@@ -535,6 +538,11 @@ function BuzzerPhone({ code }) {
     );
   }
 
+  // Family Feud's face-off: is this phone's player the one up for the team?
+  const upName = game.buzzers?.[game.you];
+  const amUp = upName != null && upName.trim().toLowerCase() === (game.me || '').trim().toLowerCase();
+  const notUp = upName != null && !amUp;
+
   let look = 'wait';
   let label = 'Get ready';
   let sub = 'Wait for BUZZ! Tapping early locks you out for a moment.';
@@ -543,6 +551,15 @@ function BuzzerPhone({ code }) {
     sub = `${game.teams[w.team]?.name} is wagering`;
   } else if (game.phase === 'final') {
     sub = 'Final Jeopardy: no buzzing';
+  } else if (feud && game.phase === 'faceoffReady') {
+    // Face-off coming up: the two players go to the front; the question is still hidden.
+    const ups = game.teams.map((t, i) => game.buzzers?.[i] ?? t.name);
+    label = 'Face-off!';
+    sub = amUp ? "You're up! Get to the front. Buzz the moment the question appears." : `${ups[0]} vs ${ups[1]}`;
+    if (amUp) look = 'up';
+  } else if (feud && game.phase === 'faceoff' && notUp) {
+    label = 'Watch the TV';
+    sub = `${game.buzzers[game.you]} is facing off for your team`;
   } else if (feud && game.phase !== 'faceoff') {
     label = 'Watch the TV';
     sub = game.phase === 'fast' ? 'Fast Money: no buzzing' : 'Buzzing opens for the face-off';

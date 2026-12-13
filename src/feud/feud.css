@@ -167,3 +167,12 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
 .remote-said { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .remote-scored { color: var(--feud-gold); font-weight: 800; }
 .remote-answer.matched { border-color: var(--feud-gold); background: rgba(255, 210, 74, 0.25); }
+
+/* Face-off: the question stays hidden until the two players are up front */
+.feud-faceoff-title { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; letter-spacing: 0.08em; font-size: clamp(2rem, 5vw, 3.6rem); }
+.feud-faceoff-title small { font-size: 0.45em; letter-spacing: 0.02em; }
+.feud-faceoff-title small span { color: var(--feud-gold); margin: 0 0.3em; }
+.feud-facer { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: 0.95rem; font-weight: 700; }
+.feud-facer select { font: inherit; font-weight: 400; padding: 0.15rem 0.4rem; border-radius: 6px; max-width: 100%; }
+.remote-facer { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-weight: 700; }
+.remote-facer select { font: inherit; font-weight: 400; padding: 0.3rem; border-radius: 6px; max-width: 60%; }

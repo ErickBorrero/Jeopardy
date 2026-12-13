@@ -180,6 +180,7 @@ input { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; border: 2px 
 .buzzer:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45); }
 .buzzer.open { background: var(--gold); animation: pulse 0.6s infinite alternate; }
 .buzzer.won { background: #2ecc71; color: #fff; text-shadow: 2px 2px 0 #000; }
+.buzzer.up { background: #ff9a1f; color: #fff; text-shadow: 2px 2px 0 #000; }
 .buzzer.lost { background: #555a78; color: #ddd; }
 .buzzer.out { background: #c0392b; color: #fff; }
 .buzzer.early { animation: shake 0.35s; }

@@ -21,7 +21,11 @@ function newRound(state, roundNum) {
     roundNum,
     q,
     revealed: q.answers.map(() => false),
-    stage: 'faceoff', // faceoff | play | steal | done
+    // ready: the face-off players come up, question still hidden | faceoff: question shown, buzz in
+    stage: 'ready', // ready | faceoff | play | steal | done
+    // Who faces off for each team: null = take turns through the team's phones,
+    // '*' = anyone on the team, otherwise a player's name.
+    facers: [null, null],
     strikes: 0,
     control: null,
     bank: 0,
@@ -66,7 +70,7 @@ export function startGame({ names, members = null, target, fastMoney, rounds, fa
 }
 
 function revealAnswer(state, i) {
-  if (state.phase !== 'round' || i < 0 || i >= state.q.answers.length || state.revealed[i]) return state;
+  if (state.phase !== 'round' || state.stage === 'ready' || i < 0 || i >= state.q.answers.length || state.revealed[i]) return state;
   const revealed = state.revealed.map((r, idx) => r || idx === i);
   const s = { ...state, revealed };
   if (state.stage === 'done') return s; // showing what nobody guessed: no points
@@ -77,7 +81,7 @@ function revealAnswer(state, i) {
 }
 
 function strike(state) {
-  if (state.phase !== 'round' || state.stage === 'done') return state;
+  if (state.phase !== 'round' || state.stage === 'done' || state.stage === 'ready') return state;
   const id = (state.flash?.id ?? 0) + 1;
   if (state.stage === 'faceoff') return { ...state, flash: { id, count: 1 } };
   if (state.stage === 'steal') return { ...award(state, state.control), flash: { id, count: 1 } };
@@ -177,15 +181,24 @@ export function reduce(state, action) {
       return revealAnswer(state, action.i);
     case 'strike':
       return strike(state);
+    // Face-off: choose who comes up for a team (before the question is shown).
+    case 'facer':
+      if (state.phase !== 'round' || state.stage !== 'ready' || ![0, 1].includes(action.team)) return state;
+      return { ...state, facers: (state.facers ?? [null, null]).map((f, i) => (i === action.team ? action.name ?? null : f)) };
+    // Players are up front: show the question (buzzing opens with it).
+    case 'startFaceoff':
+      if (state.phase !== 'round' || state.stage !== 'ready') return state;
+      return { ...state, stage: 'faceoff', faceoffNum: (state.faceoffNum ?? 0) + 1 };
     case 'play':
-      if (state.phase !== 'round' || !['faceoff', 'play'].includes(state.stage) || ![0, 1].includes(action.team)) return state;
+      if (state.phase !== 'round' || !['ready', 'faceoff', 'play'].includes(state.stage) || ![0, 1].includes(action.team)) return state;
       return { ...state, stage: 'play', control: action.team };
     case 'next':
       return next(state);
     case 'swapQuestion':
       // Don't like this one? Only before anything is revealed.
-      if (state.phase !== 'round' || state.stage !== 'faceoff' || state.revealed.some(Boolean)) return state;
-      return newRound({ ...state, queue: [...state.queue, state.q] }, state.roundNum);
+      if (state.phase !== 'round' || !['ready', 'faceoff'].includes(state.stage) || state.revealed.some(Boolean)) return state;
+      // Keep the face-off players; a swap before the reveal stays hidden.
+      return { ...newRound({ ...state, queue: [...state.queue, state.q] }, state.roundNum), facers: state.facers, stage: state.stage === 'faceoff' ? 'faceoff' : 'ready' };
     case 'adjust':
       return { ...state, teams: state.teams.map((t, i) => (i === action.team ? { ...t, score: t.score + action.delta } : t)) };
     case 'endGame':

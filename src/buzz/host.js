@@ -44,6 +44,10 @@ const assignedTeam = (name) => {
   const t = phoneTeams?.[(name || '').trim().toLowerCase()];
   return Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
 };
+// Family Feud's face-off: only these players can buzz, e.g. { 0: 'mom', 1: 'dad' }
+// (lowercased names; a team that isn't listed: anyone on it). null: anyone can buzz.
+let buzzers = null;
+let buzzerNames = null; // the same, as typed (for the phones to show)
 const listeners = new Set();
 
 function emit(patch = {}) {
@@ -83,6 +87,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
   extra: game.extra,
   you: entry.team,
   me: entry.name,
+  buzzers: buzzerNames,
 });
 
 // Fastest Finger: one answer per player (team). Ask the Audience: one vote per phone, so every
@@ -171,6 +176,7 @@ function handle(id, msg) {
     const t = entry.team;
     const b = state.buzz;
     if (t == null || !b.open || b.winner != null || b.lockedOut.includes(t)) return;
+    if (buzzers?.[t] && buzzers[t] !== (entry.name || '').trim().toLowerCase()) return;
     buzzSound();
     setBuzz({ ...b, open: false, winner: t, winnerName: entry.name || null });
   } else if (msg.type === 'finalWager' || msg.type === 'finalAnswer') {
@@ -318,6 +324,16 @@ function openAfterDelay(buzz) {
 }
 
 export const openBuzzing = () => openAfterDelay(state.buzz);
+
+// Who may buzz (Family Feud's face-off): { team index: player name } or null for anyone.
+// Names are shown on the phones, so each phone knows whether it's up.
+export function setBuzzers(map) {
+  const next = map && Object.keys(map).length ? Object.fromEntries(Object.entries(map).map(([t, n]) => [t, n.trim().toLowerCase()])) : null;
+  if (JSON.stringify(map ?? null) === JSON.stringify(buzzerNames)) return;
+  buzzers = next;
+  buzzerNames = next ? map : null;
+  broadcast();
+}
 
 // Wrong answer: lock that team out and let the others buzz in.
 export function lockOut(team) {

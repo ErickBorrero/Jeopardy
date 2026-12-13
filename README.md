@@ -149,6 +149,11 @@ enter a Daily Double wager, show the answer on the TV and go back to the board. 
 
 Everything for Family Feud is in `src/feud/` (screens and rules) and `game/feud/` (settings and questions).
 It shares the phone buzzers, sound on/off and celebration with Jeopardy.
+**Face-off:** each round starts with the question hidden. The TV shows who's facing off (each team takes turns through
+its phones; pick someone else, or "Anyone on the team", from the menu under the team). When they're up front, press
+**Space** (or ▶ on the host remote): the question appears and buzzing opens at the same moment. Only the two face-off
+players' phones can buzz.
+
 Once phones have joined, the setup screen lets you put each one on a team (or 🔀 Shuffle); phones left off pick their team on the phone.
 
 **How a game plays**
