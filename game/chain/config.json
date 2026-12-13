@@ -9,7 +9,7 @@
 	"bonusSeconds": 60,
 	"bonusPrize": 1000,
 	"sounds": {
-		"intro": "",
+		"intro": "/sounds/chain/theme-song.mp3",
 		"think": "/sounds/chain/speed-chain-music.mp3",
 		"roundStart": "",
 		"correct": "",
@@ -18,8 +18,8 @@
 		"finish": "",
 		"timeUp": "",
 		"tick": "",
-		"roundWin": "",
-		"bonusWin": "",
+		"roundWin": "/sounds/chain/winning-music.mp3",
+		"bonusWin": "/sounds/chain/winning-music.mp3",
 		"winner": ""
 	}
 }

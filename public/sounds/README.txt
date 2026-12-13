@@ -28,7 +28,7 @@ Leave a name empty ("") to use the built-in sound.
 It loops until the clue ends, e.g. "think": "/sounds/jeopardy/think.mp3"
 
 Chain Reaction has its own list in game/chain/config.json -> "sounds" (files go in sounds/chain/):
-  intro, think (looping music; silent without a file),
+  intro (theme song, plays once on round 1's start screen), think (loops during a round); both silent without a file,
   roundStart, correct, wrong, hint, finish (a team finishes its chain), timeUp, tick (last 10 seconds),
   roundWin, bonusWin, winner
 Leave a name empty ("") to use the built-in sound.

@@ -5,8 +5,8 @@
 // One-shot sounds: roundStart (a round begins), correct, wrong, hint, finish (a team finishes its
 //                  chain), timeUp (a team's clock runs out), tick (each second of the last 10),
 //                  roundWin (round results), bonusWin (bonus chain solved), winner (end of the game)
-// Music that loops (files only, silent without one): intro (setup and between rounds),
-//                  think (while a chain is being played)
+// Music (files only, silent without one): intro (the theme song, once, on round 1's start
+//                  screen), think (loops while a chain is being played)
 import { isMuted, tone } from '../sounds.js';
 import { config } from './content.js';
 
@@ -86,8 +86,9 @@ export function stopChain(name) {
   finished(entry);
 }
 
-// Looping music from a file. Returns a stop function. Does nothing without a file.
-export function loopChain(name) {
+// Music from a file, on a loop (or once with { once: true }). Returns a stop function.
+// Does nothing without a file.
+export function loopChain(name, { once = false } = {}) {
   const url = config.sounds?.[name];
   if (!url || isMuted()) return () => {};
   let stopped = false;
@@ -99,7 +100,7 @@ export function loopChain(name) {
     waiting.delete(start);
     if (stopped || audio) return;
     audio = new Audio(url);
-    audio.loop = true;
+    audio.loop = !once;
     audio.play().catch(() => !stopped && events.forEach((e) => window.addEventListener(e, retry)));
   };
   if (current) waiting.add(start);

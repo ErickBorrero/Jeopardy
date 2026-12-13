@@ -66,8 +66,16 @@ function loadSaved() {
 // Sounds for what just changed (from any button, key, phone or the host remote).
 function soundsFor(prev, next, action) {
   // With round music, the music is the start of the round; without it, a short jingle.
-  if (action.type === 'startRound' || action.type === 'startBonus') return config.sounds?.think ? undefined : playChain('roundStart');
-  if (next.phase === 'roundOver' && prev.phase !== 'roundOver') return playChain(next.results.rows.some((r) => r.won) ? 'roundWin' : 'timeUp');
+  if (action.type === 'startRound' || action.type === 'startBonus') {
+    stopChain(); // cut off the winning music from the last round
+    return config.sounds?.think ? undefined : playChain('roundStart');
+  }
+  // Winning music when the chain was solved: always in classic (the round ends when the chain is
+  // done); in race and solo once every team is done, if at least one team finished its chain.
+  if (next.phase === 'roundOver' && prev.phase !== 'roundOver') {
+    const solved = next.results.mode === 'classic' || next.results.rows.some((r) => r.finished);
+    return playChain(solved ? 'roundWin' : 'timeUp');
+  }
   if (next.phase === 'bonusOver' && prev.phase !== 'bonusOver') return playChain(next.bonusResult.finished ? 'bonusWin' : 'timeUp');
   if (prev.phase === 'classic' && next.phase === 'classic') {
     if (action.type === 'right') return playChain('correct');
@@ -249,10 +257,11 @@ export default function ChainApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [act, undo]);
 
-  // Music: the intro between rounds; the round music (config "think") while a chain is up,
-  // in regular rounds and the bonus speed round alike.
-  const music = !game || ['intro', 'roundOver', 'bonusPick'].includes(game.phase) ? 'intro' : ['classic', 'race', 'bonus'].includes(game.phase) ? `think:${game.round}:${game.phase}` : null;
-  useEffect(() => (music ? loopChain(music.split(':')[0]) : undefined), [music, muted]);
+  // Music: the theme song (config "intro") on round 1's start screen, once; the round music
+  // (config "think") on a loop while a chain is up, in regular rounds and speed rounds alike.
+  const music =
+    game?.phase === 'intro' && game.round === 1 ? 'intro' : ['classic', 'race', 'bonus'].includes(game?.phase) ? `think:${game.round}:${game.phase}` : null;
+  useEffect(() => (music ? loopChain(music.split(':')[0], { once: music === 'intro' }) : undefined), [music, muted]);
 
   const toggleMute = () => {
     setMuted(!muted);
