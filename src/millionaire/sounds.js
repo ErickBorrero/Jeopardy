@@ -3,7 +3,7 @@
 // game/millionaire/config.json -> "sounds", e.g. "correct": "/sounds/millionaire/millionaire-correct.mp3"
 //
 // One-shot sounds: letsPlay, finalAnswer, correct, wrong, million, walkAway, fifty (50:50), askAudience,
-//                  fastestFinger (Fastest Finger starts), fastestFingerWin, phoneAFriend (file only:
+//                  fastestFinger (Fastest Finger starts; file only), fastestFingerWin, phoneAFriend (file only:
 //                  plays while the Phone a Friend clock runs), phoneClock (ticks in the last 10 seconds
 //                  when there's no phoneAFriend file)
 // Music that loops (files only, silent without one): intro (setup and between players),

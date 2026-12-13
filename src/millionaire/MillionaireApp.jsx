@@ -78,7 +78,8 @@ function soundsFor(prev, next, action) {
     case 'audienceHide':
       return stopMil('askAudience');
     case 'ffStart':
-      return playMil('fastestFinger');
+      // Only with a file: no built-in sound here, the Fastest Finger music starts right away.
+      return hasMilFile('fastestFinger') ? playMil('fastestFinger') : undefined;
     case 'ffReveal':
       return playMil(next.ff.stage === 'results' && next.ff.results.some((r) => r.correct) ? 'fastestFingerWin' : 'phoneClock');
     default:
