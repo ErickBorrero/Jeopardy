@@ -215,8 +215,8 @@ To use your own, add a tab named **Millionaire** to the same Google Sheet. `game
 
 **Sounds:** all built in except the music. To use your own files, put them in `public/sounds/millionaire/` and fill in the names in
 `game/millionaire/config.json` -> `"sounds"`, e.g. `"correct": "/sounds/millionaire/millionaire-correct.mp3"`. Empty names use the built-in sound.
-Music that loops: `intro` (setup and between players), `think` (while a question is up), `thinkHard` (questions at level 11+; falls back to `think`),
+Music that loops: `intro` (setup and between players), `think` (while a question is up), `thinkHard` (questions at level 11+; falls back to `think`), `thinkMillion` (the million-dollar question),
 `fastestFingerMusic` (while phones answer Fastest Finger). One-shots: `letsPlay` (each new question), `finalAnswer` (plays until the reveal),
-`correct`, `wrong`, `million`, `walkAway`, `fifty` (50:50), `askAudience` (plays while the audience votes and stops when you show the results), `fastestFinger` (Fastest Finger starts), `fastestFingerWin`,
+`correct`, `wrong`, `million`, `walkAway`, `fifty` (50:50), `askAudience` (plays while the audience votes and stops when you show the results), `fastestFinger` (Fastest Finger starts), `fastestFingerWin`, `winner` (the end-of-game winner screen),
 `phoneAFriend` (plays during the Phone a Friend clock and stops when it ends), `phoneClock` (ticks in the last 10 seconds when there's no `phoneAFriend` file).
 Only one sound file plays at a time: a new sound cuts off the last one, and the looping music waits for it to finish.

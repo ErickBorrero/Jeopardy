@@ -3,11 +3,12 @@
 // game/millionaire/config.json -> "sounds", e.g. "correct": "/sounds/millionaire/millionaire-correct.mp3"
 //
 // One-shot sounds: letsPlay, finalAnswer, correct, wrong, million, walkAway, fifty (50:50), askAudience,
-//                  fastestFinger (Fastest Finger starts; file only), fastestFingerWin, phoneAFriend (file only:
+//                  fastestFinger (Fastest Finger starts; file only), fastestFingerWin, winner (end-of-game winner screen), phoneAFriend (file only:
 //                  plays while the Phone a Friend clock runs), phoneClock (ticks in the last 10 seconds
 //                  when there's no phoneAFriend file)
 // Music that loops (files only, silent without one): intro (setup and between players),
 //                  think (while a question is up), thinkHard (questions 11 and up; falls back to think),
+//                  thinkMillion (the last question, for the million; falls back to thinkHard),
 //                  fastestFingerMusic (while players answer Fastest Finger)
 //
 // Only one sound file plays at a time: a new one cuts off the last one (so a 30-second
@@ -115,7 +116,9 @@ export function stopMil(name) {
 // Waits for a one-shot file that's still playing. Browsers block music until the
 // first click or keypress, so it may start then.
 export function loopMil(name) {
-  const url = config.sounds?.[name] || (name === 'thinkHard' ? config.sounds?.think : '');
+  const s = config.sounds ?? {};
+  const fallbacks = { thinkMillion: ['thinkHard', 'think'], thinkHard: ['think'] };
+  const url = [name, ...(fallbacks[name] ?? [])].map((n) => s[n]).find(Boolean);
   if (!url || isMuted()) return () => {};
   let stopped = false;
   let audio = null;

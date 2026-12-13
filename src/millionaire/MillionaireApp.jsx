@@ -11,6 +11,7 @@ import {
   SETS,
   banked,
   guaranteed,
+  isLastStep,
   ladderOf,
   levelFor,
   money,
@@ -340,7 +341,7 @@ export default function MillionaireApp() {
       : game.phase === 'ff' && game.ff.stage === 'open'
         ? 'fastestFingerMusic'
         : game.phase === 'hot' && h.stage === 'ask' && !phoning
-          ? `${level >= 11 ? 'thinkHard' : 'think'}:${h.step}`
+          ? `${isLastStep(game) ? 'thinkMillion' : level >= 11 ? 'thinkHard' : 'think'}:${h.step}`
           : null;
   useEffect(() => (music ? loopMil(music.split(':')[0]) : undefined), [music, muted]);
   // Lifeline music stops when its lifeline is over (also after an undo).
@@ -767,7 +768,7 @@ function HotSeat({ game, act, buzz }) {
 
   return (
     <main className="mil-hot">
-      {h.stage === 'won' && <Celebration duration={14000} sound />}
+      {h.stage === 'won' && <Celebration duration={14000} />}
       <div className="mil-hot-main">
         <div className="mil-seat">
           <span className="mil-seat-name">💺 {player.name}</span>
@@ -962,9 +963,15 @@ function PhoneTimer({ ends, onDone }) {
 function Results({ game, act, onNewGame }) {
   const ranked = game.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.total - a.total);
   const top = ranked[0]?.total ?? 0;
+  // Winner music (the "winner" sound) while the confetti flies.
+  useEffect(() => {
+    if (top <= 0) return undefined;
+    playMil('winner');
+    return () => stopMil('winner');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="mil-results">
-      {top > 0 && <Celebration duration={12000} sound />}
+      {top > 0 && <Celebration duration={12000} />}
       <h1 className="mil-title">{top > 0 ? `${ranked.filter((p) => p.total === top).map((p) => p.name).join(' & ')} wins!` : 'Game over'}</h1>
       <ol className="mil-board">
         {ranked.map((p) => (
