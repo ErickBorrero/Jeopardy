@@ -14,7 +14,7 @@
 		"correct": "/sounds/millionaire/correct_VsVqwRb.mp3",
 		"wrong": "/sounds/millionaire/wrong_JbK803k.mp3",
 		"million": "/sounds/millionaire/million-win.mp3",
-		"walkAway": "",
+		"walkAway": "/sounds/millionaire/walk-away.mp3",
 		"fifty": "/sounds/millionaire/50_50.mp3",
 		"askAudience": "/sounds/millionaire/phone_2.mp3",
 		"fastestFinger": "",
