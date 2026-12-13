@@ -14,6 +14,7 @@ import { buzzersWanted, onRemote, setHostInfo, setPhoneTeams, startHost, syncGam
 import { phoneTeamsOf } from './components/TeamPicker.jsx';
 
 const SAVE_KEY = 'jeopardy-save-v1';
+const EARLY_LOCK_KEY = 'jeopardy-early-lock';
 
 function loadSaved() {
   try {
@@ -31,6 +32,9 @@ export default function App() {
   const [muted, setMutedState] = useState(isMuted());
   const [speak, setSpeakState] = useState(isSpeaking());
   const [showPhones, setShowPhones] = useState(false);
+  // Early-buzz lock: tapping a phone buzzer before buzzing opens locks that phone for a moment.
+  // Remembered on this computer; the phones follow it right away, even mid-game.
+  const [earlyLock, setEarlyLock] = useState(() => localStorage.getItem(EARLY_LOCK_KEY) !== '0');
   const [remoteClue, setRemoteClue] = useState(null); // what the open clue tells the host remote
   const buzzHost = useBuzzHost();
 
@@ -43,8 +47,8 @@ export default function App() {
   useEffect(() => {
     // Teams: phones the host put on a team land there (even after a refresh).
     setPhoneTeams(game?.teamMode ? phoneTeamsOf(game.teams) : null);
-    syncGame(game?.phase ?? null, game?.teams ?? []);
-  }, [game?.phase, game?.teams]);
+    syncGame(game?.phase ?? null, game?.teams ?? [], 'jeopardy', { earlyLock });
+  }, [game?.phase, game?.teams, earlyLock]);
 
   useEffect(() => {
     if (game) localStorage.setItem(SAVE_KEY, JSON.stringify(game));
@@ -137,6 +141,10 @@ export default function App() {
     setMuted(!muted);
     setMutedState(!muted);
   };
+  const toggleEarlyLock = () => {
+    localStorage.setItem(EARLY_LOCK_KEY, earlyLock ? '0' : '1');
+    setEarlyLock(!earlyLock);
+  };
   const toggleSpeak = () => {
     setSpeaking(!speak);
     setSpeakState(!speak);
@@ -161,6 +169,14 @@ export default function App() {
           </button>
           <button className="btn small" onClick={toggleSpeak} aria-pressed={speak}>
             {speak ? '🗣 Reading clues' : '🤐 Not reading clues'}
+          </button>
+          <button
+            className="btn small"
+            onClick={toggleEarlyLock}
+            aria-pressed={earlyLock}
+            title="When on, a phone that buzzes before buzzing opens is locked out for a moment"
+          >
+            {earlyLock ? '🔒 Early-buzz lock on' : '🔓 Early-buzz lock off'}
           </button>
           {game?.phase === 'board' && (
             <button className="btn small" onClick={endBoard}>

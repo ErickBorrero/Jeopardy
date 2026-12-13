@@ -233,6 +233,9 @@ function BuzzerPhone({ code }) {
     };
   }, [code]);
 
+  // On unless the TV turned it off. Turning it off mid-lock frees the phone at once.
+  const earlyLock = game?.extra?.earlyLock !== false;
+  const locked = penalty && earlyLock;
   const buzz = (e) => {
     e.preventDefault();
     const b = game?.buzz;
@@ -240,10 +243,12 @@ function BuzzerPhone({ code }) {
     // Feud face-off: only the player who's up for the team can buzz.
     const up = game.buzzers?.[game.you];
     if (up != null && up.trim().toLowerCase() !== (game.me || '').trim().toLowerCase()) return;
-    if (b.open && !penalty) {
+    if (b.open && !locked) {
       send({ type: 'buzz' });
       return;
     }
+    // The host can turn the early-buzz lock off (Jeopardy): an early tap then just does nothing.
+    if (!earlyLock) return;
     setPenalty(true);
     clearTimeout(penaltyTimer.current);
     penaltyTimer.current = setTimeout(() => setPenalty(false), PENALTY_MS);
@@ -549,7 +554,7 @@ function BuzzerPhone({ code }) {
 
   let look = 'wait';
   let label = 'Get ready';
-  let sub = 'Wait for BUZZ! Tapping early locks you out for a moment.';
+  let sub = earlyLock ? 'Wait for BUZZ! Tapping early locks you out for a moment.' : 'Wait for BUZZ!';
   if (w) {
     label = 'Daily Double';
     sub = `${game.teams[w.team]?.name} is wagering`;
@@ -593,13 +598,13 @@ function BuzzerPhone({ code }) {
     <div className="phone">
       {head}
       <button
-        className={`buzzer ${penalty ? 'penalty' : look}`}
+        className={`buzzer ${locked ? 'penalty' : look}`}
         onPointerDown={buzz}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {penalty ? 'Too early! 🔒' : label}
+        {locked ? 'Too early! 🔒' : label}
       </button>
-      <p className="phone-msg">{penalty ? 'Locked for a moment. Wait for BUZZ!' : sub}</p>
+      <p className="phone-msg">{locked ? 'Locked for a moment. Wait for BUZZ!' : sub}</p>
     </div>
   );
 }
