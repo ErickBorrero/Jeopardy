@@ -664,7 +664,7 @@ function MilSetup({ onStart, onPhones }) {
   );
 }
 
-// Which questions a player (or team) gets: Adults, Kids, Toddlers or Español.
+// Which questions a player (or team) gets: Adults, Kids, Toddlers, Español or Bible.
 function SetPicker({ value, onChange, who }) {
   return (
     <select className="mil-set-pick" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`Questions for ${who}`}>

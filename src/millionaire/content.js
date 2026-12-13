@@ -6,7 +6,7 @@
 //   Correct: the letter (A–D) or the text of the right answer.
 //   Level:   1 (easiest) to 15 (hardest). Write "FF" for a Fastest Finger First question,
 //            with its 4 items in A–D in the CORRECT order (the game shuffles them).
-//   Set:     leave blank for the regular (adult) questions, or write Kids, Toddler or Spanish.
+//   Set:     leave blank for the regular (adult) questions, or write Kids, Toddler, Spanish or Bible.
 //            Fastest Finger rows use the Set column too, so each set has its own.
 // The answers are shuffled every time a question is played, so it doesn't matter which letter the right one is in.
 import milConfig from '../../game/millionaire/config.json';
@@ -18,21 +18,22 @@ export const config = milConfig;
 
 // Live bindings, filled in by loadMillionaire().
 // A question: { id, level, question, answers: [4], correct: 0–3, shuffle }
-export let pools = { standard: [], kids: [], toddler: [], spanish: [] };
+export let pools = { standard: [], kids: [], toddler: [], spanish: [], bible: [] };
 // A Fastest Finger question: { id, prompt, items: [4, in the correct order] }, per set.
-export let fastest = { standard: [], kids: [], toddler: [], spanish: [] };
+export let fastest = { standard: [], kids: [], toddler: [], spanish: [], bible: [] };
 export const SET_KEYS = Object.keys(SETS);
 // A set with no questions borrows from the next one in its list.
-const BORROW = { standard: ['standard'], kids: ['kids', 'standard'], toddler: ['toddler', 'kids', 'standard'], spanish: ['spanish', 'standard'] };
+const BORROW = { standard: ['standard'], kids: ['kids', 'standard'], toddler: ['toddler', 'kids', 'standard'], spanish: ['spanish', 'standard'], bible: ['bible', 'standard'] };
 const chainOf = (set) => BORROW[set] ?? ['standard'];
 const firstFull = (lists, set) => chainOf(set).map((k) => lists[k] ?? []).find((l) => l.length) ?? [];
 export const poolFor = (set) => firstFull(pools, set);
 export const fastestFor = (set) => firstFull(fastest, set);
 export const anyFastest = () => SET_KEYS.some((k) => fastest[k]?.length);
 
-// The Set column: blank = regular; Kids, Toddler, Spanish (or Niños, Bebés, Español).
+// The Set column: blank = regular; Kids, Toddler, Spanish, Bible (or Niños, Bebés, Español, Biblia).
 export function setFromCell(text) {
   const t = String(text ?? '').toLowerCase();
+  if (/b[ií]bl/.test(t)) return 'bible';
   if (/toddl|beb[eé]|peque/.test(t)) return 'toddler';
   if (/span|espa[nñ]/.test(t)) return 'spanish';
   if (/kid|ni[nñ]o/.test(t)) return 'kids';

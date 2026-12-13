@@ -226,7 +226,7 @@ To use your own, add a tab named **Millionaire** to the same Google Sheet. `game
 |---|---|---|---|---|---|---|---|
 
 **Correct** is the letter (or the answer's text); the answers are shuffled when played, so any letter is fine. **Level** is 1 (easiest) to 15 (hardest), or `FF` for a Fastest Finger question with its
-4 items in A–D in the right order (the game shuffles them). **Set** is blank for regular questions or `Kids`. Anything the tab doesn't have
+4 items in A–D in the right order (the game shuffles them). **Set** is blank for regular questions, or `Kids`, `Toddler`, `Spanish` or `Bible`. Anything the tab doesn't have
 (say, no Kids or FF rows) comes from the built-in questions.
 
 **Sounds:** all built in except the music. To use your own files, put them in `public/sounds/millionaire/` and fill in the names in

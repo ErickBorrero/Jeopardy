@@ -32,6 +32,7 @@ export const SETS = {
   kids: 'Kids',
   toddler: 'Toddlers',
   spanish: 'Español',
+  bible: 'Bible',
 };
 const okSet = (s, fallback = 'standard') => (SETS[s] ? s : fallback);
 // A player's set (games saved before sets were per player have one set for everyone: g.set).

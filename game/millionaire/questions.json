@@ -1,5 +1,5 @@
 {
-  "_about": "Built-in questions, used for any set the Google Sheet's Millionaire tab has no questions for. Sets: standard (adults), kids, toddler, spanish. Each question is [question, RIGHT answer, wrong, wrong, wrong]; the game shuffles the answers. Levels 1-15 go from easy to hard. fastest: per set, [instruction, then 4 items in the CORRECT order]; the game shuffles them. A set with no Fastest Finger questions borrows from the next set (toddler -> kids -> standard, spanish -> standard).",
+  "_about": "Built-in questions, used for any set the Google Sheet's Millionaire tab has no questions for. Sets: standard (adults), kids, toddler, spanish, bible. Each question is [question, RIGHT answer, wrong, wrong, wrong]; the game shuffles the answers. Levels 1-15 go from easy to hard. fastest: per set, [instruction, then 4 items in the CORRECT order]; the game shuffles them. A set with no Fastest Finger questions borrows from the next set (toddler -> kids -> standard, spanish -> standard, bible -> standard).",
   "standard": {
     "1": [
       ["On which continent is Egypt?", "Africa", "Asia", "Europe", "South America"],
@@ -659,6 +659,83 @@
       ["¿Qué planeta gira casi tumbado de lado?", "Urano", "Neptuno", "Saturno", "Venus"]
     ]
   },
+  "bible": {
+    "1": [
+      ["Who built the ark?", "Noah", "Moses", "Abraham", "David"],
+      ["“In the beginning God created the heaven and the…”", "Earth", "Moon", "Garden", "Stars"],
+      ["How many disciples did Jesus choose?", "12", "7", "10", "40"]
+    ],
+    "2": [
+      ["What did God create on the first day?", "Light", "Animals", "Plants", "People"],
+      ["Who was swallowed by a great fish?", "Jonah", "Peter", "Elijah", "Samuel"],
+      ["What was the name of the first man?", "Adam", "Abel", "Noah", "Seth"]
+    ],
+    "3": [
+      ["In which town was Jesus born?", "Bethlehem", "Nazareth", "Jerusalem", "Capernaum"],
+      ["Who defeated Goliath?", "David", "Saul", "Samson", "Jonathan"],
+      ["At a wedding, what did Jesus turn water into?", "Wine", "Milk", "Oil", "Honey"]
+    ],
+    "4": [
+      ["Which city's walls fell after the Israelites marched around it?", "Jericho", "Babylon", "Nineveh", "Ai"],
+      ["Who led the Israelites out of Egypt?", "Moses", "Joshua", "Aaron", "Joseph"],
+      ["What is the first book of the Bible?", "Genesis", "Exodus", "Matthew", "Psalms"]
+    ],
+    "5": [
+      ["Who was thrown into the lions' den?", "Daniel", "Jeremiah", "Ezekiel", "Joseph"],
+      ["What gift from his father made Joseph's brothers jealous?", "A coat of many colors", "A gold ring", "A new sword", "A donkey"],
+      ["Who said he didn't know Jesus three times?", "Peter", "Judas", "Thomas", "John"]
+    ],
+    "6": [
+      ["Who is the oldest man in the Bible?", "Methuselah", "Noah", "Adam", "Abraham"],
+      ["What is the last book of the Bible?", "Revelation", "Jude", "Acts", "Malachi"],
+      ["Whose great strength was tied to his long hair?", "Samson", "Gideon", "Absalom", "Elijah"]
+    ],
+    "7": [
+      ["During the flood, how many days and nights did it rain?", "40", "7", "12", "100"],
+      ["Which disciple wouldn't believe until he saw Jesus' wounds?", "Thomas", "Andrew", "Philip", "Matthew"],
+      ["Who was the first king of Israel?", "Saul", "David", "Solomon", "Samuel"]
+    ],
+    "8": [
+      ["Which king asked God for wisdom?", "Solomon", "David", "Hezekiah", "Josiah"],
+      ["On which mountain did Moses receive the Ten Commandments?", "Mount Sinai", "Mount Zion", "Mount Carmel", "Mount of Olives"],
+      ["Who betrayed Jesus for 30 pieces of silver?", "Judas Iscariot", "Barabbas", "Pontius Pilate", "Peter"]
+    ],
+    "9": [
+      ["Who was Ruth's mother-in-law?", "Naomi", "Rachel", "Leah", "Miriam"],
+      ["Who went up to heaven in a whirlwind, with chariots of fire?", "Elijah", "Elisha", "Enoch", "Moses"],
+      ["What was the apostle Paul's name before?", "Saul", "Silas", "Simon", "Stephen"]
+    ],
+    "10": [
+      ["Who was the first Christian martyr?", "Stephen", "James", "Peter", "Paul"],
+      ["How many plagues did God send on Egypt?", "10", "7", "12", "3"],
+      ["Which tribe of Israel served as the priests?", "Levi", "Judah", "Benjamin", "Dan"]
+    ],
+    "11": [
+      ["Who wrote most of the Psalms?", "David", "Solomon", "Moses", "Asaph"],
+      ["What did Esau give Jacob for a bowl of stew?", "His birthright", "His sheep", "His sword", "His land"],
+      ["In which river was Jesus baptized?", "The Jordan", "The Nile", "The Euphrates", "The Tigris"]
+    ],
+    "12": [
+      ["Which tax collector climbed a tree to see Jesus?", "Zacchaeus", "Matthew", "Nicodemus", "Bartimaeus"],
+      ["Which prophet was told to marry Gomer?", "Hosea", "Amos", "Micah", "Joel"],
+      ["How many books are in the Protestant Bible?", "66", "39", "73", "27"]
+    ],
+    "13": [
+      ["Who was the father of John the Baptist?", "Zechariah", "Joseph", "Zebedee", "Simeon"],
+      ["How many books are in the Protestant Old Testament?", "39", "27", "46", "40"],
+      ["Which judge tested God with a fleece?", "Gideon", "Samson", "Deborah", "Ehud"]
+    ],
+    "14": [
+      ["Who was the high priest at Jesus' trial before the Sanhedrin?", "Caiaphas", "Eli", "Zadok", "Aaron"],
+      ["Which book of the Bible never mentions God by name?", "Esther", "Ruth", "Job", "Nahum"],
+      ["What was the name of Abraham's nephew who escaped Sodom?", "Lot", "Laban", "Terah", "Nahor"]
+    ],
+    "15": [
+      ["Which king of Salem blessed Abram with bread and wine?", "Melchizedek", "Abimelech", "Jethro", "Chedorlaomer"],
+      ["Who was chosen to replace Judas Iscariot as an apostle?", "Matthias", "Barnabas", "Silas", "Stephen"],
+      ["How old was Sarah when Isaac was born?", "90", "75", "100", "120"]
+    ]
+  },
   "fastest": {
     "standard": [
       ["Put these animals in order, smallest first", "Ant", "Mouse", "Dog", "Horse"],
@@ -703,6 +780,13 @@
       ["Ordena estos meses, empezando por el primero del año", "Enero", "Abril", "Julio", "Octubre"],
       ["Ordena estos planetas, del más cercano al Sol al más lejano", "Mercurio", "Venus", "Tierra", "Marte"],
       ["Ordena los días de la semana, empezando por el lunes", "Lunes", "Martes", "Miércoles", "Jueves"]
+    ],
+    "bible": [
+      ["Put these books in the order they appear in the Bible", "Genesis", "Exodus", "Leviticus", "Numbers"],
+      ["Put these in the order God made them in Genesis, first day first", "Light", "The sky", "Land and plants", "The sun, moon and stars"],
+      ["Put these people in the order they lived, earliest first", "Adam", "Noah", "Abraham", "Moses"],
+      ["Put these kings in order, earliest first", "Saul", "David", "Solomon", "Rehoboam"],
+      ["Put the four Gospels in Bible order", "Matthew", "Mark", "Luke", "John"]
     ]
   }
 }
