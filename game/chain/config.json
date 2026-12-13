@@ -1,0 +1,25 @@
+{
+	"title": "CHAIN REACTION",
+	"sheetUrl": "",
+	"sheetTab": "Chain Reaction",
+	"wordValues": [100, 200, 300, 400, 500],
+	"raceWinBonus": 3,
+	"hintAfterWrong": 3,
+	"wrongLockSeconds": 1.5,
+	"bonusSeconds": 60,
+	"bonusPrize": 1000,
+	"sounds": {
+		"intro": "",
+		"think": "",
+		"roundStart": "",
+		"correct": "",
+		"wrong": "",
+		"hint": "",
+		"finish": "",
+		"timeUp": "",
+		"tick": "",
+		"roundWin": "",
+		"bonusWin": "",
+		"winner": ""
+	}
+}

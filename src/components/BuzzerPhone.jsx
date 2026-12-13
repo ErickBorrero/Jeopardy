@@ -4,6 +4,7 @@ import { Peer, hasRelay, keepAlive, loadRelay, peerIdFor } from '../buzz/peer.js
 import { fmt } from './Scoreboard.jsx';
 import Celebration from './Celebration.jsx';
 import MillionairePhone from '../millionaire/Phone.jsx';
+import ChainPhone from '../chain/Phone.jsx';
 
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
@@ -172,7 +173,8 @@ function BuzzerPhone({ code }) {
           return;
         }
         if (msg?.type !== 'state') return;
-        setGame(msg);
+        // got: when it arrived, to line the phone's clock up with the TV's (msg.now).
+        setGame({ ...msg, got: Date.now() });
         const name = playerRef.current;
         if (msg.you == null && registeredRef.current && name) {
           if (!msg.teams.length) {
@@ -349,7 +351,7 @@ function BuzzerPhone({ code }) {
 
   const me = game.teams[game.you];
   const feud = game.kind === 'feud';
-  const money = feud ? (n) => `${n} pts` : game.kind === 'millionaire' ? (n) => `$${n.toLocaleString('en-US')}` : fmt;
+  const money = feud || game.kind === 'chain' ? (n) => `${n} pts` : game.kind === 'millionaire' ? (n) => `$${n.toLocaleString('en-US')}` : fmt;
   const b = game.buzz;
   const w = game.wager;
 
@@ -367,6 +369,8 @@ function BuzzerPhone({ code }) {
 
   // Who Wants to Be a Millionaire has its own phone screens (the winner screen below is shared).
   if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} />;
+  // Chain Reaction too.
+  if (game.kind === 'chain' && game.phase !== 'over') return <ChainPhone game={game} send={send} head={head} />;
 
   // Daily Double for this team: enter the wager here.
   if (w && w.team === game.you) {

@@ -2,6 +2,7 @@ Optional custom sound files go here (mp3 / wav / ogg), one folder per game:
   jeopardy/     -> listed in game/config.json
   feud/         -> listed in game/feud/config.json
   millionaire/  -> listed in game/millionaire/config.json
+  chain/        -> listed in game/chain/config.json
 
 The game ships with built-in synthesized sounds, so this folder can stay empty.
 To override a sound, drop a file here and point to it in game/config.json, e.g.
@@ -25,3 +26,9 @@ Leave a name empty ("") to use the built-in sound.
 
 "think" is the music played while teams are answering a clue (and in Final Jeopardy).
 It loops until the clue ends, e.g. "think": "/sounds/jeopardy/think.mp3"
+
+Chain Reaction has its own list in game/chain/config.json -> "sounds" (files go in sounds/chain/):
+  intro, think (looping music; silent without a file),
+  roundStart, correct, wrong, hint, finish (a team finishes its chain), timeUp, tick (last 10 seconds),
+  roundWin, bonusWin, winner
+Leave a name empty ("") to use the built-in sound.

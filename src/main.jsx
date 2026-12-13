@@ -10,14 +10,17 @@ const root = createRoot(document.getElementById('root'));
 const params = new URLSearchParams(window.location.search);
 
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
-// The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire) or &host=1 (Family Feud).
+// The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction)
+// or &host=1 (Family Feud).
 const room = params.get('room');
-// Which game: ?game=jeopardy, ?game=feud or ?game=millionaire. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire or ?game=chain. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
 
-if (room !== null && params.get('host') === 'millionaire') {
+if (room !== null && params.get('host') === 'chain') {
+  import('./chain/Remote.jsx').then(({ default: ChainRemote }) => root.render(<ChainRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'millionaire') {
   import('./millionaire/Remote.jsx').then(({ default: MillionaireRemote }) =>
     root.render(<MillionaireRemote code={room.trim().toUpperCase()} />)
   );
@@ -50,6 +53,17 @@ if (room !== null && params.get('host') === 'millionaire') {
     root.render(
       <React.StrictMode>
         <MillionaireApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'chain') {
+  loading('Loading chains…');
+  Promise.all([import('./chain/ChainApp.jsx'), import('./chain/content.js')]).then(async ([app, content]) => {
+    await content.loadChains();
+    const ChainApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <ChainApp />
       </React.StrictMode>
     );
   });

@@ -60,8 +60,10 @@ function emit(patch = {}) {
   listeners.forEach((l) => l());
 }
 
-const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hostInfo, buzz: state.buzz } : ({
+// now: the TV's clock, so phones can show timers that match it (Chain Reaction's race clocks).
+const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hostInfo && { ...hostInfo, now: Date.now() }, buzz: state.buzz } : ({
   type: 'state',
+  now: Date.now(),
   kind: game.kind,
   phase: game.phase,
   teams: game.teams,
