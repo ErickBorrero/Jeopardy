@@ -10,14 +10,18 @@ const root = createRoot(document.getElementById('root'));
 const params = new URLSearchParams(window.location.search);
 
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
-// The Family Feud host remote adds &host=1.
+// The host remotes add &host=jeopardy (Jeopardy) or &host=1 (Family Feud).
 const room = params.get('room');
 // Which game: ?game=jeopardy or ?game=feud. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
 
-if (room !== null && params.get('host') !== null) {
+if (room !== null && params.get('host') === 'jeopardy') {
+  import('./components/JeopardyRemote.jsx').then(({ default: JeopardyRemote }) =>
+    root.render(<JeopardyRemote code={room.trim().toUpperCase()} />)
+  );
+} else if (room !== null && params.get('host') !== null) {
   import('./feud/HostRemote.jsx').then(({ default: HostRemote }) =>
     root.render(<HostRemote code={room.trim().toUpperCase()} />)
   );

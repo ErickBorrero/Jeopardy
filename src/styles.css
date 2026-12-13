@@ -234,3 +234,31 @@ a.btn { text-decoration: none; display: inline-block; }
 .menu-jeopardy { background: linear-gradient(160deg, #1426d8, #060d6b); }
 .menu-feud { background: linear-gradient(160deg, #ff8a00, #b33a00 55%, #4a1200); }
 .menu-feud .menu-name { color: #fff3c4; }
+
+/* Jeopardy host remote (the host's phone) */
+.host-remote-qr { width: 100%; text-align: center; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.6rem; }
+.host-remote-qr summary { cursor: pointer; font-weight: 700; }
+.host-remote-qr .qr { width: 180px; height: 180px; margin: 0.5rem auto; display: block; }
+.phone.remote-j { justify-content: flex-start; gap: 0.8rem; padding-top: 0.8rem; user-select: text; -webkit-user-select: text; }
+.rj-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; font-size: 0.9rem; }
+.rj-title { font-weight: 800; white-space: nowrap; }
+.rj-scores { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; justify-content: flex-end; }
+.rj-scores b { color: var(--gold); }
+.rj-active { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.rj-status { font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.04em; }
+.rj-clue { font-size: 1.15rem; font-weight: 600; }
+.rj-answer-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; margin-bottom: -0.5rem; }
+.rj-answer { font-size: 1.6rem; width: 100%; word-break: break-word; }
+.rj-buttons { width: 100%; display: flex; flex-direction: column; gap: 0.55rem; align-items: stretch; }
+.rj-big { font-size: 1.2rem; padding: 0.85rem; }
+.rj-buzz { font-weight: 800; font-size: 1.2rem; color: var(--gold); }
+.rj-judge { justify-content: space-between; font-size: 1.15rem; }
+.rj-judge span { flex: 1; text-align: left; }
+.rj-judge .btn { padding: 0.55rem 1.3rem; font-size: 1.2rem; }
+.rj-box { width: 100%; display: flex; flex-direction: column; gap: 0.6rem; align-items: center; background: rgba(0, 0, 0, 0.3); border-radius: 8px; padding: 0.8rem; }
+.rj-final-row { text-align: left; width: 100%; }
+.rj-hint { margin: 0; }
+.rj-board { display: grid; gap: 3px; width: 100%; }
+.rj-cat { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; background: rgba(0, 0, 0, 0.35); padding: 0.3rem 0.1rem; border-radius: 4px; display: grid; place-items: center; word-break: break-word; }
+.rj-cell { font: inherit; font-family: Impact, sans-serif; font-size: 1rem; color: var(--gold); background: var(--blue); border: 1px solid #000; border-radius: 4px; padding: 0.6rem 0; cursor: pointer; }
+.rj-cell:disabled { background: rgba(0, 0, 0, 0.3); cursor: default; }

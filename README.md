@@ -137,6 +137,10 @@ The header has buttons to mute everything and to have clues read aloud with text
 
 The game state is saved in the browser, so a refresh resumes where you left off. Click a team name to give it control, and use the ±100 buttons to fix scores.
 
+**Host remote:** in the 📱 Buzzers panel, open "Host remote" and scan it with the host's phone. It shows the answer to the clue
+on the TV (without revealing it), the Final Jeopardy answer, and the board. From it you can pick clues, open buzzing, mark ✓ / ✗,
+enter a Daily Double wager, show the answer on the TV and go back to the board. Only the host should scan that one.
+
 ## Family Feud
 
 Everything for Family Feud is in `src/feud/` (screens and rules) and `game/feud/` (settings and questions).

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { config } from '../content.js';
 import { playSound, playThink, speakText, stopSpeaking } from '../sounds.js';
 import { fmt } from './Scoreboard.jsx';
@@ -6,13 +6,14 @@ import {
   clearWager,
   closeBuzzing,
   lockOut,
+  onRemote,
   openBuzzing,
   requestWager,
   resetBuzz,
   useBuzzHost,
 } from '../buzz/host.js';
 
-export default function ClueModal({ category, clue, isDouble, teams, active, maxBoardValue, onScore, onClose }) {
+export default function ClueModal({ category, clue, isDouble, teams, active, maxBoardValue, onScore, onClose, onRemoteState }) {
   const seconds = config.clueSeconds ?? 0;
   const [stage, setStage] = useState(isDouble ? 'wager' : 'clue');
   const [wager, setWager] = useState(Math.min(clue.value, Math.max(5, teams[active].score)));
@@ -118,6 +119,48 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
 
   const eligible = isDouble ? [active] : teams.map((_, i) => i);
 
+  const reveal = () => {
+    setRevealed(true);
+    closeBuzzing();
+  };
+
+  // Host remote: tell the host's phone about this clue (with the answer)...
+  useEffect(() => {
+    onRemoteState?.({
+      category: category.name,
+      value: clue.value,
+      text: clue.clue,
+      answer: clue.answer,
+      isDouble,
+      team: active,
+      stage,
+      wager: Number(wager) || 0,
+      maxWager,
+      revealed,
+      locked,
+      attempted,
+      eligible,
+      buzzOn,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, wager, revealed, locked, attempted, buzzOn]);
+  useEffect(() => () => onRemoteState?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ...and act on its buttons. A ref keeps the handler current without re-subscribing.
+  const remote = useRef();
+  remote.current = (action, arg) => {
+    const i = Number(arg);
+    if (action === 'wager' && stage === 'wager') lockWager(arg);
+    if (stage !== 'clue') return;
+    if (action === 'buzz' && showBuzz && !buzz.open && !buzz.opening && buzz.winner == null) openBuzzing();
+    else if ((action === 'correct' || action === 'wrong') && !locked && eligible.includes(i) && !attempted.includes(i)) {
+      if (action === 'correct') correct(i);
+      else wrong(i);
+    } else if (action === 'reveal' && !revealed) reveal();
+    else if (action === 'close') onClose(winner);
+  };
+  useEffect(() => onRemote((action, arg) => remote.current(action, arg)), []);
+
   return (
     <div className="overlay">
       <div className="modal">
@@ -221,10 +264,7 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
               {!revealed && (
                 <button
                   className="btn"
-                  onClick={() => {
-                    setRevealed(true);
-                    closeBuzzing();
-                  }}
+                  onClick={reveal}
                 >
                   Reveal answer
                 </button>

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { categories, config, hasFinal, pickDailyDoubles } from './content.js';
+import { useEffect, useRef, useState } from 'react';
+import { categories, config, finalClue, hasFinal, pickDailyDoubles } from './content.js';
 import { isMuted, isSpeaking, playSound, setMuted, setSpeaking } from './sounds.js';
 import Splash from './components/Splash.jsx';
 import Setup from './components/Setup.jsx';
@@ -9,7 +9,8 @@ import ClueModal from './components/ClueModal.jsx';
 import FinalJeopardy from './components/FinalJeopardy.jsx';
 import Results from './components/Results.jsx';
 import PhonesPanel from './components/PhonesPanel.jsx';
-import { buzzersWanted, startHost, syncGame, useBuzzHost } from './buzz/host.js';
+import HostRemoteQr from './components/HostRemoteQr.jsx';
+import { buzzersWanted, onRemote, setHostInfo, startHost, syncGame, useBuzzHost } from './buzz/host.js';
 
 const SAVE_KEY = 'jeopardy-save-v1';
 
@@ -29,6 +30,7 @@ export default function App() {
   const [muted, setMutedState] = useState(isMuted());
   const [speak, setSpeakState] = useState(isSpeaking());
   const [showPhones, setShowPhones] = useState(false);
+  const [remoteClue, setRemoteClue] = useState(null); // what the open clue tells the host remote
   const buzzHost = useBuzzHost();
 
   // Phone buzzers stay on across refreshes once turned on.
@@ -90,6 +92,41 @@ export default function App() {
       setGame({ ...game, phase: hasFinal ? 'final' : 'over' });
     }
   };
+
+  // Host remote (the host's phone): it sees the board, the open clue with its
+  // answer, and the Final Jeopardy answer. Players' phones never get any of this.
+  const finalAnswers = buzzHost.final?.answers;
+  useEffect(() => {
+    setHostInfo({
+      kind: 'jeopardy',
+      phase: game?.phase ?? 'setup',
+      teams: game?.teams ?? [],
+      active: game?.active ?? 0,
+      board: game
+        ? categories.map((cat, c) => ({
+            name: cat.name,
+            clues: cat.clues.map((x, r) => ({ value: x.value, used: Boolean(game.used[`${c}-${r}`]) })),
+          }))
+        : [],
+      clue: game?.phase === 'board' ? remoteClue : null,
+      final:
+        game?.phase === 'final' && finalClue
+          ? { category: finalClue.category, clue: finalClue.clue, answer: finalClue.answer, answers: finalAnswers ?? {} }
+          : null,
+    });
+  }, [game, remoteClue, finalAnswers]);
+
+  // The host remote can pick a clue from the board.
+  const pickRef = useRef();
+  pickRef.current = (c, r) => {
+    if (game?.phase !== 'board' || selected) return;
+    if (!categories[c]?.clues[r] || game.used[`${c}-${r}`]) return;
+    pickClue(c, r);
+  };
+  useEffect(
+    () => onRemote((action, arg) => action === 'pick' && pickRef.current(Number(arg?.c), Number(arg?.r))),
+    []
+  );
 
   const toggleMute = () => {
     setMuted(!muted);
@@ -169,10 +206,15 @@ export default function App() {
           maxBoardValue={maxBoardValue}
           onScore={adjust}
           onClose={closeClue}
+          onRemoteState={setRemoteClue}
         />
       )}
 
-      {showPhones && <PhonesPanel teams={game?.teams ?? []} onClose={() => setShowPhones(false)} />}
+      {showPhones && (
+        <PhonesPanel teams={game?.teams ?? []} onClose={() => setShowPhones(false)}>
+          <HostRemoteQr code={buzzHost.code} remotes={buzzHost.remotes ?? 0} game="jeopardy" />
+        </PhonesPanel>
+      )}
     </div>
   );
 }
