@@ -2,30 +2,6 @@
   "_about": "Built-in questions, used when the Google Sheet has no Millionaire tab. Each question is [question, RIGHT answer, wrong, wrong, wrong]; the game shuffles the answers. Levels 1-15 go from easy to hard. fastest: [instruction, then 4 items in the CORRECT order]; the game shuffles them.",
   "standard": {
     "1": [
-      ["What color do you get when you mix blue and yellow?", "Green", "Purple", "Orange", "Brown"],
-      ["How many days are in a week?", "7", "5", "6", "8"],
-      ["Which animal says \"moo\"?", "Cow", "Sheep", "Pig", "Duck"],
-      ["What do bees make?", "Honey", "Milk", "Silk", "Butter"],
-      ["Which of these is a fruit?", "Banana", "Carrot", "Potato", "Celery"],
-      ["What is frozen water called?", "Ice", "Steam", "Fog", "Dew"],
-      ["Which shape has three sides?", "Triangle", "Square", "Circle", "Hexagon"],
-      ["What do you call a baby dog?", "Puppy", "Kitten", "Calf", "Cub"],
-      ["Which meal is usually eaten in the morning?", "Breakfast", "Lunch", "Dinner", "Supper"],
-      ["Which holiday is celebrated on December 25?", "Christmas", "Halloween", "Thanksgiving", "Easter"]
-    ],
-    "2": [
-      ["How many legs does a spider have?", "8", "6", "10", "12"],
-      ["What is the largest ocean on Earth?", "Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"],
-      ["Which planet is known as the Red Planet?", "Mars", "Venus", "Jupiter", "Saturn"],
-      ["What is the capital of the United States?", "Washington, D.C.", "New York City", "Philadelphia", "Boston"],
-      ["Which instrument usually has 88 keys?", "Piano", "Guitar", "Violin", "Trumpet"],
-      ["In which sport do you score a touchdown?", "American football", "Baseball", "Basketball", "Hockey"],
-      ["How many minutes are in an hour?", "60", "30", "100", "90"],
-      ["Which gas do plants take in from the air to make food?", "Carbon dioxide", "Oxygen", "Helium", "Hydrogen"],
-      ["Which bird is the national bird of the United States?", "Bald eagle", "Wild turkey", "Robin", "Blue jay"],
-      ["What is the opposite of \"ancient\"?", "Modern", "Old", "Antique", "Historic"]
-    ],
-    "3": [
       ["On which continent is Egypt?", "Africa", "Asia", "Europe", "South America"],
       ["How many sides does a hexagon have?", "6", "5", "7", "8"],
       ["Which country is home to wild kangaroos?", "Australia", "Brazil", "India", "South Africa"],
@@ -37,7 +13,7 @@
       ["How many players does a soccer team have on the field at once?", "11", "9", "10", "12"],
       ["Which U.S. state is nicknamed the Sunshine State?", "Florida", "California", "Arizona", "Hawaii"]
     ],
-    "4": [
+    "2": [
       ["What is the hardest natural substance?", "Diamond", "Gold", "Iron", "Quartz"],
       ["Which ocean lies between the United States and Europe?", "Atlantic Ocean", "Pacific Ocean", "Indian Ocean", "Southern Ocean"],
       ["At sea level, water boils at what temperature?", "212°F", "100°F", "180°F", "250°F"],
@@ -49,7 +25,7 @@
       ["Which ship sank in 1912 after hitting an iceberg?", "Titanic", "Lusitania", "Britannic", "Mayflower"],
       ["What is a group of lions called?", "A pride", "A pack", "A herd", "A flock"]
     ],
-    "5": [
+    "3": [
       ["Who was the first President of the United States?", "George Washington", "John Adams", "Thomas Jefferson", "Abraham Lincoln"],
       ["What is the chemical symbol for gold?", "Au", "Ag", "Gd", "Go"],
       ["Which planet is closest to the Sun?", "Mercury", "Venus", "Earth", "Mars"],
@@ -61,7 +37,7 @@
       ["What is the largest U.S. state by area?", "Alaska", "Texas", "California", "Montana"],
       ["What is the currency of Japan?", "Yen", "Won", "Yuan", "Ringgit"]
     ],
-    "6": [
+    "4": [
       ["How many bones are in the adult human body?", "206", "186", "226", "256"],
       ["Which element has the chemical symbol Fe?", "Iron", "Fluorine", "Fermium", "Lead"],
       ["In what year did World War II end?", "1945", "1918", "1939", "1950"],
@@ -73,7 +49,7 @@
       ["What is the largest desert in Africa?", "Sahara", "Kalahari", "Namib", "Gobi"],
       ["Who received the first U.S. patent for the telephone?", "Alexander Graham Bell", "Thomas Edison", "Nikola Tesla", "Samuel Morse"]
     ],
-    "7": [
+    "5": [
       ["Which planet spins tipped over on its side?", "Uranus", "Neptune", "Venus", "Jupiter"],
       ["What is the capital of Australia?", "Canberra", "Sydney", "Melbourne", "Brisbane"],
       ["In which country were the ancient Olympic Games held?", "Greece", "Italy", "Egypt", "Turkey"],
@@ -85,7 +61,7 @@
       ["Which painter famously cut off part of his own ear?", "Vincent van Gogh", "Claude Monet", "Salvador Dalí", "Rembrandt"],
       ["What is the largest country in South America by area?", "Brazil", "Argentina", "Peru", "Colombia"]
     ],
-    "8": [
+    "6": [
       ["What is the chemical formula for table salt?", "NaCl", "KCl", "H₂O", "CaCO₃"],
       ["Who was the U.S. President during the Civil War?", "Abraham Lincoln", "Ulysses S. Grant", "Andrew Johnson", "James Buchanan"],
       ["What is the capital of Brazil?", "Brasília", "Rio de Janeiro", "São Paulo", "Salvador"],
@@ -97,7 +73,7 @@
       ["Which U.S. state has the most people?", "California", "Texas", "Florida", "New York"],
       ["What is the largest country in the world by area?", "Russia", "Canada", "China", "United States"]
     ],
-    "9": [
+    "7": [
       ["Which planet has the storm called the Great Red Spot?", "Jupiter", "Saturn", "Mars", "Neptune"],
       ["Who wrote the novel \"1984\"?", "George Orwell", "Aldous Huxley", "Ray Bradbury", "H. G. Wells"],
       ["What is the capital of Turkey?", "Ankara", "Istanbul", "Izmir", "Antalya"],
@@ -109,7 +85,7 @@
       ["Water freezes at about what temperature in kelvins?", "273 K", "0 K", "100 K", "373 K"],
       ["Who painted the ceiling of the Sistine Chapel?", "Michelangelo", "Raphael", "Leonardo da Vinci", "Donatello"]
     ],
-    "10": [
+    "8": [
       ["What is the smallest country in the world by area?", "Vatican City", "Monaco", "San Marino", "Liechtenstein"],
       ["Which element has atomic number 1?", "Hydrogen", "Helium", "Lithium", "Oxygen"],
       ["Who was the first woman to win a Nobel Prize?", "Marie Curie", "Rosalind Franklin", "Ada Lovelace", "Florence Nightingale"],
@@ -120,6 +96,30 @@
       ["Which organ makes insulin?", "Pancreas", "Liver", "Kidney", "Spleen"],
       ["What is the highest mountain above sea level?", "Mount Everest", "K2", "Kangchenjunga", "Denali"],
       ["Who is credited with the epic poem \"The Odyssey\"?", "Homer", "Virgil", "Sophocles", "Plato"]
+    ],
+    "9": [
+      ["What is the capital of Switzerland?", "Bern", "Zurich", "Geneva", "Basel"],
+      ["How many strings does a standard violin have?", "4", "5", "6", "3"],
+      ["Which planet is closest in size to Earth?", "Venus", "Mars", "Mercury", "Neptune"],
+      ["Who wrote \"The Adventures of Tom Sawyer\"?", "Mark Twain", "Jack London", "Herman Melville", "Nathaniel Hawthorne"],
+      ["In which country is the city of Marrakech?", "Morocco", "Algeria", "Tunisia", "Egypt"],
+      ["Which was the last state to join the United States?", "Hawaii", "Alaska", "Arizona", "New Mexico"],
+      ["What is the main language spoken in Brazil?", "Portuguese", "Spanish", "French", "Italian"],
+      ["Which vitamin does your skin make from sunlight?", "Vitamin D", "Vitamin C", "Vitamin A", "Vitamin B12"],
+      ["Who was the first person to walk on the Moon?", "Neil Armstrong", "Buzz Aldrin", "Yuri Gagarin", "John Glenn"],
+      ["The Bermuda Triangle is in which ocean?", "Atlantic", "Pacific", "Indian", "Arctic"]
+    ],
+    "10": [
+      ["What is the capital of Vietnam?", "Hanoi", "Ho Chi Minh City", "Hue", "Da Nang"],
+      ["How many players does one ice hockey team have on the ice, counting the goalie?", "6", "5", "7", "11"],
+      ["Which chess piece can only move diagonally?", "Bishop", "Rook", "Knight", "Queen"],
+      ["Which scientist is best known for the theory of evolution by natural selection?", "Charles Darwin", "Gregor Mendel", "Jean-Baptiste Lamarck", "Louis Pasteur"],
+      ["In what year did Christopher Columbus first reach the Americas?", "1492", "1498", "1488", "1500"],
+      ["Which country has more ancient pyramids than any other?", "Sudan", "Egypt", "Mexico", "Peru"],
+      ["Which part of the blood fights infections?", "White blood cells", "Red blood cells", "Platelets", "Plasma"],
+      ["In a web address, what does \"www\" stand for?", "World Wide Web", "World Web Wide", "Wide World Web", "Web World Wide"],
+      ["Which instrument did Louis Armstrong famously play?", "Trumpet", "Saxophone", "Trombone", "Clarinet"],
+      ["Which African country was once known as Abyssinia?", "Ethiopia", "Eritrea", "Somalia", "Kenya"]
     ],
     "11": [
       ["What is the capital of Mongolia?", "Ulaanbaatar", "Astana", "Bishkek", "Tashkent"],

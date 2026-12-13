@@ -7,6 +7,7 @@
 //   Level:   1 (easiest) to 15 (hardest). Write "FF" for a Fastest Finger First question,
 //            with its 4 items in A–D in the CORRECT order (the game shuffles them).
 //   Set:     leave blank for the regular questions, or write "Kids" for the kid-friendly set.
+// The answers are shuffled every time a question is played, so it doesn't matter which letter the right one is in.
 import milConfig from '../../game/millionaire/config.json';
 import bundled from '../../game/millionaire/questions.json';
 import { config as jeopardyConfig, fetchCsv, spreadsheetId, tabCsvUrl } from '../content.js';
@@ -64,7 +65,7 @@ export function fromRows(table) {
       question,
       answers,
       correct,
-      shuffle: false,
+      shuffle: true,
     });
   }
   if (!out.standard.length && !out.kids.length) throw new Error('No Millionaire questions were found in the sheet.');

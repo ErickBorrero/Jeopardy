@@ -203,13 +203,13 @@ Host keys: `A–D` pick · `Enter` final answer → reveal → next · `F` 50:50
 It shows the right answer (✓) and has every button: pick their answer, final answer, reveal, lifelines, walk away, Fastest Finger and who plays next.
 
 **Questions:** 150 regular questions (10 per level), 75 kid-friendly ones (5 per level) and 20 Fastest Finger questions are built in
-(`game/millionaire/questions.json`). Answers are shuffled each time and played questions are remembered on that computer, so new ones come first.
+(`game/millionaire/questions.json`), getting harder from $100 to the million. Answers are shuffled each time and played questions are remembered on that computer, so new ones come first.
 To use your own, add a tab named **Millionaire** to the same Google Sheet. `game/millionaire/sheet-starter.csv` shows the format:
 
 | Question | A | B | C | D | Correct | Level | Set |
 |---|---|---|---|---|---|---|---|
 
-**Correct** is the letter (or the answer's text). **Level** is 1 (easiest) to 15 (hardest), or `FF` for a Fastest Finger question with its
+**Correct** is the letter (or the answer's text); the answers are shuffled when played, so any letter is fine. **Level** is 1 (easiest) to 15 (hardest), or `FF` for a Fastest Finger question with its
 4 items in A–D in the right order (the game shuffles them). **Set** is blank for regular questions or `Kids`. Anything the tab doesn't have
 (say, no Kids or FF rows) comes from the built-in questions.
 
