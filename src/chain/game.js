@@ -64,7 +64,12 @@ export function wordValue(cfg, round) {
   return round <= v.length ? v[round - 1] : v[v.length - 1] + (round - v.length) * 100;
 }
 // How hard the chains get: round 1 easy, round 2 medium, round 3+ hard (kids top out at medium).
-export const levelFor = (game, round) => Math.min(isKidSet(game.set) ? 2 : 3, Math.max(1, round));
+export const levelFor = (game, round, set = game.set) => Math.min(isKidSet(set) ? 2 : 3, Math.max(1, round));
+// Short names for the chain sets (shown next to a team when teams play different sets).
+export const SET_TAGS = { standard: 'Regular', kids: 'Kids', spanish: 'Español', spanishKids: 'Español niños' };
+// The chain set a team plays: race mode can give each team its own (kids vs. adults, a Spanish team…).
+export const teamSet = (game, i) => game.teams[i]?.set ?? game.set;
+export const mixedSets = (game) => new Set(game.teams.map((_, i) => teamSet(game, i))).size > 1;
 
 // ---------------------------------------------------------------- start
 
@@ -88,7 +93,13 @@ export function startGame({ mode = 'classic', teams, set = 'standard', length = 
       bonusSeconds: cfg.bonusSeconds ?? 60,
       bonusPrize: cfg.bonusPrize ?? 1000,
     },
-    teams: teams.map((t) => ({ name: t.name, members: t.members ?? [], score: 0 })),
+    teams: teams.map((t) => ({
+      name: t.name,
+      members: t.members ?? [],
+      score: 0,
+      // Race only: this team's own chain set (otherwise everyone plays `set`).
+      ...(mode === 'race' && t.set && t.set !== set ? { set: t.set } : {}),
+    })),
     round: 1,
     phase: 'intro', // intro | classic | race | roundOver | bonusPick | bonus | bonusOver | over
     classic: null,

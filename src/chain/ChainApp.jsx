@@ -7,7 +7,7 @@
 //   U: undo
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, pickChains, pools, source } from './content.js';
-import { COUNTDOWN_MS, MODES, SETS, levelFor, msLeft, publicView, reduce, runDone, startGame, wordValue } from './game.js';
+import { COUNTDOWN_MS, MODES, SETS, SET_TAGS, levelFor, mixedSets, msLeft, publicView, reduce, runDone, startGame, teamSet, wordValue } from './game.js';
 import { loopChain, playChain, stopChain } from './sounds.js';
 import { Countdown, Ladder, RunClock, points, secs } from './parts.jsx';
 import { isMuted, setMuted } from '../sounds.js';
@@ -38,6 +38,19 @@ function demoGame() {
     return { ...g, phase: 'over', round: 3, teams: g.teams.map((t, i) => ({ ...t, score: [2400, 1900][i] })) };
   }
   return null;
+}
+
+// One chain per team for a race round, each from the team's own set, all the same number of words.
+function raceChains(g) {
+  const bySet = {};
+  g.teams.forEach((_, i) => (bySet[teamSet(g, i)] ||= []).push(i));
+  const chains = [];
+  for (const [set, teams] of Object.entries(bySet)) {
+    const picked = pickChains(set, levelFor(g, g.round, set), g.length, teams.length);
+    teams.forEach((t, k) => (chains[t] = picked[k % picked.length]));
+  }
+  const n = Math.min(...chains.map((c) => c.words.length));
+  return chains.map((c) => ({ ...c, words: c.words.slice(0, n) }));
 }
 
 function loadSaved() {
@@ -118,13 +131,13 @@ export default function ChainApp() {
       }
       if (action === 'startRound') {
         if (g.phase !== 'intro') return;
-        const count = g.mode === 'classic' ? 1 : g.teams.length;
-        const chains = pickChains(g.set, levelFor(g, g.round), g.length, count);
+        const chains = g.mode === 'classic' ? pickChains(g.set, levelFor(g, g.round), g.length, 1) : raceChains(g);
         return dispatch({ type: 'startRound', chains });
       }
       if (action === 'startBonus') {
         if (g.phase !== 'bonusPick') return;
-        const [chain] = pickChains(g.set, levelFor(g, g.round), g.length, 1);
+        const set = teamSet(g, g.bonusTeam);
+        const [chain] = pickChains(set, levelFor(g, g.round, set), g.length, 1);
         return dispatch({ type: 'startBonus', chain });
       }
       if (action === 'pause') return dispatch({ type: g.race?.pausedAt != null ? 'resume' : 'pause' });
@@ -346,6 +359,7 @@ function ChainSetup({ onStart, onPhones }) {
   const [teamNames, setTeamNames] = useState(['Team 1', 'Team 2']);
   const [assign, setAssign] = useState({});
   const [excluded, setExcluded] = useState([]);
+  const [teamSets, setTeamSets] = useState({}); // race: team index → chain set, when it differs
   const host = useBuzzHost();
   const solo = s.mode === 'solo';
   const teamsMode = !solo && who === 'teams';
@@ -365,6 +379,14 @@ function ChainSetup({ onStart, onPhones }) {
     setNames(list);
   };
 
+  // The teams as they'll be in the game (for picking each team's chains in race mode).
+  const teamList = solo
+    ? []
+    : teamsMode
+      ? teamNames.map((n, i) => n.trim() || `Team ${i + 1}`)
+      : [...phones, ...names.map((n, i) => n.trim() || `Player ${phones.length + i + 1}`)];
+  const setOf = (i) => (s.mode === 'race' ? teamSets[i] ?? s.set : s.set);
+
   const submit = (e) => {
     e.preventDefault();
     const opts = { mode: s.mode, set: s.set, length: s.length, rounds: s.rounds, clock: s.clock, hintPenalty: s.hintPenalty, bonus: s.bonus };
@@ -375,10 +397,9 @@ function ChainSetup({ onStart, onPhones }) {
     if (teamsMode) {
       if (!teamNames.length) return;
       const members = membersOf(assign, phones, teamNames.length);
-      return onStart({ ...opts, teams: teamNames.map((n, i) => ({ name: n.trim() || `Team ${i + 1}`, members: members[i] })) });
+      return onStart({ ...opts, teams: teamList.map((name, i) => ({ name, members: members[i], set: setOf(i) })) });
     }
-    const all = [...phones, ...names.map((n, i) => n.trim() || `Player ${phones.length + i + 1}`)];
-    if (all.length) onStart({ ...opts, teams: all.map((name) => ({ name, members: [] })) });
+    if (teamList.length) onStart({ ...opts, teams: teamList.map((name, i) => ({ name, members: [], set: setOf(i) })) });
   };
 
   const count = pools[s.set]?.length ?? 0;
@@ -502,6 +523,23 @@ function ChainSetup({ onStart, onPhones }) {
             ))}
           </select>
         </label>
+        {s.mode === 'race' && teamList.length > 1 && (
+          <details className="cr-team-sets" open={Object.values(teamSets).some((v) => v !== s.set)}>
+            <summary>Different chains for each team (kids vs. adults, a Spanish team…)</summary>
+            {teamList.map((name, i) => (
+              <label className="cr-option" key={i}>
+                <span>{name}</span>
+                <select value={setOf(i)} onChange={(e) => setTeamSets({ ...teamSets, [i]: e.target.value })} aria-label={`Chains for ${name}`}>
+                  {Object.entries(SETS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </details>
+        )}
         {s.mode !== 'classic' && (
           <>
             <label className="cr-option">
@@ -783,7 +821,10 @@ function RunPanel({ game, race, run, raw, team, name, act, single }) {
   return (
     <section className={`cr-run ${done ? (run.finished ? 'finished' : 'out') : ''} ${single ? 'single' : ''}`}>
       <header className="cr-run-head">
-        <span className="cr-run-name">{name}</span>
+        <span className="cr-run-name">
+          {name}
+          {mixedSets(game) && <small className="cr-set-tag">{SET_TAGS[teamSet(game, team)] ?? ''}</small>}
+        </span>
         <RunClock race={race} run={raw} />
       </header>
       <div className="cr-progress">
