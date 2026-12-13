@@ -5,10 +5,10 @@
 	"phoneAFriendSeconds": 30,
 	"fastestFingerSeconds": 20,
 	"sounds": {
-		"intro": "/sounds/millionaire/intro_2_XIpcikv.mp3",
+		"intro": "/sounds/millionaire/Main_Theme.mp3",
 		"letsPlay": "/sounds/millionaire/play_EWmkW31.mp3",
 		"think": "/sounds/millionaire/question3_2.mp3",
-		"thinkHard": "",
+		"thinkHard": "/sounds/millionaire/125000_250000_music.mp3",
 		"finalAnswer": "/sounds/millionaire/final_2_41YMqQj.mp3",
 		"correct": "/sounds/millionaire/correct_VsVqwRb.mp3",
 		"wrong": "/sounds/millionaire/wrong_JbK803k.mp3",
