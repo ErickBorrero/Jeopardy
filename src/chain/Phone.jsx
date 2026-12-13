@@ -148,7 +148,7 @@ function RacePhone({ x, race, run, playing, who, clock, player }) {
       {playing ? (
         <form className="cr-phone-form" onSubmit={submit}>
           <div className="cr-phone-pattern" aria-label={`Word ${run.at} of ${run.words.length - 1}`}>
-            {word.text} <small>({word.len} letters)</small>
+            {word.text}
           </div>
           <input
             ref={inputRef}

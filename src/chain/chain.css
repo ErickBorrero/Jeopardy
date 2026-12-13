@@ -80,6 +80,8 @@ button.cr-word { cursor: pointer; }
 .cr-tile.hidden { background: rgba(5, 15, 30, 0.85); border-style: dashed; border-color: rgba(47, 127, 193, 0.7); }
 .cr-tile.hidden i { font-style: normal; opacity: 0.35; font-size: 0.8em; text-shadow: none; }
 .cr-gap { width: calc(var(--tile) * 0.35); }
+.cr-tile.pad { background: rgba(5, 15, 30, 0.45); border: 2px solid rgba(47, 127, 193, 0.25); }
+.cr-word.solved .cr-tile.pad { background: rgba(5, 15, 30, 0.45); border-color: rgba(255, 210, 63, 0.25); }
 .cr-word.solved .cr-tile { background: linear-gradient(#ffe07a, #e0a800); color: #2a1a00; border-color: #fff1b8; text-shadow: none; }
 .cr-word.current { border-color: var(--cr-cyan); box-shadow: 0 0 22px rgba(53, 224, 255, 0.75); animation: cr-glow 1.2s infinite alternate; }
 .cr-word.mark { border-color: var(--cr-pink); box-shadow: 0 0 14px rgba(255, 79, 163, 0.6); }

@@ -409,7 +409,15 @@ export function reduce(game, action) {
 
 // A word as the players see it: { text (hidden letters as _), solved, len }.
 // by: the team that solved it (classic), -1 for the given top and bottom words.
-const shownWord = (w, n, solved, by = null) => ({ text: mask(w, n), solved: Boolean(solved), len: letterCount(w), by });
+// Every word gets as many boxes as the longest word in the chain (`width`), so the boxes don't give
+// away how long a word is: the extra boxes look hidden ('_') until the word is solved, then empty ('·').
+export const PAD = '·';
+const shownWord = (w, n, solved, by = null, width = 0) => {
+  const text = mask(w, n);
+  const extra = Math.max(0, width - [...text].length);
+  return { text: text + (solved ? PAD : '_').repeat(extra), solved: Boolean(solved), by };
+};
+const widthOf = (words) => Math.max(...words.map((w) => [...w].length));
 
 // Everything the phones need, without any hidden letters (phones can't peek).
 // revealAll: show every word (after the round).
@@ -429,7 +437,7 @@ export function publicView(game) {
     return {
       ...base,
       classic: {
-        words: c.words.map((w, i) => shownWord(w, done ? letterCount(w) : c.shown[i], c.solvedBy[i] != null, c.solvedBy[i])),
+        words: c.words.map((w, i) => shownWord(w, done ? letterCount(w) : c.shown[i], c.solvedBy[i] != null, c.solvedBy[i], widthOf(c.words))),
         turn: c.turn,
         stage: c.stage,
         target: c.target,
@@ -449,7 +457,15 @@ export function publicView(game) {
         startsAt: r.startsAt,
         pausedAt: r.pausedAt,
         runs: r.runs.map((run) => ({
-          words: run.words.map((w, i) => shownWord(w, done || runDone(run) ? letterCount(w) : run.shown[i], i < run.at || run.finished || i === run.words.length - 1 || i === 0)),
+          words: run.words.map((w, i) =>
+            shownWord(
+              w,
+              done || runDone(run) ? letterCount(w) : run.shown[i],
+              done || runDone(run) || i < run.at || run.finished || i === run.words.length - 1 || i === 0,
+              null,
+              widthOf(run.words)
+            )
+          ),
           at: run.at,
           wrong: run.wrong,
           hints: run.hints,

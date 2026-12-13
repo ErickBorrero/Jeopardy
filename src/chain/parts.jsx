@@ -30,6 +30,8 @@ export function Word({ word, state = '', answer, by, onClick, small }) {
         {chars.map((ch, i) =>
           ch === ' ' ? (
             <span key={i} className="cr-gap" />
+          ) : ch === '·' ? (
+            <span key={i} className="cr-tile pad" />
           ) : (
             <span key={i} className={`cr-tile ${ch === '_' ? 'hidden' : ''}`}>
               {ch === '_' ? (full ? <i>{full[i]}</i> : '') : ch}

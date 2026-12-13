@@ -10,7 +10,7 @@
 	"bonusPrize": 1000,
 	"sounds": {
 		"intro": "",
-		"think": "",
+		"think": "/sounds/chain/speed-chain-music.mp3",
 		"roundStart": "",
 		"correct": "",
 		"wrong": "",

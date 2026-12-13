@@ -52,7 +52,8 @@ function loadSaved() {
 
 // Sounds for what just changed (from any button, key, phone or the host remote).
 function soundsFor(prev, next, action) {
-  if (action.type === 'startRound' || action.type === 'startBonus') return playChain('roundStart');
+  // With round music, the music is the start of the round; without it, a short jingle.
+  if (action.type === 'startRound' || action.type === 'startBonus') return config.sounds?.think ? undefined : playChain('roundStart');
   if (next.phase === 'roundOver' && prev.phase !== 'roundOver') return playChain(next.results.rows.some((r) => r.won) ? 'roundWin' : 'timeUp');
   if (next.phase === 'bonusOver' && prev.phase !== 'bonusOver') return playChain(next.bonusResult.finished ? 'bonusWin' : 'timeUp');
   if (prev.phase === 'classic' && next.phase === 'classic') {
@@ -235,7 +236,8 @@ export default function ChainApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [act, undo]);
 
-  // Music: the intro between rounds, the thinking music while a chain is up.
+  // Music: the intro between rounds; the round music (config "think") while a chain is up,
+  // in regular rounds and the bonus speed round alike.
   const music = !game || ['intro', 'roundOver', 'bonusPick'].includes(game.phase) ? 'intro' : ['classic', 'race', 'bonus'].includes(game.phase) ? `think:${game.round}:${game.phase}` : null;
   useEffect(() => (music ? loopChain(music.split(':')[0]) : undefined), [music, muted]);
 
