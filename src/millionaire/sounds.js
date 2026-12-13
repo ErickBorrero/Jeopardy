@@ -2,7 +2,7 @@
 // works with no files. To use your own, put the mp3 in public/sounds/millionaire/ and add it to
 // game/millionaire/config.json -> "sounds", e.g. "correct": "/sounds/millionaire/millionaire-correct.mp3"
 //
-// One-shot sounds: letsPlay, finalAnswer, correct, wrong, million, walkAway, lifeline,
+// One-shot sounds: letsPlay, finalAnswer, correct, wrong, million, walkAway, fifty (50:50), askAudience,
 //                  fastestFinger (Fastest Finger starts), fastestFingerWin, phoneAFriend (file only:
 //                  plays while the Phone a Friend clock runs), phoneClock (ticks in the last 10 seconds
 //                  when there's no phoneAFriend file)
@@ -46,9 +46,22 @@ const synth = {
   walkAway: () => {
     [67, 64, 60].forEach((m, i) => tone({ midi: m, start: i * 0.25, dur: 0.6, type: 'triangle', gain: 0.14 }));
   },
-  lifeline: () => {
-    tone({ freq: 300, dur: 0.45, type: 'sine', gain: 0.15, slideTo: 1200 });
-    tone({ freq: 1200, start: 0.4, dur: 0.4, type: 'triangle', gain: 0.08 });
+  // 50:50: two answers zap away.
+  fifty: () => {
+    tone({ freq: 900, dur: 0.18, type: 'square', gain: 0.08, slideTo: 200 });
+    tone({ freq: 900, start: 0.22, dur: 0.18, type: 'square', gain: 0.08, slideTo: 200 });
+    tone({ midi: 64, start: 0.45, dur: 0.5, type: 'triangle', gain: 0.14 });
+  },
+  // Ask the Audience: a hopeful rising chord while the votes come in.
+  askAudience: () => {
+    [55, 59, 62, 67].forEach((m, i) => tone({ midi: m, start: i * 0.15, dur: 1.2 - i * 0.15, type: 'triangle', gain: 0.1 }));
+    tone({ midi: 74, start: 0.6, dur: 0.8, type: 'sine', gain: 0.1 });
+  },
+  // Phone a Friend without a file: a phone-ring trill.
+  phoneAFriend: () => {
+    [0, 0.5].forEach((s) => {
+      for (let i = 0; i < 8; i++) tone({ freq: i % 2 ? 1300 : 1050, start: s + i * 0.04, dur: 0.04, type: 'square', gain: 0.05 });
+    });
   },
   fastestFinger: () => {
     [64, 67, 71, 76].forEach((m, i) => tone({ midi: m, start: i * 0.08, dur: 0.2, type: 'square', gain: 0.07 }));

@@ -66,10 +66,11 @@ function soundsFor(prev, next, action) {
     case 'walk':
       return playMil('walkAway');
     case 'fifty':
+      return playMil('fifty');
     case 'audience':
-      return playMil('lifeline');
+      return playMil('askAudience');
     case 'phone':
-      return playMil(hasMilFile('phoneAFriend') ? 'phoneAFriend' : 'lifeline');
+      return playMil('phoneAFriend');
     case 'phoneEnd':
       return stopMil('phoneAFriend');
     case 'ffStart':

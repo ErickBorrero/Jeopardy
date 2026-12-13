@@ -19,7 +19,7 @@ Family Feud has its own list in game/feud/config.json -> "sounds":
 
 Who Wants to Be a Millionaire has its own list in game/millionaire/config.json -> "sounds":
   intro, think, thinkHard, fastestFingerMusic (looping music; silent without a file),
-  letsPlay, finalAnswer, correct, wrong, million, walkAway, lifeline,
+  letsPlay, finalAnswer, correct, wrong, million, walkAway, fifty, askAudience,
   fastestFinger, fastestFingerWin, phoneAFriend, phoneClock
 Leave a name empty ("") to use the built-in sound.
 
