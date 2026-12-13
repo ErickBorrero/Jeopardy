@@ -67,6 +67,31 @@ export function playFeud(name) {
   synth[name]?.();
 }
 
+// Background music under a round (face-off through the steal), quiet so the host can be heard.
+// Uses the "roundMusic" file, or the intro song if there isn't one. "roundMusicVolume" (0–1)
+// sets how loud; "roundMusic": "off" turns it off. Returns a stop function.
+export function playFeudBed() {
+  const url = config.sounds?.roundMusic === 'off' ? '' : config.sounds?.roundMusic || config.sounds?.intro;
+  if (!url || isMuted()) return () => {};
+  const audio = new Audio(url);
+  audio.loop = true;
+  audio.volume = Math.max(0, Math.min(1, Number(config.roundMusicVolume ?? 0.2)));
+  audio.play().catch(() => {});
+  return () => {
+    // A quick fade out rather than a hard cut.
+    const start = audio.volume;
+    let k = 0;
+    const t = setInterval(() => {
+      k += 1;
+      audio.volume = Math.max(0, start * (1 - k / 10));
+      if (k >= 10) {
+        clearInterval(t);
+        audio.pause();
+      }
+    }, 40);
+  };
+}
+
 // Optional intro music file, looped (setup screen, Fast Money win, winner screen).
 // Returns a stop function. If the song is already playing (e.g. going from the
 // Fast Money win straight to the winner screen), it keeps playing instead of restarting.

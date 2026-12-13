@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, fastQuestions, markUsed, pickQuestions, rounds, source } from './content.js';
 import { FAST_COUNT, fastTotal, leader, multiplier, reduce, startGame } from './game.js';
-import { feudIntroPlaying, playFeud, playFeudIntro } from './sounds.js';
+import { feudIntroPlaying, playFeud, playFeudBed, playFeudIntro } from './sounds.js';
 import { isMuted, setMuted } from '../sounds.js';
 import {
   buzzersWanted,
@@ -129,6 +129,10 @@ export default function FeudApp() {
     if (buzzersWanted()) startHost();
     setBuzzSound(() => playFeud('buzz'));
   }, []);
+  // Background music while a round is being played (stops when the round is won).
+  const inRound = game?.phase === 'round' && game.stage !== 'done';
+  useEffect(() => (inRound ? playFeudBed() : undefined), [inRound, game?.roundNum, muted]);
+
   const phase = phonePhase(game);
   useEffect(() => {
     // Phones the host put on a team land there (even after a refresh).

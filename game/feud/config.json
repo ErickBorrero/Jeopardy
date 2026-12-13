@@ -8,8 +8,10 @@
 	"fastMoney": true,
 	"fastMoneySeconds": [20, 25],
 	"fastMoneyTarget": 200,
+	"roundMusicVolume": 0.2,
 	"sounds": {
 		"intro": "/sounds/feud/intro-family-feud.mp3",
+		"roundMusic": "",
 		"buzz": "/sounds/feud/family-feud-answer-buzzer.mp3",
 		"ding": "/sounds/feud/family-feud-good-answer.mp3",
 		"strike": "/sounds/jeopardy/jeopardy-incorrect-answer.mp3",
