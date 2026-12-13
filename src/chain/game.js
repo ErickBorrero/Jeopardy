@@ -13,7 +13,9 @@
 //            guesses and costs time. First to finish wins; if more than one finishes, the most
 //            time left wins; if nobody finishes, the most words solved (then the fewest hints).
 //   solo     One player against the clock (race rules, one team).
-// After the last round, the leader can play a timed bonus chain for extra points.
+// Speed rounds (a timed chain for one team, for extra points):
+//   classic  after each round, the round's winner plays one (none after a tied round)
+//   race     one at the end of the game, for the leader (or a team the host picks)
 
 export const COUNTDOWN_MS = 3000;
 
@@ -95,6 +97,7 @@ export function startGame({ mode = 'classic', teams, set = 'standard', length = 
     history: [], // one entry per finished round: { round, rows }
     bonusTeam: null,
     bonusResult: null,
+    speedKind: null, // 'round': the round winner's speed chain (classic) | 'final': the end-of-game one (race)
   };
 }
 
@@ -245,6 +248,18 @@ function classicOver(game, c) {
   return { ...game, classic: c, phase: 'roundOver', results, history: [...game.history, results] };
 }
 
+// Where the game goes after a round (and its speed chain, if any): the next round, the final
+// speed chain (race), or the end.
+function afterSpeed(game) {
+  const clear = { classic: null, race: null, speedKind: null };
+  if (game.round < game.rounds) return { ...game, ...clear, round: game.round + 1, phase: 'intro' };
+  if (game.mode !== 'classic' && game.bonus) {
+    const top = Math.max(...game.teams.map((t) => t.score));
+    return { ...game, ...clear, phase: 'bonusPick', speedKind: 'final', bonusTeam: game.teams.findIndex((t) => t.score === top), bonusResult: null };
+  }
+  return { ...game, ...clear, phase: 'over' };
+}
+
 // ---------------------------------------------------------------- the reducer
 
 export function reduce(game, action) {
@@ -266,12 +281,12 @@ export function reduce(game, action) {
     }
     case 'nextRound': {
       if (game.phase !== 'roundOver') return game;
-      if (game.round < game.rounds) return { ...game, round: game.round + 1, phase: 'intro', classic: null, race: null };
-      if (game.bonus) {
-        const top = Math.max(...game.teams.map((t) => t.score));
-        return { ...game, phase: 'bonusPick', bonusTeam: game.teams.findIndex((t) => t.score === top), classic: null, race: null };
+      // Classic: the round's winner (if there is just one) plays a speed chain first.
+      if (game.mode === 'classic' && game.bonus) {
+        const winners = game.results?.rows.filter((r) => r.won) ?? [];
+        if (winners.length === 1) return { ...game, phase: 'bonusPick', speedKind: 'round', bonusTeam: winners[0].team, bonusResult: null, classic: null, race: null };
       }
-      return { ...game, phase: 'over', classic: null, race: null };
+      return afterSpeed(game);
     }
     case 'moreRounds': // from the end screen: keep playing
       if (game.phase !== 'over') return game;
@@ -279,12 +294,13 @@ export function reduce(game, action) {
     case 'end':
       return game.phase === 'over' ? game : { ...game, phase: 'over', classic: null, race: null };
     case 'skipBonus':
-      return game.phase === 'bonusPick' ? { ...game, phase: 'over' } : game;
+      return game.phase === 'bonusPick' ? (game.speedKind === 'round' ? afterSpeed(game) : { ...game, phase: 'over', speedKind: null }) : game;
 
     // ---- bonus round
     case 'bonusTeam': {
       const t = Number(action.team);
-      if (game.phase !== 'bonusPick' || !game.teams[t]) return game;
+      // A round's speed chain belongs to the round's winner.
+      if (game.phase !== 'bonusPick' || game.speedKind === 'round' || !game.teams[t]) return game;
       return { ...game, bonusTeam: t };
     }
     case 'startBonus': {
@@ -294,7 +310,8 @@ export function reduce(game, action) {
       return { ...game, phase: 'bonus', race: { startsAt, pausedAt: null, bonus: true, runs: [run] } };
     }
     case 'finishBonus':
-      return game.phase === 'bonusOver' ? { ...game, phase: 'over', race: null } : game;
+      if (game.phase !== 'bonusOver') return game;
+      return game.speedKind === 'round' ? afterSpeed(game) : { ...game, phase: 'over', race: null, speedKind: null };
 
     // ---- race (also solo and the bonus round). In the bonus round the bonus team is run 0.
     case 'guess': {
@@ -430,6 +447,7 @@ export function publicView(game) {
     rounds: game.rounds,
     value: wordValue(game.cfg, game.round),
     bonusTeam: game.bonusTeam,
+    speedKind: game.speedKind,
   };
   if (game.phase === 'classic' || (game.phase === 'roundOver' && game.classic)) {
     const c = game.classic;

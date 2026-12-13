@@ -114,7 +114,11 @@ export default function ChainRemote({ code }) {
     const paused = r.pausedAt != null;
     return wrap(
       <>
-        {r.bonus && <div className="remote-status">⚡ Bonus round: {name(info.bonusTeam)}</div>}
+        {r.bonus && (
+          <div className="remote-status">
+            ⚡ {v.speedKind === 'round' ? 'Speed' : 'Bonus'} round: {name(info.bonusTeam)}
+          </div>
+        )}
         <button className="btn remote-big" onClick={() => press('pause')}>
           {paused ? '▶ Resume the clocks' : '⏸ Pause the clocks'}
         </button>
@@ -170,7 +174,7 @@ export default function ChainRemote({ code }) {
           ))}
         </ul>
         <button className="btn primary remote-big" onClick={() => press('nextRound')}>
-          {info.round < info.rounds ? `On to round ${info.round + 1}` : 'Next'}
+          Next
         </button>
       </>
     );
@@ -179,16 +183,17 @@ export default function ChainRemote({ code }) {
   if (info.phase === 'bonusPick') {
     return wrap(
       <>
-        <div className="cr-remote-title">⚡ Bonus round</div>
-        <p className="muted">Who plays it?</p>
+        <div className="cr-remote-title">⚡ {v.speedKind === 'round' ? `Speed round: ${name(info.bonusTeam)}` : 'Bonus round'}</div>
+        {v.speedKind !== 'round' && <p className="muted">Who plays it?</p>}
         <div className="remote-buttons">
-          {teams.map((t, i) => (
-            <button key={i} className={`btn ${info.bonusTeam === i ? 'primary' : ''}`} onClick={() => press('bonusTeam', i)}>
-              {t.name} · {points(t.score)}
-            </button>
-          ))}
+          {v.speedKind !== 'round' &&
+            teams.map((t, i) => (
+              <button key={i} className={`btn ${info.bonusTeam === i ? 'primary' : ''}`} onClick={() => press('bonusTeam', i)}>
+                {t.name} · {points(t.score)}
+              </button>
+            ))}
           <button className="btn primary remote-big" onClick={() => press('startBonus')}>
-            ▶ Start the bonus round
+            ▶ Start the {v.speedKind === 'round' ? 'speed' : 'bonus'} round
           </button>
           <button className="btn small" onClick={() => press('skipBonus')}>
             Skip it
@@ -206,7 +211,7 @@ export default function ChainRemote({ code }) {
           {name(b?.team)}: {b?.finished ? 'solved it!' : `${b?.solved} of ${b?.total} words`} +{points(b?.points)}
         </p>
         <button className="btn primary remote-big" onClick={() => press('finishBonus')}>
-          See the winner
+          {v.speedKind === 'round' && info.round < info.rounds ? `On to round ${info.round + 1}` : 'See the winner'}
         </button>
       </>
     );

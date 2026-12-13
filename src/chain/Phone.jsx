@@ -88,8 +88,12 @@ export default function ChainPhone({ game, send, head }) {
   if (x.phase === 'bonusPick') {
     return wrap(
       <>
-        <div className="cr-phone-tag">⚡ Bonus round</div>
-        <p className="phone-msg">{x.bonusTeam === me ? 'Your team is up! Get ready to type fast.' : `${teamName(x.bonusTeam) ?? 'The leader'} plays the bonus chain.`}</p>
+        <div className="cr-phone-tag">⚡ {x.speedKind === 'round' ? 'Speed round' : 'Bonus round'}</div>
+        <p className="phone-msg">
+          {x.bonusTeam === me
+            ? `${x.speedKind === 'round' ? 'You won the round! ' : ''}Your team is up! Get ready to type fast.`
+            : `${teamName(x.bonusTeam) ?? 'The leader'} plays the ${x.speedKind === 'round' ? 'speed' : 'bonus'} chain.`}
+        </p>
       </>
     );
   }
@@ -179,7 +183,9 @@ function RacePhone({ x, race, run, playing, who, clock, player }) {
           )}
         </form>
       ) : (
-        <p className="phone-msg">{who} is playing the bonus chain. Cheer them on!</p>
+        <p className="phone-msg">
+          {who} is playing the {x.speedKind === 'round' ? 'speed' : 'bonus'} chain. Cheer them on!
+        </p>
       )}
     </>
   );

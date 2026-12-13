@@ -529,7 +529,7 @@ function ChainSetup({ onStart, onPhones }) {
         )}
         {!solo && (
           <label className="cr-option cr-check">
-            <span>Bonus speed round at the end</span>
+            <span>{s.mode === 'classic' ? "Speed round for each round's winner" : 'Bonus speed round at the end'}</span>
             <input type="checkbox" checked={s.bonus} onChange={(e) => set({ bonus: e.target.checked })} />
           </label>
         )}
@@ -592,6 +592,7 @@ function RoundIntro({ game, act }) {
         <p className="cr-rules">
           <b>{game.teams[(game.round - 1) % game.teams.length].name}</b> goes first. Pick the next word down from the top or up from the bottom,
           get a letter, and say your answer. Right: keep going. Wrong: the next team is up.
+          {game.bonus && <> The team that wins the round plays a {game.cfg.bonusSeconds}-second speed round.</>}
         </p>
       ) : (
         <p className="cr-rules">
@@ -654,7 +655,13 @@ function RoundOver({ game, view, act }) {
       </table>
       <Chains game={game} view={view} />
       <button className="btn primary cr-big" onClick={() => act('nextRound')}>
-        {!last ? `On to round ${game.round + 1}` : game.bonus ? 'On to the bonus round' : 'See the winner'}
+        {game.mode === 'classic' && game.bonus && winners.length === 1
+          ? `⚡ ${winners[0]}'s speed round`
+          : !last
+            ? `On to round ${game.round + 1}`
+            : game.bonus && game.mode !== 'classic'
+              ? 'On to the bonus round'
+              : 'See the winner'}
       </button>
     </main>
   );
@@ -744,7 +751,8 @@ function RaceBoard({ game, view, act }) {
     <main className={`cr-stage cr-race ${r.runs.length > 2 ? 'many' : ''}`}>
       {bonus && (
         <div className="cr-round-tag">
-          ⚡ Bonus round: {points(game.cfg.bonusPrize)} points for the whole chain
+          ⚡ {game.speedKind === 'round' ? `Speed round for ${game.teams[game.bonusTeam]?.name}` : 'Bonus round'}: {points(game.cfg.bonusPrize)} points for the
+          whole chain
         </div>
       )}
       <Countdown startsAt={r.startsAt} pausedAt={r.pausedAt} />
@@ -824,26 +832,33 @@ function RunPanel({ game, race, run, raw, team, name, act, single }) {
 
 function BonusPick({ game, act }) {
   const top = Math.max(...game.teams.map((t) => t.score));
+  const perRound = game.speedKind === 'round';
+  const team = game.teams[game.bonusTeam];
   return (
     <main className="cr-center">
-      <div className="cr-round-tag">⚡ Bonus round</div>
-      <h1 className="cr-title">One chain. {game.cfg.bonusSeconds} seconds.</h1>
+      <div className="cr-round-tag">⚡ {perRound ? `Speed round · Round ${game.round}` : 'Bonus round'}</div>
+      <h1 className="cr-title">{perRound ? `${team?.name} won the round!` : `One chain. ${game.cfg.bonusSeconds} seconds.`}</h1>
       <p className="cr-rules">
+        {perRound && <>One chain, {game.cfg.bonusSeconds} seconds. </>}
         Solve the whole chain before time runs out for <b>{points(game.cfg.bonusPrize)}</b> points ({points(Math.round(game.cfg.bonusPrize / 10))} a
-        word if you don't finish). Type the words on your phones, or say them and the host accepts them.
+        word if you don't finish). Type the words on your phones, or say them and the host accepts them on the host remote.
       </p>
-      <h2>Who's playing it?</h2>
-      <div className="row">
-        {game.teams.map((t, i) => (
-          <button key={i} className={`btn ${game.bonusTeam === i ? 'primary' : ''}`} onClick={() => act('bonusTeam', i)}>
-            {t.score === top && '👑 '}
-            {t.name} · {points(t.score)}
-          </button>
-        ))}
-      </div>
+      {!perRound && (
+        <>
+          <h2>Who's playing it?</h2>
+          <div className="row">
+            {game.teams.map((t, i) => (
+              <button key={i} className={`btn ${game.bonusTeam === i ? 'primary' : ''}`} onClick={() => act('bonusTeam', i)}>
+                {t.score === top && '👑 '}
+                {t.name} · {points(t.score)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="row">
         <button className="btn primary cr-big" onClick={() => act('startBonus')} disabled={game.bonusTeam == null}>
-          Start the bonus round
+          {perRound ? `Start ${team?.name}'s speed round` : 'Start the bonus round'}
         </button>
         <button className="btn small" onClick={() => act('skipBonus')}>
           Skip it
@@ -862,7 +877,7 @@ function BonusOver({ game, view, act }) {
       <h1 className="cr-title">{b.finished ? `${name} solved it! +${points(b.points)}` : `${name}: ${b.solved} of ${b.total} words, +${points(b.points)}`}</h1>
       <Chains game={game} view={view} />
       <button className="btn primary cr-big" onClick={() => act('finishBonus')}>
-        See the winner
+        {game.speedKind === 'round' && game.round < game.rounds ? `On to round ${game.round + 1}` : 'See the winner'}
       </button>
     </main>
   );

@@ -253,7 +253,9 @@ Teams of one work in every mode ("Everyone for themselves"). Without phones, eac
 
 **Scoring**: each word is worth 100 points in round 1, 200 in round 2, 300 in round 3 (`wordValues` in `game/chain/config.json`). In race mode the round winner also gets 3× the word value. Round 1 uses easy chains, round 2 medium, round 3 and up hard.
 
-**Bonus round** (optional): after the last round the leader (or any team the host picks) gets one chain and 60 seconds: 1,000 points for the whole chain, 100 a word otherwise. Type on phones, or say the words and the host accepts them on the remote.
+**Speed rounds** (optional, on by default): one chain and 60 seconds for one team: 1,000 points for the whole chain, 100 a word otherwise. Type on phones, or say the words and the host accepts them on the remote.
+- Classic: after each round, the team that won it plays a speed round (no speed round after a tied round).
+- Race: one bonus speed round after the last round, for the leader (or any team the host picks).
 
 **Host remote**: in the 📱 Phones panel, scan the Host remote code. It shows every answer and runs the game: top/bottom, ✓/✗, one more letter, skip a team; in race mode, accept a word (for a typo or an answer said out loud), stop a team's clock, and pause the clocks.
 
