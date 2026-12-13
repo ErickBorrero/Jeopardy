@@ -168,4 +168,4 @@ Leave **Round** blank for a normal round, or write `Fast Money` for a Fast Money
 
 **Sounds:** all built in. To use your own files, put them in `public/sounds/` and list them in `game/feud/config.json`, for example
 `"sounds": { "ding": "/sounds/feud-ding.mp3", "strike": "/sounds/feud-strike.mp3" }`.
-Sound names: `intro` (loops on the setup screen), `ding` (answer revealed), `strike` (the big X), `roundWin`, `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.
+Sound names: `intro` (loops on the setup screen), `buzz` (a phone buzzes in during the face-off; without it, Jeopardy's buzz sound is used), `ding` (answer revealed), `strike` (the big X), `roundWin`, `youSaid` (a Fast Money answer is shown, before its points), `duplicate` (Fast Money "Duplicate!" button), `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.

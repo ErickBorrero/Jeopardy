@@ -17,6 +17,8 @@
 		"wrong": "/sounds/jeopardy-incorrect-answer.mp3",
 		"timeUp": "/sounds/jeopardy-times-up.mp3",
 		"think": "/sounds/jeopardy-theme.mp3",
-		"fanfare": "/sounds/crowd-cheer-and-applause.mp3"
+		"fanfare": "/sounds/crowd-cheer-and-applause.mp3",
+		"buzz": "/sounds/jeopardy-buzz.mp3",
+		"pop": "/sounds/fireworks-pop.mp3"
 	}
 }

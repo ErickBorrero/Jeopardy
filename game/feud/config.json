@@ -8,5 +8,14 @@
 	"fastMoney": true,
 	"fastMoneySeconds": [20, 25],
 	"fastMoneyTarget": 200,
-	"sounds": {}
+	"sounds": {
+		"intro": "/sounds/intro-family-feud.mp3",
+		"buzz": "/sounds/family-feud-answer-buzzer.mp3",
+		"ding": "/sounds/family-feud-good-answer.mp3",
+		"strike": "/sounds/jeopardy-incorrect-answer.mp3",
+		"roundWin": "/sounds/family-feud-win-sound-effect.mp3",
+		"youSaid": "/sounds/family-feud-you-said.mp3",
+		"duplicate": "/sounds/family-feud-duplicate-answer.mp3",
+		"fanfare": "/sounds/crowd-cheer-and-applause.mp3"
+	}
 }

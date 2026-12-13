@@ -5,13 +5,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, fastQuestions, markUsed, pickQuestions, rounds, source } from './content.js';
 import { FAST_COUNT, fastTotal, leader, multiplier, reduce, startGame } from './game.js';
-import { playFeud, playFeudIntro } from './sounds.js';
+import { feudIntroPlaying, playFeud, playFeudIntro } from './sounds.js';
 import { isMuted, setMuted } from '../sounds.js';
 import {
   buzzersWanted,
   onRemote,
   openBuzzing,
   resetBuzz,
+  setBuzzSound,
   setHostInfo,
   startHost,
   syncGame,
@@ -46,6 +47,8 @@ function soundsFor(prev, next, action) {
   } else if (action.type === 'strike') {
     playFeud('strike');
     if (next.stage === 'done' && prev.stage !== 'done') later(() => playFeud('roundWin'), 1200);
+  } else if (action.type === 'fastShow') {
+    playFeud('youSaid');
   } else if (action.type === 'fastScore') {
     playFeud(action.points > 0 ? 'ding' : 'strike');
   } else if (action.type === 'fastTimeUp') {
@@ -122,6 +125,7 @@ export default function FeudApp() {
   // Phones.
   useEffect(() => {
     if (buzzersWanted()) startHost();
+    setBuzzSound(() => playFeud('buzz'));
   }, []);
   const phase = phonePhase(game);
   useEffect(() => {
@@ -146,6 +150,8 @@ export default function FeudApp() {
         else if (action === 'buzz') openBuzz();
         else if (action === 'reveal') dispatch({ type: 'reveal', i: Number(arg) });
         else if (action === 'play') dispatch({ type: 'play', team: Number(arg) });
+        else if (action === 'fastShow') dispatch({ type: 'fastShow', i: Number(arg) });
+        else if (action === 'fastScore') dispatch({ type: 'fastScore', i: Number(arg?.i), points: Number(arg?.points) || 0 });
         else if (['strike', 'next', 'revealRest', 'swapQuestion'].includes(action)) dispatch({ type: action });
       }),
     [dispatch, undo, openBuzz]
@@ -258,7 +264,15 @@ function hostInfo(g) {
   if (g.phase === 'fast') {
     const f = g.fast;
     const q = f.questions[f.idx];
-    return { ...base, step: f.step, player: f.player, question: q?.question, answers: q?.answers ?? [] };
+    // While going over the answers, the remote gets all 5 questions with what the player said.
+    const review =
+      f.step === 'reveal' || f.step === 'done'
+        ? f.questions.map((x, i) => {
+            const a = f.answers[f.player][i];
+            return { question: x.question, answers: x.answers, said: a.text, shown: a.shown, points: a.points };
+          })
+        : null;
+    return { ...base, step: f.step, player: f.player, question: q?.question, answers: q?.answers ?? [], review };
   }
   return base;
 }
@@ -550,8 +564,11 @@ function FastMoney({ game, dispatch }) {
 
   useEffect(() => setTyped(''), [f.idx, f.player, f.step]);
   useEffect(() => setPicking(null), [f.player, f.step]);
+  // A Fast Money win: the intro song starts with the confetti and fireworks and
+  // keeps going onto the winner screen.
   useEffect(() => {
-    if (f.step === 'done' && won) playFeud('fanfare');
+    if (f.step !== 'done' || !won) return;
+    return celebrate();
   }, [f.step, won]);
 
   const submit = (e) => {
@@ -635,7 +652,7 @@ function FastMoney({ game, dispatch }) {
                 className="btn bad"
                 type="button"
                 onClick={() => {
-                  playFeud('strike');
+                  playFeud('duplicate');
                   setTyped('');
                 }}
               >
@@ -718,19 +735,32 @@ function FastMoney({ game, dispatch }) {
 
 // ---------------------------------------------------------------- results
 
+// Winning: the fanfare (cheering) and the intro song start together, and the song
+// loops until the screen is left. If the song is already going (from a Fast Money
+// win), it just keeps going, with no second fanfare. Returns a stop function.
+function celebrate() {
+  if (!config.sounds?.intro) {
+    playFeud('fanfare');
+    return () => {};
+  }
+  const fresh = !feudIntroPlaying();
+  const stop = playFeudIntro();
+  if (fresh) playFeud('fanfare');
+  return stop;
+}
+
 function FeudResults({ game, onNewGame }) {
   const top = leader(game.teams);
   const tie = game.teams[0].score === game.teams[1].score;
   const f = game.fast;
   const fastPts = f && f.step === 'done' ? fastTotal(f) : null;
 
-  useEffect(() => {
-    if (fastPts == null) playFeud('fanfare');
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The intro song loops with the confetti and fireworks until leaving this screen.
+  useEffect(() => celebrate(), []);
 
   return (
     <div className="final">
-      {fastPts == null && <Celebration sound />}
+      <Celebration sound />
       <h2 className="final-title">{tie ? "IT'S A TIE!" : 'WE HAVE A WINNER!'}</h2>
       {!tie && <div className="final-category">{game.teams[top].name}</div>}
       <ol className="podium">

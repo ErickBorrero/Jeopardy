@@ -1,9 +1,9 @@
 // Family Feud sounds. All synthesized (no files needed). To use your own file
 // instead, put it in public/sounds/ and add it to game/feud/config.json, e.g.
 //   "sounds": { "ding": "/sounds/feud-ding.mp3" }
-// Names: intro, ding, strike, roundWin, timeUp, tick, fanfare
-// (The face-off buzz is the same "buzz" sound as Jeopardy's phone buzzers.)
-import { isMuted, tone } from '../sounds.js';
+// Names: intro, buzz, ding, strike, roundWin, youSaid, duplicate, timeUp, tick, fanfare
+// (Without a "buzz" file here, the face-off buzz uses Jeopardy's buzz sound.)
+import { isMuted, playSound, tone } from '../sounds.js';
 import { config } from './content.js';
 
 const synth = {
@@ -31,7 +31,19 @@ const synth = {
     tone({ freq: 220, start: 0.3, dur: 0.25, type: 'square', gain: 0.15 });
     tone({ freq: 220, start: 0.6, dur: 0.6, type: 'square', gain: 0.15 });
   },
+  // Fast Money: a player's answer is shown, before its points.
+  youSaid: () => {
+    tone({ freq: 440, dur: 0.25, type: 'triangle', gain: 0.15, slideTo: 880 });
+    tone({ freq: 880, start: 0.2, dur: 0.3, type: 'sine', gain: 0.12 });
+  },
+  // Fast Money: player 2 repeats player 1's answer.
+  duplicate: () => {
+    tone({ freq: 98, dur: 0.25, type: 'sawtooth', gain: 0.2 });
+    tone({ freq: 98, start: 0.32, dur: 0.25, type: 'sawtooth', gain: 0.2 });
+  },
   tick: () => tone({ freq: 1800, dur: 0.04, type: 'square', gain: 0.05 }),
+  // A phone buzzes in during the face-off: Jeopardy's buzz sound (its file or the built-in one).
+  buzz: () => playSound('buzz'),
   // Winner music (an original tune).
   fanfare: () => {
     const notes = [
@@ -55,17 +67,39 @@ export function playFeud(name) {
   synth[name]?.();
 }
 
-// Optional intro music file, looped on the setup screen. Returns a stop function.
+// Optional intro music file, looped (setup screen, Fast Money win, winner screen).
+// Returns a stop function. If the song is already playing (e.g. going from the
+// Fast Money win straight to the winner screen), it keeps playing instead of restarting.
+let intro = null; // { audio, users, pauseTimer }
+export const feudIntroPlaying = () => intro != null;
 export function playFeudIntro() {
   const url = config.sounds?.intro;
   if (!url || isMuted()) return () => {};
-  const audio = new Audio(url);
-  audio.loop = true;
-  const retry = () => audio.play().then(detach, () => {});
-  const detach = () => window.removeEventListener('pointerdown', retry);
-  audio.play().catch(() => window.addEventListener('pointerdown', retry));
+  if (!intro) {
+    const audio = new Audio(url);
+    audio.loop = true;
+    intro = { audio, users: 0, pauseTimer: null };
+    // Browsers block music until the first click or keypress on the page, so if
+    // it's blocked it starts on the first one instead.
+    const events = ['pointerdown', 'keydown'];
+    const me = intro;
+    const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
+    const retry = () => (intro !== me ? detach() : audio.play().then(detach, () => {}));
+    audio.play().catch(() => intro === me && events.forEach((e) => window.addEventListener(e, retry)));
+  }
+  const mine = intro;
+  clearTimeout(mine.pauseTimer);
+  mine.users += 1;
+  let stopped = false;
   return () => {
-    detach();
-    audio.pause();
+    if (stopped) return;
+    stopped = true;
+    mine.users -= 1;
+    // Wait a moment: the next screen may want the same song.
+    mine.pauseTimer = setTimeout(() => {
+      if (mine.users > 0) return;
+      mine.audio.pause();
+      if (intro === mine) intro = null;
+    }, 50);
   };
 }

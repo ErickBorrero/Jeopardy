@@ -6,8 +6,12 @@ const COLORS = ['#ffcc33', '#ff5e5e', '#4cd964', '#5ac8fa', '#ffffff', '#c86bff'
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-export default function Celebration({ duration = 14000, sound = false }) {
+// Confetti starts right away. The fireworks start when `fireworks` is true (right away
+// by default) and keep going for `duration`; their bangs only play for the first `soundFor` ms.
+export default function Celebration({ duration = 14000, sound = false, soundFor = duration / 2, fireworks = true }) {
   const ref = useRef(null);
+  const fireworksOn = useRef(fireworks);
+  fireworksOn.current = fireworks;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -55,22 +59,28 @@ export default function Celebration({ duration = 14000, sound = false }) {
         const speed = rand(110, 330);
         sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1, color: i % 5 ? color : '#fff' });
       }
-      if (sound) playSound('pop');
+      if (sound && fwStart != null && performance.now() - fwStart < soundFor) playSound('pop');
     };
 
     addConfetti(calm ? 50 : 200);
     const start = performance.now();
+    let fwStart = null; // when the fireworks began
     let last = start;
-    let nextRocket = start + 300;
+    let nextRocket = 0;
     let raf = 0;
 
     const frame = (t) => {
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
-      const running = t - start < duration;
+      if (fwStart == null && fireworksOn.current) {
+        fwStart = t;
+        nextRocket = t + 300;
+      }
+      // Confetti keeps falling while waiting for the fireworks, then for `duration` after they start.
+      const running = fwStart == null || t - fwStart < duration;
       ctx.clearRect(0, 0, w, h);
 
-      if (running && !calm && t >= nextRocket) {
+      if (running && fwStart != null && !calm && t >= nextRocket) {
         launch();
         if (Math.random() < 0.35) launch();
         nextRocket = t + rand(450, 1000);
@@ -136,7 +146,7 @@ export default function Celebration({ duration = 14000, sound = false }) {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
     };
-  }, [duration, sound]);
+  }, [duration, sound, soundFor]);
 
   return <canvas ref={ref} className="celebration" aria-hidden="true" />;
 }

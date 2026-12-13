@@ -102,6 +102,43 @@ export function playSound(name) {
   synth[name]?.();
 }
 
+// Plays a named sound and tells you when it has finished:
+//   const { done, stop } = playSoundAndWait('fanfare'); done.then(...)
+// Built-in (synthesized) sounds count as finished after `synthMs`; a file after it
+// ends. Gives up waiting after `maxMs`, in case a file never reports its end.
+export function playSoundAndWait(name, { synthMs = 3200, maxMs = 15000 } = {}) {
+  let audio = null;
+  let finish;
+  const done = new Promise((resolve) => (finish = resolve));
+  const timer = setTimeout(() => finish(), maxMs);
+  done.then(() => clearTimeout(timer));
+  let fellBack = false;
+  let stopped = false;
+  const fallback = () => {
+    // Stopping the file early also makes play() fail; that's not a reason to play the built-in sound.
+    if (fellBack || stopped) return;
+    fellBack = true;
+    synth[name]?.();
+    setTimeout(() => finish(), synthMs);
+  };
+  const url = config.sounds?.[name];
+  if (muted) finish();
+  else if (url) {
+    audio = playFile(url);
+    audio.addEventListener('ended', () => finish());
+    audio.addEventListener('error', fallback);
+    audio.play().catch(fallback);
+  } else fallback();
+  return {
+    done,
+    stop: () => {
+      stopped = true;
+      audio?.pause();
+      finish();
+    },
+  };
+}
+
 // Intro music for the team setup screen. Loops until the returned function is called.
 // Browsers block audio before the first click/keypress, so if autoplay is refused
 // it starts on the first interaction instead.

@@ -27,6 +27,8 @@ let game = { phase: null, teams: [], kind: 'jeopardy' };
 // and who wants to hear about the buttons it presses.
 let hostInfo = null;
 const remoteListeners = new Set();
+// The sound when a phone buzzes in. Each game can set its own with setBuzzSound().
+let buzzSound = () => playSound('buzz');
 let peer = null;
 const conns = new Map(); // connectionId -> { conn, team }
 const listeners = new Set();
@@ -91,7 +93,7 @@ function handle(id, msg) {
     const t = entry.team;
     const b = state.buzz;
     if (t == null || !b.open || b.winner != null || b.lockedOut.includes(t)) return;
-    playSound('buzz');
+    buzzSound();
     setBuzz({ ...b, open: false, winner: t, winnerName: entry.name || null });
   } else if (msg.type === 'finalWager' || msg.type === 'finalAnswer') {
     const f = state.final;
@@ -241,6 +243,10 @@ export function clearWager() {
   if (!state.wager) return;
   emit({ wager: null });
   broadcast();
+}
+
+export function setBuzzSound(play) {
+  buzzSound = play;
 }
 
 // Host remote: the TV tells the remote what to show...

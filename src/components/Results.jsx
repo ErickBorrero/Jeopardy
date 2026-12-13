@@ -1,17 +1,25 @@
-import { useEffect } from 'react';
-import { playIntro, playSound } from '../sounds.js';
+import { useEffect, useState } from 'react';
+import { playIntro, playSoundAndWait } from '../sounds.js';
 import { fmt } from './Scoreboard.jsx';
 import Celebration from './Celebration.jsx';
 
 export default function Results({ teams, onNewGame }) {
-  // The crowd cheers first, then the intro music loops until leaving this screen.
+  // The crowd cheers (with confetti) first. When the cheering ends, the intro music
+  // and the fireworks start together, and the music loops until leaving this screen.
+  const [party, setParty] = useState(false);
   useEffect(() => {
-    playSound('fanfare');
-    let stop = () => {};
-    const id = setTimeout(() => (stop = playIntro()), 7000);
+    let alive = true;
+    let stopMusic = () => {};
+    const cheer = playSoundAndWait('fanfare');
+    cheer.done.then(() => {
+      if (!alive) return;
+      setParty(true);
+      stopMusic = playIntro();
+    });
     return () => {
-      clearTimeout(id);
-      stop();
+      alive = false;
+      cheer.stop();
+      stopMusic();
     };
   }, []);
 
@@ -21,7 +29,7 @@ export default function Results({ teams, onNewGame }) {
 
   return (
     <div className="final">
-      <Celebration sound />
+      <Celebration sound fireworks={party} />
       <h2 className="final-title">{winners.length > 1 ? "IT'S A TIE!" : 'WE HAVE A CHAMPION!'}</h2>
       <div className="final-category">{winners.map((w) => w.name).join(' & ')}</div>
       <ol className="podium">

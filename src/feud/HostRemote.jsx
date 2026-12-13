@@ -101,6 +101,62 @@ export default function HostRemote({ code }) {
     );
   }
 
+  if (info.phase === 'fast' && info.review) {
+    return (
+      <div className="phone remote">
+        {head}
+        <div className="feud-logo remote-title">FAST MONEY</div>
+        <p className="muted">
+          Player {info.player + 1}'s answers. Tap "Show" to reveal it on the TV, then tap the matching survey answer.
+        </p>
+        {info.review.map((r, i) => (
+          <div key={i} className="remote-review">
+            <div className="remote-q">
+              {i + 1}. {r.question}
+            </div>
+            <div className="remote-said">
+              They said: <b>{r.said || '(nothing)'}</b>
+              {r.points != null ? (
+                <span className="remote-scored"> · {r.points} pts</span>
+              ) : (
+                !r.shown && (
+                  <button className="btn small" onClick={() => press('fastShow', i)}>
+                    Show on TV
+                  </button>
+                )
+              )}
+            </div>
+            <ol className="remote-answers">
+              {r.answers.map((a, k) => (
+                <li key={k}>
+                  <button
+                    className={`remote-answer ${r.points != null ? (r.points > 0 && a.points === r.points ? 'matched' : 'revealed') : ''}`}
+                    disabled={r.points != null || info.step !== 'reveal'}
+                    onClick={() => press('fastScore', { i, points: a.points })}
+                  >
+                    <span>{a.text}</span>
+                    <b>{a.points}</b>
+                  </button>
+                </li>
+              ))}
+              {r.points == null && info.step === 'reveal' && (
+                <li>
+                  <button className="btn bad remote-answer" onClick={() => press('fastScore', { i, points: 0 })}>
+                    <span>Not on the board</span>
+                    <b>0</b>
+                  </button>
+                </li>
+              )}
+            </ol>
+          </div>
+        ))}
+        <button className="btn small" onClick={() => press('undo')}>
+          ↩ Undo
+        </button>
+      </div>
+    );
+  }
+
   if (info.phase === 'fast') {
     return (
       <div className="phone remote">

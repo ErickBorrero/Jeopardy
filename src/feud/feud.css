@@ -162,3 +162,8 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
   .feud-center { order: -1; flex-basis: 100%; }
   .feud-team { flex: 1; width: auto; }
 }
+.remote-review { width: 100%; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.remote-review .remote-q { text-align: left; font-size: 1.05rem; }
+.remote-said { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.remote-scored { color: var(--feud-gold); font-weight: 800; }
+.remote-answer.matched { border-color: var(--feud-gold); background: rgba(255, 210, 74, 0.25); }

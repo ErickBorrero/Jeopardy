@@ -10,7 +10,7 @@ Sound names: intro, select, dailyDouble, correct, wrong, timeUp, think, fanfare,
 "buzz" plays when a phone buzzes in. "pop" is the fireworks on the winner screen.
 
 Family Feud has its own list in game/feud/config.json -> "sounds":
-  intro, ding, strike, roundWin, tick, timeUp, fanfare
+  intro, buzz, ding, strike, roundWin, youSaid, duplicate, tick, timeUp, fanfare
 
 "intro" loops on the team setup screen until the game starts.
 
