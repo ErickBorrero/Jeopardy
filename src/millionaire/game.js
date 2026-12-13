@@ -4,6 +4,7 @@
 // A night of Millionaire: players take turns in the hot seat. Each turn they climb the
 // money ladder until they miss, walk away, or win the million. Whatever they leave with
 // is added to their total, and the biggest total at the end of the night wins.
+// With teams, each "player" is a team: anyone on the team's phones can answer for it.
 
 export const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -54,11 +55,13 @@ export const isLastStep = (g) => g.hot && g.hot.step === ladderOf(g).amounts.len
 // The contestant's turn is over (they leave with hot.winnings).
 export const turnOver = (h) => h && ['wrong', 'walked', 'won'].includes(h.stage);
 
-export function startGame({ names, ladder, set }) {
+// members (teams only): the names of the phones on each team, e.g. [['Mom', 'Sam'], ['Dad']].
+export function startGame({ names, ladder, set, members = null }) {
   return {
     v: 1,
     phase: 'pick', // pick (who's next) | ff (Fastest Finger First) | hot (hot seat) | over
-    players: names.map((name) => ({ name, total: 0, turns: 0, best: 0 })),
+    teams: Boolean(members),
+    players: names.map((name, i) => ({ name, total: 0, turns: 0, best: 0, ...(members ? { members: members[i] ?? [] } : {}) })),
     ladder: LADDERS[ladder] ? ladder : 'classic',
     set: SETS[set] ? set : 'standard',
     hot: null,

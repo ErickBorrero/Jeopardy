@@ -163,6 +163,8 @@ function BuzzerPhone({ code }) {
             const target = (wantTeam.current ?? name).toLowerCase();
             const i = msg.teams.findIndex((t) => t.name.trim().toLowerCase() === target);
             if (i >= 0) conn.send({ type: 'join', team: i, name });
+            // No team by that name: the TV may have put us on a team itself (Millionaire's Teams).
+            else if (msg.me !== name) conn.send({ type: 'join', team: null, name, auto: true });
           }
         }
         if (msg.buzz.winner != null && msg.buzz.winner === msg.you) navigator.vibrate?.(250);

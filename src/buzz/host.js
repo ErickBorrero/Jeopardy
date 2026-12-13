@@ -37,6 +37,13 @@ const playerListeners = new Set();
 let buzzSound = () => playSound('buzz');
 let peer = null;
 const conns = new Map(); // connectionId -> { conn, team }
+// Phones the TV put on a team itself (Millionaire's Teams): { lowercased name: team index }.
+// Those phones land on their team when the game starts, and again after a refresh.
+let phoneTeams = null;
+const assignedTeam = (name) => {
+  const t = phoneTeams?.[(name || '').trim().toLowerCase()];
+  return Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
+};
 const listeners = new Set();
 
 function emit(patch = {}) {
@@ -71,15 +78,16 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
     hidden: state.poll.hidden,
     open: state.poll.open,
     excluded: state.poll.exclude.includes(entry.team),
-    mine: state.poll.responses[pollKey(entry)]?.value ?? null,
+    mine: state.poll.responses[pollKey(entry, state.poll.kind)]?.value ?? null,
   },
   extra: game.extra,
   you: entry.team,
   me: entry.name,
 });
 
-// One answer per player (team); phones not on a team can still vote in the audience.
-const pollKey = (entry) => (entry.team != null ? `t${entry.team}` : `c${entry.id}`);
+// Fastest Finger: one answer per player (team). Ask the Audience: one vote per phone, so every
+// member of a team gets a say, and phones not on a team can still vote.
+const pollKey = (entry, kind) => (kind !== 'vote' && entry.team != null ? `t${entry.team}` : `c${entry.id}`);
 
 function send(entry) {
   if (entry.conn.open) entry.conn.send(snapshotFor(entry));
@@ -106,8 +114,10 @@ function handle(id, msg) {
     if (entry.team != null && typeof msg.action === 'string') playerListeners.forEach((l) => l(entry.team, msg.action, msg.arg));
   } else if (msg.type === 'join') {
     const t = msg.team;
-    entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
     entry.name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 20) : '';
+    entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
+    // auto: the phone is (re)joining on its own, so it goes back to the team the TV gave it.
+    if (entry.team == null && msg.auto) entry.team = assignedTeam(entry.name);
     emit();
     send(entry);
   } else if (msg.type === 'buzz') {
@@ -131,7 +141,7 @@ function handle(id, msg) {
     const p = state.poll;
     if (!p || !p.open || msg.id !== p.id || p.exclude.includes(entry.team)) return;
     if (p.kind === 'order' && entry.team == null) return;
-    const key = pollKey(entry);
+    const key = pollKey(entry, p.kind);
     if (p.responses[key]) return;
     const v = msg.value;
     const n = p.options.length;
@@ -229,10 +239,25 @@ export function syncGame(phase, teams, kind = 'jeopardy', extra = null) {
   game = { phase, teams: names, kind, extra };
   if (changedTeams) {
     // A new game: forget which phone was on which team (phones re-join by name).
-    conns.forEach((c) => (c.team = null));
+    conns.forEach((c) => (c.team = c.role === 'host' ? null : assignedTeam(c.name)));
     state = { ...state, buzz: idleBuzz, wager: null, final: null, poll: null };
     emit();
   }
+  broadcast();
+}
+
+// Which team the TV put each phone on, by player name (null: phones pick their own team).
+// Call it before syncGame so the phones land on their teams as the game starts.
+export function setPhoneTeams(map) {
+  const was = JSON.stringify(phoneTeams);
+  phoneTeams = map && Object.keys(map).length ? map : null;
+  if (JSON.stringify(phoneTeams) === was || !game.teams.length) return;
+  // Mid-game change (the host moved someone): move the phones that were put on a team.
+  conns.forEach((c) => {
+    const t = assignedTeam(c.name);
+    if (c.role !== 'host' && t != null) c.team = t;
+  });
+  emit();
   broadcast();
 }
 

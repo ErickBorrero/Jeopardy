@@ -190,6 +190,11 @@ It shares the phones, sound on/off and celebration with the other games. Players
    with no votes a pretend studio audience answers), **Phone a Friend** (P: a 30-second clock while they ask someone in the room).
 4. When a turn ends, their winnings go on their total and it's the next player's turn. 🏁 End the game shows the leaderboard.
 
+**Teams:** on the setup screen, pick **👥 Teams**, name the teams, and put each phone on a team (tap → Team, or
+🔀 Shuffle). Phones left off a team pick one on their phone when the game starts. When a team is in the hot seat, anyone
+on that team's phones can pick and lock in the answer. In Fastest Finger the team's fastest correct phone counts, and in
+Ask the Audience every phone on the other teams gets a vote.
+
 **Options on the setup screen:** the **Classic** ladder (15 questions, $100 to $1,000,000, safe at $1,000 and $32,000) or **Quick**
 (10 questions, safe at $5,000 and $50,000), and **Regular** or **Kid-friendly** questions.
 

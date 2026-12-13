@@ -28,6 +28,7 @@ import {
   onPlayer,
   onRemote,
   setHostInfo,
+  setPhoneTeams,
   startHost,
   startPoll,
   syncGame,
@@ -267,12 +268,18 @@ export default function MillionaireApp() {
         : game.last
           ? { last: { ...game.last, name: game.players[game.last.player]?.name } }
           : null;
+  if (extra && game.teams) extra.teams = true;
   const extraKey = JSON.stringify(extra);
   const teams = game?.players.map((p) => ({ name: p.name, score: p.total })) ?? [];
   const teamsKey = JSON.stringify(teams);
+  // Teams: which phone is on which team, so each phone lands on its team (even after a refresh).
+  const phoneTeams = {};
+  if (game?.teams) game.players.forEach((p, i) => (p.members ?? []).forEach((m) => (phoneTeams[norm(m)] = i)));
+  const phoneTeamsKey = JSON.stringify(phoneTeams);
   useEffect(() => {
+    setPhoneTeams(game?.teams ? phoneTeams : null);
     syncGame(game?.phase ?? null, teams, 'millionaire', extra);
-  }, [game?.phase, teamsKey, extraKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game?.phase, teamsKey, extraKey, phoneTeamsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Phone polls only while the game wants answers from the phones.
   const wantPoll = (game?.phase === 'ff' && game.ff.stage === 'open') || h?.audience?.stage === 'voting';
@@ -444,15 +451,19 @@ function hostInfo(g, answered) {
 // ---------------------------------------------------------------- setup
 
 function MilSetup({ onStart, onPhones }) {
+  const [mode, setMode] = useState('players'); // players (everyone for themselves) | teams
   const [names, setNames] = useState(['Player 1', 'Player 2']);
+  const [teamNames, setTeamNames] = useState(['Team 1', 'Team 2']);
+  const [assign, setAssign] = useState({}); // teams: { lowercased phone name: team index }
   const [ladder, setLadder] = useState('classic');
   const [set, setSet] = useState('standard');
   const host = useBuzzHost();
+  const teams = mode === 'teams';
 
-  // Everyone who joins from a phone (with their name) becomes a player.
+  // Everyone who joins from a phone (with their name) becomes a player, or goes on a team.
   const [touched, setTouched] = useState(false);
   const [excluded, setExcluded] = useState([]);
-  const typed = new Set(names.map(norm).filter(Boolean));
+  const typed = new Set(teams ? [] : names.map(norm).filter(Boolean));
   const phonePlayers = [];
   for (const p of host.status === 'ready' ? host.phones : []) {
     const n = (p.name || '').trim();
@@ -471,8 +482,37 @@ function MilSetup({ onStart, onPhones }) {
     setNames(list);
   };
 
+  const teamOf = (n) => {
+    const t = assign[norm(n)];
+    return Number.isInteger(t) && t < teamNames.length ? t : null;
+  };
+  const putOn = (n, t) => setAssign({ ...assign, [norm(n)]: t });
+  const removeTeam = (i) => {
+    setTeamNames(teamNames.filter((_, j) => j !== i));
+    const next = {};
+    Object.entries(assign).forEach(([k, t]) => {
+      if (t !== i && t != null) next[k] = t > i ? t - 1 : t;
+    });
+    setAssign(next);
+  };
+  // Deal the phones out evenly, in a random order.
+  const shuffle = () => {
+    const list = [...phonePlayers].sort(() => Math.random() - 0.5);
+    const next = {};
+    list.forEach((n, k) => (next[norm(n)] = k % teamNames.length));
+    setAssign(next);
+  };
+  const unassigned = phonePlayers.filter((n) => teamOf(n) == null);
+
   const submit = (e) => {
     e.preventDefault();
+    if (teams) {
+      if (!teamNames.length) return;
+      const tnames = teamNames.map((n, i) => n.trim() || `Team ${i + 1}`);
+      const members = tnames.map((_, i) => phonePlayers.filter((n) => teamOf(n) === i));
+      onStart({ names: tnames, members, ladder, set });
+      return;
+    }
     const all = [...phonePlayers, ...names.map((n, i) => n.trim() || `Player ${phonePlayers.length + i + 1}`)];
     if (all.length) onStart({ names: all, ladder, set });
   };
@@ -491,8 +531,17 @@ function MilSetup({ onStart, onPhones }) {
           ? `${count} questions and ${fastest.length} Fastest Finger questions from your Google Sheet`
           : `${count} built-in questions. Add a "Millionaire" tab to your Google Sheet to use your own.`}
       </p>
+      {source.error && <p className="notice">Couldn't load the Millionaire tab ({source.error}). Using the built-in questions.</p>}
 
       <h2>Who's playing?</h2>
+      <div className="mil-mode" role="group" aria-label="Players or teams">
+        <button type="button" className={`btn ${!teams ? 'primary' : ''}`} aria-pressed={!teams} onClick={() => setMode('players')}>
+          👤 Everyone for themselves
+        </button>
+        <button type="button" className={`btn ${teams ? 'primary' : ''}`} aria-pressed={teams} onClick={() => setMode('teams')}>
+          👥 Teams
+        </button>
+      </div>
       {host.status === 'off' ? (
         <button
           type="button"
@@ -512,30 +561,99 @@ function MilSetup({ onStart, onPhones }) {
           </button>
         </p>
       )}
-      {phonePlayers.map((n) => (
-        <div className="team-row phone-row" key={`phone-${n}`}>
-          <span className="phone-player">📱 {n}</span>
-          <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(n)])} aria-label={`Remove ${n}`}>
-            ✕
+
+      {teams ? (
+        <>
+          {teamNames.map((n, i) => (
+            <div className="mil-team" key={i}>
+              <div className="team-row">
+                <input
+                  value={n}
+                  maxLength={24}
+                  aria-label={`Team ${i + 1} name`}
+                  onChange={(e) => setTeamNames(teamNames.map((x, j) => (j === i ? e.target.value : x)))}
+                />
+                <button type="button" className="btn small" onClick={() => removeTeam(i)} aria-label="Remove team">
+                  ✕
+                </button>
+              </div>
+              <div className="mil-team-members">
+                {phonePlayers.filter((m) => teamOf(m) === i).map((m) => (
+                  <button
+                    type="button"
+                    key={m}
+                    className="mil-chip"
+                    title="Take off this team"
+                    onClick={() => putOn(m, null)}
+                  >
+                    📱 {m} ✕
+                  </button>
+                ))}
+                {!phonePlayers.some((m) => teamOf(m) === i) && <span className="muted">No phones on this team yet</span>}
+              </div>
+            </div>
+          ))}
+          <div className="row">
+            <button type="button" className="btn small" onClick={() => setTeamNames([...teamNames, `Team ${teamNames.length + 1}`])}>
+              + Add a team
+            </button>
+            {phonePlayers.length > 1 && teamNames.length > 1 && (
+              <button type="button" className="btn small" onClick={shuffle}>
+                🔀 Shuffle phones into teams
+              </button>
+            )}
+          </div>
+          {unassigned.length > 0 && (
+            <div className="mil-unassigned">
+              <h3>📱 Not on a team yet</h3>
+              {unassigned.map((m) => (
+                <div className="team-row phone-row" key={m}>
+                  <span className="phone-player">{m}</span>
+                  <span className="mil-put">
+                    {teamNames.map((t, i) => (
+                      <button type="button" key={i} className="btn small" onClick={() => putOn(m, i)}>
+                        → {t.trim() || `Team ${i + 1}`}
+                      </button>
+                    ))}
+                    <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(m)])} aria-label={`Remove ${m}`}>
+                      ✕
+                    </button>
+                  </span>
+                </div>
+              ))}
+              <p className="muted">Anyone left here picks their team on their phone when the game starts.</p>
+            </div>
+          )}
+          <p className="muted">Anyone on a team's phones can lock in the answer when it's their team in the hot seat.</p>
+        </>
+      ) : (
+        <>
+          {phonePlayers.map((n) => (
+            <div className="team-row phone-row" key={`phone-${n}`}>
+              <span className="phone-player">📱 {n}</span>
+              <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(n)])} aria-label={`Remove ${n}`}>
+                ✕
+              </button>
+            </div>
+          ))}
+          {names.map((n, i) => (
+            <div className="team-row" key={i}>
+              <input
+                value={n}
+                maxLength={24}
+                aria-label={`Player ${i + 1} name`}
+                onChange={(e) => edit(names.map((x, j) => (j === i ? e.target.value : x)))}
+              />
+              <button type="button" className="btn small" onClick={() => edit(names.filter((_, j) => j !== i))} aria-label="Remove player">
+                ✕
+              </button>
+            </div>
+          ))}
+          <button type="button" className="btn small" onClick={() => edit([...names, `Player ${phonePlayers.length + names.length + 1}`])}>
+            + Add a player
           </button>
-        </div>
-      ))}
-      {names.map((n, i) => (
-        <div className="team-row" key={i}>
-          <input
-            value={n}
-            maxLength={24}
-            aria-label={`Player ${i + 1} name`}
-            onChange={(e) => edit(names.map((x, j) => (j === i ? e.target.value : x)))}
-          />
-          <button type="button" className="btn small" onClick={() => edit(names.filter((_, j) => j !== i))} aria-label="Remove player">
-            ✕
-          </button>
-        </div>
-      ))}
-      <button type="button" className="btn small" onClick={() => edit([...names, `Player ${phonePlayers.length + names.length + 1}`])}>
-        + Add a player or team
-      </button>
+        </>
+      )}
 
       <div className="mil-options">
         <label className="mil-option">
@@ -560,7 +678,7 @@ function MilSetup({ onStart, onPhones }) {
         </label>
       </div>
 
-      <button type="submit" className="btn primary" disabled={!phonePlayers.length && !names.length}>
+      <button type="submit" className="btn primary" disabled={teams ? !teamNames.length : !phonePlayers.length && !names.length}>
         Start the game
       </button>
       <p className="muted mil-keys">
@@ -594,7 +712,14 @@ function PickScreen({ game, act, phones }) {
 
       <button className="btn primary mil-ff-btn" onClick={() => act('ff')} disabled={!fastest.length}>
         ⚡ Fastest Finger First
-        <small>{phonePlayers.size ? `${phonePlayers.size} player${phonePlayers.size === 1 ? '' : 's'} on phones` : 'Players answer on their phones'}</small>
+        <small>
+          {(() => {
+            const who = game.teams ? 'team' : 'player';
+            return phonePlayers.size
+              ? `${phonePlayers.size} ${who}${phonePlayers.size === 1 ? '' : 's'} on phones`
+              : `${game.teams ? 'Teams' : 'Players'} answer on their phones`;
+          })()}
+        </small>
       </button>
       {!phonePlayers.size && (
         <p className="muted">No phones are connected, so pick someone below (📱 Phones to connect them).</p>
@@ -608,6 +733,7 @@ function PickScreen({ game, act, phones }) {
               {phonePlayers.has(i) && '📱 '}
               {p.name}
             </span>
+            {p.members?.length > 0 && <span className="mil-player-members">{p.members.join(', ')}</span>}
             <span className="mil-player-total">{money(p.total)}</span>
             <span className="mil-player-turns">{p.turns ? `${p.turns} turn${p.turns === 1 ? '' : 's'}` : 'Hasn’t played yet'}</span>
           </button>
@@ -976,7 +1102,10 @@ function Results({ game, act, onNewGame }) {
       <ol className="mil-board">
         {ranked.map((p) => (
           <li key={p.i} className={p.total === top && top > 0 ? 'top' : ''}>
-            <span>{p.name}</span>
+            <span>
+              {p.name}
+              {p.members?.length > 0 && <small className="mil-board-members"> ({p.members.join(', ')})</small>}
+            </span>
             <span className="muted">
               {p.turns} turn{p.turns === 1 ? '' : 's'} · best {money(p.best)}
             </span>

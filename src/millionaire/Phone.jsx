@@ -82,7 +82,7 @@ export default function MillionairePhone({ game, send, head }) {
     if (p.excluded) {
       return wrap(
         <>
-          <div className="mil-phone-title">💺 You're in the hot seat</div>
+          <div className="mil-phone-title">💺 {x.teams ? 'Your team is' : "You're"} in the hot seat</div>
           <p className="phone-msg">The audience is voting for you…</p>
         </>
       );
@@ -125,7 +125,7 @@ export default function MillionairePhone({ game, send, head }) {
       x.stage === 'right'
         ? '✓ Correct!'
         : x.stage === 'wrong'
-          ? `✗ Wrong. ${mine ? 'You leave' : `${x.seatName} leaves`} with ${money(x.winnings)}`
+          ? `✗ Wrong. ${mine ? (x.teams ? 'Your team leaves' : 'You leave') : `${x.seatName} leaves`} with ${money(x.winnings)}`
           : x.stage === 'walked'
             ? `🚶 Walked away with ${money(x.winnings)}`
             : x.stage === 'won'
@@ -137,7 +137,10 @@ export default function MillionairePhone({ game, send, head }) {
                 : null;
     return wrap(
       <>
-        <div className="mil-phone-title">{mine ? "💺 You're in the hot seat!" : `💺 ${x.seatName}`}</div>
+        <div className="mil-phone-title">
+          {mine ? (x.teams ? `💺 Your team is in the hot seat!` : "💺 You're in the hot seat!") : `💺 ${x.seatName}`}
+        </div>
+        {mine && x.teams && x.stage === 'ask' && <p className="muted">Talk it over. Anyone on your team can lock it in.</p>}
         <p className="phone-msg">Playing for {money(x.playingFor)}</p>
         <p className="mil-phone-q">{x.question}</p>
         <div className="mil-phone-answers">
@@ -189,7 +192,11 @@ export default function MillionairePhone({ game, send, head }) {
           {last.name} {last.how === 'walked' ? 'walked away with' : last.how === 'won' ? 'won' : 'left with'} {money(last.amount)}
         </p>
       )}
-      <p className="muted">Fastest Finger First happens on your phone. Keep it handy!</p>
+      <p className="muted">
+        {x.teams
+          ? "Fastest Finger First happens on your phone. Your team's fastest correct answer counts!"
+          : 'Fastest Finger First happens on your phone. Keep it handy!'}
+      </p>
     </>
   );
 }
