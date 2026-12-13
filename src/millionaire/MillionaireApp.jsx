@@ -19,7 +19,7 @@ import {
   startGame,
   turnOver,
 } from './game.js';
-import { loopMil, playMil } from './sounds.js';
+import { hasMilFile, loopMil, playMil, stopMil } from './sounds.js';
 import { isMuted, setMuted } from '../sounds.js';
 import {
   buzzersWanted,
@@ -67,8 +67,11 @@ function soundsFor(prev, next, action) {
       return playMil('walkAway');
     case 'fifty':
     case 'audience':
-    case 'phone':
       return playMil('lifeline');
+    case 'phone':
+      return playMil(hasMilFile('phoneAFriend') ? 'phoneAFriend' : 'lifeline');
+    case 'phoneEnd':
+      return stopMil('phoneAFriend');
     case 'ffStart':
       return playMil('fastestFinger');
     case 'ffReveal':
@@ -275,14 +278,18 @@ export default function MillionaireApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [act, undo]);
 
-  // Background music: the intro between players, the thinking music while a question is up.
+  // Background music: the intro between players, Fastest Finger music while phones answer,
+  // the thinking music while a question is up (paused while Phone a Friend's music plays).
   const level = game?.phase === 'hot' ? levelFor(game, h.step) : 0;
+  const phoning = h?.phoneEnds != null && hasMilFile('phoneAFriend');
   const music =
     !game || game.phase === 'pick'
       ? 'intro'
-      : game.phase === 'hot' && h.stage === 'ask'
-        ? `${level >= 11 ? 'thinkHard' : 'think'}:${h.step}`
-        : null;
+      : game.phase === 'ff' && game.ff.stage === 'open'
+        ? 'fastestFingerMusic'
+        : game.phase === 'hot' && h.stage === 'ask' && !phoning
+          ? `${level >= 11 ? 'thinkHard' : 'think'}:${h.step}`
+          : null;
   useEffect(() => (music ? loopMil(music.split(':')[0]) : undefined), [music, muted]);
 
   const toggleMute = () => {
@@ -403,8 +410,6 @@ function MilSetup({ onStart, onPhones }) {
     setTouched(true);
     setNames(list);
   };
-
-  useEffect(() => loopMil('intro'), []);
 
   const submit = (e) => {
     e.preventDefault();
@@ -879,7 +884,8 @@ function PhoneTimer({ ends, onDone }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
-    if (left > 0 && left <= 10) playMil('phoneClock');
+    if (left > 0 && left <= 10 && !hasMilFile('phoneAFriend')) playMil('phoneClock');
+    if (left === 0) stopMil('phoneAFriend');
     if (left === 0) {
       const t = setTimeout(onDone, 2500);
       return () => clearTimeout(t);

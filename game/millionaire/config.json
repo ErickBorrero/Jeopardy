@@ -5,18 +5,20 @@
 	"phoneAFriendSeconds": 30,
 	"fastestFingerSeconds": 20,
 	"sounds": {
-		"intro": "",
-		"letsPlay": "",
-		"think": "",
+		"intro": "/sounds/millionaire/intro_2_XIpcikv.mp3",
+		"letsPlay": "/sounds/millionaire/play_EWmkW31.mp3",
+		"think": "/sounds/millionaire/question3_2.mp3",
 		"thinkHard": "",
-		"finalAnswer": "",
-		"correct": "",
-		"wrong": "",
+		"finalAnswer": "/sounds/millionaire/final_2_41YMqQj.mp3",
+		"correct": "/sounds/millionaire/correct_VsVqwRb.mp3",
+		"wrong": "/sounds/millionaire/wrong_JbK803k.mp3",
 		"million": "",
 		"walkAway": "",
 		"lifeline": "",
-		"fastestFinger": "",
+		"fastestFinger": "/sounds/millionaire/commerical-break_Y4XSekK.mp3",
+		"fastestFingerMusic": "/sounds/millionaire/fastest-finger-mp3.mp3",
 		"fastestFingerWin": "",
+		"phoneAFriend": "/sounds/millionaire/phone_2.mp3",
 		"phoneClock": ""
 	}
 }

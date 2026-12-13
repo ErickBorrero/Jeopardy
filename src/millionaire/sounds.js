@@ -3,9 +3,15 @@
 // game/millionaire/config.json -> "sounds", e.g. "correct": "/sounds/millionaire/millionaire-correct.mp3"
 //
 // One-shot sounds: letsPlay, finalAnswer, correct, wrong, million, walkAway, lifeline,
-//                  fastestFinger, fastestFingerWin, phoneClock
+//                  fastestFinger (Fastest Finger starts), fastestFingerWin, phoneAFriend (file only:
+//                  plays while the Phone a Friend clock runs), phoneClock (ticks in the last 10 seconds
+//                  when there's no phoneAFriend file)
 // Music that loops (files only, silent without one): intro (setup and between players),
-//                  think (while a question is up), thinkHard (questions 11 and up; falls back to think)
+//                  think (while a question is up), thinkHard (questions 11 and up; falls back to think),
+//                  fastestFingerMusic (while players answer Fastest Finger)
+//
+// Only one sound file plays at a time: a new one cuts off the last one (so a 30-second
+// "final answer" bed stops at the reveal), and looping music waits until it has finished.
 import { isMuted, tone } from '../sounds.js';
 import { config } from './content.js';
 
@@ -53,31 +59,69 @@ const synth = {
   phoneClock: () => tone({ freq: 1500, dur: 0.05, type: 'square', gain: 0.05 }),
 };
 
+export const hasMilFile = (name) => Boolean(config.sounds?.[name]);
+
+// The one-shot sound file playing right now, and music waiting for it to finish.
+let current = null; // { name, audio }
+const waiting = new Set();
+function finished(entry) {
+  if (current !== entry) return;
+  current = null;
+  [...waiting].forEach((start) => start());
+}
+
 export function playMil(name) {
   if (isMuted()) return;
   const url = config.sounds?.[name];
-  if (url) {
-    new Audio(url).play().catch(() => synth[name]?.());
+  // Little ticks play over whatever is on; everything else replaces it.
+  if (name !== 'phoneClock') stopMil();
+  if (!url) {
+    synth[name]?.();
     return;
   }
-  synth[name]?.();
+  const audio = new Audio(url);
+  const entry = { name, audio };
+  current = entry;
+  audio.addEventListener('ended', () => finished(entry));
+  audio.addEventListener('error', () => finished(entry));
+  audio.play().catch(() => {
+    finished(entry);
+    synth[name]?.();
+  });
+}
+
+// Stop the one-shot file that's playing (only if it's `name`, when given).
+export function stopMil(name) {
+  if (!current || (name && current.name !== name)) return;
+  const entry = current;
+  entry.audio.pause();
+  finished(entry);
 }
 
 // Looping music from a file. Returns a stop function. Does nothing without a file.
-// Browsers block music until the first click or keypress, so it may start then.
+// Waits for a one-shot file that's still playing. Browsers block music until the
+// first click or keypress, so it may start then.
 export function loopMil(name) {
   const url = config.sounds?.[name] || (name === 'thinkHard' ? config.sounds?.think : '');
   if (!url || isMuted()) return () => {};
-  const audio = new Audio(url);
-  audio.loop = true;
   let stopped = false;
+  let audio = null;
   const events = ['pointerdown', 'keydown'];
-  const retry = () => !stopped && audio.play().then(detach, () => {});
+  const retry = () => !stopped && audio?.play().then(detach, () => {});
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
-  audio.play().catch(() => !stopped && events.forEach((e) => window.addEventListener(e, retry)));
+  const start = () => {
+    waiting.delete(start);
+    if (stopped || audio) return;
+    audio = new Audio(url);
+    audio.loop = true;
+    audio.play().catch(() => !stopped && events.forEach((e) => window.addEventListener(e, retry)));
+  };
+  if (current) waiting.add(start);
+  else start();
   return () => {
     stopped = true;
+    waiting.delete(start);
     detach();
-    audio.pause();
+    audio?.pause();
   };
 }
