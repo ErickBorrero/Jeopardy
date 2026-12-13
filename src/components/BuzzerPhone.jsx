@@ -5,6 +5,7 @@ import { fmt } from './Scoreboard.jsx';
 import Celebration from './Celebration.jsx';
 import MillionairePhone from '../millionaire/Phone.jsx';
 import ChainPhone from '../chain/Phone.jsx';
+import WavelengthPhone from '../wavelength/Phone.jsx';
 
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
@@ -324,7 +325,7 @@ function BuzzerPhone({ code }) {
     const named = player.trim().length > 0;
     return (
       <div className="phone">
-        <h1 className="phone-title">Pick your team</h1>
+        <h1 className="phone-title">{game.kind === 'wavelength' ? 'Which player are you?' : 'Pick your team'}</h1>
         <input
           className="name-input"
           value={player}
@@ -334,7 +335,9 @@ function BuzzerPhone({ code }) {
           autoComplete="off"
           onChange={(e) => setPlayer(e.target.value)}
         />
-        <p className="phone-msg">{named ? 'Now pick your team' : 'Type your name, then pick your team'}</p>
+        <p className="phone-msg">
+          {game.kind === 'wavelength' ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
+        </p>
         <div className="phone-teams">
           {game.teams.map((t, i) => (
             <button
@@ -376,6 +379,8 @@ function BuzzerPhone({ code }) {
   if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} />;
   // Chain Reaction too.
   if (game.kind === 'chain' && game.phase !== 'over') return <ChainPhone game={game} send={send} head={head} />;
+  // Wavelength: everyone is on one family team, and each phone is one player (game over included).
+  if (game.kind === 'wavelength') return <WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />;
 
   // Daily Double for this team: enter the wager here.
   if (w && w.team === game.you) {

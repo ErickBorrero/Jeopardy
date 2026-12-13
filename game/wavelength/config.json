@@ -1,0 +1,35 @@
+{
+	"title": "WAVELENGTH",
+	"sheetUrl": "",
+	"sheetTab": "Wavelength",
+	"scoresTab": "Wavelength Scores",
+	"scoresUrl": "",
+	"bandWidth": 4,
+	"bandWidths": { "normal": 4, "wide": 5, "extraWide": 6 },
+	"points": [4, 3, 2],
+	"deckOptions": [5, 7, 10, 12, 15],
+	"timerOptions": [0, 30, 45, 60, 90, 120],
+	"ratings": [
+		{ "at": 0, "label": "Static on the line 📻" },
+		{ "at": 0.3, "label": "Tuning in…" },
+		{ "at": 0.45, "label": "Getting warmer! 🔥" },
+		{ "at": 0.6, "label": "In sync! 🎶" },
+		{ "at": 0.75, "label": "On the same wavelength! 🌊" },
+		{ "at": 0.9, "label": "Mind readers! 🧠✨" }
+	],
+	"sounds": {
+		"intro": "",
+		"think": "",
+		"deal": "",
+		"clue": "",
+		"lock": "",
+		"tick": "",
+		"reveal": "",
+		"bullseye": "",
+		"good": "",
+		"ok": "",
+		"miss": "",
+		"bonusCard": "",
+		"winner": ""
+	}
+}

@@ -1,0 +1,142 @@
+/* Wavelength look: a late-night radio dial. Deep purple stage, a cream dial face,
+   a teal shutter that swings away for the reveal, and warm target bands. */
+.wl-app, .phone.wl-phone {
+  --wl-bg: #160b29;
+  --wl-panel: rgba(43, 24, 70, 0.85);
+  --wl-teal: #2ec4b6;
+  --wl-pink: #ff5d8f;
+  --wl-cream: #fff3d6;
+  --wl-gold: #ffd166;
+  --wl-left: #4cc9f0;
+  --wl-right: #ff7b54;
+  background:
+    radial-gradient(ellipse at 10% -10%, rgba(46, 196, 182, 0.22), transparent 55%),
+    radial-gradient(ellipse at 95% 110%, rgba(255, 93, 143, 0.22), transparent 55%),
+    linear-gradient(#24123f, var(--wl-bg));
+  min-height: 100vh;
+}
+.wl-app .topbar-title { color: var(--wl-teal); text-shadow: 0 0 12px rgba(46, 196, 182, 0.7); }
+.menu-wavelength { background: radial-gradient(circle at 80% 0%, #6a2c91, #24123f 60%), #160b29; }
+.menu-wavelength .menu-name { font-size: 2rem; color: var(--wl-teal, #2ec4b6); text-shadow: 0 0 16px rgba(46, 196, 182, 0.8), 3px 3px 0 #000; }
+
+/* ---- setup */
+.wl-setup { width: min(560px, 94vw); }
+.wl-setup h2 { margin: 0.6rem 0 0; font-size: 1.15rem; }
+.wl-setup .wl-logo { font-size: clamp(2.4rem, 8vw, 4rem); color: var(--wl-teal); text-shadow: 0 0 24px rgba(46, 196, 182, 0.7), 3px 3px 0 #000; }
+.wl-setup .wl-logo span { color: var(--wl-pink); text-shadow: 0 0 24px rgba(255, 93, 143, 0.7), 3px 3px 0 #000; }
+.wl-tagline { margin: -0.3rem 0 0; font-weight: 700; color: var(--wl-gold); }
+.wl-note { margin: 0; font-size: 0.85rem; }
+.wl-player-set { font: inherit; padding: 0.3rem 0.4rem; border-radius: 6px; max-width: 42%; }
+.wl-options { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
+.wl-option { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-weight: 600; text-align: left; }
+.wl-option select { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; }
+.wl-check input { width: 1.4rem; height: 1.4rem; }
+.wl-best { margin: 0.4rem 0 0; font-size: 1.05rem; }
+.wl-best b { color: var(--wl-gold); font-size: 1.2em; }
+.wl-keys { line-height: 1.6; }
+
+/* ---- shared */
+.wl-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; text-align: center; }
+.wl-title { margin: 0; font-size: clamp(1.8rem, 4.5vw, 3.2rem); text-shadow: 0 0 18px rgba(46, 196, 182, 0.4), 2px 2px 0 #000; }
+.wl-sub { margin: 0; font-size: clamp(1.1rem, 2.2vw, 1.5rem); color: var(--wl-gold); font-weight: 700; }
+.wl-rules { max-width: 820px; text-align: left; font-size: clamp(1rem, 1.8vw, 1.3rem); line-height: 1.5; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.wl-big { font-size: clamp(1.05rem, 1.8vw, 1.35rem); padding: 0.75rem 1.5rem; }
+.wl-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; align-items: baseline; font-size: clamp(1rem, 1.8vw, 1.3rem); }
+.wl-status b { color: var(--wl-gold); }
+.wl-status small { opacity: 0.75; }
+.wl-score b { font-size: 1.3em; }
+
+/* ---- the card screen */
+.wl-stage { gap: 0.6rem; }
+.wl-banner {
+  align-self: center; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: center;
+  padding: 0.5rem 1.4rem; border-radius: 999px; background: var(--wl-panel); border: 2px solid rgba(255, 255, 255, 0.15);
+  font-size: clamp(1.05rem, 2vw, 1.6rem); text-align: center;
+}
+.wl-banner.guess { border-color: var(--wl-teal); box-shadow: 0 0 18px rgba(46, 196, 182, 0.45); }
+.wl-banner.locked { border-color: var(--wl-gold); }
+.wl-clock { font-family: Impact, sans-serif; color: var(--wl-gold); font-size: 1.2em; }
+.wl-clock.low { color: #ff5a5a; animation: wl-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes wl-pulse { to { transform: scale(1.15); } }
+
+.wl-board { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(170px, 230px); gap: 1rem; align-items: center; }
+.wl-dial-wrap { position: relative; display: flex; flex-direction: column; align-items: stretch; width: min(100%, 118vh); margin: 0 auto; }
+.wl-set-tag { position: absolute; top: 0; right: 0; font-weight: 800; padding: 0.2em 0.8em; border-radius: 999px; background: rgba(255, 93, 143, 0.3); color: #ffd0e0; }
+.wl-side { background: var(--wl-panel); border-radius: 12px; padding: 0.6rem 0.8rem; align-self: start; }
+.wl-side h3 { margin: 0 0 0.4rem; font-size: 1rem; opacity: 0.8; }
+.wl-players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.wl-players li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 1.05rem; }
+.wl-players li.hinter { color: var(--wl-gold); font-weight: 700; }
+.wl-players small { opacity: 0.8; }
+.wl-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; align-items: center; }
+@media (max-width: 760px) { .wl-board { grid-template-columns: 1fr; } }
+
+/* ---- the dial */
+.wl-dial { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+.wl-dial.pickable { cursor: grab; }
+.wl-zone-num { font-family: Impact, sans-serif; font-size: 44px; fill: #3a1d4f; }
+.wl-shutter {
+  transform-box: view-box; transform-origin: 500px 505px;
+  transition: transform 1.4s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.wl-shutter.open { transform: rotate(180deg); }
+.wl-needle line { stroke: #d62839; stroke-width: 11; stroke-linecap: round; }
+.wl-needle circle { fill: #d62839; }
+.wl-needle.locked line, .wl-needle.locked circle { stroke: #9d0208; fill: #9d0208; }
+.wl-needle.ghost line { stroke: rgba(0, 0, 0, 0.25); }
+.wl-needle line, .wl-needle circle { transition: all 0.25s ease-out; }
+.wl-hub { fill: #2b1846; stroke: var(--wl-gold, #ffd166); stroke-width: 6; }
+.wl-marker line { stroke: rgba(255, 255, 255, 0.55); stroke-width: 3; stroke-dasharray: 6 6; }
+.wl-marker circle { fill: var(--wl-teal, #2ec4b6); stroke: #fff; stroke-width: 4; }
+.wl-marker.mine circle { fill: var(--wl-pink, #ff5d8f); }
+.wl-marker.ready circle { fill: #2ee59d; }
+.wl-marker text { font-size: 30px; font-weight: 800; fill: #fff; paint-order: stroke; stroke: #2b1846; stroke-width: 7px; }
+.wl-ends { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.3rem; }
+.wl-end { font-weight: 800; font-size: clamp(1.3rem, 3vw, 2.4rem); padding: 0.15em 0.6em; border-radius: 10px; text-shadow: 2px 2px 0 #000; }
+.wl-end.left { background: rgba(76, 201, 240, 0.25); color: #c8f1ff; }
+.wl-end.right { background: rgba(255, 123, 84, 0.25); color: #ffd9cc; text-align: right; }
+.wl-ends.small .wl-end { font-size: 1.05rem; }
+
+/* ---- points and the reveal */
+.wl-points b { font-family: Impact, sans-serif; font-size: 1.5em; color: var(--wl-gold); }
+.wl-points.p4 b { color: #ff5d8f; text-shadow: 0 0 18px rgba(255, 93, 143, 0.8); }
+.wl-points.p0 b { color: #aaa; }
+.wl-bonus { color: var(--wl-gold); font-weight: 800; }
+
+/* ---- peek (a hinter without a phone looks at the TV) */
+.wl-peek { z-index: 30; }
+.wl-peek-card { background: #24123f; border: 3px solid var(--wl-gold); border-radius: 16px; padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; align-items: center; width: min(900px, 94vw); }
+.wl-peek-card h2 { margin: 0; font-size: clamp(1.4rem, 3vw, 2.4rem); }
+.wl-peek-card .wl-dial, .wl-peek-card .wl-ends { width: 100%; }
+
+/* ---- game over */
+.wl-final-label { font-size: 1.4rem; opacity: 0.85; }
+.wl-final { font-family: Impact, sans-serif; font-size: clamp(5rem, 16vw, 10rem); line-height: 1; color: var(--wl-gold); text-shadow: 0 0 30px rgba(255, 209, 102, 0.6), 4px 4px 0 #000; }
+.wl-final.small { font-size: 5rem; }
+.wl-rating { font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 800; color: var(--wl-teal); text-shadow: 2px 2px 0 #000; }
+.wl-newbest { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--wl-gold); animation: wl-pulse 0.7s ease-in-out infinite alternate; }
+.wl-played { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.4rem 1rem; width: min(980px, 94vw); }
+.wl-played li { display: flex; gap: 0.6rem; align-items: baseline; background: var(--wl-panel); padding: 0.3rem 0.7rem; border-radius: 8px; text-align: left; }
+.wl-played li span { flex: 1; }
+.wl-played li small { opacity: 0.7; }
+.wl-played b { font-family: Impact, sans-serif; color: var(--wl-gold); }
+.wl-played b.p4 { color: var(--wl-pink); }
+.wl-played b.p0 { color: #888; }
+
+/* ---- phones and the host remote */
+.phone.wl-phone { padding-bottom: 2rem; }
+.wl-phone .wl-dial { margin: 0.2rem 0; }
+.wl-phone-head strong { color: var(--wl-gold); }
+.wl-phone-card { opacity: 0.8; font-size: 0.95rem; }
+.wl-phone-card b { color: var(--wl-gold); }
+.wl-phone-title { font-size: 1.6rem; font-weight: 800; color: var(--wl-teal); }
+.wl-phone-title.small { font-size: 1.2rem; }
+.wl-phone.hinter .wl-phone-title { color: var(--wl-gold); }
+.wl-phone-big { font-size: 1.2rem; padding: 0.85rem 1rem; width: 100%; }
+.wl-phone-points { font-family: Impact, sans-serif; font-size: 2.2rem; color: var(--wl-gold); }
+.wl-phone-points.p4 { color: var(--wl-pink); }
+.wl-phone-bonus { font-weight: 800; color: var(--wl-gold); }
+.wl-phone-clock { font-family: Impact, sans-serif; font-size: 1.8rem; color: var(--wl-gold); }
+.wl-phone-clock.low { color: #ff5a5a; }
+.wl-slider { width: 100%; height: 2.4rem; accent-color: var(--wl-pink); padding: 0; border: none; background: transparent; }
+.wl-dial-num { font-family: Impact, sans-serif; font-size: 1.5rem; min-width: 2.5ch; text-align: center; }

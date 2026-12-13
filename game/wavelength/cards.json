@@ -1,0 +1,760 @@
+{
+ "standard": [
+  [
+   "Cold",
+   "Hot"
+  ],
+  [
+   "Bad",
+   "Good"
+  ],
+  [
+   "Boring",
+   "Exciting"
+  ],
+  [
+   "Cheap",
+   "Expensive"
+  ],
+  [
+   "Useless",
+   "Useful"
+  ],
+  [
+   "Easy",
+   "Hard"
+  ],
+  [
+   "Quiet",
+   "Loud"
+  ],
+  [
+   "Underrated",
+   "Overrated"
+  ],
+  [
+   "Unhealthy",
+   "Healthy"
+  ],
+  [
+   "Smells bad",
+   "Smells good"
+  ],
+  [
+   "Rare",
+   "Common"
+  ],
+  [
+   "Old-fashioned",
+   "Modern"
+  ],
+  [
+   "Tiny",
+   "Huge"
+  ],
+  [
+   "Slow",
+   "Fast"
+  ],
+  [
+   "Safe",
+   "Dangerous"
+  ],
+  [
+   "Sad song",
+   "Happy song"
+  ],
+  [
+   "Weak",
+   "Strong"
+  ],
+  [
+   "Light",
+   "Heavy"
+  ],
+  [
+   "Bad pizza topping",
+   "Great pizza topping"
+  ],
+  [
+   "Breakfast food",
+   "Dinner food"
+  ],
+  [
+   "Kids' movie",
+   "Grown-ups' movie"
+  ],
+  [
+   "Needs more salt",
+   "Way too salty"
+  ],
+  [
+   "Least scary animal",
+   "Scariest animal"
+  ],
+  [
+   "Indoor activity",
+   "Outdoor activity"
+  ],
+  [
+   "Easy to spell",
+   "Hard to spell"
+  ],
+  [
+   "Useless superpower",
+   "Amazing superpower"
+  ],
+  [
+   "Normal pet",
+   "Weird pet"
+  ],
+  [
+   "Comfortable",
+   "Uncomfortable"
+  ],
+  [
+   "Forgettable",
+   "Unforgettable"
+  ],
+  [
+   "Mild",
+   "Spicy"
+  ],
+  [
+   "Smooth",
+   "Rough"
+  ],
+  [
+   "Round",
+   "Pointy"
+  ],
+  [
+   "Bad gift",
+   "Great gift"
+  ],
+  [
+   "Easy chore",
+   "Hard chore"
+  ],
+  [
+   "Snack",
+   "Full meal"
+  ],
+  [
+   "Calm",
+   "Chaotic"
+  ],
+  [
+   "Normal",
+   "Weird"
+  ],
+  [
+   "Ordinary job",
+   "Dream job"
+  ],
+  [
+   "Bad habit",
+   "Good habit"
+  ],
+  [
+   "Summer thing",
+   "Winter thing"
+  ],
+  [
+   "Creepy",
+   "Cute"
+  ],
+  [
+   "Messy",
+   "Neat"
+  ],
+  [
+   "Shy",
+   "Outgoing"
+  ],
+  [
+   "Villain",
+   "Hero"
+  ],
+  [
+   "Made up",
+   "Real"
+  ],
+  [
+   "Tastes bad",
+   "Tastes good"
+  ],
+  [
+   "Bad movie",
+   "Great movie"
+  ],
+  [
+   "Unknown",
+   "Famous"
+  ],
+  [
+   "Funny",
+   "Serious"
+  ],
+  [
+   "Ancient",
+   "Futuristic"
+  ],
+  [
+   "Hard to pronounce",
+   "Easy to pronounce"
+  ],
+  [
+   "Bad dog name",
+   "Great dog name"
+  ],
+  [
+   "Mainstream",
+   "Niche"
+  ],
+  [
+   "Tiny problem",
+   "Huge problem"
+  ],
+  [
+   "Not romantic",
+   "Very romantic"
+  ],
+  [
+   "Unpopular opinion",
+   "Popular opinion"
+  ],
+  [
+   "Lazy",
+   "Hardworking"
+  ],
+  [
+   "Wet",
+   "Dry"
+  ],
+  [
+   "Dark",
+   "Bright"
+  ],
+  [
+   "Bendy",
+   "Stiff"
+  ],
+  [
+   "Temporary",
+   "Permanent"
+  ],
+  [
+   "Basic",
+   "Fancy"
+  ],
+  [
+   "Short",
+   "Tall"
+  ],
+  [
+   "Not cozy",
+   "Super cozy"
+  ],
+  [
+   "Useless invention",
+   "Life-changing invention"
+  ],
+  [
+   "Bad advice",
+   "Good advice"
+  ],
+  [
+   "Feels like work",
+   "Feels like fun"
+  ],
+  [
+   "Quick to cook",
+   "Takes all day to cook"
+  ],
+  [
+   "Kid-friendly",
+   "Grown-ups only"
+  ],
+  [
+   "Not sticky",
+   "Super sticky"
+  ],
+  [
+   "Easy to use",
+   "Needs the manual"
+  ],
+  [
+   "Bad Halloween costume",
+   "Great Halloween costume"
+  ],
+  [
+   "Normal thing to collect",
+   "Weird thing to collect"
+  ],
+  [
+   "Gentle animal",
+   "Fierce animal"
+  ],
+  [
+   "Bad first date",
+   "Great first date"
+  ],
+  [
+   "Bad road-trip snack",
+   "Perfect road-trip snack"
+  ],
+  [
+   "Waste of money",
+   "Worth every penny"
+  ],
+  [
+   "Overcooked",
+   "Undercooked"
+  ],
+  [
+   "Easy to draw",
+   "Hard to draw"
+  ],
+  [
+   "Bad place for a nap",
+   "Great place for a nap"
+  ],
+  [
+   "Least annoying sound",
+   "Most annoying sound"
+  ],
+  [
+   "Fake",
+   "Authentic"
+  ],
+  [
+   "Bad smell in a car",
+   "Good smell in a car"
+  ],
+  [
+   "Worst holiday",
+   "Best holiday"
+  ],
+  [
+   "Bad song for a wedding",
+   "Great song for a wedding"
+  ],
+  [
+   "Small talk",
+   "Deep conversation"
+  ],
+  [
+   "Healthy breakfast",
+   "Dessert for breakfast"
+  ],
+  [
+   "Gets better with age",
+   "Gets worse with age"
+  ],
+  [
+   "Normal thing to say",
+   "Weird thing to say"
+  ],
+  [
+   "Underpaid job",
+   "Overpaid job"
+  ]
+ ],
+ "kids": [
+  [
+   "Cold",
+   "Hot"
+  ],
+  [
+   "Small",
+   "Big"
+  ],
+  [
+   "Yucky",
+   "Yummy"
+  ],
+  [
+   "Slow",
+   "Fast"
+  ],
+  [
+   "Quiet",
+   "Loud"
+  ],
+  [
+   "Sad",
+   "Happy"
+  ],
+  [
+   "Soft",
+   "Hard"
+  ],
+  [
+   "Short",
+   "Tall"
+  ],
+  [
+   "Light",
+   "Heavy"
+  ],
+  [
+   "Easy",
+   "Hard"
+  ],
+  [
+   "Not scary",
+   "Scary"
+  ],
+  [
+   "Boring",
+   "Fun"
+  ],
+  [
+   "Dirty",
+   "Clean"
+  ],
+  [
+   "Tiny animal",
+   "Giant animal"
+  ],
+  [
+   "Bad pet",
+   "Great pet"
+  ],
+  [
+   "Bad toy",
+   "Best toy ever"
+  ],
+  [
+   "Sleepy",
+   "Wide awake"
+  ],
+  [
+   "Smells bad",
+   "Smells good"
+  ],
+  [
+   "Bumpy",
+   "Smooth"
+  ],
+  [
+   "Weak",
+   "Strong"
+  ],
+  [
+   "Wet",
+   "Dry"
+  ],
+  [
+   "Dark",
+   "Bright"
+  ],
+  [
+   "Not silly",
+   "Super silly"
+  ],
+  [
+   "Healthy snack",
+   "Junk food"
+  ],
+  [
+   "Easy to find",
+   "Hard to find"
+  ],
+  [
+   "Inside the house",
+   "Outside the house"
+  ],
+  [
+   "Daytime",
+   "Nighttime"
+  ],
+  [
+   "Not sticky",
+   "Super sticky"
+  ],
+  [
+   "Calm",
+   "Wild"
+  ],
+  [
+   "Old",
+   "New"
+  ],
+  [
+   "Bad superpower",
+   "Awesome superpower"
+  ],
+  [
+   "Not cute",
+   "So cute"
+  ],
+  [
+   "Not spicy",
+   "Super spicy"
+  ],
+  [
+   "Quiet animal",
+   "Loud animal"
+  ],
+  [
+   "Not ticklish",
+   "Super ticklish"
+  ],
+  [
+   "Bad bedtime story",
+   "Great bedtime story"
+  ],
+  [
+   "Not messy",
+   "Super messy"
+  ],
+  [
+   "Lives in water",
+   "Lives on land"
+  ],
+  [
+   "Cold drink",
+   "Hot drink"
+  ],
+  [
+   "Boring vegetable",
+   "Fun vegetable"
+  ],
+  [
+   "Bad game",
+   "Best game ever"
+  ],
+  [
+   "Not shiny",
+   "Super shiny"
+  ],
+  [
+   "Snow day",
+   "Beach day"
+  ],
+  [
+   "Tiny bug",
+   "Huge bug"
+  ],
+  [
+   "Bad chore",
+   "Fun chore"
+  ]
+ ],
+ "spanish": [
+  [
+   "Frío",
+   "Caliente"
+  ],
+  [
+   "Malo",
+   "Bueno"
+  ],
+  [
+   "Aburrido",
+   "Emocionante"
+  ],
+  [
+   "Barato",
+   "Caro"
+  ],
+  [
+   "Inútil",
+   "Útil"
+  ],
+  [
+   "Fácil",
+   "Difícil"
+  ],
+  [
+   "Silencioso",
+   "Ruidoso"
+  ],
+  [
+   "Feo",
+   "Bonito"
+  ],
+  [
+   "Lento",
+   "Rápido"
+  ],
+  [
+   "Seguro",
+   "Peligroso"
+  ],
+  [
+   "Canción triste",
+   "Canción alegre"
+  ],
+  [
+   "Débil",
+   "Fuerte"
+  ],
+  [
+   "Ligero",
+   "Pesado"
+  ],
+  [
+   "Pequeño",
+   "Enorme"
+  ],
+  [
+   "Poco saludable",
+   "Saludable"
+  ],
+  [
+   "Huele mal",
+   "Huele bien"
+  ],
+  [
+   "Raro",
+   "Común"
+  ],
+  [
+   "Pasado de moda",
+   "Moderno"
+  ],
+  [
+   "Infravalorado",
+   "Sobrevalorado"
+  ],
+  [
+   "Mal ingrediente de pizza",
+   "Buen ingrediente de pizza"
+  ],
+  [
+   "Comida de desayuno",
+   "Comida de cena"
+  ],
+  [
+   "Película para niños",
+   "Película para adultos"
+  ],
+  [
+   "Le falta sal",
+   "Demasiado salado"
+  ],
+  [
+   "Animal inofensivo",
+   "Animal peligroso"
+  ],
+  [
+   "Actividad en casa",
+   "Actividad al aire libre"
+  ],
+  [
+   "Superpoder inútil",
+   "Superpoder increíble"
+  ],
+  [
+   "Mascota normal",
+   "Mascota rara"
+  ],
+  [
+   "Cómodo",
+   "Incómodo"
+  ],
+  [
+   "Nada picante",
+   "Muy picante"
+  ],
+  [
+   "Mal regalo",
+   "Gran regalo"
+  ],
+  [
+   "Tranquilo",
+   "Caótico"
+  ],
+  [
+   "Trabajo normal",
+   "Trabajo soñado"
+  ],
+  [
+   "Mal hábito",
+   "Buen hábito"
+  ],
+  [
+   "Cosa de verano",
+   "Cosa de invierno"
+  ],
+  [
+   "Desordenado",
+   "Ordenado"
+  ],
+  [
+   "Villano",
+   "Héroe"
+  ],
+  [
+   "Inventado",
+   "Real"
+  ],
+  [
+   "Sabe mal",
+   "Sabe riquísimo"
+  ],
+  [
+   "Mala película",
+   "Gran película"
+  ],
+  [
+   "Gracioso",
+   "Serio"
+  ],
+  [
+   "Antiguo",
+   "Futurista"
+  ],
+  [
+   "Flojo",
+   "Trabajador"
+  ],
+  [
+   "Mojado",
+   "Seco"
+  ],
+  [
+   "Oscuro",
+   "Brillante"
+  ],
+  [
+   "Temporal",
+   "Permanente"
+  ],
+  [
+   "Sencillo",
+   "Elegante"
+  ],
+  [
+   "Bajo",
+   "Alto"
+  ],
+  [
+   "Mal consejo",
+   "Buen consejo"
+  ],
+  [
+   "Parece trabajo",
+   "Parece diversión"
+  ],
+  [
+   "Refrán poco conocido",
+   "Refrán muy conocido"
+  ],
+  [
+   "Cosa de abuelos",
+   "Cosa de jóvenes"
+  ],
+  [
+   "Mala canción para una boda",
+   "Gran canción para una boda"
+  ],
+  [
+   "Desperdicio de dinero",
+   "Vale cada centavo"
+  ]
+ ]
+}

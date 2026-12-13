@@ -1,8 +1,8 @@
 # Jeopardy!
 
-A React (Vite) family game night site for in-person play: **Jeopardy!**, **Family Feud**, **Who Wants to Be a Millionaire** and **Chain Reaction**. One person hosts; teams play.
+A React (Vite) family game night site for in-person play: **Jeopardy!**, **Family Feud**, **Who Wants to Be a Millionaire**, **Chain Reaction** and **Wavelength**. One person hosts; teams play.
 
-The first screen is a game menu. Each game also has its own address: `/?game=jeopardy`, `/?game=feud`, `/?game=millionaire` and `/?game=chain`.
+The first screen is a game menu. Each game also has its own address: `/?game=jeopardy`, `/?game=feud`, `/?game=millionaire`, `/?game=chain` and `/?game=wavelength`.
 
 ## Run it
 
@@ -277,3 +277,24 @@ Add a tab named **Chain Reaction** to the same Google Sheet (`game/chain/sheet-s
 
 Long chains are trimmed to the "Words per chain" picked in setup. Without the tab, the game uses `game/chain/chains.json`. Recently played chains are skipped until the others have been used.
 
+
+
+## Wavelength
+
+A game where the whole family plays as one team. Each card has two ends (Cold ↔ Hot). The **hinter**
+sees a hidden target on the dial on their phone, says one clue out loud, and everyone else moves
+their own marker on their phone. The family dial is the average of the markers. Lock it in, reveal:
+4 points for a bullseye, 3 or 2 if you're close. A bullseye can earn a bonus card.
+
+- Players without a phone just talk it over; the host moves the dial (arrow keys, dragging it on the
+  TV, or the host remote). A hinter without a phone can peek at the target on the TV (**P**) or on the
+  host remote.
+- Each player can get their own cards when they're the hinter (Regular, Kids or Spanish). Players on the
+  Spanish cards see their phone in Spanish.
+- Cards come from the sheet's **Wavelength** tab (columns `Left`, `Right`, `Set`: blank, `Kids` or
+  `Spanish`), or from `game/wavelength/cards.json` when there's no tab.
+- Settings: deck size, bonus card on a bullseye, an optional timer, and the target size (wider is easier).
+- The family best (per deck size) is kept on the TV computer, and in the sheet's **Wavelength Scores**
+  tab once it's set up: see `docs/wavelength-scores.md`.
+- Host keys: **Enter** next step · **←**/**→** move the dial · **S** new card · **H** next hinter ·
+  **P** peek · **U** undo. Test screens: `/?game=wavelength&demo=guess`, `&demo=reveal`, `&demo=over`.

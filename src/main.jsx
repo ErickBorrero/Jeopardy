@@ -10,15 +10,17 @@ const root = createRoot(document.getElementById('root'));
 const params = new URLSearchParams(window.location.search);
 
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
-// The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction)
-// or &host=1 (Family Feud).
+// The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction),
+// &host=wavelength (Wavelength) or &host=1 (Family Feud).
 const room = params.get('room');
-// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire or ?game=chain. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain or ?game=wavelength. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
 
-if (room !== null && params.get('host') === 'chain') {
+if (room !== null && params.get('host') === 'wavelength') {
+  import('./wavelength/Remote.jsx').then(({ default: WavelengthRemote }) => root.render(<WavelengthRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'chain') {
   import('./chain/Remote.jsx').then(({ default: ChainRemote }) => root.render(<ChainRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'millionaire') {
   import('./millionaire/Remote.jsx').then(({ default: MillionaireRemote }) =>
@@ -64,6 +66,17 @@ if (room !== null && params.get('host') === 'chain') {
     root.render(
       <React.StrictMode>
         <ChainApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'wavelength') {
+  loading('Loading cards…');
+  Promise.all([import('./wavelength/WavelengthApp.jsx'), import('./wavelength/content.js')]).then(async ([app, content]) => {
+    await content.loadCards();
+    const WavelengthApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <WavelengthApp />
       </React.StrictMode>
     );
   });

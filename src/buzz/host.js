@@ -26,7 +26,8 @@ let state = {
   poll: null,
 };
 // extra: whatever else a game wants the phones to see (e.g. who is in Millionaire's hot seat).
-let game = { phase: null, teams: [], kind: 'jeopardy', extra: null };
+// secrets: { team index: anything } that only that team's phones see (e.g. Wavelength's target for the hinter).
+let game = { phase: null, teams: [], kind: 'jeopardy', extra: null, secrets: null };
 // Host remote (a phone that runs the game, e.g. Family Feud): what it should show,
 // and who wants to hear about the buttons it presses.
 let hostInfo = null;
@@ -89,6 +90,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
     mine: state.poll.responses[pollKey(entry, state.poll.kind)]?.value ?? null,
   },
   extra: game.extra,
+  secret: entry.team != null ? game.secrets?.[entry.team] ?? null : null,
   you: entry.team,
   me: entry.name,
   buzzers: buzzerNames,
@@ -295,10 +297,10 @@ export function stopHost() {
 }
 
 // Called by App whenever the game changes, so phones see the teams and scores.
-export function syncGame(phase, teams, kind = 'jeopardy', extra = null) {
+export function syncGame(phase, teams, kind = 'jeopardy', extra = null, secrets = null) {
   const names = teams.map((t) => ({ name: t.name, score: t.score }));
   const changedTeams = JSON.stringify(names.map((t) => t.name)) !== JSON.stringify(game.teams.map((t) => t.name));
-  game = { phase, teams: names, kind, extra };
+  game = { phase, teams: names, kind, extra, secrets };
   if (changedTeams) {
     // A new game: forget which phone was on which team (phones re-join by name).
     conns.forEach((c) => (c.team = c.role === 'host' ? null : assignedTeam(c.name)));
