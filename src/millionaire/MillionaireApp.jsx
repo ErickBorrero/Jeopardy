@@ -74,6 +74,9 @@ function soundsFor(prev, next, action) {
       return playMil('phoneAFriend');
     case 'phoneEnd':
       return stopMil('phoneAFriend');
+    case 'audienceShow':
+    case 'audienceHide':
+      return stopMil('askAudience');
     case 'ffStart':
       return playMil('fastestFinger');
     case 'ffReveal':
@@ -300,7 +303,9 @@ export default function MillionaireApp() {
   // Background music: the intro between players, Fastest Finger music while phones answer,
   // the thinking music while a question is up (paused while Phone a Friend's music plays).
   const level = game?.phase === 'hot' ? levelFor(game, h.step) : 0;
-  const phoning = h?.phoneEnds != null && hasMilFile('phoneAFriend');
+  // (Ask the Audience's voting music pauses it the same way.)
+  const phoning =
+    (h?.phoneEnds != null && hasMilFile('phoneAFriend')) || (h?.audience?.stage === 'voting' && hasMilFile('askAudience'));
   const music =
     !game || game.phase === 'pick'
       ? 'intro'
@@ -310,6 +315,13 @@ export default function MillionaireApp() {
           ? `${level >= 11 ? 'thinkHard' : 'think'}:${h.step}`
           : null;
   useEffect(() => (music ? loopMil(music.split(':')[0]) : undefined), [music, muted]);
+  // Lifeline music stops when its lifeline is over (also after an undo).
+  const voting = h?.audience?.stage === 'voting';
+  const phoneOn = h?.phoneEnds != null;
+  useEffect(() => {
+    if (!voting) stopMil('askAudience');
+    if (!phoneOn) stopMil('phoneAFriend');
+  }, [voting, phoneOn]);
 
   const toggleMute = () => {
     setMuted(!muted);
