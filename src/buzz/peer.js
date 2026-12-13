@@ -50,6 +50,47 @@ export class Peer extends BasePeer {
 
 export const peerIdFor = (code) => PREFIX + code.toLowerCase();
 
+// ---- keeping the phone count honest ----
+// A phone whose tab was closed, whose screen locked or whose Wi-Fi dropped often never tells
+// the TV it left. So phones check in every few seconds, and the TV forgets any phone it hasn't
+// heard from in a while. Each browser also has an id, so a retry, a refresh or a second tab
+// takes the place of that browser's old connection instead of counting as another phone.
+export const PING_MS = 4000;
+export const STALE_MS = 15000;
+const DEVICE_KEY = 'buzz-device';
+export function deviceId() {
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'x' + Math.random().toString(36).slice(2);
+  }
+}
+
+// Phone side, once a connection opens: say who we are (kind: 'player' or 'remote') and check in
+// every few seconds. onDead() runs if the TV goes quiet (so the phone can reconnect).
+// Returns a stop function.
+export function keepAlive(conn, kind, onDead) {
+  let heard = Date.now();
+  const hear = () => (heard = Date.now());
+  conn.on('data', hear);
+  conn.send({ type: 'hello', device: deviceId(), kind });
+  const timer = setInterval(() => {
+    if (!conn.open) return;
+    if (Date.now() - heard > STALE_MS) {
+      clearInterval(timer);
+      onDead();
+      return;
+    }
+    conn.send({ type: 'ping' });
+  }, PING_MS);
+  return () => clearInterval(timer);
+}
+
 export function newRoomCode() {
   let code = '';
   for (let i = 0; i < 4; i++) code += LETTERS[Math.floor(Math.random() * LETTERS.length)];

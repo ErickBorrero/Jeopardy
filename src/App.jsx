@@ -154,7 +154,7 @@ export default function App() {
             🎮 Games
           </a>
           <button className="btn small" onClick={() => setShowPhones(true)}>
-            📱 Buzzers{buzzHost.status === 'off' ? '' : ` (${buzzHost.phones.length})`}
+            📱 Buzzers{buzzHost.status === 'off' ? '' : ` (${buzzHost.phones.filter((p) => p.name).length})`}
           </button>
           <button className="btn small" onClick={toggleMute} aria-pressed={muted}>
             {muted ? '🔇 Sound off' : '🔊 Sound on'}

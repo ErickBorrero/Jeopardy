@@ -1,88 +1,13 @@
 // The host's phone: sees every answer and runs the Family Feud board.
 // Opened from the "Host remote" QR code (/?room=CODE&host=1).
-import { useEffect, useRef, useState } from 'react';
-import { Peer, loadRelay, peerIdFor } from '../buzz/peer.js';
+import useHostRemote from '../buzz/useHostRemote.js';
+import RemoteWaiting from '../components/RemoteWaiting.jsx';
 import './feud.css';
 
 export default function HostRemote({ code }) {
-  const [status, setStatus] = useState('connecting');
-  const [info, setInfo] = useState(null);
-  const [buzz, setBuzz] = useState(null);
-  const connRef = useRef(null);
+  const { status, info, buzz, press, reclaim } = useHostRemote(code);
 
-  useEffect(() => {
-    let dead = false;
-    let peer = null;
-    let retry = null;
-    const again = (ms = 2000) => {
-      clearTimeout(retry);
-      if (!dead) retry = setTimeout(connect, ms);
-    };
-    function connect() {
-      if (dead || !peer || peer.destroyed) return;
-      if (peer.disconnected) {
-        peer.reconnect();
-        return again();
-      }
-      connRef.current?.close();
-      const conn = peer.connect(peerIdFor(code), { reliable: true });
-      connRef.current = conn;
-      const giveUp = setTimeout(() => {
-        if (connRef.current === conn && !conn.open) {
-          conn.close();
-          again(500);
-        }
-      }, 10000);
-      conn.on('open', () => {
-        clearTimeout(giveUp);
-        setStatus('connected');
-        conn.send({ type: 'host' });
-      });
-      conn.on('data', (msg) => {
-        if (msg?.type !== 'host') return;
-        setInfo(msg.info);
-        setBuzz(msg.buzz);
-      });
-      conn.on('close', () => {
-        if (connRef.current !== conn) return;
-        setStatus('connecting');
-        again();
-      });
-    }
-    loadRelay().then(() => {
-      if (dead) return;
-      peer = new Peer();
-      peer.on('open', connect);
-      peer.on('error', (err) => {
-        setStatus(err.type === 'peer-unavailable' ? 'missing' : 'connecting');
-        again(3000);
-      });
-    });
-    const onVisible = () => document.visibilityState === 'visible' && !connRef.current?.open && connect();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      dead = true;
-      clearTimeout(retry);
-      document.removeEventListener('visibilitychange', onVisible);
-      peer?.destroy();
-    };
-  }, [code]);
-
-  const press = (action, arg) => {
-    if (connRef.current?.open) connRef.current.send({ type: 'remote', action, arg });
-    navigator.vibrate?.(30);
-  };
-
-  if (status !== 'connected' || !info) {
-    return (
-      <div className="phone remote">
-        <div className="phone-code">Host remote · game {code}</div>
-        <p className="phone-msg">
-          {status === 'missing' ? "Can't find this game. Turn on phones on the TV." : 'Connecting to the TV…'}
-        </p>
-      </div>
-    );
-  }
+  if (status !== 'connected' || !info) return <RemoteWaiting className="phone remote" code={code} status={status} reclaim={reclaim} />;
 
   const teams = info.teams ?? [];
   const head = (

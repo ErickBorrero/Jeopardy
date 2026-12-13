@@ -1,29 +1,34 @@
 // Phone side of a host remote: connects to the TV as the host and keeps
 // reconnecting if the phone sleeps or the Wi-Fi blips.
-// Returns { status, info, buzz, press }. status: connecting | connected | missing
+// Returns { status, info, buzz, press, reclaim }. status: connecting | connected | missing | replaced
+// (replaced: the host remote was opened in another tab on this phone; reclaim() takes it back).
 import { useEffect, useRef, useState } from 'react';
-import { Peer, loadRelay, peerIdFor } from './peer.js';
+import { Peer, keepAlive, loadRelay, peerIdFor } from './peer.js';
 
 export default function useHostRemote(code) {
   const [status, setStatus] = useState('connecting');
   const [info, setInfo] = useState(null);
   const [buzz, setBuzz] = useState(null);
   const connRef = useRef(null);
+  const reclaimRef = useRef(() => {});
 
   useEffect(() => {
     let dead = false;
     let peer = null;
     let retry = null;
+    let stopAlive = () => {};
+    let standAside = false;
     const again = (ms = 2000) => {
       clearTimeout(retry);
-      if (!dead) retry = setTimeout(connect, ms);
+      if (!dead && !standAside) retry = setTimeout(connect, ms);
     };
     function connect() {
-      if (dead || !peer || peer.destroyed) return;
+      if (dead || standAside || !peer || peer.destroyed) return;
       if (peer.disconnected) {
         peer.reconnect();
         return again();
       }
+      stopAlive();
       connRef.current?.close();
       const conn = peer.connect(peerIdFor(code), { reliable: true });
       connRef.current = conn;
@@ -36,9 +41,21 @@ export default function useHostRemote(code) {
       conn.on('open', () => {
         clearTimeout(giveUp);
         setStatus('connected');
+        stopAlive = keepAlive(conn, 'remote', () => {
+          if (connRef.current !== conn) return;
+          conn.close();
+          setStatus('connecting');
+          again(500);
+        });
         conn.send({ type: 'host' });
       });
       conn.on('data', (msg) => {
+        if (msg?.type === 'replaced') {
+          standAside = true;
+          stopAlive();
+          setStatus('replaced');
+          return;
+        }
         if (msg?.type !== 'host') return;
         setInfo(msg.info);
         setBuzz(msg.buzz);
@@ -60,8 +77,14 @@ export default function useHostRemote(code) {
     });
     const onVisible = () => document.visibilityState === 'visible' && !connRef.current?.open && connect();
     document.addEventListener('visibilitychange', onVisible);
+    reclaimRef.current = () => {
+      standAside = false;
+      setStatus('connecting');
+      connect();
+    };
     return () => {
       dead = true;
+      stopAlive();
       clearTimeout(retry);
       document.removeEventListener('visibilitychange', onVisible);
       peer?.destroy();
@@ -73,5 +96,5 @@ export default function useHostRemote(code) {
     navigator.vibrate?.(30);
   };
 
-  return { status, info, buzz, press };
+  return { status, info, buzz, press, reclaim: () => reclaimRef.current() };
 }

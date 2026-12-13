@@ -3,22 +3,14 @@
 // Opened from the "Host remote" QR code in the 📱 Buzzers panel (/?room=CODE&host=jeopardy).
 import { useState } from 'react';
 import useHostRemote from '../buzz/useHostRemote.js';
+import RemoteWaiting from './RemoteWaiting.jsx';
 
 const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString()}`;
 
 export default function JeopardyRemote({ code }) {
-  const { status, info, buzz, press } = useHostRemote(code);
+  const { status, info, buzz, press, reclaim } = useHostRemote(code);
 
-  if (status !== 'connected' || !info) {
-    return (
-      <div className="phone remote-j">
-        <div className="phone-code">Host remote · game {code}</div>
-        <p className="phone-msg">
-          {status === 'missing' ? "Can't find this game. Turn on phone buzzers on the TV." : 'Connecting to the TV…'}
-        </p>
-      </div>
-    );
-  }
+  if (status !== 'connected' || !info) return <RemoteWaiting className="phone remote-j" code={code} status={status} reclaim={reclaim} />;
 
   if (info.kind !== 'jeopardy') {
     return (

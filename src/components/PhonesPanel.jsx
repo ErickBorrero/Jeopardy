@@ -23,7 +23,9 @@ export default function PhonesPanel({ teams, onClose, children }) {
       .filter((p) => p.team === i && p.name && p.name.toLowerCase() !== teams[i].name.trim().toLowerCase())
       .map((p) => p.name)
       .join(', ');
-  const unassigned = host.phones.filter((p) => p.team == null).length;
+  // Phones still picking a team, and phones that haven't typed a name yet (they don't count as players).
+  const unassigned = host.phones.filter((p) => p.team == null && p.name).length;
+  const nameless = host.phones.filter((p) => p.team == null && !p.name).length;
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -80,8 +82,14 @@ export default function PhonesPanel({ teams, onClose, children }) {
                 )}
                 {(unassigned > 0 || !teams.length) && (
                   <div className="phone-count">
-                    <span>{teams.length ? 'Still picking a team' : 'Connected'}</span>
+                    <span>{teams.length ? 'Still picking a team' : 'Joined'}</span>
                     <strong>{unassigned} 📱</strong>
+                  </div>
+                )}
+                {nameless > 0 && (
+                  <div className="phone-count muted">
+                    <span>Still typing their name</span>
+                    <strong>{nameless} 📱</strong>
                   </div>
                 )}
               </div>

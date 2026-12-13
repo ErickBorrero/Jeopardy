@@ -1,6 +1,6 @@
 // The page each player opens on their phone (via the QR code on the TV).
 import { useEffect, useRef, useState } from 'react';
-import { Peer, hasRelay, loadRelay, peerIdFor } from '../buzz/peer.js';
+import { Peer, hasRelay, keepAlive, loadRelay, peerIdFor } from '../buzz/peer.js';
 import { fmt } from './Scoreboard.jsx';
 import Celebration from './Celebration.jsx';
 import MillionairePhone from '../millionaire/Phone.jsx';
@@ -113,24 +113,32 @@ function BuzzerPhone({ code }) {
     setWagerSent(true);
   };
 
+  // This browser opened the game in another tab (or reconnected there): this tab stands aside
+  // until "Use this tab" is pressed. reclaim (re)starts the connection.
+  const [replaced, setReplaced] = useState(false);
+  const reclaimRef = useRef(() => {});
+
   useEffect(() => {
     let dead = false;
     let retry = null;
     let giveUp = null;
     let peer = null;
+    let stopAlive = () => {};
+    let standAside = false;
 
     const schedule = (ms = 2000) => {
-      if (dead) return;
+      if (dead || standAside) return;
       clearTimeout(retry);
       retry = setTimeout(connectToHost, ms);
     };
 
     function connectToHost() {
-      if (dead || !peer || peer.destroyed) return;
+      if (dead || standAside || !peer || peer.destroyed) return;
       if (peer.disconnected) {
         peer.reconnect();
         return schedule();
       }
+      stopAlive();
       connRef.current?.close();
       const conn = peer.connect(peerIdFor(code), { reliable: true });
       connRef.current = conn;
@@ -148,8 +156,21 @@ function BuzzerPhone({ code }) {
         clearTimeout(giveUp);
         setStatus('connected');
         setAttempts(0);
+        stopAlive = keepAlive(conn, 'player', () => {
+          // The TV went quiet: start over.
+          if (connRef.current !== conn) return;
+          conn.close();
+          setStatus('connecting');
+          schedule(500);
+        });
       });
       conn.on('data', (msg) => {
+        if (msg?.type === 'replaced') {
+          standAside = true;
+          stopAlive();
+          setReplaced(true);
+          return;
+        }
         if (msg?.type !== 'state') return;
         setGame(msg);
         const name = playerRef.current;
@@ -193,10 +214,18 @@ function BuzzerPhone({ code }) {
     };
     document.addEventListener('visibilitychange', onVisible);
 
+    reclaimRef.current = () => {
+      standAside = false;
+      setReplaced(false);
+      setStatus('connecting');
+      connectToHost();
+    };
+
     return () => {
       dead = true;
       clearTimeout(retry);
       clearTimeout(giveUp);
+      stopAlive();
       document.removeEventListener('visibilitychange', onVisible);
       peer?.destroy();
     };
@@ -214,6 +243,18 @@ function BuzzerPhone({ code }) {
     clearTimeout(penaltyTimer.current);
     penaltyTimer.current = setTimeout(() => setPenalty(false), PENALTY_MS);
   };
+
+  if (replaced) {
+    return (
+      <div className="phone">
+        <div className="phone-code">Game {code}</div>
+        <p className="phone-msg">This game is open in another tab or window on this phone, so this one stepped aside.</p>
+        <button className="btn primary phone-team" onClick={() => reclaimRef.current()}>
+          Use this tab instead
+        </button>
+      </div>
+    );
+  }
 
   if (status !== 'connected' || !game) {
     return (

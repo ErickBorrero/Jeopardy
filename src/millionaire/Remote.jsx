@@ -2,24 +2,16 @@
 // the TV) and runs the game from the couch. Opened from the "Host remote" QR code in
 // the 📱 Phones panel (/?room=CODE&host=millionaire).
 import useHostRemote from '../buzz/useHostRemote.js';
+import RemoteWaiting from '../components/RemoteWaiting.jsx';
 import './millionaire.css';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const money = (n) => `$${Math.round(n ?? 0).toLocaleString('en-US')}`;
 
 export default function MillionaireRemote({ code }) {
-  const { status, info, press } = useHostRemote(code);
+  const { status, info, press, reclaim } = useHostRemote(code);
 
-  if (status !== 'connected' || !info) {
-    return (
-      <div className="phone mil-phone mil-remote">
-        <div className="phone-code">Host remote · game {code}</div>
-        <p className="phone-msg">
-          {status === 'missing' ? "Can't find this game. Turn on phones on the TV." : 'Connecting to the TV…'}
-        </p>
-      </div>
-    );
-  }
+  if (status !== 'connected' || !info) return <RemoteWaiting className="phone mil-phone mil-remote" code={code} status={status} reclaim={reclaim} />;
   if (info.kind !== 'millionaire') {
     return (
       <div className="phone mil-phone mil-remote">

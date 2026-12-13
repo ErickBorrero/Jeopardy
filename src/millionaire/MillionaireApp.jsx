@@ -379,7 +379,7 @@ export default function MillionaireApp() {
             🎮 Games
           </a>
           <button className="btn small" onClick={() => setShowPhones(true)}>
-            📱 Phones{buzz.status === 'off' ? '' : ` (${buzz.phones.length})`}
+            📱 Phones{buzz.status === 'off' ? '' : ` (${buzz.phones.filter((p) => p.name).length})`}
           </button>
           <button className="btn small" onClick={toggleMute} aria-pressed={muted}>
             {muted ? '🔇 Sound off' : '🔊 Sound on'}

@@ -1,7 +1,7 @@
 // The TV side of the phone buzzers. It lives outside React (one per page) so
 // re-renders never drop the connection. Components read it with useBuzzHost().
 import { useSyncExternalStore } from 'react';
-import { Peer, loadRelay, newRoomCode, peerIdFor } from './peer.js';
+import { Peer, STALE_MS, loadRelay, newRoomCode, peerIdFor } from './peer.js';
 import { playSound } from '../sounds.js';
 
 const CODE_KEY = 'jeopardy-room';
@@ -100,10 +100,57 @@ function setBuzz(buzz) {
   broadcast();
 }
 
+// Forget a connection (and close it, in case the phone is still there).
+function drop(id) {
+  const entry = conns.get(id);
+  if (!entry) return;
+  conns.delete(id);
+  try {
+    entry.conn.close();
+  } catch {
+    /* already gone */
+  }
+  emit();
+}
+
+// Every few seconds: forget phones that stopped checking in, or whose connection died.
+let sweepTimer = null;
+function sweep() {
+  const now = Date.now();
+  conns.forEach((entry, id) => {
+    const pc = entry.conn.peerConnection;
+    const broken = pc && ['failed', 'closed'].includes(pc.connectionState ?? pc.iceConnectionState);
+    // Phones check in every few seconds; one that's been quiet this long is gone (or stuck).
+    if (broken || now - entry.seen > STALE_MS) drop(id);
+  });
+}
+
 function handle(id, msg) {
   const entry = conns.get(id);
   if (!entry || !msg) return;
-  if (msg.type === 'host') {
+  entry.seen = Date.now();
+  if (msg.type === 'ping') {
+    if (entry.conn.open) entry.conn.send({ type: 'pong' });
+  } else if (msg.type === 'hello') {
+    // The same browser connecting again (a retry, a refresh, another tab): the new
+    // connection takes the old one's place. The old tab is told why it was let go.
+    entry.device = typeof msg.device === 'string' ? msg.device.slice(0, 40) : null;
+    entry.kind = msg.kind === 'remote' ? 'remote' : 'player';
+    if (!entry.device) return;
+    conns.forEach((other, otherId) => {
+      if (otherId === id || other.device !== entry.device || other.kind !== entry.kind) return;
+      if (other.conn.open) other.conn.send({ type: 'replaced' });
+      conns.delete(otherId);
+      setTimeout(() => {
+        try {
+          other.conn.close();
+        } catch {
+          /* already gone */
+        }
+      }, 300);
+    });
+    emit();
+  } else if (msg.type === 'host') {
     entry.role = 'host';
     entry.team = null;
     emit();
@@ -173,18 +220,20 @@ function connect(code, attempt) {
 
   p.on('connection', (conn) => {
     const id = conn.connectionId;
-    const drop = () => {
-      if (conns.delete(id)) emit();
+    const gone = () => {
+      if (conns.get(id)?.conn === conn) drop(id);
     };
     conn.on('open', () => {
-      conns.set(id, { conn, team: null, name: '', id });
+      conns.set(id, { conn, team: null, name: '', id, seen: Date.now() });
       emit();
       send(conns.get(id));
     });
     conn.on('data', (msg) => handle(id, msg));
-    conn.on('close', drop);
-    conn.on('error', drop);
+    conn.on('close', gone);
+    conn.on('error', gone);
   });
+  clearInterval(sweepTimer);
+  sweepTimer = setInterval(sweep, 3000);
 
   // Lost touch with the PeerJS server (not the phones): ask to be re-registered.
   p.on('disconnected', () => {
@@ -224,6 +273,7 @@ export async function startHost() {
 
 export function stopHost() {
   localStorage.setItem(ON_KEY, '0');
+  clearInterval(sweepTimer);
   conns.forEach(({ conn }) => conn.close());
   conns.clear();
   if (peer) peer.destroy();

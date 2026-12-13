@@ -207,7 +207,7 @@ export default function FeudApp() {
             🎮 Games
           </a>
           <button className="btn small" onClick={() => setShowPhones(true)}>
-            📱 Phones{buzz.status === 'off' ? '' : ` (${buzz.phones.length})`}
+            📱 Phones{buzz.status === 'off' ? '' : ` (${buzz.phones.filter((p) => p.name).length})`}
           </button>
           <button className="btn small" onClick={toggleMute} aria-pressed={muted}>
             {muted ? '🔇 Sound off' : '🔊 Sound on'}
@@ -345,7 +345,7 @@ function FeudSetup({ onStart, onPhones }) {
         <span>Fast Money round for the winning team</span>
       </label>
       <button type="button" className="btn" onClick={onPhones}>
-        📱 Phones: buzzers and host remote{host.status === 'ready' ? ` (${host.phones.length} joined)` : ''}
+        📱 Phones: buzzers and host remote{host.status === 'ready' ? ` (${host.phones.filter((p) => p.name).length} joined)` : ''}
       </button>
       <button type="submit" className="btn primary">
         Start the game
