@@ -115,12 +115,12 @@ All sounds are built in, synthesized with the Web Audio API, so no audio files a
 clue select, Daily Double fanfare, correct ding, wrong buzz, time's-up buzzer, think music, and a winner fanfare.
 
 The think music plays during every clue's countdown (while teams decide on an answer) and during Final Jeopardy. It stops when the answer is revealed or a team gets it right.
-The built-in tune is an original loop; the official Jeopardy! theme is copyrighted so it isn't bundled. To use the classic song, put your own copy at `public/sounds/think.mp3` and set `"think": "/sounds/think.mp3"` in `game/config.json`. It loops until the clue ends.
+The built-in tune is an original loop; the official Jeopardy! theme is copyrighted so it isn't bundled. To use the classic song, put your own copy at `public/sounds/jeopardy/think.mp3` and set `"think": "/sounds/jeopardy/think.mp3"` in `game/config.json`. It loops until the clue ends.
 
-To use your own audio, put files in `public/sounds/` and set them in `game/config.json`:
+To use your own audio, put files in `public/sounds/jeopardy/` and set them in `game/config.json`:
 
 ```json
-"sounds": { "correct": "/sounds/correct.mp3", "think": "/sounds/think.mp3" }
+"sounds": { "correct": "/sounds/jeopardy/correct.mp3", "think": "/sounds/jeopardy/think.mp3" }
 ```
 
 Sound names: `intro`, `select`, `dailyDouble`, `correct`, `wrong`, `timeUp`, `think`, `fanfare`, `buzz` (a phone buzzes in), `pop` (the winner fireworks).
@@ -170,8 +170,8 @@ To use your own, add a tab named **Feud** to the same Google Sheet as Jeopardy. 
 
 Leave **Round** blank for a normal round, or write `Fast Money` for a Fast Money question. When the sheet has a Feud tab, it's used instead of the built-in questions.
 
-**Sounds:** all built in. To use your own files, put them in `public/sounds/` and list them in `game/feud/config.json`, for example
-`"sounds": { "ding": "/sounds/feud-ding.mp3", "strike": "/sounds/feud-strike.mp3" }`.
+**Sounds:** all built in. To use your own files, put them in `public/sounds/feud/` and list them in `game/feud/config.json`, for example
+`"sounds": { "ding": "/sounds/feud/feud-ding.mp3", "strike": "/sounds/feud/feud-strike.mp3" }`.
 Sound names: `intro` (loops on the setup screen), `buzz` (a phone buzzes in during the face-off; without it, Jeopardy's buzz sound is used), `ding` (answer revealed), `strike` (the big X), `roundWin`, `youSaid` (a Fast Money answer is shown, before its points), `duplicate` (Fast Money "Duplicate!" button), `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.
 
 ## Who Wants to Be a Millionaire
@@ -207,7 +207,7 @@ To use your own, add a tab named **Millionaire** to the same Google Sheet. `game
 4 items in A–D in the right order (the game shuffles them). **Set** is blank for regular questions or `Kids`. Anything the tab doesn't have
 (say, no Kids or FF rows) comes from the built-in questions.
 
-**Sounds:** all built in except the music. To use your own files, put them in `public/sounds/` and fill in the names in
-`game/millionaire/config.json` -> `"sounds"`, e.g. `"correct": "/sounds/millionaire-correct.mp3"`. Empty names use the built-in sound.
+**Sounds:** all built in except the music. To use your own files, put them in `public/sounds/millionaire/` and fill in the names in
+`game/millionaire/config.json` -> `"sounds"`, e.g. `"correct": "/sounds/millionaire/millionaire-correct.mp3"`. Empty names use the built-in sound.
 `intro` (loops on setup and between players), `think` (loops while a question is up), `thinkHard` (questions at level 11+; falls back to `think`),
 `letsPlay` (each new question), `finalAnswer`, `correct`, `wrong`, `million`, `walkAway`, `lifeline`, `fastestFinger`, `fastestFingerWin`, `phoneClock` (Phone a Friend's last 10 seconds).

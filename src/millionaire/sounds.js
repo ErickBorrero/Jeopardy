@@ -1,6 +1,6 @@
 // Millionaire sounds. Every sound has a built-in (synthesized) version, so the game
-// works with no files. To use your own, put the mp3 in public/sounds/ and add it to
-// game/millionaire/config.json -> "sounds", e.g. "correct": "/sounds/millionaire-correct.mp3"
+// works with no files. To use your own, put the mp3 in public/sounds/millionaire/ and add it to
+// game/millionaire/config.json -> "sounds", e.g. "correct": "/sounds/millionaire/millionaire-correct.mp3"
 //
 // One-shot sounds: letsPlay, finalAnswer, correct, wrong, million, walkAway, lifeline,
 //                  fastestFinger, fastestFingerWin, phoneClock

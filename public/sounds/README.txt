@@ -1,9 +1,12 @@
-Optional custom sound files go here (mp3 / wav / ogg).
+Optional custom sound files go here (mp3 / wav / ogg), one folder per game:
+  jeopardy/     -> listed in game/config.json
+  feud/         -> listed in game/feud/config.json
+  millionaire/  -> listed in game/millionaire/config.json
 
 The game ships with built-in synthesized sounds, so this folder can stay empty.
 To override a sound, drop a file here and point to it in game/config.json, e.g.
 
-  "sounds": { "correct": "/sounds/correct.mp3" }
+  "sounds": { "correct": "/sounds/jeopardy/correct.mp3" }
 
 Sound names: intro, select, dailyDouble, correct, wrong, timeUp, think, fanfare, buzz, pop
 
@@ -21,4 +24,4 @@ Who Wants to Be a Millionaire has its own list in game/millionaire/config.json -
 Leave a name empty ("") to use the built-in sound.
 
 "think" is the music played while teams are answering a clue (and in Final Jeopardy).
-It loops until the clue ends, e.g. "think": "/sounds/think.mp3"
+It loops until the clue ends, e.g. "think": "/sounds/jeopardy/think.mp3"

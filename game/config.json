@@ -10,15 +10,15 @@
 	"finalSeconds": 30,
 	"readCluesAloud": false,
 	"sounds": {
-		"intro": "/sounds/jeopardy-intro.mp3",
-		"select": "/sounds/undertale-select.mp3",
-		"dailyDouble": "/sounds/jeopardy-daily-double.mp3",
-		"correct": "/sounds/jeopardy-right-answer.mp3",
-		"wrong": "/sounds/jeopardy-incorrect-answer.mp3",
-		"timeUp": "/sounds/jeopardy-times-up.mp3",
-		"think": "/sounds/jeopardy-theme.mp3",
-		"fanfare": "/sounds/crowd-cheer-and-applause.mp3",
-		"buzz": "/sounds/jeopardy-buzz.mp3",
-		"pop": "/sounds/fireworks-pop.mp3"
+		"intro": "/sounds/jeopardy/jeopardy-intro.mp3",
+		"select": "/sounds/jeopardy/undertale-select.mp3",
+		"dailyDouble": "/sounds/jeopardy/jeopardy-daily-double.mp3",
+		"correct": "/sounds/jeopardy/jeopardy-right-answer.mp3",
+		"wrong": "/sounds/jeopardy/jeopardy-incorrect-answer.mp3",
+		"timeUp": "/sounds/jeopardy/jeopardy-times-up.mp3",
+		"think": "/sounds/jeopardy/jeopardy-theme.mp3",
+		"fanfare": "/sounds/jeopardy/crowd-cheer-and-applause.mp3",
+		"buzz": "/sounds/jeopardy/jeopardy-buzz.mp3",
+		"pop": "/sounds/jeopardy/fireworks-pop.mp3"
 	}
 }

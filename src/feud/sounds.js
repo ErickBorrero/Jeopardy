@@ -1,6 +1,6 @@
 // Family Feud sounds. All synthesized (no files needed). To use your own file
-// instead, put it in public/sounds/ and add it to game/feud/config.json, e.g.
-//   "sounds": { "ding": "/sounds/feud-ding.mp3" }
+// instead, put it in public/sounds/feud/ and add it to game/feud/config.json, e.g.
+//   "sounds": { "ding": "/sounds/feud/feud-ding.mp3" }
 // Names: intro, buzz, ding, strike, roundWin, youSaid, duplicate, timeUp, tick, fanfare
 // (Without a "buzz" file here, the face-off buzz uses Jeopardy's buzz sound.)
 import { isMuted, playSound, tone } from '../sounds.js';
