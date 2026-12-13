@@ -811,9 +811,6 @@ function RunPanel({ game, race, run, raw, team, name, act, single }) {
                 💡 Hint (−{game.hintPenalty}s)
               </button>
             )}
-            <button className="btn small good" type="button" onClick={() => act('accept', team)} title="Count the word as right (a typo, or said out loud)">
-              ✓ Accept word
-            </button>
           </form>
         </details>
       )}

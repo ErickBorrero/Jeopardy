@@ -269,7 +269,9 @@ Add a tab named **Chain Reaction** to the same Google Sheet (`game/chain/sheet-s
 | --- | --- |
 | Chain | The words from top to bottom, separated by spaces (`Hot Dog House Party`). Use commas when a word has a space in it (`Ice Cream, Cheese, Cake`). 4 words or more. |
 | Level | 1 (easy), 2 (medium) or 3 (hard). |
-| Set | Blank for the regular chains, `Kids` for the kid-friendly set. |
+| Set | Blank for the regular chains, `Kids` for the kid-friendly set, `Spanish` (or `Español`) for the Spanish set, `Spanish Kids` (or `Español Niños`) for the Spanish kid-friendly set. |
+
+**Spanish chains**: pick "Spanish chains" or "Spanish kid-friendly chains" under Chains in setup. Accents don't matter when typing, so `ano` counts for AÑO and `leon` for LEÓN. A set with no rows in the sheet uses its built-in chains.
 
 Long chains are trimmed to the "Words per chain" picked in setup. Without the tab, the game uses `game/chain/chains.json`. Recently played chains are skipped until the others have been used.
 

@@ -22,10 +22,22 @@ export const MODES = {
   race: { label: 'Race', blurb: 'Every team races its own chain at once, typing on their phones.' },
   solo: { label: 'Solo', blurb: 'One player, one chain, against the clock.' },
 };
-export const SETS = { standard: 'Regular chains', kids: 'Kid-friendly chains' };
+export const SETS = {
+  standard: 'Regular chains',
+  kids: 'Kid-friendly chains',
+  spanish: 'Spanish chains (Español)',
+  spanishKids: 'Spanish kid-friendly chains (Español para niños)',
+};
+export const isKidSet = (set) => /kids/i.test(set ?? '');
 
 // The letters (and digits) of a word, for checking answers and counting letters.
-export const letters = (s) => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+// Accents don't matter, so CANCION matches CANCIÓN and ANO matches AÑO (phones often can't type them).
+export const letters = (s) =>
+  String(s ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
 export const letterCount = (w) => letters(w).length;
 
 // The word with only its first `shown` letters visible: 'HOUSE', 2 → 'HO___'.
@@ -34,14 +46,14 @@ export function mask(word, shown) {
   let n = 0;
   return [...word]
     .map((ch) => {
-      if (!/[A-Z0-9]/i.test(ch)) return ch;
+      if (!/[\p{L}\p{N}]/u.test(ch)) return ch;
       n++;
       return n <= shown ? ch : '_';
     })
     .join('');
 }
 
-// Is a guess right? Capitals, spaces and punctuation don't matter.
+// Is a guess right? Capitals, accents, spaces and punctuation don't matter.
 export const matches = (guess, word) => letters(guess) !== '' && letters(guess) === letters(word);
 
 // Points for each word in a round (round is 1-based): rising every round.
@@ -50,7 +62,7 @@ export function wordValue(cfg, round) {
   return round <= v.length ? v[round - 1] : v[v.length - 1] + (round - v.length) * 100;
 }
 // How hard the chains get: round 1 easy, round 2 medium, round 3+ hard (kids top out at medium).
-export const levelFor = (game, round) => Math.min(game.set === 'kids' ? 2 : 3, Math.max(1, round));
+export const levelFor = (game, round) => Math.min(isKidSet(game.set) ? 2 : 3, Math.max(1, round));
 
 // ---------------------------------------------------------------- start
 
