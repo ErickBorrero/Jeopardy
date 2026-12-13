@@ -10,7 +10,7 @@ import { config, pickChains, pools, source } from './content.js';
 import { COUNTDOWN_MS, MODES, SETS, SET_TAGS, levelFor, mixedSets, msLeft, publicView, reduce, runDone, startGame, teamSet, wordValue } from './game.js';
 import { loopChain, playChain, stopChain } from './sounds.js';
 import { Countdown, Ladder, RunClock, points, secs } from './parts.jsx';
-import { isMuted, setMuted } from '../sounds.js';
+import { isMuted, playSound, setMuted } from '../sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../buzz/host.js';
 import PhonesPanel from '../components/PhonesPanel.jsx';
 import TeamPicker, { ModeSwitch, membersOf, phoneNames, phoneTeamsOf } from '../components/TeamPicker.jsx';
@@ -939,14 +939,18 @@ function Results({ game, act, onNewGame }) {
   const ranked = game.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
   const top = ranked[0]?.score ?? 0;
   const winners = ranked.filter((t) => t.score === top).map((t) => t.name);
+  // The winner: the round music (on a loop), the crowd cheer and the fireworks pops, all at once.
+  // Without round music, the built-in winner fanfare plays instead.
   useEffect(() => {
     if (top <= 0) return undefined;
-    playChain('winner');
-    return () => stopChain('winner');
+    stopChain(); // cut off the winning music from the last chain
+    const stopMusic = config.sounds?.think ? loopChain('think') : (playChain('winner'), () => stopChain('winner'));
+    playSound('fanfare');
+    return stopMusic;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="cr-center cr-results">
-      {top > 0 && <Celebration duration={12000} />}
+      {top > 0 && <Celebration duration={12000} sound />}
       <h1 className="cr-title">
         {game.mode === 'solo'
           ? `${ranked[0].name}: ${points(top)} points`

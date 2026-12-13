@@ -6,7 +6,9 @@
 //
 // One-shot sounds: roundStart (a round begins), correct, wrong, hint, finish (a team finishes its
 //                  chain), timeUp (a team's clock runs out), tick (each second of the last 10),
-//                  roundWin (round results), bonusWin (bonus chain solved), winner (end of the game)
+//                  roundWin (round results), bonusWin (bonus chain solved), winner (end of the game; only
+//                  used when there's no round music, because the winner screen plays the round music
+//                  with the crowd cheer and fireworks)
 // Music (files only, silent without one): intro (the theme song, once, on round 1's start
 //                  screen), think (loops while a chain is being played)
 import { isMuted, tone } from '../sounds.js';

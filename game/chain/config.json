@@ -14,7 +14,7 @@
 		"roundStart": "",
 		"correct": "/sounds/chain/sound-effects.mp3#t=0.30,1.10",
 		"wrong": "/sounds/chain/sound-effects.mp3#t=2.42,3.25",
-		"hint": "",
+		"hint": "/sounds/chain/hint.mp3",
 		"finish": "/sounds/chain/sound-effects.mp3#t=6.50",
 		"timeUp": "/sounds/chain/sound-effects.mp3#t=4.47,5.50",
 		"tick": "",
