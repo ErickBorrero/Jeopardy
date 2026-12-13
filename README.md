@@ -193,6 +193,10 @@ It shares the phones, sound on/off and celebration with the other games. Players
 **Options on the setup screen:** the **Classic** ladder (15 questions, $100 to $1,000,000, safe at $1,000 and $32,000) or **Quick**
 (10 questions, safe at $5,000 and $50,000), and **Regular** or **Kid-friendly** questions.
 
+**Testing the end screens:** `/?game=millionaire&demo=winner` jumps to the end-of-game leaderboard and celebration, and
+`/?game=millionaire&demo=million` opens the $1,000,000 question with the right answer locked in (press Enter to reveal).
+Demo games are never saved, so they don't touch a real game in progress.
+
 Host keys: `A–D` pick · `Enter` final answer → reveal → next · `F` 50:50 · `V` audience · `P` phone a friend · `W` walk away · `Space` Fastest Finger · `U` undo.
 
 **Host remote:** in the 📱 Phones panel, open "Host remote" and scan it with the host's phone (`/?room=CODE&host=millionaire`).

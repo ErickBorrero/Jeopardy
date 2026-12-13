@@ -42,7 +42,33 @@ const FF_SECONDS = config.fastestFingerSeconds ?? 20;
 const PHONE_SECONDS = config.phoneAFriendSeconds ?? 30;
 const norm = (s) => s.trim().toLowerCase();
 
+// Test shortcuts (for trying the end screens without playing a whole game):
+//   /?game=millionaire&demo=winner   the end-of-game leaderboard with the winner celebration
+//   /?game=millionaire&demo=million  the $1,000,000 question with the right answer locked in: press Enter to reveal
+// A demo game is never saved, so it doesn't replace a real game in progress.
+const DEMO = new URLSearchParams(window.location.search).get('demo');
+function demoGame() {
+  const names = ['Mom', 'Dad', 'Sam'];
+  if (DEMO === 'winner') {
+    const g = startGame({ names, ladder: 'classic', set: 'standard' });
+    const totals = [32000, 64000, 1000];
+    return {
+      ...g,
+      phase: 'over',
+      players: g.players.map((p, i) => ({ ...p, total: totals[i], turns: 2, best: totals[i] })),
+    };
+  }
+  if (DEMO === 'million') {
+    let g = startGame({ names, ladder: 'classic', set: 'standard' });
+    g = reduce(g, { type: 'seat', player: 1, q: pickQuestion(g.set, 15) });
+    const last = ladderOf(g).amounts.length - 1;
+    return { ...g, hot: { ...g.hot, step: last, selected: g.hot.q.correct, stage: 'final' } };
+  }
+  return null;
+}
+
 function loadSaved() {
+  if (DEMO) return demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (g?.v !== 1 || !g.players?.length) return null;
@@ -210,6 +236,7 @@ export default function MillionaireApp() {
 
   // Save after every change so a refresh picks up where you left off.
   useEffect(() => {
+    if (DEMO) return;
     if (game) localStorage.setItem(SAVE_KEY, JSON.stringify(game));
     else localStorage.removeItem(SAVE_KEY);
   }, [game]);
