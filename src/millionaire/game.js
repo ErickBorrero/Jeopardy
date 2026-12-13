@@ -189,6 +189,11 @@ export function reduce(g, a) {
     case 'next':
       if (g.phase !== 'hot' || h.stage !== 'right' || !a.q) return g;
       return patchHot({ step: h.step + 1, q: a.q, stage: 'ask', selected: null, hidden: [], audience: null, phoneEnds: null, friend: null });
+    // Host override (from the host remote): a wrong answer counts as right, so they keep climbing.
+    case 'forgive':
+      if (g.phase !== 'hot' || h.stage !== 'wrong') return g;
+      if (isLastStep(g)) return patchHot({ stage: 'won', winnings: ladderOf(g).amounts[h.step] });
+      return patchHot({ stage: 'right', winnings: 0 });
     case 'walk':
       if (g.phase !== 'hot' || h.stage !== 'ask') return g;
       return patchHot({ stage: 'walked', winnings: banked(g), phoneEnds: null, audience: null });

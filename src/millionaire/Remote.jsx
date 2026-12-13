@@ -187,6 +187,14 @@ export default function MillionaireRemote({ code }) {
             Next question ▶
           </button>
         )}
+        {h.stage === 'wrong' && (
+          <button
+            className="btn remote-big mil-admin"
+            onClick={() => window.confirm('Let them keep playing as if they got it right?') && press('forgive')}
+          >
+            🛟 Admin: let them keep going
+          </button>
+        )}
         {over && (
           <>
             <p className="phone-msg">

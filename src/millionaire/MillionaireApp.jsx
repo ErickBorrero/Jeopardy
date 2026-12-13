@@ -94,6 +94,9 @@ function soundsFor(prev, next, action) {
       return playMil(h.stage === 'won' ? 'million' : h.stage === 'right' ? 'correct' : 'wrong');
     case 'walk':
       return playMil('walkAway');
+    case 'forgive':
+      stopMil('wrong');
+      return playMil(h.stage === 'won' ? 'million' : 'correct');
     case 'fifty':
       return playMil('fifty');
     case 'audience':
@@ -218,7 +221,7 @@ export default function MillionaireApp() {
       if (action === 'phone') return dispatch({ type: 'phone', now: Date.now(), seconds: PHONE_SECONDS });
       if (action === 'aiFriend') return dispatch({ type: 'aiFriend', now: Date.now() });
       if (action === 'select') return dispatch({ type: 'select', i: Number(arg) });
-      if (['final', 'reveal', 'walk', 'fifty', 'audienceHide', 'phoneEnd', 'bank', 'ffReveal', 'ffCancel', 'end', 'resume'].includes(action))
+      if (['final', 'reveal', 'walk', 'fifty', 'audienceHide', 'phoneEnd', 'bank', 'forgive', 'ffReveal', 'ffCancel', 'end', 'resume'].includes(action))
         return dispatch({ type: action });
     },
     [dispatch, undo]

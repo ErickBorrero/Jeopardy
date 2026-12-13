@@ -236,3 +236,6 @@
 .mil-remote-order li.done { color: #7dffa8; }
 .mil-remote-order li.wrong { opacity: 0.6; }
 .mil-remote-order b { color: var(--mil-gold); margin-right: 0.3rem; }
+
+/* Host remote: admin override (wrong answer → keep going) */
+.mil-admin { border: 2px dashed var(--mil-gold); }
