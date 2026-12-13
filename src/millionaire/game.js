@@ -25,10 +25,19 @@ export const LADDERS = {
   },
 };
 
+// Question sets. Each player (or team) has their own: the hot seat asks them questions from
+// it, and in Fastest Finger each phone gets an order question from its player's set.
 export const SETS = {
-  standard: 'Regular questions',
-  kids: 'Kid-friendly questions',
+  standard: 'Adults',
+  kids: 'Kids',
+  toddler: 'Toddlers',
+  spanish: 'Español',
 };
+const okSet = (s, fallback = 'standard') => (SETS[s] ? s : fallback);
+// A player's set (games saved before sets were per player have one set for everyone: g.set).
+export const setOf = (g, player) => okSet(g.players[player]?.set, okSet(g.set));
+// The sets the players in a Fastest Finger round use, in SETS order. who: player indexes.
+export const setsIn = (g, who) => Object.keys(SETS).filter((k) => who.some((i) => setOf(g, i) === k));
 
 export const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
 export const ladderOf = (g) => LADDERS[g.ladder] ?? LADDERS.classic;
@@ -56,14 +65,23 @@ export const isLastStep = (g) => g.hot && g.hot.step === ladderOf(g).amounts.len
 export const turnOver = (h) => h && ['wrong', 'walked', 'won'].includes(h.stage);
 
 // members (teams only): the names of the phones on each team, e.g. [['Mom', 'Sam'], ['Dad']].
-export function startGame({ names, ladder, set, members = null }) {
+// sets: each player's (team's) question set, e.g. ['standard', 'toddler']; set: the default.
+export function startGame({ names, ladder, set, sets = [], members = null }) {
+  const def = okSet(set);
   return {
     v: 1,
     phase: 'pick', // pick (who's next) | ff (Fastest Finger First) | hot (hot seat) | over
     teams: Boolean(members),
-    players: names.map((name, i) => ({ name, total: 0, turns: 0, best: 0, ...(members ? { members: members[i] ?? [] } : {}) })),
+    players: names.map((name, i) => ({
+      name,
+      set: okSet(sets[i], def),
+      total: 0,
+      turns: 0,
+      best: 0,
+      ...(members ? { members: members[i] ?? [] } : {}),
+    })),
     ladder: LADDERS[ladder] ? ladder : 'classic',
-    set: SETS[set] ? set : 'standard',
+    set: def,
     hot: null,
     ff: null,
     last: null, // the last turn: { player, amount, how }
@@ -146,6 +164,18 @@ export function aiFriend(correct, hidden, level) {
   return { pick, sure, pct };
 }
 
+// Fastest Finger results from the phones' answers, fastest right answer first.
+export function ffResults(g, poll) {
+  if (!poll || poll.kind !== 'order' || !g.ff) return [];
+  return Object.values(poll.responses)
+    .filter((r) => r.team != null && g.players[r.team])
+    .map((r) => {
+      // Each player is checked against their own set's question.
+      const q = g.ff.qs[setOf(g, r.team)];
+      return { player: r.team, ms: r.ms, correct: Boolean(q) && r.value.every((v, k) => v === q.order[k]) };
+    })
+    .sort((a, b) => b.correct - a.correct || a.ms - b.ms);
+}
 export function reduce(g, a) {
   const h = g.hot;
   const patchHot = (p) => ({ ...g, hot: { ...h, ...p } });
@@ -155,9 +185,15 @@ export function reduce(g, a) {
       if (g.phase === 'hot' || g.phase === 'over' || !g.players[a.player] || !a.q) return g;
       return { ...g, phase: 'hot', ff: null, hot: newSeat(a.player, a.q) };
 
+    // Change a player's question set between turns (the next question they get comes from it).
+    case 'playerSet':
+      if (!g.players[a.player] || !SETS[a.set] || (g.phase === 'hot' && g.hot.player === a.player)) return g;
+      return { ...g, players: g.players.map((p, i) => (i === a.player ? { ...p, set: a.set } : p)) };
+
+    // qs: one order question per set in play, e.g. { standard: q, toddler: q }
     case 'ffStart':
-      if (g.phase !== 'pick' || !a.q) return g;
-      return { ...g, phase: 'ff', ff: { q: a.q, stage: 'open', revealed: 0, results: [] } };
+      if (g.phase !== 'pick' || !a.qs || !Object.keys(a.qs).length) return g;
+      return { ...g, phase: 'ff', ff: { qs: a.qs, stage: 'open', revealed: 0, results: [] } };
     // results: [{ player, ms, correct }], fastest first
     case 'ffStop':
       if (g.phase !== 'ff' || g.ff.stage !== 'open') return g;

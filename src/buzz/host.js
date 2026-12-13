@@ -80,7 +80,9 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
   poll: state.poll && {
     id: state.poll.id,
     kind: state.poll.kind,
-    options: state.poll.options,
+    options: pollFor(state.poll, entry.team).options,
+    prompt: pollFor(state.poll, entry.team).prompt,
+    lang: pollFor(state.poll, entry.team).lang ?? null,
     hidden: state.poll.hidden,
     open: state.poll.open,
     excluded: state.poll.exclude.includes(entry.team),
@@ -94,6 +96,8 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
 
 // Fastest Finger: one answer per player (team). Ask the Audience: one vote per phone, so every
 // member of a team gets a say, and phones not on a team can still vote.
+// byTeam: a different question for some teams (Millionaire's Fastest Finger with mixed question sets).
+const pollFor = (p, team) => (team != null && p.byTeam?.[team]) || { options: p.options, prompt: p.prompt ?? null };
 const pollKey = (entry, kind) => (kind !== 'vote' && entry.team != null ? `t${entry.team}` : `c${entry.id}`);
 
 function send(entry) {
@@ -199,7 +203,7 @@ function handle(id, msg) {
     const key = pollKey(entry, p.kind);
     if (p.responses[key]) return;
     const v = msg.value;
-    const n = p.options.length;
+    const n = pollFor(p, entry.team).options.length;
     const okIndex = (x) => Number.isInteger(x) && x >= 0 && x < n;
     if (p.kind === 'vote' && (!okIndex(v) || p.hidden.includes(v))) return;
     if (p.kind === 'order' && (!Array.isArray(v) || v.length !== n || new Set(v).size !== n || !v.every(okIndex))) return;
@@ -377,13 +381,15 @@ export function clearWager() {
 
 // Phone polls. kind 'vote': pick one option (hidden ones can't be picked).
 // kind 'order': put every option in order (players on a team only). exclude: teams that sit it out.
+// prompt: the question shown on the phones (optional). byTeam: { team: { options, prompt } } for
+// teams that get a different question from everyone else.
 function setPoll(poll) {
   emit({ poll });
   broadcast();
 }
-export function startPoll({ kind, options, hidden = [], exclude = [] }) {
+export function startPoll({ kind, options, prompt = null, byTeam = null, hidden = [], exclude = [] }) {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  setPoll({ id, kind, options, hidden, exclude, open: true, openedAt: Date.now(), responses: {} });
+  setPoll({ id, kind, options, prompt, byTeam, hidden, exclude, open: true, openedAt: Date.now(), responses: {} });
 }
 export function closePoll() {
   if (state.poll?.open) setPoll({ ...state.poll, open: false });

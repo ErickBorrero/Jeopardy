@@ -138,6 +138,12 @@
   border: 2px solid var(--mil-edge); background: linear-gradient(#13277f, #050d40);
 }
 .mil-player:hover { border-color: var(--mil-orange); }
+.mil-player-card { display: flex; flex-direction: column; gap: 0.35rem; }
+.mil-player-card .mil-player { flex: 1; }
+.mil-set-pick { font: inherit; font-size: 0.95rem; padding: 0.3rem 0.5rem; border-radius: 8px; border: 2px solid var(--mil-edge); background: #050d40; color: #fff; }
+.mil-team-sets { display: flex; flex-direction: column; gap: 0.4rem; width: 100%; }
+.mil-team-sets h3 { margin: 0.4rem 0 0; font-size: 1.05rem; }
+.mil-team-set-name { flex: 1; font-weight: 700; }
 .mil-player-name { font-weight: 800; font-size: 1.25rem; }
 .mil-player-total { color: var(--mil-gold); font-weight: 800; font-size: 1.3rem; }
 .mil-player-turns { opacity: 0.7; font-size: 0.85rem; }
@@ -152,6 +158,13 @@
 .mil-ff-prompt { margin: 0; text-align: center; font-size: clamp(1.4rem, 3vw, 2.4rem); }
 .mil-ff-body { display: flex; gap: 1.5rem; width: 100%; max-width: 1200px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
 .mil-ff-items { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 0.7rem; }
+.mil-ff-rounds { flex: 1; display: flex; gap: 1.2rem; flex-wrap: wrap; min-width: 320px; }
+.mil-ff-rounds.multi .mil-ff-items { min-width: 260px; gap: 0.45rem; }
+.mil-ff-rounds.multi .mil-answer { font-size: clamp(0.95rem, 1.6vw, 1.3rem); min-height: 2.6rem; padding: 0.35rem 1.2rem; }
+.mil-ff-round-head { display: flex; flex-direction: column; gap: 0.15rem; }
+.mil-ff-set { align-self: flex-start; padding: 0.1rem 0.7rem; border-radius: 999px; background: var(--mil-orange); color: #000; font-weight: 800; }
+.mil-ff-round-who { opacity: 0.8; font-size: 0.9rem; }
+.mil-ff-prompt.small { font-size: clamp(1rem, 1.8vw, 1.35rem); text-align: left; }
 .mil-ff-side { width: 300px; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .mil-ff-clock { font-family: Impact, sans-serif; font-size: 4.5rem; color: var(--mil-gold); line-height: 1; }
 .mil-ff-who, .mil-ff-results { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 0.3rem; }
@@ -231,3 +244,5 @@
 
 /* Host remote: admin override (wrong answer → keep going) */
 .mil-admin { border: 2px dashed var(--mil-gold); }
+
+.mil-remote-set { margin: 0.6rem 0 0; font-weight: 800; color: var(--mil-orange); }

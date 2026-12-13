@@ -1,5 +1,5 @@
 {
-  "_about": "Built-in questions, used when the Google Sheet has no Millionaire tab. Each question is [question, RIGHT answer, wrong, wrong, wrong]; the game shuffles the answers. Levels 1-15 go from easy to hard. fastest: [instruction, then 4 items in the CORRECT order]; the game shuffles them.",
+  "_about": "Built-in questions, used for any set the Google Sheet's Millionaire tab has no questions for. Sets: standard (adults), kids, toddler, spanish. Each question is [question, RIGHT answer, wrong, wrong, wrong]; the game shuffles the answers. Levels 1-15 go from easy to hard. fastest: per set, [instruction, then 4 items in the CORRECT order]; the game shuffles them. A set with no Fastest Finger questions borrows from the next set (toddler -> kids -> standard, spanish -> standard).",
   "standard": {
     "1": [
       ["On which continent is Egypt?", "Africa", "Asia", "Europe", "South America"],
@@ -490,26 +490,219 @@
       ["What is the tallest mountain in the world?", "Mount Everest", "Mount Kilimanjaro", "Mount Fuji", "Mount Rushmore"]
     ]
   },
-  "fastest": [
-    ["Put these animals in order, smallest first", "Ant", "Mouse", "Dog", "Horse"],
-    ["Put these planets in order, closest to the Sun first", "Mercury", "Venus", "Earth", "Mars"],
-    ["Put these Roman numerals in order, smallest first", "V", "X", "L", "C"],
-    ["Put these events in order, earliest first", "Declaration of Independence", "Start of the Civil War", "First Moon landing", "Fall of the Berlin Wall"],
-    ["Put these months in calendar order", "February", "April", "August", "November"],
-    ["Put these presidents in order, earliest first", "George Washington", "Abraham Lincoln", "Theodore Roosevelt", "John F. Kennedy"],
-    ["Put these countries in order by area, largest first", "Russia", "Canada", "Brazil", "Mexico"],
-    ["Put these coins in order of value, lowest first", "Penny", "Nickel", "Dime", "Quarter"],
-    ["Put these in order, coldest first", "Ice cube", "Glass of tap water", "Cup of hot coffee", "Lava"],
-    ["Put these rainbow colors in order, starting from red", "Red", "Orange", "Yellow", "Green"],
-    ["Put these inventions in order, earliest first", "Printing press", "Telephone", "Television", "Smartphone"],
-    ["Put these animals in order by number of legs, fewest first", "Snake", "Chicken", "Dog", "Spider"],
-    ["Put these states in order from north to south", "Minnesota", "Iowa", "Missouri", "Arkansas"],
-    ["Put these in order by size, smallest first", "Atom", "Red blood cell", "Grain of sand", "Baseball"],
-    ["Put these numbers in order, smallest first", "A dozen", "A score", "A gross", "A thousand"],
-    ["Put these planets in order by size, largest first", "Jupiter", "Saturn", "Neptune", "Earth"],
-    ["Put these oceans in order by size, largest first", "Pacific", "Atlantic", "Indian", "Arctic"],
-    ["Put these in the order they come in the alphabet", "Kiwi", "Lemon", "Mango", "Orange"],
-    ["Put these meals in order through a typical day", "Breakfast", "Lunch", "Afternoon snack", "Dinner"],
-    ["Put these in order, fastest first", "Rocket", "Jet airplane", "Car on the highway", "Bicycle"]
-  ]
+  "toddler": {
+    "1": [
+      ["What color is a banana? 🍌", "Yellow", "Blue", "Purple", "Black"],
+      ["What shape is a ball? ⚽", "Circle", "Square", "Triangle", "Star"],
+      ["What color is a fire truck? 🚒", "Red", "Blue", "Green", "Brown"],
+      ["Which animal says \"Oink\"?", "Pig 🐷", "Duck 🦆", "Dog 🐶", "Owl 🦉"]
+    ],
+    "2": [
+      ["What does a cow say? 🐄", "Moo", "Woof", "Quack", "Meow"],
+      ["What color is grass? 🌱", "Green", "Red", "Purple", "White"],
+      ["Which animal says \"Meow\"?", "Cat 🐱", "Dog 🐶", "Horse 🐴", "Sheep 🐑"],
+      ["How many stars? ⭐⭐⭐", "3", "1", "6", "10"]
+    ],
+    "3": [
+      ["What color is the sky on a sunny day? ☀️", "Blue", "Green", "Orange", "Pink"],
+      ["Which animal says \"Quack\"?", "Duck 🦆", "Cow 🐄", "Pig 🐷", "Lion 🦁"],
+      ["What do you wear on your feet?", "Shoes 👟", "Hat 🎩", "Gloves 🧤", "Scarf 🧣"],
+      ["Which one can fly?", "Bird 🐦", "Fish 🐟", "Dog 🐶", "Snail 🐌"]
+    ],
+    "4": [
+      ["How many noses do you have? 👃", "1", "3", "5", "10"],
+      ["What number comes after 1?", "2", "5", "9", "0"],
+      ["Which shape has 3 sides?", "Triangle 🔺", "Circle ⚪", "Square 🟦", "Heart ❤️"],
+      ["What color is an orange? 🍊", "Orange", "Blue", "Black", "Pink"]
+    ],
+    "5": [
+      ["Which animal says \"Woof\"?", "Dog 🐶", "Cat 🐱", "Fish 🐟", "Duck 🦆"],
+      ["How many eyes do you have? 👀", "2", "1", "4", "7"],
+      ["What color is snow? ❄️", "White", "Green", "Orange", "Purple"],
+      ["Which one do you sleep in?", "Bed 🛏️", "Bathtub 🛁", "Car 🚗", "Tree 🌳"]
+    ],
+    "6": [
+      ["What number comes after 5?", "6", "3", "9", "1"],
+      ["What is 1 + 1?", "2", "5", "3", "0"],
+      ["Which animal has black and white stripes?", "Zebra 🦓", "Lion 🦁", "Pig 🐷", "Giraffe 🦒"],
+      ["Which animal lays the eggs we eat for breakfast?", "Chicken 🐔", "Cow 🐄", "Dog 🐶", "Fish 🐟"]
+    ],
+    "7": [
+      ["Which animal has a long trunk?", "Elephant 🐘", "Monkey 🐒", "Zebra 🦓", "Frog 🐸"],
+      ["A baby dog is called a…", "Puppy", "Kitten", "Chick", "Calf"],
+      ["How many fingers are on one hand? ✋", "5", "2", "3", "10"],
+      ["What do bees make? 🐝", "Honey 🍯", "Milk 🥛", "Bread 🍞", "Juice 🧃"]
+    ],
+    "8": [
+      ["What shape is this? 🟥", "Square", "Circle", "Triangle", "Heart"],
+      ["How many apples? 🍎🍎🍎🍎🍎", "5", "2", "8", "3"],
+      ["What number comes right before 10?", "9", "2", "11", "6"],
+      ["What color is a carrot? 🥕", "Orange", "Blue", "Purple", "White"]
+    ],
+    "9": [
+      ["How many legs does a dog have? 🐶", "4", "2", "6", "10"],
+      ["Which animal hops and says \"Ribbit\"?", "Frog 🐸", "Bear 🐻", "Cat 🐱", "Snake 🐍"],
+      ["Which animal has a big mane and roars?", "Lion 🦁", "Bunny 🐰", "Duck 🦆", "Mouse 🐭"],
+      ["Which shape is round with no corners?", "Circle", "Square", "Triangle", "Rectangle"]
+    ],
+    "10": [
+      ["Which animal lives in the water and swims?", "Fish 🐟", "Cat 🐱", "Cow 🐄", "Horse 🐴"],
+      ["What shape is a slice of pizza? 🍕", "Triangle", "Circle", "Square", "Star"],
+      ["What color are strawberries? 🍓", "Red", "Blue", "Gray", "Yellow"],
+      ["Where does a fish live?", "In the water 🌊", "In a tree 🌳", "In the sky ☁️", "In the sand 🏜️"]
+    ],
+    "11": [
+      ["What number comes after 12?", "13", "11", "15", "20"],
+      ["Which animal has a super long neck?", "Giraffe 🦒", "Pig 🐷", "Bunny 🐰", "Turtle 🐢"],
+      ["A baby kangaroo is called a…", "Joey", "Puppy", "Kitten", "Calf"],
+      ["What number is between 14 and 16?", "15", "13", "17", "12"]
+    ],
+    "12": [
+      ["What is 2 + 3?", "5", "4", "6", "8"],
+      ["How many legs does a spider have? 🕷️", "8", "4", "6", "10"],
+      ["A baby cat is called a…", "Kitten", "Puppy", "Duckling", "Foal"],
+      ["Which animal sleeps hanging upside down?", "Bat 🦇", "Dog 🐶", "Fish 🐟", "Cow 🐄"]
+    ],
+    "13": [
+      ["Blue and yellow paint mixed together make…", "Green", "Red", "Pink", "Brown"],
+      ["How many sides does a square have?", "4", "3", "5", "6"],
+      ["Where does a polar bear live?", "Where it's cold and snowy ❄️", "In the desert 🏜️", "In the jungle 🌴", "Under the sea 🌊"],
+      ["A caterpillar grows up to become a…", "Butterfly 🦋", "Frog 🐸", "Bird 🐦", "Snake 🐍"]
+    ],
+    "14": [
+      ["Red and white paint mixed together make…", "Pink", "Blue", "Green", "Black"],
+      ["Which number is the biggest?", "20", "5", "11", "17"],
+      ["Which one is NOT a bird?", "Cat 🐱", "Penguin 🐧", "Owl 🦉", "Parrot 🦜"],
+      ["What is 10 + 10?", "20", "11", "15", "100"]
+    ],
+    "15": [
+      ["Red and yellow paint mixed together make…", "Orange", "Purple", "Blue", "Gray"],
+      ["What number comes after 19?", "20", "10", "18", "21"],
+      ["How many wheels does a bicycle have? 🚲", "2", "1", "3", "4"],
+      ["Which animal carries its house on its back?", "Turtle 🐢", "Horse 🐴", "Lion 🦁", "Monkey 🐒"]
+    ]
+  },
+  "spanish": {
+    "1": [
+      ["¿De qué color es el cielo en un día despejado?", "Azul", "Verde", "Rojo", "Amarillo"],
+      ["¿Cuántos días tiene una semana?", "7", "5", "6", "10"],
+      ["¿Qué animal dice \"miau\"?", "El gato", "El perro", "La vaca", "El pato"]
+    ],
+    "2": [
+      ["¿Cuántos meses tiene un año?", "12", "10", "11", "13"],
+      ["¿Qué fruta es amarilla y alargada?", "El plátano", "La manzana", "La uva", "La fresa"],
+      ["¿Cuál es la estación más fría del año?", "El invierno", "El verano", "La primavera", "El otoño"]
+    ],
+    "3": [
+      ["¿Cuántas patas tiene una araña?", "8", "6", "4", "10"],
+      ["¿En qué país están las pirámides de Giza?", "Egipto", "México", "Perú", "Grecia"],
+      ["¿Qué planeta es conocido como el planeta rojo?", "Marte", "Venus", "Júpiter", "Saturno"]
+    ],
+    "4": [
+      ["¿Cuál es la capital de España?", "Madrid", "Barcelona", "Sevilla", "Valencia"],
+      ["¿Cuántos lados tiene un triángulo?", "3", "4", "5", "6"],
+      ["¿Qué instrumento tiene teclas blancas y negras?", "El piano", "La guitarra", "El violín", "La trompeta"]
+    ],
+    "5": [
+      ["¿Cuál es el océano más grande del mundo?", "El Pacífico", "El Atlántico", "El Índico", "El Ártico"],
+      ["¿Cuál es la capital de México?", "Ciudad de México", "Guadalajara", "Monterrey", "Cancún"],
+      ["¿Qué gas necesitamos respirar para vivir?", "Oxígeno", "Hidrógeno", "Helio", "Dióxido de carbono"]
+    ],
+    "6": [
+      ["¿Quién escribió \"Don Quijote de la Mancha\"?", "Miguel de Cervantes", "Gabriel García Márquez", "Pablo Neruda", "Lope de Vega"],
+      ["¿Cuál es el animal terrestre más rápido?", "El guepardo", "El león", "El caballo", "La gacela"],
+      ["¿En qué continente está Argentina?", "América del Sur", "África", "Europa", "Asia"]
+    ],
+    "7": [
+      ["¿Cuántos jugadores tiene un equipo de fútbol en la cancha?", "11", "9", "10", "12"],
+      ["¿Cuál es el río más largo de América del Sur?", "El Amazonas", "El Orinoco", "El Paraná", "El Magdalena"],
+      ["¿Qué idioma se habla en Brasil?", "Portugués", "Español", "Francés", "Italiano"]
+    ],
+    "8": [
+      ["¿Quién pintó \"La noche estrellada\"?", "Vincent van Gogh", "Pablo Picasso", "Claude Monet", "Salvador Dalí"],
+      ["¿Cuál es el planeta más grande del sistema solar?", "Júpiter", "Saturno", "Neptuno", "La Tierra"],
+      ["¿Cuál es la capital de Colombia?", "Bogotá", "Medellín", "Cali", "Cartagena"]
+    ],
+    "9": [
+      ["¿En qué año llegó Cristóbal Colón a América?", "1492", "1500", "1453", "1519"],
+      ["¿Cuál es la fórmula química del agua?", "H₂O", "CO₂", "O₂", "NaCl"],
+      ["¿Qué escritor colombiano ganó el Premio Nobel de Literatura en 1982?", "Gabriel García Márquez", "Jorge Luis Borges", "Mario Vargas Llosa", "Octavio Paz"]
+    ],
+    "10": [
+      ["¿Cuál es el país más grande de América del Sur?", "Brasil", "Argentina", "Perú", "Colombia"],
+      ["¿Cuántos huesos tiene el cuerpo humano adulto?", "206", "186", "226", "306"],
+      ["¿Qué civilización construyó Machu Picchu?", "Los incas", "Los mayas", "Los aztecas", "Los olmecas"]
+    ],
+    "11": [
+      ["¿Cuál es la capital de Australia?", "Canberra", "Sídney", "Melbourne", "Perth"],
+      ["¿Quién pintó \"Las meninas\"?", "Diego Velázquez", "Francisco de Goya", "El Greco", "Joan Miró"],
+      ["¿Cuál es el metal más abundante en la corteza terrestre?", "El aluminio", "El hierro", "El cobre", "El oro"]
+    ],
+    "12": [
+      ["¿En qué país está casi todo el desierto de Atacama?", "Chile", "Perú", "Bolivia", "Argentina"],
+      ["¿Cuál es el hueso más largo del cuerpo humano?", "El fémur", "La tibia", "El húmero", "El radio"],
+      ["¿Qué científica ganó Premios Nobel en dos ciencias distintas?", "Marie Curie", "Rosalind Franklin", "Ada Lovelace", "Jane Goodall"]
+    ],
+    "13": [
+      ["¿Cuál es la capital de Canadá?", "Ottawa", "Toronto", "Montreal", "Vancouver"],
+      ["¿Qué lago comparten Perú y Bolivia?", "El Titicaca", "El Maracaibo", "El Nicaragua", "El Chapala"],
+      ["¿En qué año cayó el Muro de Berlín?", "1989", "1991", "1985", "1979"]
+    ],
+    "14": [
+      ["¿Qué elemento químico tiene el símbolo \"Au\"?", "El oro", "La plata", "El aluminio", "El argón"],
+      ["¿Qué poeta chileno escribió \"Veinte poemas de amor y una canción desesperada\"?", "Pablo Neruda", "Gabriela Mistral", "Octavio Paz", "Rubén Darío"],
+      ["¿Cuántos corazones tiene un pulpo?", "3", "1", "2", "4"]
+    ],
+    "15": [
+      ["¿Cuál es la montaña más alta de América?", "El Aconcagua", "El Chimborazo", "El Denali", "El Pico de Orizaba"],
+      ["¿Qué país tiene más hablantes nativos de español?", "México", "España", "Colombia", "Estados Unidos"],
+      ["¿Qué planeta gira casi tumbado de lado?", "Urano", "Neptuno", "Saturno", "Venus"]
+    ]
+  },
+  "fastest": {
+    "standard": [
+      ["Put these animals in order, smallest first", "Ant", "Mouse", "Dog", "Horse"],
+      ["Put these planets in order, closest to the Sun first", "Mercury", "Venus", "Earth", "Mars"],
+      ["Put these Roman numerals in order, smallest first", "V", "X", "L", "C"],
+      ["Put these events in order, earliest first", "Declaration of Independence", "Start of the Civil War", "First Moon landing", "Fall of the Berlin Wall"],
+      ["Put these months in calendar order", "February", "April", "August", "November"],
+      ["Put these presidents in order, earliest first", "George Washington", "Abraham Lincoln", "Theodore Roosevelt", "John F. Kennedy"],
+      ["Put these countries in order by area, largest first", "Russia", "Canada", "Brazil", "Mexico"],
+      ["Put these coins in order of value, lowest first", "Penny", "Nickel", "Dime", "Quarter"],
+      ["Put these in order, coldest first", "Ice cube", "Glass of tap water", "Cup of hot coffee", "Lava"],
+      ["Put these rainbow colors in order, starting from red", "Red", "Orange", "Yellow", "Green"],
+      ["Put these inventions in order, earliest first", "Printing press", "Telephone", "Television", "Smartphone"],
+      ["Put these animals in order by number of legs, fewest first", "Snake", "Chicken", "Dog", "Spider"],
+      ["Put these states in order from north to south", "Minnesota", "Iowa", "Missouri", "Arkansas"],
+      ["Put these in order by size, smallest first", "Atom", "Red blood cell", "Grain of sand", "Baseball"],
+      ["Put these numbers in order, smallest first", "A dozen", "A score", "A gross", "A thousand"],
+      ["Put these planets in order by size, largest first", "Jupiter", "Saturn", "Neptune", "Earth"],
+      ["Put these oceans in order by size, largest first", "Pacific", "Atlantic", "Indian", "Arctic"],
+      ["Put these in the order they come in the alphabet", "Kiwi", "Lemon", "Mango", "Orange"],
+      ["Put these meals in order through a typical day", "Breakfast", "Lunch", "Afternoon snack", "Dinner"],
+      ["Put these in order, fastest first", "Rocket", "Jet airplane", "Car on the highway", "Bicycle"]
+    ],
+    "kids": [
+      ["Put these numbers in order, smallest first", "5", "12", "20", "50"],
+      ["Put these animals in order, lightest first", "Hamster", "Cat", "Lion", "Elephant"],
+      ["Put the seasons in order, starting with winter", "Winter", "Spring", "Summer", "Fall"],
+      ["Put these fruits in ABC order", "Apple", "Banana", "Cherry", "Grape"],
+      ["Put a plant's life in order", "Seed", "Sprout", "Flower", "Fruit"]
+    ],
+    "toddler": [
+      ["Put these numbers in order, smallest to biggest", "1", "2", "3", "4"],
+      ["Put these animals in order, smallest to biggest", "Mouse 🐭", "Cat 🐱", "Horse 🐴", "Elephant 🐘"],
+      ["Put these numbers in counting order", "7", "8", "9", "10"],
+      ["Put your day in order", "Wake up ☀️", "Eat breakfast 🥣", "Eat lunch 🥪", "Go to bed 🌙"],
+      ["Put a butterfly's life in order", "Egg 🥚", "Caterpillar 🐛", "Cocoon", "Butterfly 🦋"],
+      ["Put these in order, fewest legs to most legs", "Snake 🐍", "Bird 🐦", "Dog 🐶", "Spider 🕷️"]
+    ],
+    "spanish": [
+      ["Ordena estos animales del más pequeño al más grande", "Hormiga", "Ratón", "Perro", "Caballo"],
+      ["Ordena estos números de menor a mayor", "Diez", "Veinte", "Cincuenta", "Cien"],
+      ["Ordena estos meses, empezando por el primero del año", "Enero", "Abril", "Julio", "Octubre"],
+      ["Ordena estos planetas, del más cercano al Sol al más lejano", "Mercurio", "Venus", "Tierra", "Marte"],
+      ["Ordena los días de la semana, empezando por el lunes", "Lunes", "Martes", "Miércoles", "Jueves"]
+    ]
+  }
 }

@@ -86,15 +86,20 @@ export default function MillionaireRemote({ code }) {
     return wrap(
       <>
         <div className="mil-remote-title">⚡ Fastest Finger</div>
-        <div className="remote-q">{f.prompt}</div>
-        <p className="muted">The right order:</p>
-        <ol className="mil-remote-order">
-          {f.order.map((idx, k) => (
-            <li key={k} className={k < f.revealed ? 'done' : ''}>
-              <b>{LETTERS[idx]}</b> {f.items[idx]}
-            </li>
-          ))}
-        </ol>
+        {(f.rounds ?? []).map((r) => (
+          <div key={r.set}>
+            {f.rounds.length > 1 && <p className="mil-remote-set">{r.label}</p>}
+            <div className="remote-q">{r.prompt}</div>
+            <p className="muted">The right order:</p>
+            <ol className="mil-remote-order">
+              {r.order.map((idx, k) => (
+                <li key={k} className={k < f.revealed ? 'done' : ''}>
+                  <b>{LETTERS[idx]}</b> {r.items[idx]}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
         {f.stage === 'open' && (
           <>
             <p className="phone-msg">{f.answered} answered</p>

@@ -4,6 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 import './millionaire.css';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
+const FF_EN = {
+  locked: '⚡ Locked in!',
+  watch: 'Watch the TV for the right order',
+  timeUp: "Time's up! Watch the TV",
+  how: 'Tap them in order. It locks in on the last tap.',
+  undo: '↩ Undo last tap',
+};
+const FF_ES = {
+  locked: '⚡ ¡Listo!',
+  watch: 'Mira la tele para ver el orden correcto',
+  timeUp: '¡Se acabó el tiempo! Mira la tele',
+  how: 'Tócalos en orden. Se guarda con el último toque.',
+  undo: '↩ Deshacer el último toque',
+};
 const money = (n) => `$${Math.round(n ?? 0).toLocaleString('en-US')}`;
 
 export default function MillionairePhone({ game, send, head }) {
@@ -31,12 +45,13 @@ export default function MillionairePhone({ game, send, head }) {
     </div>
   );
 
-  // ---- Fastest Finger First
+  // ---- Fastest Finger First (in Spanish for players on the Spanish questions)
   if (p?.kind === 'order') {
+    const t = p.lang === 'es' ? FF_ES : FF_EN;
     if (p.mine) {
       return wrap(
         <>
-          <div className="mil-phone-title">⚡ Locked in!</div>
+          <div className="mil-phone-title">{t.locked}</div>
           <ol className="mil-phone-order">
             {p.mine.map((i) => (
               <li key={i}>
@@ -44,11 +59,11 @@ export default function MillionairePhone({ game, send, head }) {
               </li>
             ))}
           </ol>
-          <p className="phone-msg">Watch the TV for the right order</p>
+          <p className="phone-msg">{t.watch}</p>
         </>
       );
     }
-    if (!p.open) return wrap(<p className="phone-msg">Time's up! Watch the TV</p>);
+    if (!p.open) return wrap(<p className="phone-msg">{t.timeUp}</p>);
     const tap = (i) => {
       if (order.includes(i)) return;
       const next = [...order, i];
@@ -58,8 +73,8 @@ export default function MillionairePhone({ game, send, head }) {
     return wrap(
       <>
         <div className="mil-phone-title">⚡ Fastest Finger</div>
-        <p className="mil-phone-q">{x.prompt}</p>
-        <p className="muted">Tap them in order. It locks in on the last tap.</p>
+        <p className="mil-phone-q">{p.prompt ?? x.prompt}</p>
+        <p className="muted">{t.how}</p>
         <div className="mil-phone-answers">
           {p.options.map((opt, i) => {
             const at = order.indexOf(i);
@@ -71,7 +86,7 @@ export default function MillionairePhone({ game, send, head }) {
           })}
         </div>
         <button className="btn small" disabled={!order.length} onClick={() => setOrder(order.slice(0, -1))}>
-          ↩ Undo last tap
+          {t.undo}
         </button>
       </>
     );

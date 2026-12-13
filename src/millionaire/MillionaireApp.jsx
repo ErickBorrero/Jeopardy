@@ -4,7 +4,7 @@
 //             F 50:50 · V ask the audience (again to show the results) · P phone a friend
 //             W walk away · Space Fastest Finger First (between players) · U undo
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { config, fastest, markUsed, pickFastest, pickQuestion, pools, source } from './content.js';
+import { SET_KEYS, anyFastest, config, fastest, markUsed, pickFastest, pickQuestion, pools, source } from './content.js';
 import {
   LADDERS,
   LETTERS,
@@ -16,7 +16,10 @@ import {
   levelFor,
   money,
   playingFor,
+  ffResults,
   reduce,
+  setOf,
+  setsIn,
   startGame,
   turnOver,
 } from './game.js';
@@ -119,14 +122,6 @@ function soundsFor(prev, next, action) {
   }
 }
 
-// Fastest Finger results from the phones' answers, fastest right answer first.
-function ffResults(g, poll) {
-  if (!poll || poll.kind !== 'order' || !g.ff) return [];
-  return Object.values(poll.responses)
-    .filter((r) => r.team != null && g.players[r.team])
-    .map((r) => ({ player: r.team, ms: r.ms, correct: r.value.every((v, k) => v === g.ff.q.order[k]) }))
-    .sort((a, b) => b.correct - a.correct || a.ms - b.ms);
-}
 const voteCounts = (poll) => {
   const counts = [0, 0, 0, 0];
   if (poll?.kind === 'vote') Object.values(poll.responses).forEach((r) => counts[r.value]++);
@@ -142,6 +137,8 @@ export default function MillionaireApp() {
   const buzz = useBuzzHost();
   const pollRef = useRef(buzz.poll);
   pollRef.current = buzz.poll;
+  const phonesRef = useRef(buzz.phones);
+  phonesRef.current = buzz.phones;
 
   const dispatch = useCallback((action) => {
     const prev = gameRef.current;
@@ -172,13 +169,13 @@ export default function MillionaireApp() {
       const h = g.hot;
       if (action === 'undo') return undo();
       if (action === 'seat') {
-        const q = pickQuestion(g.set, levelFor(g, 0));
+        const q = pickQuestion(setOf(g, Number(arg)), levelFor(g, 0));
         if (q) markUsed(q.id);
         return dispatch({ type: 'seat', player: Number(arg), q });
       }
       if (action === 'next') {
         if (h?.stage !== 'right') return;
-        const q = pickQuestion(g.set, levelFor(g, h.step + 1), [h.q.id]);
+        const q = pickQuestion(setOf(g, h.player), levelFor(g, h.step + 1), [h.q.id]);
         if (q) markUsed(q.id);
         return dispatch({ type: 'next', q });
       }
@@ -197,13 +194,30 @@ export default function MillionaireApp() {
         return;
       }
       if (action === 'ff') {
-        const q = pickFastest();
-        if (!q || g.phase !== 'pick') return;
-        markUsed(q.id);
-        dispatch({ type: 'ffStart', q });
-        startPoll({ kind: 'order', options: q.items });
+        if (g.phase !== 'pick') return;
+        // One order question per question set in play (everyone on Adults gets the same one),
+        // and each phone gets its own player's question.
+        const onPhones = [...new Set((phonesRef.current ?? []).map((p) => p.team).filter((t) => t != null && g.players[t]))];
+        const who = onPhones.length ? onPhones : g.players.map((_, i) => i);
+        const qs = {};
+        for (const set of setsIn(g, who)) {
+          const q = pickFastest(set);
+          if (q) qs[set] = q;
+        }
+        const first = Object.values(qs)[0];
+        if (!first) return;
+        Object.values(qs).forEach((q) => markUsed(q.id));
+        dispatch({ type: 'ffStart', qs });
+        const byTeam = {};
+        g.players.forEach((_, i) => {
+          const set = setOf(g, i);
+          const q = qs[set];
+          if (q) byTeam[i] = { options: q.items, prompt: q.prompt, lang: set === 'spanish' ? 'es' : null };
+        });
+        startPoll({ kind: 'order', options: first.items, prompt: first.prompt, byTeam });
         return;
       }
+      if (action === 'playerSet') return dispatch({ type: 'playerSet', player: Number(arg?.player), set: arg?.set });
       if (action === 'ffStop') return dispatch({ type: 'ffStop', results: ffResults(g, pollRef.current) });
       if (action === 'ffSeat') {
         const win = g.ff?.results.find((r) => r.correct);
@@ -270,7 +284,7 @@ export default function MillionaireApp() {
           winnings: h.winnings,
         }
       : game.phase === 'ff'
-        ? { prompt: game.ff.q.prompt, items: game.ff.q.items, stage: game.ff.stage }
+        ? { prompt: ffRounds(game)[0]?.prompt, items: ffRounds(game)[0]?.items, stage: game.ff.stage }
         : game.last
           ? { last: { ...game.last, name: game.players[game.last.player]?.name } }
           : null;
@@ -412,13 +426,18 @@ export default function MillionaireApp() {
   );
 }
 
+// The Fastest Finger questions in play, one per question set: [{ set, label, prompt, items, order }]
+function ffRounds(g) {
+  return Object.entries(g.ff?.qs ?? {}).map(([set, q]) => ({ set, label: SETS[set] ?? set, ...q }));
+}
+
 // What the host remote shows. It has the right answers, so keep that phone hidden!
 function hostInfo(g, answered) {
   if (!g) return { kind: 'millionaire', phase: 'setup' };
   const base = {
     kind: 'millionaire',
     phase: g.phase,
-    players: g.players.map((p) => ({ name: p.name, total: p.total, turns: p.turns })),
+    players: g.players.map((p, i) => ({ name: p.name, total: p.total, turns: p.turns, set: setOf(g, i) })),
     last: g.last,
     amounts: ladderOf(g).amounts,
     safe: ladderOf(g).safe,
@@ -450,7 +469,7 @@ function hostInfo(g, answered) {
   }
   if (g.phase === 'ff') {
     const f = g.ff;
-    return { ...base, ff: { prompt: f.q.prompt, items: f.q.items, order: f.q.order, stage: f.stage, revealed: f.revealed, results: f.results, answered } };
+    return { ...base, ff: { rounds: ffRounds(g), stage: f.stage, revealed: f.revealed, results: f.results, answered } };
   }
   return base;
 }
@@ -463,7 +482,11 @@ function MilSetup({ onStart, onPhones }) {
   const [teamNames, setTeamNames] = useState(['Team 1', 'Team 2']);
   const [assign, setAssign] = useState({}); // teams: { lowercased phone name: team index }
   const [ladder, setLadder] = useState('classic');
-  const [set, setSet] = useState('standard');
+  // Each player's (team's) question set. Phones and teams by name, typed-in players by row.
+  const [nameSets, setNameSets] = useState({}); // { lowercased name: set }
+  const [typedSets, setTypedSets] = useState(['standard', 'standard']);
+  const setForName = (n) => nameSets[norm(n)] ?? 'standard';
+  const pickSetForName = (n, s) => setNameSets({ ...nameSets, [norm(n)]: s });
   const host = useBuzzHost();
   const teams = mode === 'teams';
 
@@ -484,10 +507,14 @@ function MilSetup({ onStart, onPhones }) {
       setTouched(true);
     }
   }, [phonePlayers.length, touched]);
-  const edit = (list) => {
+  const edit = (list, sets = typedSets) => {
     setTouched(true);
     setNames(list);
+    setTypedSets(list.map((_, i) => sets[i] ?? 'standard'));
   };
+  useEffect(() => {
+    if (phonePlayers.length && !touched) setTypedSets([]);
+  }, [phonePlayers.length, touched]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -495,14 +522,16 @@ function MilSetup({ onStart, onPhones }) {
       if (!teamNames.length) return;
       const tnames = teamNames.map((n, i) => n.trim() || `Team ${i + 1}`);
       const members = membersOf(assign, phonePlayers, teamNames.length);
-      onStart({ names: tnames, members, ladder, set });
+      onStart({ names: tnames, members, ladder, sets: tnames.map(setForName) });
       return;
     }
     const all = [...phonePlayers, ...names.map((n, i) => n.trim() || `Player ${phonePlayers.length + i + 1}`)];
-    if (all.length) onStart({ names: all, ladder, set });
+    const sets = [...phonePlayers.map(setForName), ...names.map((_, i) => typedSets[i] ?? 'standard')];
+    if (all.length) onStart({ names: all, ladder, sets });
   };
 
-  const count = pools[set]?.length ?? 0;
+  const counts = SET_KEYS.map((k) => `${SETS[k]} ${pools[k]?.length ?? 0}`).join(' · ');
+  const ffCount = SET_KEYS.reduce((n, k) => n + (fastest[k]?.length ?? 0), 0);
   return (
     <form className="setup mil-setup" onSubmit={submit}>
       <div className="mil-logo-wrap">
@@ -513,8 +542,8 @@ function MilSetup({ onStart, onPhones }) {
       </div>
       <p className="muted">
         {source.kind === 'sheet'
-          ? `${count} questions and ${fastest.length} Fastest Finger questions from your Google Sheet`
-          : `${count} built-in questions. Add a "Millionaire" tab to your Google Sheet to use your own.`}
+          ? `Questions from your Google Sheet: ${counts} (and ${ffCount} Fastest Finger)`
+          : `Built-in questions: ${counts}. Add a "Millionaire" tab to your Google Sheet to use your own.`}
       </p>
       {source.error && <p className="notice">Couldn't load the Millionaire tab ({source.error}). Using the built-in questions.</p>}
 
@@ -550,6 +579,20 @@ function MilSetup({ onStart, onPhones }) {
             onAssign={setAssign}
             onRemovePhone={(m) => setExcluded([...excluded, norm(m)])}
           />
+          {teamNames.length > 0 && (
+            <div className="mil-team-sets">
+              <h3>Questions for each team</h3>
+              {teamNames.map((n, i) => {
+                const label = n.trim() || `Team ${i + 1}`;
+                return (
+                  <div className="team-row" key={i}>
+                    <span className="mil-team-set-name">{label}</span>
+                    <SetPicker value={setForName(label)} onChange={(s) => pickSetForName(label, s)} who={label} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <p className="muted">Anyone on a team's phones can lock in the answer when it's their team in the hot seat.</p>
         </>
       ) : (
@@ -557,6 +600,7 @@ function MilSetup({ onStart, onPhones }) {
           {phonePlayers.map((n) => (
             <div className="team-row phone-row" key={`phone-${n}`}>
               <span className="phone-player">📱 {n}</span>
+              <SetPicker value={setForName(n)} onChange={(s) => pickSetForName(n, s)} who={n} />
               <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(n)])} aria-label={`Remove ${n}`}>
                 ✕
               </button>
@@ -570,7 +614,22 @@ function MilSetup({ onStart, onPhones }) {
                 aria-label={`Player ${i + 1} name`}
                 onChange={(e) => edit(names.map((x, j) => (j === i ? e.target.value : x)))}
               />
-              <button type="button" className="btn small" onClick={() => edit(names.filter((_, j) => j !== i))} aria-label="Remove player">
+              <SetPicker
+                value={typedSets[i] ?? 'standard'}
+                onChange={(s) => setTypedSets(names.map((_, j) => (j === i ? s : typedSets[j] ?? 'standard')))}
+                who={n || `Player ${i + 1}`}
+              />
+              <button
+                type="button"
+                className="btn small"
+                onClick={() =>
+                  edit(
+                    names.filter((_, j) => j !== i),
+                    typedSets.filter((_, j) => j !== i)
+                  )
+                }
+                aria-label="Remove player"
+              >
                 ✕
               </button>
             </div>
@@ -592,16 +651,6 @@ function MilSetup({ onStart, onPhones }) {
             ))}
           </select>
         </label>
-        <label className="mil-option">
-          <span>Questions</span>
-          <select value={set} onChange={(e) => setSet(e.target.value)}>
-            {Object.entries(SETS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
 
       <button type="submit" className="btn primary" disabled={teams ? !teamNames.length : !phonePlayers.length && !names.length}>
@@ -612,6 +661,19 @@ function MilSetup({ onStart, onPhones }) {
         audience · <b>P</b> phone a friend · <b>I</b> AI friend · <b>W</b> walk away · <b>Space</b> Fastest Finger · <b>U</b> undo
       </p>
     </form>
+  );
+}
+
+// Which questions a player (or team) gets: Adults, Kids, Toddlers or Español.
+function SetPicker({ value, onChange, who }) {
+  return (
+    <select className="mil-set-pick" value={value} onChange={(e) => onChange(e.target.value)} aria-label={`Questions for ${who}`}>
+      {Object.entries(SETS).map(([k, label]) => (
+        <option key={k} value={k}>
+          {label}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -636,7 +698,7 @@ function PickScreen({ game, act, phones }) {
       )}
       <h1 className="mil-title">Who's next in the hot seat?</h1>
 
-      <button className="btn primary mil-ff-btn" onClick={() => act('ff')} disabled={!fastest.length}>
+      <button className="btn primary mil-ff-btn" onClick={() => act('ff')} disabled={!anyFastest()}>
         ⚡ Fastest Finger First
         <small>
           {(() => {
@@ -654,15 +716,18 @@ function PickScreen({ game, act, phones }) {
       <p className="mil-or">or pick who plays</p>
       <div className="mil-players">
         {game.players.map((p, i) => (
-          <button key={i} className="mil-player" onClick={() => act('seat', i)}>
-            <span className="mil-player-name">
-              {phonePlayers.has(i) && '📱 '}
-              {p.name}
-            </span>
-            {p.members?.length > 0 && <span className="mil-player-members">{p.members.join(', ')}</span>}
-            <span className="mil-player-total">{money(p.total)}</span>
-            <span className="mil-player-turns">{p.turns ? `${p.turns} turn${p.turns === 1 ? '' : 's'}` : 'Hasn’t played yet'}</span>
-          </button>
+          <div key={i} className="mil-player-card">
+            <button className="mil-player" onClick={() => act('seat', i)}>
+              <span className="mil-player-name">
+                {phonePlayers.has(i) && '📱 '}
+                {p.name}
+              </span>
+              {p.members?.length > 0 && <span className="mil-player-members">{p.members.join(', ')}</span>}
+              <span className="mil-player-total">{money(p.total)}</span>
+              <span className="mil-player-turns">{p.turns ? `${p.turns} turn${p.turns === 1 ? '' : 's'}` : 'Hasn’t played yet'}</span>
+            </button>
+            <SetPicker value={setOf(game, i)} onChange={(set) => act('playerSet', { player: i, set })} who={p.name} />
+          </div>
         ))}
       </div>
       <button className="btn" onClick={() => window.confirm('End the night and see who won?') && act('end')}>
@@ -695,32 +760,49 @@ function FastestFinger({ game, act, buzz }) {
 
   const winner = f.stage === 'results' ? f.results.find((r) => r.correct) : null;
   const name = (i) => game.players[i]?.name ?? '?';
+  const rounds = ffRounds(game);
+  // With mixed sets: who answers each question (the players on phones, or everyone).
+  const whoOn = (set) => {
+    const list = (playing.size ? [...playing] : game.players.map((_, i) => i)).filter((i) => setOf(game, i) === set);
+    return list.map(name).join(', ');
+  };
 
   return (
     <main className="mil-ff">
       <div className="mil-ff-head">⚡ FASTEST FINGER FIRST</div>
-      <h2 className="mil-ff-prompt">{f.q.prompt}</h2>
+      {rounds.length === 1 && <h2 className="mil-ff-prompt">{rounds[0].prompt}</h2>}
 
       <div className="mil-ff-body">
-        <div className="mil-ff-items">
-          {f.stage === 'open'
-            ? f.q.items.map((item, i) => (
-                <div key={i} className="mil-answer static">
-                  <span className="mil-letter">{LETTERS[i]}:</span> {item}
+        <div className={`mil-ff-rounds ${rounds.length > 1 ? 'multi' : ''}`}>
+          {rounds.map((r) => (
+            <div className="mil-ff-items" key={r.set}>
+              {rounds.length > 1 && (
+                <div className="mil-ff-round-head">
+                  <span className="mil-ff-set">{r.label}</span>
+                  <span className="mil-ff-round-who">{whoOn(r.set)}</span>
+                  <h3 className="mil-ff-prompt small">{r.prompt}</h3>
                 </div>
-              ))
-            : f.q.order.map((idx, k) => (
-                <div key={k} className={`mil-answer static ${k < f.revealed ? `correct${k < f.revealed - 1 ? ' soft' : ''}` : 'pending'}`}>
-                  <span className="mil-letter">{k + 1}.</span>
-                  {k < f.revealed ? (
-                    <>
-                      <span className="mil-letter">{LETTERS[idx]}:</span> {f.q.items[idx]}
-                    </>
-                  ) : (
-                    '?'
-                  )}
-                </div>
-              ))}
+              )}
+              {f.stage === 'open'
+                ? r.items.map((item, i) => (
+                    <div key={i} className="mil-answer static">
+                      <span className="mil-letter">{LETTERS[i]}:</span> {item}
+                    </div>
+                  ))
+                : r.order.map((idx, k) => (
+                    <div key={k} className={`mil-answer static ${k < f.revealed ? `correct${k < f.revealed - 1 ? ' soft' : ''}` : 'pending'}`}>
+                      <span className="mil-letter">{k + 1}.</span>
+                      {k < f.revealed ? (
+                        <>
+                          <span className="mil-letter">{LETTERS[idx]}:</span> {r.items[idx]}
+                        </>
+                      ) : (
+                        '?'
+                      )}
+                    </div>
+                  ))}
+            </div>
+          ))}
         </div>
 
         <div className="mil-ff-side">
@@ -824,6 +906,7 @@ function HotSeat({ game, act, buzz }) {
       <div className="mil-hot-main">
         <div className="mil-seat">
           <span className="mil-seat-name">💺 {player.name}</span>
+          {game.players.some((_, i) => setOf(game, i) !== 'standard') && <span className="mil-ff-set">{SETS[setOf(game, h.player)]}</span>}
           <span>
             Question {h.step + 1} for <b>{money(playingFor(game))}</b>
           </span>
