@@ -137,7 +137,8 @@ export function reduce(g, a) {
     // ---- the hot seat
     case 'select':
       if (g.phase !== 'hot' || h.stage !== 'ask' || !(a.i >= 0 && a.i < 4) || h.hidden.includes(a.i)) return g;
-      return patchHot({ selected: h.selected === a.i ? null : a.i });
+      // keep: from the contestant's phone, a tap always picks (never un-picks).
+      return patchHot({ selected: h.selected === a.i && !a.keep ? null : a.i });
     case 'final':
       if (g.phase !== 'hot' || h.stage !== 'ask' || h.selected == null) return g;
       return patchHot({ stage: 'final', phoneEnds: null, audience: h.audience?.stage === 'voting' ? null : h.audience });

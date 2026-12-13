@@ -24,6 +24,7 @@ import { isMuted, setMuted } from '../sounds.js';
 import {
   buzzersWanted,
   endPoll,
+  onPlayer,
   onRemote,
   setHostInfo,
   startHost,
@@ -225,6 +226,7 @@ export default function MillionaireApp() {
           answers: h.q.answers,
           hidden: h.hidden,
           stage: h.stage,
+          selected: h.selected,
           correct: ['ask', 'final'].includes(h.stage) ? null : h.q.correct,
           winnings: h.winnings,
         }
@@ -252,6 +254,22 @@ export default function MillionaireApp() {
     setHostInfo(hostInfo(game, answered));
   }, [game, answered]);
   useEffect(() => onRemote((action, arg) => act(action, arg)), [act]);
+  // The contestant's phone can pick an answer and lock it in. Only the contestant, and
+  // nothing else: lifelines, walking away and the reveal stay with the host.
+  useEffect(
+    () =>
+      onPlayer((team, action, arg) => {
+        const g = gameRef.current;
+        if (g?.phase !== 'hot' || g.hot.player !== team || g.hot.stage !== 'ask') return;
+        const i = Number(arg);
+        if (action === 'select') dispatch({ type: 'select', i, keep: true });
+        else if (action === 'final') {
+          if (g.hot.selected !== i) dispatch({ type: 'select', i, keep: true });
+          dispatch({ type: 'final' });
+        }
+      }),
+    [dispatch]
+  );
 
   // Keyboard shortcuts for the host.
   useEffect(() => {

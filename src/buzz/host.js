@@ -31,6 +31,8 @@ let game = { phase: null, teams: [], kind: 'jeopardy', extra: null };
 // and who wants to hear about the buttons it presses.
 let hostInfo = null;
 const remoteListeners = new Set();
+// Players' phones can send game actions too (e.g. Millionaire's contestant picking an answer).
+const playerListeners = new Set();
 // The sound when a phone buzzes in. Each game can set its own with setBuzzSound().
 let buzzSound = () => playSound('buzz');
 let peer = null;
@@ -100,6 +102,8 @@ function handle(id, msg) {
     send(entry);
   } else if (msg.type === 'remote') {
     if (entry.role === 'host' && typeof msg.action === 'string') remoteListeners.forEach((l) => l(msg.action, msg.arg));
+  } else if (msg.type === 'player') {
+    if (entry.team != null && typeof msg.action === 'string') playerListeners.forEach((l) => l(entry.team, msg.action, msg.arg));
   } else if (msg.type === 'join') {
     const t = msg.team;
     entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
@@ -308,6 +312,12 @@ export function setHostInfo(info) {
 export function onRemote(callback) {
   remoteListeners.add(callback);
   return () => remoteListeners.delete(callback);
+}
+
+// ...and from players' phones: callback(team, action, arg). The game decides what each player may do.
+export function onPlayer(callback) {
+  playerListeners.add(callback);
+  return () => playerListeners.delete(callback);
 }
 
 const subscribe = (l) => {

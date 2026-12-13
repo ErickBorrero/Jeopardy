@@ -174,7 +174,7 @@ export default function MillionaireRemote({ code }) {
       <div className="remote-buttons">
         {asking && (
           <button className="btn primary remote-big" disabled={h.selected == null} onClick={() => press('final')}>
-            {h.selected == null ? 'Tap their answer above' : `Final answer: ${LETTERS[h.selected]}`}
+            {h.selected == null ? 'Waiting for their answer (or tap it above)' : `Final answer: ${LETTERS[h.selected]}`}
           </button>
         )}
         {h.stage === 'final' && (

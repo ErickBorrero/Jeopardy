@@ -182,7 +182,9 @@ It shares the phones, sound on/off and celebration with the other games. Players
 **How a game plays**
 1. **Who's next?** Start a **Fastest Finger First** round (Space): everyone taps 4 answers into the right order on their phone, and the
    fastest correct order takes the hot seat. Or just click a player to put them in the hot seat (no phones needed).
-2. **The hot seat:** pick their answer (A–D or click it), then Enter for "final answer", Enter to reveal, Enter for the next question.
+2. **The hot seat:** the contestant taps their answer on their phone and presses **Final answer** (or you pick it: A–D or click it,
+   then Enter). Nothing is revealed until you press Reveal (Enter, or the host remote), so take your time. Enter again for the next question.
+   Lifelines and walking away are only on the TV and the host remote, not the contestant's phone.
    Miss and they drop to the last safe haven. They can walk away with what they've banked any time before a final answer.
 3. **Lifelines**, once each per turn: **50:50** (F), **Ask the Audience** (V: everyone else votes on their phone, V again shows the chart;
    with no votes a pretend studio audience answers), **Phone a Friend** (P: a 30-second clock while they ask someone in the room).

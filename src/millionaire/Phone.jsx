@@ -20,6 +20,10 @@ export default function MillionairePhone({ game, send, head }) {
     send({ type: 'poll', id: p.id, value, ms: Math.round(performance.now() - shownAt.current) });
     navigator.vibrate?.(40);
   };
+  const player = (action, arg) => {
+    send({ type: 'player', action, arg });
+    navigator.vibrate?.(30);
+  };
   const wrap = (body, cls = '') => (
     <div className={`phone mil-phone ${cls}`}>
       {head}
@@ -127,7 +131,9 @@ export default function MillionairePhone({ game, send, head }) {
             : x.stage === 'won'
               ? '🏆 MILLIONAIRE!'
               : x.stage === 'final'
-                ? 'Final answer…'
+                ? mine
+                  ? `Locked in: ${LETTERS[x.selected]}. Waiting for the host…`
+                  : 'Final answer…'
                 : null;
     return wrap(
       <>
@@ -138,15 +144,35 @@ export default function MillionairePhone({ game, send, head }) {
           {x.answers.map((a, i) =>
             x.hidden.includes(i) ? (
               <div key={i} className="mil-phone-answer gone" />
+            ) : mine && x.stage === 'ask' ? (
+              <button
+                key={i}
+                className={`mil-phone-answer ${x.selected === i ? 'chosen' : ''}`}
+                onClick={() => player('select', i)}
+              >
+                <b>{LETTERS[i]}</b> {a}
+              </button>
             ) : (
-              <div key={i} className={`mil-phone-answer static ${x.correct === i ? 'right' : ''}`}>
+              <div
+                key={i}
+                className={`mil-phone-answer static ${x.correct === i ? 'right' : x.selected === i ? (x.stage === 'final' ? 'chosen locked' : 'chosen') : ''}`}
+              >
                 <b>{LETTERS[i]}</b> {a}
               </div>
             )
           )}
         </div>
         {result && <p className="phone-msg mil-phone-result">{result}</p>}
-        {mine && !result && <p className="muted">Tell the host your answer. Lifelines are on the TV.</p>}
+        {mine && x.stage === 'ask' && (
+          <button
+            className="btn primary mil-phone-final"
+            disabled={x.selected == null}
+            onClick={() => player('final', x.selected)}
+          >
+            {x.selected == null ? 'Tap your answer' : `Final answer: ${LETTERS[x.selected]}`}
+          </button>
+        )}
+        {mine && x.stage === 'ask' && <p className="muted">Want a lifeline or to walk away? Ask the host.</p>}
       </>,
       mine ? 'mine' : ''
     );

@@ -181,6 +181,8 @@
 .mil-phone-answer b { color: var(--mil-orange); margin-right: 0.5rem; display: inline-block; min-width: 1.2rem; }
 .mil-phone-answer.chosen { background: linear-gradient(#ffb347, #e07800); color: #000; }
 .mil-phone-answer.chosen b { color: #000; }
+.mil-phone-answer.locked { animation: mil-pulse 0.9s infinite alternate; }
+.mil-phone-final { font-size: 1.3rem; padding: 0.9rem 1.4rem; width: min(380px, 100%); }
 .mil-phone-answer.right { background: linear-gradient(#3ef07a, #109a3c); color: #000; }
 .mil-phone-answer.gone { visibility: hidden; }
 .mil-phone-answer.static { font-size: 1rem; min-height: 2.6rem; }
