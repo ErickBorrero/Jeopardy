@@ -10,14 +10,18 @@ const root = createRoot(document.getElementById('root'));
 const params = new URLSearchParams(window.location.search);
 
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
-// The host remotes add &host=jeopardy (Jeopardy) or &host=1 (Family Feud).
+// The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire) or &host=1 (Family Feud).
 const room = params.get('room');
-// Which game: ?game=jeopardy or ?game=feud. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud or ?game=millionaire. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
 
-if (room !== null && params.get('host') === 'jeopardy') {
+if (room !== null && params.get('host') === 'millionaire') {
+  import('./millionaire/Remote.jsx').then(({ default: MillionaireRemote }) =>
+    root.render(<MillionaireRemote code={room.trim().toUpperCase()} />)
+  );
+} else if (room !== null && params.get('host') === 'jeopardy') {
   import('./components/JeopardyRemote.jsx').then(({ default: JeopardyRemote }) =>
     root.render(<JeopardyRemote code={room.trim().toUpperCase()} />)
   );
@@ -35,6 +39,17 @@ if (room !== null && params.get('host') === 'jeopardy') {
     root.render(
       <React.StrictMode>
         <FeudApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'millionaire') {
+  loading('Loading questions…');
+  Promise.all([import('./millionaire/MillionaireApp.jsx'), import('./millionaire/content.js')]).then(async ([app, content]) => {
+    await content.loadMillionaire();
+    const MillionaireApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <MillionaireApp />
       </React.StrictMode>
     );
   });

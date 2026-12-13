@@ -14,5 +14,11 @@ Family Feud has its own list in game/feud/config.json -> "sounds":
 
 "intro" loops on the team setup screen until the game starts.
 
+Who Wants to Be a Millionaire has its own list in game/millionaire/config.json -> "sounds":
+  intro, think, thinkHard (looping music; silent without a file),
+  letsPlay, finalAnswer, correct, wrong, million, walkAway, lifeline,
+  fastestFinger, fastestFingerWin, phoneClock
+Leave a name empty ("") to use the built-in sound.
+
 "think" is the music played while teams are answering a clue (and in Final Jeopardy).
 It loops until the clue ends, e.g. "think": "/sounds/think.mp3"

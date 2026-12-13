@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Peer, hasRelay, loadRelay, peerIdFor } from '../buzz/peer.js';
 import { fmt } from './Scoreboard.jsx';
 import Celebration from './Celebration.jsx';
+import MillionairePhone from '../millionaire/Phone.jsx';
 
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
@@ -302,7 +303,7 @@ function BuzzerPhone({ code }) {
 
   const me = game.teams[game.you];
   const feud = game.kind === 'feud';
-  const money = feud ? (n) => `${n} pts` : fmt;
+  const money = feud ? (n) => `${n} pts` : game.kind === 'millionaire' ? (n) => `$${n.toLocaleString('en-US')}` : fmt;
   const b = game.buzz;
   const w = game.wager;
 
@@ -317,6 +318,9 @@ function BuzzerPhone({ code }) {
       </button>
     </div>
   );
+
+  // Who Wants to Be a Millionaire has its own phone screens (the winner screen below is shared).
+  if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} />;
 
   // Daily Double for this team: enter the wager here.
   if (w && w.team === game.you) {

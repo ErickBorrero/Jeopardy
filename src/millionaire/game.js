@@ -1,0 +1,210 @@
+// Who Wants to Be a Millionaire: the rules. Plain functions on plain objects (no React),
+// so the TV can save the game, undo, and send it to the host remote.
+//
+// A night of Millionaire: players take turns in the hot seat. Each turn they climb the
+// money ladder until they miss, walk away, or win the million. Whatever they leave with
+// is added to their total, and the biggest total at the end of the night wins.
+
+export const LETTERS = ['A', 'B', 'C', 'D'];
+
+// Safe havens: once you've answered the question at that step, you can't drop below it.
+// levels: which difficulty (1–15) each step's question comes from.
+export const LADDERS = {
+  classic: {
+    label: 'Classic: 15 questions',
+    amounts: [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000000],
+    safe: [4, 9],
+    levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  },
+  quick: {
+    label: 'Quick: 10 questions',
+    amounts: [500, 1000, 2000, 5000, 10000, 25000, 50000, 100000, 250000, 1000000],
+    safe: [3, 6],
+    levels: [1, 2, 4, 5, 7, 9, 10, 12, 14, 15],
+  },
+};
+
+export const SETS = {
+  standard: 'Regular questions',
+  kids: 'Kid-friendly questions',
+};
+
+export const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+export const ladderOf = (g) => LADDERS[g.ladder] ?? LADDERS.classic;
+
+// What the contestant has banked (answered correctly so far).
+export function banked(g) {
+  const h = g.hot;
+  const { amounts } = ladderOf(g);
+  if (!h) return 0;
+  if (h.stage === 'right' || h.stage === 'won') return amounts[h.step];
+  return h.step > 0 ? amounts[h.step - 1] : 0;
+}
+// What they keep if they get the current question wrong.
+export function guaranteed(g) {
+  const h = g.hot;
+  const { amounts, safe } = ladderOf(g);
+  if (!h) return 0;
+  const reached = safe.filter((s) => s < h.step);
+  return reached.length ? amounts[reached[reached.length - 1]] : 0;
+}
+export const playingFor = (g) => (g.hot ? ladderOf(g).amounts[g.hot.step] : 0);
+export const levelFor = (g, step) => ladderOf(g).levels[step] ?? 15;
+export const isLastStep = (g) => g.hot && g.hot.step === ladderOf(g).amounts.length - 1;
+// The contestant's turn is over (they leave with hot.winnings).
+export const turnOver = (h) => h && ['wrong', 'walked', 'won'].includes(h.stage);
+
+export function startGame({ names, ladder, set }) {
+  return {
+    v: 1,
+    phase: 'pick', // pick (who's next) | ff (Fastest Finger First) | hot (hot seat) | over
+    players: names.map((name) => ({ name, total: 0, turns: 0, best: 0 })),
+    ladder: LADDERS[ladder] ? ladder : 'classic',
+    set: SETS[set] ? set : 'standard',
+    hot: null,
+    ff: null,
+    last: null, // the last turn: { player, amount, how }
+  };
+}
+
+function newSeat(player, q) {
+  return {
+    player,
+    step: 0,
+    q, // { id, question, answers[4], correct }
+    stage: 'ask', // ask | final (locked in) | right | wrong | walked | won
+    selected: null,
+    hidden: [], // answers taken away by 50:50
+    used: { fifty: false, audience: false, phone: false },
+    audience: null, // { stage: 'voting' } | { stage: 'shown', pct[4], votes, simulated }
+    phoneEnds: null, // Phone a Friend timer: when it runs out (ms timestamp)
+    winnings: 0,
+  };
+}
+
+// Ask the Audience results: turn vote counts into percentages that add up to 100.
+export function toPercents(counts) {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return counts.map(() => 0);
+  const raw = counts.map((c) => (c * 100) / total);
+  const pct = raw.map(Math.floor);
+  let left = 100 - pct.reduce((a, b) => a + b, 0);
+  raw
+    .map((r, i) => [r - Math.floor(r), i])
+    .sort((a, b) => b[0] - a[0])
+    .forEach(([, i]) => left-- > 0 && pct[i]++);
+  return pct;
+}
+
+// No phones voted: a pretend studio audience that's sure on easy questions and split on hard ones.
+export function studioAudience(correct, hidden, level) {
+  const sure = Math.max(0.3, 0.85 - (level - 1) * 0.04) + (Math.random() - 0.5) * 0.15;
+  const right = Math.random() < Math.max(0.55, 1 - level * 0.03); // the audience can be wrong too!
+  const open = [0, 1, 2, 3].filter((i) => !hidden.includes(i));
+  const favorite = right ? correct : open.filter((i) => i !== correct)[Math.floor(Math.random() * (open.length - 1))];
+  const weights = [0, 1, 2, 3].map((i) => (hidden.includes(i) ? 0 : i === favorite ? 0 : Math.random() + 0.2));
+  const rest = weights.reduce((a, b) => a + b, 0) || 1;
+  const counts = weights.map((w, i) => (i === favorite ? sure * 1000 : ((1 - sure) * 1000 * w) / rest));
+  return toPercents(counts.map(Math.round));
+}
+
+export function reduce(g, a) {
+  const h = g.hot;
+  const patchHot = (p) => ({ ...g, hot: { ...h, ...p } });
+  switch (a.type) {
+    // ---- who plays next
+    case 'seat':
+      if (g.phase === 'hot' || g.phase === 'over' || !g.players[a.player] || !a.q) return g;
+      return { ...g, phase: 'hot', ff: null, hot: newSeat(a.player, a.q) };
+
+    case 'ffStart':
+      if (g.phase !== 'pick' || !a.q) return g;
+      return { ...g, phase: 'ff', ff: { q: a.q, stage: 'open', revealed: 0, results: [] } };
+    // results: [{ player, ms, correct }], fastest first
+    case 'ffStop':
+      if (g.phase !== 'ff' || g.ff.stage !== 'open') return g;
+      return { ...g, ff: { ...g.ff, stage: 'reveal', results: a.results } };
+    case 'ffReveal':
+      if (g.phase !== 'ff' || g.ff.stage !== 'reveal') return g;
+      return {
+        ...g,
+        ff: { ...g.ff, revealed: g.ff.revealed + 1, stage: g.ff.revealed + 1 >= 4 ? 'results' : 'reveal' },
+      };
+    case 'ffCancel':
+      if (g.phase !== 'ff') return g;
+      return { ...g, phase: 'pick', ff: null };
+
+    // ---- the hot seat
+    case 'select':
+      if (g.phase !== 'hot' || h.stage !== 'ask' || !(a.i >= 0 && a.i < 4) || h.hidden.includes(a.i)) return g;
+      return patchHot({ selected: h.selected === a.i ? null : a.i });
+    case 'final':
+      if (g.phase !== 'hot' || h.stage !== 'ask' || h.selected == null) return g;
+      return patchHot({ stage: 'final', phoneEnds: null, audience: h.audience?.stage === 'voting' ? null : h.audience });
+    case 'reveal': {
+      if (g.phase !== 'hot' || h.stage !== 'final') return g;
+      if (h.selected !== h.q.correct) return patchHot({ stage: 'wrong', winnings: guaranteed(g) });
+      if (isLastStep(g)) return patchHot({ stage: 'won', winnings: ladderOf(g).amounts[h.step] });
+      return patchHot({ stage: 'right' });
+    }
+    case 'next':
+      if (g.phase !== 'hot' || h.stage !== 'right' || !a.q) return g;
+      return patchHot({ step: h.step + 1, q: a.q, stage: 'ask', selected: null, hidden: [], audience: null, phoneEnds: null });
+    case 'walk':
+      if (g.phase !== 'hot' || h.stage !== 'ask') return g;
+      return patchHot({ stage: 'walked', winnings: banked(g), phoneEnds: null, audience: null });
+
+    // ---- lifelines
+    case 'fifty': {
+      if (g.phase !== 'hot' || h.stage !== 'ask' || h.used.fifty) return g;
+      const wrong = [0, 1, 2, 3].filter((i) => i !== h.q.correct && !h.hidden.includes(i));
+      // Keep one wrong answer (at random), take away the others.
+      const keep = wrong[Math.floor(Math.random() * wrong.length)];
+      const hidden = wrong.filter((i) => i !== keep);
+      return patchHot({
+        used: { ...h.used, fifty: true },
+        hidden,
+        selected: hidden.includes(h.selected) ? null : h.selected,
+      });
+    }
+    case 'audience':
+      if (g.phase !== 'hot' || h.stage !== 'ask' || h.used.audience) return g;
+      return patchHot({ used: { ...h.used, audience: true }, audience: { stage: 'voting' } });
+    // counts: votes for A–D from the phones (all zero = use the studio audience)
+    case 'audienceShow': {
+      if (g.phase !== 'hot' || h.audience?.stage !== 'voting') return g;
+      const counts = (a.counts ?? [0, 0, 0, 0]).map((c, i) => (h.hidden.includes(i) ? 0 : c));
+      const votes = counts.reduce((x, y) => x + y, 0);
+      const pct = votes ? toPercents(counts) : studioAudience(h.q.correct, h.hidden, levelFor(g, h.step));
+      return patchHot({ audience: { stage: 'shown', pct, votes, simulated: !votes } });
+    }
+    case 'audienceHide':
+      if (g.phase !== 'hot' || !h.audience) return g;
+      return patchHot({ audience: h.audience.stage === 'voting' ? null : { ...h.audience, stage: 'hidden' } });
+    case 'phone':
+      if (g.phase !== 'hot' || h.stage !== 'ask' || h.used.phone) return g;
+      return patchHot({ used: { ...h.used, phone: true }, phoneEnds: a.now + a.seconds * 1000 });
+    case 'phoneEnd':
+      if (g.phase !== 'hot' || h.phoneEnds == null) return g;
+      return patchHot({ phoneEnds: null });
+
+    // ---- end of a turn: add the winnings to the player's total
+    case 'bank': {
+      if (g.phase !== 'hot' || !turnOver(h)) return g;
+      const players = g.players.map((p, i) =>
+        i === h.player ? { ...p, total: p.total + h.winnings, turns: p.turns + 1, best: Math.max(p.best, h.winnings) } : p
+      );
+      return { ...g, phase: 'pick', players, hot: null, last: { player: h.player, amount: h.winnings, how: h.stage } };
+    }
+
+    case 'end':
+      if (g.phase === 'hot' && !turnOver(h)) return g;
+      if (g.phase === 'hot') return { ...reduce(g, { type: 'bank' }), phase: 'over' };
+      return { ...g, phase: 'over', ff: null };
+    case 'resume':
+      if (g.phase !== 'over') return g;
+      return { ...g, phase: 'pick' };
+    default:
+      return g;
+  }
+}

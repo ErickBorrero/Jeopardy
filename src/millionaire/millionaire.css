@@ -1,0 +1,216 @@
+/* Who Wants to Be a Millionaire look: deep night-blue stage, purple spotlight,
+   silver-edged answer lozenges, orange for a picked answer, green for the right one. */
+.mil-app, .phone.mil-phone {
+  --mil-navy: #030a2e;
+  --mil-blue: #0a1d6b;
+  --mil-edge: #b9c4ea;
+  --mil-orange: #ff9a1f;
+  --mil-green: #1fbf4f;
+  --mil-gold: #ffcf4a;
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(130, 80, 255, 0.45), transparent 60%),
+    radial-gradient(circle at 50% 130%, rgba(20, 90, 255, 0.5), transparent 55%),
+    linear-gradient(#08103f, var(--mil-navy));
+  min-height: 100vh;
+}
+.mil-app .topbar-title { color: var(--mil-gold); }
+.menu-millionaire { background: radial-gradient(circle at 50% 10%, #5b3cff, #0a1d6b 55%, #030a2e); }
+.menu-millionaire .menu-name { font-size: 2rem; color: #fff; text-shadow: 0 0 18px rgba(140, 170, 255, 0.9), 3px 3px 0 #000; }
+
+/* Setup */
+.mil-logo-wrap { display: flex; justify-content: center; }
+.mil-logo {
+  display: flex; flex-direction: column; align-items: center; line-height: 1; color: #fff;
+  font-size: clamp(2.2rem, 8vw, 4rem); letter-spacing: 0.05em;
+  text-shadow: 0 0 24px rgba(120, 160, 255, 0.9), 3px 3px 0 #000;
+  padding: 1.2rem 1.6rem; border-radius: 50%; border: 3px solid var(--mil-gold);
+  background: radial-gradient(circle, #1b2a8f, #050c3a 70%);
+}
+.mil-logo small { font-size: 0.38em; letter-spacing: 0.18em; color: var(--mil-gold); }
+.mil-options { display: flex; flex-direction: column; gap: 0.5rem; }
+.mil-option { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-weight: 600; }
+.mil-option select { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; }
+.mil-keys { line-height: 1.6; }
+.mil-title { margin: 0; text-align: center; font-size: clamp(1.6rem, 4vw, 2.8rem); text-shadow: 2px 2px 0 #000; }
+
+/* Answer lozenges (TV) */
+.mil-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.4rem; width: 100%; max-width: 1150px; }
+.mil-answer {
+  font: inherit; font-size: clamp(1.1rem, 2.3vw, 1.8rem); font-weight: 600; color: #fff; text-align: left;
+  min-height: 3.6rem; padding: 0.6rem 2.2rem; border: 3px solid var(--mil-edge); border-radius: 999px;
+  background: linear-gradient(#13277f, #050d40); box-shadow: 0 0 0 2px #000 inset, 0 0 14px rgba(120, 150, 255, 0.35);
+  cursor: pointer; transition: background 0.2s, transform 0.1s;
+}
+.mil-answer:not(:disabled):hover { transform: scale(1.015); }
+.mil-answer:disabled { cursor: default; }
+.mil-answer.static { cursor: default; }
+.mil-letter { color: var(--mil-orange); font-weight: 800; margin-right: 0.4rem; }
+.mil-answer.selected { background: linear-gradient(#ffb347, #e07800); color: #000; }
+.mil-answer.selected .mil-letter, .mil-answer.locked .mil-letter, .mil-answer.correct .mil-letter { color: #fff; }
+.mil-answer.locked { background: linear-gradient(#ffb347, #e07800); color: #000; animation: mil-pulse 0.9s infinite alternate; }
+.mil-answer.correct { background: linear-gradient(#3ef07a, #109a3c); color: #000; animation: mil-flash 0.35s 4 alternate; }
+.mil-answer.correct.soft { animation: none; }
+.mil-answer.wrong { background: linear-gradient(#ffb347, #e07800); color: #000; opacity: 0.75; }
+.mil-answer.hidden { background: linear-gradient(#0c1a5c, #040a33); border-color: #4b5689; }
+.mil-answer.pending { color: rgba(255, 255, 255, 0.45); }
+@keyframes mil-pulse { to { box-shadow: 0 0 0 2px #000 inset, 0 0 28px rgba(255, 160, 40, 0.9); } }
+@keyframes mil-flash { to { background: linear-gradient(#0a2f75, #050d40); color: #fff; } }
+
+/* Hot seat */
+.mil-hot { flex-direction: row; align-items: stretch; gap: 1.2rem; }
+.mil-hot-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; position: relative; }
+.mil-seat { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; justify-content: center; align-items: baseline; font-size: 1.15rem; }
+.mil-seat b { color: var(--mil-gold); }
+.mil-seat-name { font-weight: 800; font-size: 1.4rem; }
+.mil-question {
+  width: 100%; max-width: 1150px; text-align: center; font-size: clamp(1.4rem, 3vw, 2.5rem); font-weight: 700; line-height: 1.25;
+  padding: 1.1rem 2.5rem; border: 3px solid var(--mil-edge); border-radius: 999px;
+  background: linear-gradient(#13277f, #050d40); box-shadow: 0 0 0 2px #000 inset, 0 0 24px rgba(120, 150, 255, 0.4);
+}
+.mil-banner {
+  font-size: clamp(1.3rem, 3vw, 2.2rem); font-weight: 800; padding: 0.5rem 1.6rem; border-radius: 12px; text-align: center;
+  background: rgba(0, 0, 0, 0.45); border: 2px solid var(--mil-edge);
+}
+.mil-banner.right, .mil-banner.won { color: #7dffa8; border-color: var(--mil-green); }
+.mil-banner.won { font-size: clamp(1.8rem, 4.5vw, 3.2rem); color: var(--mil-gold); border-color: var(--mil-gold); }
+.mil-banner.wrong { color: #ffb0a0; border-color: #e05a3a; }
+.mil-banner.walked { color: var(--mil-gold); }
+.mil-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+.mil-controls .btn { font-size: 1.05rem; }
+
+.mil-side { width: clamp(220px, 22vw, 300px); display: flex; flex-direction: column; gap: 0.8rem; }
+.mil-lifelines { display: flex; justify-content: space-around; gap: 0.4rem; }
+.mil-lifeline {
+  width: 4.4rem; height: 3rem; border-radius: 50%; border: 2px solid var(--mil-edge); color: #fff; font: inherit; font-weight: 800;
+  font-size: 1.15rem; background: radial-gradient(circle, #2140c0, #061040); cursor: pointer; position: relative;
+}
+.mil-lifeline:disabled { cursor: default; }
+.mil-lifeline.used { opacity: 0.45; }
+.mil-lifeline.used::after {
+  content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: #ff3b30; font-size: 2.3rem; font-weight: 900;
+}
+.mil-ladder { list-style: none; margin: 0; padding: 0.4rem; display: flex; flex-direction: column; gap: 2px; background: rgba(0, 0, 0, 0.35); border-radius: 10px; border: 2px solid rgba(185, 196, 234, 0.35); }
+.mil-ladder li { display: grid; grid-template-columns: 2rem 1rem 1fr; align-items: center; padding: 0.12rem 0.6rem; border-radius: 6px; font-weight: 700; color: var(--mil-orange); font-size: clamp(0.85rem, 1.3vw, 1.1rem); }
+.mil-ladder li.safe { color: #fff; }
+.mil-ladder li.passed .mil-dot { color: var(--mil-gold); }
+.mil-ladder li.current { background: var(--mil-orange); color: #000; }
+.mil-ladder .mil-step { opacity: 0.85; }
+.mil-ladder .mil-amt { text-align: right; }
+
+/* Ask the Audience chart */
+.mil-audience {
+  display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.7rem 1rem; border-radius: 12px;
+  background: rgba(2, 8, 40, 0.9); border: 2px solid var(--mil-edge);
+}
+.mil-audience.voting { flex-direction: row; gap: 1rem; font-size: 1.2rem; }
+.mil-audience.voting b { color: var(--mil-gold); }
+.mil-bars { display: flex; gap: 1rem; height: 170px; align-items: flex-end; }
+.mil-bar { width: 3.6rem; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.2rem; }
+.mil-bar-fill { width: 100%; background: linear-gradient(#7fb0ff, #2145c9); border-radius: 4px 4px 0 0; transition: height 1.2s ease-out; }
+.mil-bar.off { opacity: 0.25; }
+.mil-bar-pct { font-weight: 800; }
+.mil-bar .mil-letter { margin: 0; }
+
+.mil-phone-timer {
+  font-family: Impact, sans-serif; font-size: 3rem; padding: 0.3rem 1.4rem; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5); border: 3px solid var(--mil-gold); color: var(--mil-gold);
+}
+.mil-phone-timer.low { color: #ff6b5a; border-color: #ff6b5a; animation: mil-pulse 0.5s infinite alternate; }
+
+/* Who's next */
+.mil-pick { align-items: center; justify-content: center; gap: 1.1rem; text-align: center; }
+.mil-last { font-size: 1.3rem; font-weight: 700; padding: 0.4rem 1.2rem; border-radius: 10px; background: rgba(0, 0, 0, 0.35); }
+.mil-last.won { color: var(--mil-gold); }
+.mil-ff-btn { font-size: 1.6rem; padding: 0.9rem 2.2rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.mil-ff-btn small { font-size: 0.85rem; font-weight: 500; }
+.mil-or { margin: 0; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.85rem; }
+.mil-players { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; width: min(1000px, 100%); }
+.mil-player {
+  display: flex; flex-direction: column; gap: 0.2rem; padding: 0.9rem; border-radius: 14px; font: inherit; color: #fff; cursor: pointer;
+  border: 2px solid var(--mil-edge); background: linear-gradient(#13277f, #050d40);
+}
+.mil-player:hover { border-color: var(--mil-orange); }
+.mil-player-name { font-weight: 800; font-size: 1.25rem; }
+.mil-player-total { color: var(--mil-gold); font-weight: 800; font-size: 1.3rem; }
+.mil-player-turns { opacity: 0.7; font-size: 0.85rem; }
+
+/* Fastest Finger First (TV) */
+.mil-ff { align-items: center; justify-content: center; gap: 1rem; }
+.mil-ff-head { font-family: Impact, sans-serif; font-size: 2rem; letter-spacing: 0.08em; color: var(--mil-gold); }
+.mil-ff-prompt { margin: 0; text-align: center; font-size: clamp(1.4rem, 3vw, 2.4rem); }
+.mil-ff-body { display: flex; gap: 1.5rem; width: 100%; max-width: 1200px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.mil-ff-items { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 0.7rem; }
+.mil-ff-side { width: 300px; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.mil-ff-clock { font-family: Impact, sans-serif; font-size: 4.5rem; color: var(--mil-gold); line-height: 1; }
+.mil-ff-who, .mil-ff-results { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 0.3rem; }
+.mil-ff-who li { padding: 0.3rem 0.7rem; border-radius: 6px; background: rgba(0, 0, 0, 0.3); opacity: 0.7; }
+.mil-ff-who li.in { opacity: 1; color: #7dffa8; font-weight: 700; }
+.mil-ff-results li { display: flex; justify-content: space-between; padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(0, 0, 0, 0.35); font-weight: 700; }
+.mil-ff-results li.wrong { opacity: 0.6; }
+.mil-ff-results li.winner { background: var(--mil-orange); color: #000; }
+.mil-ff-hint { font-size: 1.4rem; font-weight: 700; }
+.mil-ff-winner { font-size: clamp(1.5rem, 3.5vw, 2.6rem); font-weight: 800; color: var(--mil-gold); text-shadow: 2px 2px 0 #000; }
+
+/* End of the night */
+.mil-results { align-items: center; justify-content: center; gap: 1.2rem; }
+.mil-board { list-style: none; margin: 0; padding: 0; width: min(640px, 100%); display: flex; flex-direction: column; gap: 0.5rem; }
+.mil-board li {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: 0.7rem 1.1rem; border-radius: 12px;
+  font-size: 1.3rem; font-weight: 700; background: linear-gradient(#13277f, #050d40); border: 2px solid var(--mil-edge);
+}
+.mil-board li b { color: var(--mil-gold); }
+.mil-board li.top { border-color: var(--mil-gold); box-shadow: 0 0 20px rgba(255, 207, 74, 0.5); }
+
+@media (max-width: 900px) {
+  .mil-hot { flex-direction: column; }
+  .mil-side { width: 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .mil-answers { grid-template-columns: 1fr; }
+}
+
+/* Player phones */
+.phone.mil-phone { justify-content: center; padding-top: 3.2rem; }
+.phone.mil-phone.mine { box-shadow: inset 0 0 0 4px var(--mil-orange); }
+.mil-phone-title { font-weight: 800; font-size: 1.6rem; color: var(--mil-gold); }
+.mil-phone-q { font-size: 1.2rem; font-weight: 700; margin: 0; }
+.mil-phone-answers { display: flex; flex-direction: column; gap: 0.6rem; width: min(380px, 100%); }
+.mil-phone-answer {
+  font: inherit; font-size: 1.2rem; font-weight: 600; color: #fff; text-align: left; min-height: 3.2rem; padding: 0.6rem 1.2rem;
+  border-radius: 999px; border: 2px solid var(--mil-edge); background: linear-gradient(#13277f, #050d40);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.mil-phone-answer b { color: var(--mil-orange); margin-right: 0.5rem; display: inline-block; min-width: 1.2rem; }
+.mil-phone-answer.chosen { background: linear-gradient(#ffb347, #e07800); color: #000; }
+.mil-phone-answer.chosen b { color: #000; }
+.mil-phone-answer.right { background: linear-gradient(#3ef07a, #109a3c); color: #000; }
+.mil-phone-answer.gone { visibility: hidden; }
+.mil-phone-answer.static { font-size: 1rem; min-height: 2.6rem; }
+.mil-phone-order { text-align: left; font-size: 1.15rem; }
+.mil-phone-result { font-weight: 800; color: var(--mil-gold); }
+
+/* Host remote */
+.phone.mil-remote { justify-content: flex-start; gap: 0.7rem; padding-top: 0.8rem; user-select: text; -webkit-user-select: text; }
+.mil-remote .remote-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; font-weight: 700; }
+.mil-remote .remote-status { font-weight: 800; color: var(--mil-gold); }
+.mil-remote .remote-q { font-size: 1.2rem; font-weight: 800; }
+.mil-remote .remote-buttons { width: 100%; display: flex; flex-direction: column; gap: 0.55rem; align-items: stretch; }
+.mil-remote .remote-big { font-size: 1.2rem; padding: 0.85rem; }
+.mil-remote-title { font-weight: 800; font-size: 1.6rem; color: var(--mil-gold); }
+.mil-remote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.5rem; width: 100%; }
+.mil-remote-grid.three { grid-template-columns: repeat(3, 1fr); }
+.mil-remote-grid small { color: var(--mil-gold); }
+.mil-remote-answers { display: flex; flex-direction: column; gap: 0.45rem; width: 100%; }
+.mil-remote-answer {
+  font: inherit; font-size: 1.1rem; font-weight: 600; color: #fff; text-align: left; padding: 0.7rem 1rem; border-radius: 12px;
+  border: 2px solid var(--mil-edge); background: linear-gradient(#13277f, #050d40); display: flex; gap: 0.5rem; align-items: center;
+}
+.mil-remote-answer b { color: var(--mil-orange); }
+.mil-remote-answer.is-right { border-color: var(--mil-green); }
+.mil-remote-answer.picked { background: linear-gradient(#ffb347, #e07800); color: #000; }
+.mil-remote-answer.picked b { color: #000; }
+.mil-remote-answer.gone { opacity: 0.3; }
+.mil-tick { margin-left: auto; color: #3ef07a; font-weight: 900; font-size: 1.3rem; }
+.mil-remote-answer.picked .mil-tick { color: #064d1c; }
+.mil-remote-order { text-align: left; width: 100%; display: flex; flex-direction: column; gap: 0.3rem; padding-left: 1.5rem; margin: 0; }
+.mil-remote-order li.done { color: #7dffa8; }
+.mil-remote-order li.wrong { opacity: 0.6; }
+.mil-remote-order b { color: var(--mil-gold); margin-right: 0.3rem; }

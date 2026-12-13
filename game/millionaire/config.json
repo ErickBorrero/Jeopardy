@@ -1,0 +1,22 @@
+{
+	"title": "WHO WANTS TO BE A MILLIONAIRE?",
+	"sheetUrl": "",
+	"sheetTab": "Millionaire",
+	"phoneAFriendSeconds": 30,
+	"fastestFingerSeconds": 20,
+	"sounds": {
+		"intro": "",
+		"letsPlay": "",
+		"think": "",
+		"thinkHard": "",
+		"finalAnswer": "",
+		"correct": "",
+		"wrong": "",
+		"million": "",
+		"walkAway": "",
+		"lifeline": "",
+		"fastestFinger": "",
+		"fastestFingerWin": "",
+		"phoneClock": ""
+	}
+}

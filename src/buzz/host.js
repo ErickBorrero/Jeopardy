@@ -21,8 +21,12 @@ let state = {
   buzz: idleBuzz,
   wager: null, // Daily Double wager asked of a team's phones: { team, min, max, amount }
   final: null, // Final Jeopardy: { stage: 'wager'|'answer'|'done', category, maxes, wagers, answers }
+  // A question every phone answers once (Millionaire's Fastest Finger and Ask the Audience):
+  // { id, kind: 'order'|'vote', options, hidden, exclude, open, openedAt, responses: { key: { value, ms, team, name } } }
+  poll: null,
 };
-let game = { phase: null, teams: [], kind: 'jeopardy' };
+// extra: whatever else a game wants the phones to see (e.g. who is in Millionaire's hot seat).
+let game = { phase: null, teams: [], kind: 'jeopardy', extra: null };
 // Host remote (a phone that runs the game, e.g. Family Feud): what it should show,
 // and who wants to hear about the buttons it presses.
 let hostInfo = null;
@@ -58,9 +62,22 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
     wager: state.final.wagers[entry.team] ?? null,
     answer: state.final.answers[entry.team] ?? null,
   },
+  poll: state.poll && {
+    id: state.poll.id,
+    kind: state.poll.kind,
+    options: state.poll.options,
+    hidden: state.poll.hidden,
+    open: state.poll.open,
+    excluded: state.poll.exclude.includes(entry.team),
+    mine: state.poll.responses[pollKey(entry)]?.value ?? null,
+  },
+  extra: game.extra,
   you: entry.team,
   me: entry.name,
 });
+
+// One answer per player (team); phones not on a team can still vote in the audience.
+const pollKey = (entry) => (entry.team != null ? `t${entry.team}` : `c${entry.id}`);
 
 function send(entry) {
   if (entry.conn.open) entry.conn.send(snapshotFor(entry));
@@ -106,6 +123,22 @@ function handle(id, msg) {
     } else if (msg.type === 'finalAnswer' && f.stage === 'answer' && typeof msg.text === 'string') {
       setFinal({ ...f, answers: { ...f.answers, [t]: msg.text.trim().slice(0, 120) } });
     }
+  } else if (msg.type === 'poll') {
+    const p = state.poll;
+    if (!p || !p.open || msg.id !== p.id || p.exclude.includes(entry.team)) return;
+    if (p.kind === 'order' && entry.team == null) return;
+    const key = pollKey(entry);
+    if (p.responses[key]) return;
+    const v = msg.value;
+    const n = p.options.length;
+    const okIndex = (x) => Number.isInteger(x) && x >= 0 && x < n;
+    if (p.kind === 'vote' && (!okIndex(v) || p.hidden.includes(v))) return;
+    if (p.kind === 'order' && (!Array.isArray(v) || v.length !== n || new Set(v).size !== n || !v.every(okIndex))) return;
+    // The phone times itself (fairer on a slow connection), but never more generously than the TV saw.
+    const seen = Date.now() - p.openedAt;
+    const phoneMs = Math.round(Number(msg.ms));
+    const ms = Number.isFinite(phoneMs) && phoneMs >= 0 && phoneMs <= seen + 500 ? phoneMs : seen;
+    setPoll({ ...p, responses: { ...p.responses, [key]: { value: v, ms, team: entry.team, name: entry.name } } });
   } else if (msg.type === 'wager') {
     const w = state.wager;
     const amount = Math.round(Number(msg.amount));
@@ -130,7 +163,7 @@ function connect(code, attempt) {
       if (conns.delete(id)) emit();
     };
     conn.on('open', () => {
-      conns.set(id, { conn, team: null, name: '' });
+      conns.set(id, { conn, team: null, name: '', id });
       emit();
       send(conns.get(id));
     });
@@ -181,19 +214,19 @@ export function stopHost() {
   conns.clear();
   if (peer) peer.destroy();
   peer = null;
-  state = { ...state, buzz: idleBuzz, wager: null, final: null };
+  state = { ...state, buzz: idleBuzz, wager: null, final: null, poll: null };
   emit({ status: 'off', error: null });
 }
 
 // Called by App whenever the game changes, so phones see the teams and scores.
-export function syncGame(phase, teams, kind = 'jeopardy') {
+export function syncGame(phase, teams, kind = 'jeopardy', extra = null) {
   const names = teams.map((t) => ({ name: t.name, score: t.score }));
   const changedTeams = JSON.stringify(names.map((t) => t.name)) !== JSON.stringify(game.teams.map((t) => t.name));
-  game = { phase, teams: names, kind };
+  game = { phase, teams: names, kind, extra };
   if (changedTeams) {
     // A new game: forget which phone was on which team (phones re-join by name).
     conns.forEach((c) => (c.team = null));
-    state = { ...state, buzz: idleBuzz, wager: null, final: null };
+    state = { ...state, buzz: idleBuzz, wager: null, final: null, poll: null };
     emit();
   }
   broadcast();
@@ -243,6 +276,23 @@ export function clearWager() {
   if (!state.wager) return;
   emit({ wager: null });
   broadcast();
+}
+
+// Phone polls. kind 'vote': pick one option (hidden ones can't be picked).
+// kind 'order': put every option in order (players on a team only). exclude: teams that sit it out.
+function setPoll(poll) {
+  emit({ poll });
+  broadcast();
+}
+export function startPoll({ kind, options, hidden = [], exclude = [] }) {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  setPoll({ id, kind, options, hidden, exclude, open: true, openedAt: Date.now(), responses: {} });
+}
+export function closePoll() {
+  if (state.poll?.open) setPoll({ ...state.poll, open: false });
+}
+export function endPoll() {
+  if (state.poll) setPoll(null);
 }
 
 export function setBuzzSound(play) {

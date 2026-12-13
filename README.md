@@ -1,8 +1,8 @@
 # Jeopardy!
 
-A React (Vite) family game night site for in-person play: **Jeopardy!** and **Family Feud**. One person hosts; teams play.
+A React (Vite) family game night site for in-person play: **Jeopardy!**, **Family Feud** and **Who Wants to Be a Millionaire**. One person hosts; teams play.
 
-The first screen is a game menu. Each game also has its own address: `/?game=jeopardy` and `/?game=feud`.
+The first screen is a game menu. Each game also has its own address: `/?game=jeopardy`, `/?game=feud` and `/?game=millionaire`.
 
 ## Run it
 
@@ -173,3 +173,41 @@ Leave **Round** blank for a normal round, or write `Fast Money` for a Fast Money
 **Sounds:** all built in. To use your own files, put them in `public/sounds/` and list them in `game/feud/config.json`, for example
 `"sounds": { "ding": "/sounds/feud-ding.mp3", "strike": "/sounds/feud-strike.mp3" }`.
 Sound names: `intro` (loops on the setup screen), `buzz` (a phone buzzes in during the face-off; without it, Jeopardy's buzz sound is used), `ding` (answer revealed), `strike` (the big X), `roundWin`, `youSaid` (a Fast Money answer is shown, before its points), `duplicate` (Fast Money "Duplicate!" button), `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.
+
+## Who Wants to Be a Millionaire
+
+Everything for Millionaire is in `src/millionaire/` (screens, rules, phone and host-remote pages) and `game/millionaire/` (settings and questions).
+It shares the phones, sound on/off and celebration with the other games. Players are people (or teams); each phone that joins with a name becomes a player.
+
+**How a game plays**
+1. **Who's next?** Start a **Fastest Finger First** round (Space): everyone taps 4 answers into the right order on their phone, and the
+   fastest correct order takes the hot seat. Or just click a player to put them in the hot seat (no phones needed).
+2. **The hot seat:** pick their answer (A–D or click it), then Enter for "final answer", Enter to reveal, Enter for the next question.
+   Miss and they drop to the last safe haven. They can walk away with what they've banked any time before a final answer.
+3. **Lifelines**, once each per turn: **50:50** (F), **Ask the Audience** (V: everyone else votes on their phone, V again shows the chart;
+   with no votes a pretend studio audience answers), **Phone a Friend** (P: a 30-second clock while they ask someone in the room).
+4. When a turn ends, their winnings go on their total and it's the next player's turn. 🏁 End the game shows the leaderboard.
+
+**Options on the setup screen:** the **Classic** ladder (15 questions, $100 to $1,000,000, safe at $1,000 and $32,000) or **Quick**
+(10 questions, safe at $5,000 and $50,000), and **Regular** or **Kid-friendly** questions.
+
+Host keys: `A–D` pick · `Enter` final answer → reveal → next · `F` 50:50 · `V` audience · `P` phone a friend · `W` walk away · `Space` Fastest Finger · `U` undo.
+
+**Host remote:** in the 📱 Phones panel, open "Host remote" and scan it with the host's phone (`/?room=CODE&host=millionaire`).
+It shows the right answer (✓) and has every button: pick their answer, final answer, reveal, lifelines, walk away, Fastest Finger and who plays next.
+
+**Questions:** 150 regular questions (10 per level), 75 kid-friendly ones (5 per level) and 20 Fastest Finger questions are built in
+(`game/millionaire/questions.json`). Answers are shuffled each time and played questions are remembered on that computer, so new ones come first.
+To use your own, add a tab named **Millionaire** to the same Google Sheet. `game/millionaire/sheet-starter.csv` shows the format:
+
+| Question | A | B | C | D | Correct | Level | Set |
+|---|---|---|---|---|---|---|---|
+
+**Correct** is the letter (or the answer's text). **Level** is 1 (easiest) to 15 (hardest), or `FF` for a Fastest Finger question with its
+4 items in A–D in the right order (the game shuffles them). **Set** is blank for regular questions or `Kids`. Anything the tab doesn't have
+(say, no Kids or FF rows) comes from the built-in questions.
+
+**Sounds:** all built in except the music. To use your own files, put them in `public/sounds/` and fill in the names in
+`game/millionaire/config.json` -> `"sounds"`, e.g. `"correct": "/sounds/millionaire-correct.mp3"`. Empty names use the built-in sound.
+`intro` (loops on setup and between players), `think` (loops while a question is up), `thinkHard` (questions at level 11+; falls back to `think`),
+`letsPlay` (each new question), `finalAnswer`, `correct`, `wrong`, `million`, `walkAway`, `lifeline`, `fastestFinger`, `fastestFingerWin`, `phoneClock` (Phone a Friend's last 10 seconds).

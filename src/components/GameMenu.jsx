@@ -2,6 +2,7 @@
 const GAMES = [
   { id: 'jeopardy', name: 'JEOPARDY!', blurb: 'Pick a category, answer in the form of a question', className: 'menu-jeopardy' },
   { id: 'feud', name: 'FAMILY FEUD', blurb: 'Survey says! Two teams, face-offs and Fast Money', className: 'menu-feud' },
+  { id: 'millionaire', name: 'MILLIONAIRE', blurb: 'Climb the money ladder: lifelines, Fastest Finger and the hot seat', className: 'menu-millionaire' },
 ];
 
 export default function GameMenu() {
