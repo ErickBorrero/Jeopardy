@@ -101,6 +101,7 @@ function soundsFor(prev, next, action) {
     case 'phone':
       return playMil('phoneAFriend');
     case 'phoneEnd':
+    case 'aiFriend':
       return stopMil('phoneAFriend');
     case 'audienceShow':
     case 'audienceHide':
@@ -215,6 +216,7 @@ export default function MillionaireApp() {
       }
       if (action === 'audienceShow') return dispatch({ type: 'audienceShow', counts: voteCounts(pollRef.current) });
       if (action === 'phone') return dispatch({ type: 'phone', now: Date.now(), seconds: PHONE_SECONDS });
+      if (action === 'aiFriend') return dispatch({ type: 'aiFriend', now: Date.now() });
       if (action === 'select') return dispatch({ type: 'select', i: Number(arg) });
       if (['final', 'reveal', 'walk', 'fifty', 'audienceHide', 'phoneEnd', 'bank', 'ffReveal', 'ffCancel', 'end', 'resume'].includes(action))
         return dispatch({ type: action });
@@ -327,6 +329,7 @@ export default function MillionaireApp() {
       else if (g.phase === 'hot' && k === 'f') act('fifty');
       else if (g.phase === 'hot' && k === 'v') act('audience');
       else if (g.phase === 'hot' && k === 'p') act('phone');
+      else if (g.phase === 'hot' && k === 'i') act('aiFriend');
       else if (g.phase === 'hot' && k === 'w') {
         if (g.hot.stage === 'ask' && window.confirm(`Walk away with ${money(banked(g))}?`)) act('walk');
       } else return;
@@ -433,6 +436,7 @@ function hostInfo(g, answered) {
         used: h.used,
         audience: h.audience,
         phoneEnds: h.phoneEnds,
+        friend: h.friend ?? null,
         winnings: h.winnings,
         playingFor: playingFor(g),
         banked: banked(g),
@@ -683,7 +687,7 @@ function MilSetup({ onStart, onPhones }) {
       </button>
       <p className="muted mil-keys">
         Host keys: <b>A–D</b> pick the answer · <b>Enter</b> final answer, reveal, next · <b>F</b> 50:50 · <b>V</b> ask the
-        audience · <b>P</b> phone a friend · <b>W</b> walk away · <b>Space</b> Fastest Finger · <b>U</b> undo
+        audience · <b>P</b> phone a friend · <b>I</b> AI friend · <b>W</b> walk away · <b>Space</b> Fastest Finger · <b>U</b> undo
       </p>
     </form>
   );
@@ -927,6 +931,12 @@ function HotSeat({ game, act, buzz }) {
         {banner}
         {h.audience && h.audience.stage !== 'hidden' && <AudienceChart audience={h.audience} hidden={h.hidden} votes={votes} />}
         {h.phoneEnds && <PhoneTimer ends={h.phoneEnds} onDone={() => act('phoneEnd')} />}
+        {h.friend && <AiFriend friend={h.friend} answers={h.q.answers} />}
+        {h.stage === 'ask' && !h.friend && (h.phoneEnds || !h.used.phone) && (
+          <button className="btn mil-ai-btn" onClick={() => act('aiFriend')} title="No one to call? Ask the AI friend (I)">
+            🤖 {h.phoneEnds ? 'No one to ask? Call the AI friend' : 'Phone the AI friend'} (I)
+          </button>
+        )}
 
         <div className="mil-controls">
           {h.stage === 'ask' && (
@@ -1058,6 +1068,32 @@ function AudienceChart({ audience, hidden, votes }) {
       <div className="muted">
         {audience.simulated ? 'Studio audience (no phone votes)' : `${audience.votes} vote${audience.votes === 1 ? '' : 's'}`}
       </div>
+    </div>
+  );
+}
+
+// The AI friend "picks up" after a couple of rings, then gives its answer.
+const RING_MS = 2500;
+function AiFriend({ friend, answers }) {
+  const [now, setNow] = useState(Date.now());
+  const ringing = now < friend.at + RING_MS;
+  useEffect(() => {
+    if (!ringing) return undefined;
+    const t = setTimeout(() => setNow(Date.now()), friend.at + RING_MS - Date.now() + 20);
+    return () => clearTimeout(t);
+  }, [ringing, friend.at]);
+  if (ringing) return <div className="mil-friend ringing">🤖 📞 Calling your AI friend…</div>;
+  const ans = `${LETTERS[friend.pick]}: ${answers[friend.pick]}`;
+  const line =
+    friend.sure === 'sure'
+      ? `Oh, I know this one! It's ${ans}. I'm ${friend.pct}% sure.`
+      : friend.sure === 'think'
+        ? `Hmm… I think it's ${ans}. Maybe ${friend.pct}% sure.`
+        : `Ooh, that's a tough one. If I had to guess… ${ans}? Only about ${friend.pct}% sure.`;
+  return (
+    <div className={`mil-friend ${friend.sure}`}>
+      <span className="mil-friend-who">🤖 AI friend</span>
+      <span>“{line}”</span>
     </div>
   );
 }

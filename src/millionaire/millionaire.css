@@ -115,6 +115,14 @@
   font-family: Impact, sans-serif; font-size: 3rem; padding: 0.3rem 1.4rem; border-radius: 999px;
   background: rgba(0, 0, 0, 0.5); border: 3px solid var(--mil-gold); color: var(--mil-gold);
 }
+.mil-ai-btn { align-self: center; }
+.mil-friend {
+  align-self: center; display: flex; flex-direction: column; gap: 0.3rem; max-width: 760px; text-align: center;
+  font-size: clamp(1.1rem, 2vw, 1.6rem); padding: 0.7rem 1.4rem; border-radius: 18px;
+  background: rgba(0, 0, 0, 0.5); border: 3px solid var(--mil-gold);
+}
+.mil-friend.ringing { animation: mil-pulse 0.5s infinite alternate; }
+.mil-friend-who { color: var(--mil-gold); font-weight: 800; font-size: 0.85em; letter-spacing: 0.05em; }
 .mil-phone-timer.low { color: #ff6b5a; border-color: #ff6b5a; animation: mil-pulse 0.5s infinite alternate; }
 
 /* Who's next */

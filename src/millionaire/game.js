@@ -81,6 +81,7 @@ function newSeat(player, q) {
     used: { fifty: false, audience: false, phone: false },
     audience: null, // { stage: 'voting' } | { stage: 'shown', pct[4], votes, simulated }
     phoneEnds: null, // Phone a Friend timer: when it runs out (ms timestamp)
+    friend: null, // the AI friend's answer: { pick, sure: 'sure'|'think'|'guess', pct, at }
     winnings: 0,
   };
 }
@@ -99,16 +100,50 @@ export function toPercents(counts) {
   return pct;
 }
 
-// No phones voted: a pretend studio audience that's sure on easy questions and split on hard ones.
+const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+// How often the pretend helpers (studio audience, AI friend) know the answer: almost always on
+// the easy questions, about two times in three on the million-dollar one.
+const knowsIt = (level) => Math.random() < 0.97 - (level - 1) * 0.02;
+
+// No phones voted: a pretend studio audience. When it knows the answer it's sure on easy
+// questions and less sure on hard ones. When it's wrong it's never sure: the vote is split,
+// with the right answer a close second.
 export function studioAudience(correct, hidden, level) {
-  const sure = Math.max(0.3, 0.85 - (level - 1) * 0.04) + (Math.random() - 0.5) * 0.15;
-  const right = Math.random() < Math.max(0.55, 1 - level * 0.03); // the audience can be wrong too!
   const open = [0, 1, 2, 3].filter((i) => !hidden.includes(i));
-  const favorite = right ? correct : open.filter((i) => i !== correct)[Math.floor(Math.random() * (open.length - 1))];
-  const weights = [0, 1, 2, 3].map((i) => (hidden.includes(i) ? 0 : i === favorite ? 0 : Math.random() + 0.2));
-  const rest = weights.reduce((a, b) => a + b, 0) || 1;
-  const counts = weights.map((w, i) => (i === favorite ? sure * 1000 : ((1 - sure) * 1000 * w) / rest));
-  return toPercents(counts.map(Math.round));
+  const wrong = open.filter((i) => i !== correct);
+  const shares = [0, 0, 0, 0];
+  if (knowsIt(level) || !wrong.length) {
+    shares[correct] = Math.min(0.92, Math.max(0.4, 0.8 - (level - 1) * 0.028 + rand(-0.07, 0.07)) + (open.length === 2 ? 0.12 : 0));
+  } else {
+    const fav = pickOne(wrong);
+    if (open.length === 2) {
+      shares[fav] = rand(0.52, 0.6);
+    } else {
+      shares[fav] = rand(0.31, 0.4);
+      shares[correct] = shares[fav] - rand(0.03, 0.1);
+    }
+  }
+  const left = 1 - shares.reduce((x, y) => x + y, 0);
+  const rest = open.filter((i) => !shares[i]);
+  const weights = rest.map(() => rand(0.3, 1));
+  const total = weights.reduce((x, y) => x + y, 0) || 1;
+  rest.forEach((i, k) => (shares[i] = (left * weights[k]) / total));
+  return toPercents(shares.map((x) => Math.round(x * 1000)));
+}
+
+// Phone a Friend with nobody to call: a pretend "AI friend". It's right most of the time
+// (more on easy questions), and when it's wrong it doesn't sound sure.
+export function aiFriend(correct, hidden, level) {
+  const open = [0, 1, 2, 3].filter((i) => !hidden.includes(i));
+  const wrong = open.filter((i) => i !== correct);
+  const right = knowsIt(level) || !wrong.length;
+  const pick = right ? correct : pickOne(wrong);
+  let sure;
+  if (right) sure = Math.random() < Math.max(0.2, 0.85 - (level - 1) * 0.05) ? 'sure' : Math.random() < 0.75 ? 'think' : 'guess';
+  else sure = Math.random() < 0.55 ? 'think' : 'guess';
+  const pct = Math.round(sure === 'sure' ? rand(85, 99) : sure === 'think' ? rand(55, 78) : rand(30, 50));
+  return { pick, sure, pct };
 }
 
 export function reduce(g, a) {
@@ -153,7 +188,7 @@ export function reduce(g, a) {
     }
     case 'next':
       if (g.phase !== 'hot' || h.stage !== 'right' || !a.q) return g;
-      return patchHot({ step: h.step + 1, q: a.q, stage: 'ask', selected: null, hidden: [], audience: null, phoneEnds: null });
+      return patchHot({ step: h.step + 1, q: a.q, stage: 'ask', selected: null, hidden: [], audience: null, phoneEnds: null, friend: null });
     case 'walk':
       if (g.phase !== 'hot' || h.stage !== 'ask') return g;
       return patchHot({ stage: 'walked', winnings: banked(g), phoneEnds: null, audience: null });
@@ -191,6 +226,12 @@ export function reduce(g, a) {
     case 'phoneEnd':
       if (g.phase !== 'hot' || h.phoneEnds == null) return g;
       return patchHot({ phoneEnds: null });
+    // Nobody to call? Ask the AI friend instead (uses up Phone a Friend).
+    case 'aiFriend': {
+      if (g.phase !== 'hot' || h.stage !== 'ask' || h.friend) return g;
+      const friend = { ...aiFriend(h.q.correct, h.hidden, levelFor(g, h.step)), at: a.now };
+      return patchHot({ used: { ...h.used, phone: true }, phoneEnds: null, friend });
+    }
 
     // ---- end of a turn: add the winnings to the player's total
     case 'bank': {

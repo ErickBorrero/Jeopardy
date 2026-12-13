@@ -187,7 +187,8 @@ It shares the phones, sound on/off and celebration with the other games. Players
    Lifelines and walking away are only on the TV and the host remote, not the contestant's phone.
    Miss and they drop to the last safe haven. They can walk away with what they've banked any time before a final answer.
 3. **Lifelines**, once each per turn: **50:50** (F), **Ask the Audience** (V: everyone else votes on their phone, V again shows the chart;
-   with no votes a pretend studio audience answers), **Phone a Friend** (P: a 30-second clock while they ask someone in the room).
+   with no votes a pretend studio audience answers: usually right, and when it's wrong the vote is split, never one-sided), **Phone a Friend** (P: a 30-second clock while they ask someone in the room;
+   no one to ask? I calls the 🤖 AI friend, who's usually right, more so on easy questions, and never sure when it's wrong).
 4. When a turn ends, their winnings go on their total and it's the next player's turn. 🏁 End the game shows the leaderboard.
 
 **Teams:** on the setup screen, pick **👥 Teams**, name the teams, and put each phone on a team (tap → Team, or

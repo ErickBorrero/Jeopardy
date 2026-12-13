@@ -211,6 +211,16 @@ export default function MillionaireRemote({ code }) {
             </button>
           </div>
         )}
+        {asking && !h.friend && (h.phoneEnds || !h.used.phone) && (
+          <button className="btn remote-big" onClick={() => press('aiFriend')}>
+            🤖 {h.phoneEnds ? 'No one to ask? AI friend' : 'Phone the AI friend'}
+          </button>
+        )}
+        {h.friend && (
+          <p className="phone-msg">
+            🤖 AI friend says <b>{LETTERS[h.friend.pick]}</b> ({h.friend.pct}% sure)
+          </p>
+        )}
         {h.audience?.stage === 'voting' && (
           <button className="btn good remote-big" onClick={() => press('audienceShow')}>
             Show votes ({h.votes ?? 0} in)
