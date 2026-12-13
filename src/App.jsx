@@ -10,7 +10,8 @@ import FinalJeopardy from './components/FinalJeopardy.jsx';
 import Results from './components/Results.jsx';
 import PhonesPanel from './components/PhonesPanel.jsx';
 import HostRemoteQr from './components/HostRemoteQr.jsx';
-import { buzzersWanted, onRemote, setHostInfo, startHost, syncGame, useBuzzHost } from './buzz/host.js';
+import { buzzersWanted, onRemote, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from './buzz/host.js';
+import { phoneTeamsOf } from './components/TeamPicker.jsx';
 
 const SAVE_KEY = 'jeopardy-save-v1';
 
@@ -40,6 +41,8 @@ export default function App() {
 
   // Keep phones up to date with the teams, scores and game phase.
   useEffect(() => {
+    // Teams: phones the host put on a team land there (even after a refresh).
+    setPhoneTeams(game?.teamMode ? phoneTeamsOf(game.teams) : null);
     syncGame(game?.phase ?? null, game?.teams ?? []);
   }, [game?.phase, game?.teams]);
 
@@ -48,10 +51,12 @@ export default function App() {
     else localStorage.removeItem(SAVE_KEY);
   }, [game]);
 
-  const startGame = (names) =>
+  // members (Teams only): the phones on each team.
+  const startGame = (names, members = null) =>
     setGame({
       phase: 'board',
-      teams: names.map((name) => ({ name, score: 0 })),
+      teamMode: Boolean(members),
+      teams: names.map((name, i) => ({ name, score: 0, ...(members ? { members: members[i] ?? [] } : {}) })),
       active: 0,
       used: {},
       doubles: pickDailyDoubles(),

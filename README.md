@@ -103,7 +103,7 @@ Categories appear on the board in filename order (so prefix with `01-`, `02-`, .
 | `title` | Title shown on the setup screen |
 | `values` | Dollar value for each tier |
 | `dailyDoubles` | How many random Daily Doubles to place, used only if no clue has `"dailyDouble": true` |
-| `maxTeams`, `defaultTeams` | Team limits and default names |
+| `maxTeams`, `defaultTeams` | Most players/teams in a game (12) and the default team names |
 | `clueSeconds` | Countdown per clue (0 disables it) |
 | `finalJeopardy`, `finalSeconds` | Enable Final Jeopardy and set its think time |
 | `readCluesAloud` | Default for the text-to-speech toggle |
@@ -137,6 +137,10 @@ The header has buttons to mute everything and to have clues read aloud with text
 
 The game state is saved in the browser, so a refresh resumes where you left off. Click a team name to give it control, and use the ±100 buttons to fix scores.
 
+**Players or teams:** on the setup screen, **👤 Everyone for themselves** makes each phone (or typed name) its own team, up to
+`maxTeams` (12) in `game/config.json`. **👥 Teams**: name the teams and put each phone on one (tap → Team, or 🔀 Shuffle);
+phones left off a team pick one on their phone. Anyone on a team's phones can buzz in, wager and answer for it.
+
 **Host remote:** in the 📱 Buzzers panel, open "Host remote" and scan it with the host's phone. It shows the answer to the clue
 on the TV (without revealing it), the Final Jeopardy answer, and the board. From it you can pick clues, open buzzing, mark ✓ / ✗,
 enter a Daily Double wager, show the answer on the TV and go back to the board. Only the host should scan that one.
@@ -145,6 +149,7 @@ enter a Daily Double wager, show the answer on the TV and go back to the board. 
 
 Everything for Family Feud is in `src/feud/` (screens and rules) and `game/feud/` (settings and questions).
 It shares the phone buzzers, sound on/off and celebration with Jeopardy.
+Once phones have joined, the setup screen lets you put each one on a team (or 🔀 Shuffle); phones left off pick their team on the phone.
 
 **How a game plays**
 1. **Face-off:** one player from each team. Press Space (or 🔔 on the host remote) to open buzzing; the first phone to buzz answers.

@@ -1,0 +1,136 @@
+// Put the phones that joined onto teams: each team's name box with its phones under it,
+// the phones that aren't on a team yet, and a shuffle. Used by Jeopardy, Family Feud and
+// Millionaire. Phones left off a team pick one on their phone when the game starts.
+
+export const normName = (s) => (s || '').trim().toLowerCase();
+
+// assign: { lowercased phone name: team index }
+export function teamOf(assign, name, count) {
+  const t = assign[normName(name)];
+  return Number.isInteger(t) && t >= 0 && t < count ? t : null;
+}
+
+// The phones on each team, e.g. [['Mom', 'Sam'], ['Dad']].
+export const membersOf = (assign, phones, count) =>
+  Array.from({ length: count }, (_, i) => phones.filter((n) => teamOf(assign, n, count) === i));
+
+// For the phone hub (setPhoneTeams): { lowercased phone name: team index } from a game's teams.
+export function phoneTeamsOf(teams) {
+  const map = {};
+  (teams ?? []).forEach((t, i) => (t.members ?? []).forEach((m) => (map[normName(m)] = i)));
+  return map;
+}
+
+// The names of the phones that joined, once each.
+export function phoneNames(host, excluded = []) {
+  const out = [];
+  for (const p of host.status === 'ready' ? host.phones : []) {
+    const n = (p.name || '').trim();
+    if (n && !excluded.includes(normName(n)) && !out.some((x) => normName(x) === normName(n))) out.push(n);
+  }
+  return out;
+}
+
+// fixed: the number of teams can't change (Family Feud's two teams).
+export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onAssign, onRemovePhone, fixed = false, max = 12 }) {
+  const count = teamNames.length;
+  const label = (i) => teamNames[i]?.trim() || `Team ${i + 1}`;
+  const putOn = (n, t) => onAssign({ ...assign, [normName(n)]: t });
+  const removeTeam = (i) => {
+    onTeamNames(teamNames.filter((_, j) => j !== i));
+    const next = {};
+    Object.entries(assign).forEach(([k, t]) => {
+      if (t !== i && t != null) next[k] = t > i ? t - 1 : t;
+    });
+    onAssign(next);
+  };
+  // Deal the phones out evenly, in a random order.
+  const shuffle = () => {
+    const list = [...phones].sort(() => Math.random() - 0.5);
+    const next = {};
+    list.forEach((n, k) => (next[normName(n)] = k % count));
+    onAssign(next);
+  };
+  const unassigned = phones.filter((n) => teamOf(assign, n, count) == null);
+
+  return (
+    <div className="team-picker">
+      {teamNames.map((n, i) => (
+        <div className="team-card" key={i}>
+          <div className="team-row">
+            <input
+              value={n}
+              maxLength={24}
+              aria-label={`Team ${i + 1} name`}
+              onChange={(e) => onTeamNames(teamNames.map((x, j) => (j === i ? e.target.value : x)))}
+            />
+            {!fixed && count > 1 && (
+              <button type="button" className="btn small" onClick={() => removeTeam(i)} aria-label="Remove team">
+                ✕
+              </button>
+            )}
+          </div>
+          <div className="team-members">
+            {phones
+              .filter((m) => teamOf(assign, m, count) === i)
+              .map((m) => (
+                <button type="button" key={m} className="team-chip" title="Take off this team" onClick={() => putOn(m, null)}>
+                  📱 {m} ✕
+                </button>
+              ))}
+            {!phones.some((m) => teamOf(assign, m, count) === i) && <span className="muted">No phones on this team yet</span>}
+          </div>
+        </div>
+      ))}
+      <div className="row">
+        {!fixed && count < max && (
+          <button type="button" className="btn small" onClick={() => onTeamNames([...teamNames, `Team ${count + 1}`])}>
+            + Add a team
+          </button>
+        )}
+        {phones.length > 1 && count > 1 && (
+          <button type="button" className="btn small" onClick={shuffle}>
+            🔀 Shuffle phones into teams
+          </button>
+        )}
+      </div>
+      {unassigned.length > 0 && (
+        <div className="team-unassigned">
+          <h3>📱 Not on a team yet</h3>
+          {unassigned.map((m) => (
+            <div className="team-row phone-row" key={m}>
+              <span className="phone-player">{m}</span>
+              <span className="team-put">
+                {teamNames.map((_, i) => (
+                  <button type="button" key={i} className="btn small" onClick={() => putOn(m, i)}>
+                    → {label(i)}
+                  </button>
+                ))}
+                {onRemovePhone && (
+                  <button type="button" className="btn small" onClick={() => onRemovePhone(m)} aria-label={`Remove ${m}`}>
+                    ✕
+                  </button>
+                )}
+              </span>
+            </div>
+          ))}
+          <p className="muted">Anyone left here picks their team on their phone when the game starts.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The "Everyone for themselves / Teams" switch.
+export function ModeSwitch({ teams, onChange }) {
+  return (
+    <div className="mode-switch" role="group" aria-label="Players or teams">
+      <button type="button" className={`btn ${!teams ? 'primary' : ''}`} aria-pressed={!teams} onClick={() => onChange(false)}>
+        👤 Everyone for themselves
+      </button>
+      <button type="button" className={`btn ${teams ? 'primary' : ''}`} aria-pressed={teams} onClick={() => onChange(true)}>
+        👥 Teams
+      </button>
+    </div>
+  );
+}

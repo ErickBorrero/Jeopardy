@@ -3,7 +3,7 @@
 	"title": "JEOPARDY!",
 	"values": [200, 400, 600, 800, 1000],
 	"dailyDoubles": 1,
-	"maxTeams": 6,
+	"maxTeams": 12,
 	"defaultTeams": ["Team 1", "Team 2", "Team 3"],
 	"clueSeconds": 20,
 	"finalJeopardy": true,

@@ -35,6 +35,7 @@ import {
   useBuzzHost,
 } from '../buzz/host.js';
 import PhonesPanel from '../components/PhonesPanel.jsx';
+import TeamPicker, { ModeSwitch, membersOf, phoneTeamsOf } from '../components/TeamPicker.jsx';
 import HostRemoteQr from '../components/HostRemoteQr.jsx';
 import Celebration from '../components/Celebration.jsx';
 import './millionaire.css';
@@ -278,8 +279,7 @@ export default function MillionaireApp() {
   const teams = game?.players.map((p) => ({ name: p.name, score: p.total })) ?? [];
   const teamsKey = JSON.stringify(teams);
   // Teams: which phone is on which team, so each phone lands on its team (even after a refresh).
-  const phoneTeams = {};
-  if (game?.teams) game.players.forEach((p, i) => (p.members ?? []).forEach((m) => (phoneTeams[norm(m)] = i)));
+  const phoneTeams = game?.teams ? phoneTeamsOf(game.players) : {};
   const phoneTeamsKey = JSON.stringify(phoneTeams);
   useEffect(() => {
     setPhoneTeams(game?.teams ? phoneTeams : null);
@@ -489,34 +489,12 @@ function MilSetup({ onStart, onPhones }) {
     setNames(list);
   };
 
-  const teamOf = (n) => {
-    const t = assign[norm(n)];
-    return Number.isInteger(t) && t < teamNames.length ? t : null;
-  };
-  const putOn = (n, t) => setAssign({ ...assign, [norm(n)]: t });
-  const removeTeam = (i) => {
-    setTeamNames(teamNames.filter((_, j) => j !== i));
-    const next = {};
-    Object.entries(assign).forEach(([k, t]) => {
-      if (t !== i && t != null) next[k] = t > i ? t - 1 : t;
-    });
-    setAssign(next);
-  };
-  // Deal the phones out evenly, in a random order.
-  const shuffle = () => {
-    const list = [...phonePlayers].sort(() => Math.random() - 0.5);
-    const next = {};
-    list.forEach((n, k) => (next[norm(n)] = k % teamNames.length));
-    setAssign(next);
-  };
-  const unassigned = phonePlayers.filter((n) => teamOf(n) == null);
-
   const submit = (e) => {
     e.preventDefault();
     if (teams) {
       if (!teamNames.length) return;
       const tnames = teamNames.map((n, i) => n.trim() || `Team ${i + 1}`);
-      const members = tnames.map((_, i) => phonePlayers.filter((n) => teamOf(n) === i));
+      const members = membersOf(assign, phonePlayers, teamNames.length);
       onStart({ names: tnames, members, ladder, set });
       return;
     }
@@ -541,14 +519,7 @@ function MilSetup({ onStart, onPhones }) {
       {source.error && <p className="notice">Couldn't load the Millionaire tab ({source.error}). Using the built-in questions.</p>}
 
       <h2>Who's playing?</h2>
-      <div className="mil-mode" role="group" aria-label="Players or teams">
-        <button type="button" className={`btn ${!teams ? 'primary' : ''}`} aria-pressed={!teams} onClick={() => setMode('players')}>
-          👤 Everyone for themselves
-        </button>
-        <button type="button" className={`btn ${teams ? 'primary' : ''}`} aria-pressed={teams} onClick={() => setMode('teams')}>
-          👥 Teams
-        </button>
-      </div>
+      <ModeSwitch teams={teams} onChange={(t) => setMode(t ? 'teams' : 'players')} />
       {host.status === 'off' ? (
         <button
           type="button"
@@ -571,66 +542,14 @@ function MilSetup({ onStart, onPhones }) {
 
       {teams ? (
         <>
-          {teamNames.map((n, i) => (
-            <div className="mil-team" key={i}>
-              <div className="team-row">
-                <input
-                  value={n}
-                  maxLength={24}
-                  aria-label={`Team ${i + 1} name`}
-                  onChange={(e) => setTeamNames(teamNames.map((x, j) => (j === i ? e.target.value : x)))}
-                />
-                <button type="button" className="btn small" onClick={() => removeTeam(i)} aria-label="Remove team">
-                  ✕
-                </button>
-              </div>
-              <div className="mil-team-members">
-                {phonePlayers.filter((m) => teamOf(m) === i).map((m) => (
-                  <button
-                    type="button"
-                    key={m}
-                    className="mil-chip"
-                    title="Take off this team"
-                    onClick={() => putOn(m, null)}
-                  >
-                    📱 {m} ✕
-                  </button>
-                ))}
-                {!phonePlayers.some((m) => teamOf(m) === i) && <span className="muted">No phones on this team yet</span>}
-              </div>
-            </div>
-          ))}
-          <div className="row">
-            <button type="button" className="btn small" onClick={() => setTeamNames([...teamNames, `Team ${teamNames.length + 1}`])}>
-              + Add a team
-            </button>
-            {phonePlayers.length > 1 && teamNames.length > 1 && (
-              <button type="button" className="btn small" onClick={shuffle}>
-                🔀 Shuffle phones into teams
-              </button>
-            )}
-          </div>
-          {unassigned.length > 0 && (
-            <div className="mil-unassigned">
-              <h3>📱 Not on a team yet</h3>
-              {unassigned.map((m) => (
-                <div className="team-row phone-row" key={m}>
-                  <span className="phone-player">{m}</span>
-                  <span className="mil-put">
-                    {teamNames.map((t, i) => (
-                      <button type="button" key={i} className="btn small" onClick={() => putOn(m, i)}>
-                        → {t.trim() || `Team ${i + 1}`}
-                      </button>
-                    ))}
-                    <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(m)])} aria-label={`Remove ${m}`}>
-                      ✕
-                    </button>
-                  </span>
-                </div>
-              ))}
-              <p className="muted">Anyone left here picks their team on their phone when the game starts.</p>
-            </div>
-          )}
+          <TeamPicker
+            teamNames={teamNames}
+            onTeamNames={setTeamNames}
+            phones={phonePlayers}
+            assign={assign}
+            onAssign={setAssign}
+            onRemovePhone={(m) => setExcluded([...excluded, norm(m)])}
+          />
           <p className="muted">Anyone on a team's phones can lock in the answer when it's their team in the hot seat.</p>
         </>
       ) : (

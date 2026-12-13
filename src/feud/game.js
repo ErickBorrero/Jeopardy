@@ -50,10 +50,11 @@ export function leader(teams) {
   return teams[0].score >= teams[1].score ? 0 : 1;
 }
 
-export function startGame({ names, target, fastMoney, rounds, fast }) {
+// members: the phones the host put on each team, e.g. [['Mom', 'Sam'], ['Dad']].
+export function startGame({ names, members = null, target, fastMoney, rounds, fast }) {
   return newRound(
     {
-      teams: names.map((name) => ({ name, score: 0 })),
+      teams: names.map((name, i) => ({ name, score: 0, ...(members?.[i]?.length ? { members: members[i] } : {}) })),
       target,
       fastMoney,
       queue: rounds,

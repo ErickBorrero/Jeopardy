@@ -14,12 +14,14 @@ import {
   resetBuzz,
   setBuzzSound,
   setHostInfo,
+  setPhoneTeams,
   startHost,
   syncGame,
   useBuzzHost,
 } from '../buzz/host.js';
 import { joinUrls } from '../buzz/peer.js';
 import PhonesPanel from '../components/PhonesPanel.jsx';
+import TeamPicker, { membersOf, phoneNames, phoneTeamsOf } from '../components/TeamPicker.jsx';
 import Celebration from '../components/Celebration.jsx';
 import QRCode from 'qrcode';
 import './feud.css';
@@ -129,6 +131,8 @@ export default function FeudApp() {
   }, []);
   const phase = phonePhase(game);
   useEffect(() => {
+    // Phones the host put on a team land there (even after a refresh).
+    setPhoneTeams(phoneTeamsOf(game?.teams));
     syncGame(phase, game?.teams ?? [], 'feud');
   }, [phase, game?.teams]);
   // A fresh buzz for every face-off; no buzzing outside it.
@@ -285,12 +289,19 @@ function FeudSetup({ onStart, onPhones }) {
   const [target, setTarget] = useState(config.targetScore ?? 300);
   const [fastMoney, setFastMoney] = useState(config.fastMoney !== false);
   const host = useBuzzHost();
+  const [assign, setAssign] = useState({}); // { lowercased phone name: team index }
+  const phones = phoneNames(host);
 
   useEffect(() => playFeudIntro(), []);
 
   const submit = (e) => {
     e.preventDefault();
-    onStart({ names: names.map((n, i) => n.trim() || `Team ${i + 1}`), target: Number(target) || 300, fastMoney });
+    onStart({
+      names: names.map((n, i) => n.trim() || `Team ${i + 1}`),
+      members: membersOf(assign, phones, 2),
+      target: Number(target) || 300,
+      fastMoney,
+    });
   };
 
   return (
@@ -301,16 +312,20 @@ function FeudSetup({ onStart, onPhones }) {
           ? `${rounds.length} rounds and ${fastQuestions.length} Fast Money questions from your Google Sheet`
           : `${rounds.length} built-in rounds. Add a "Feud" tab to your Google Sheet to use your own.`}
       </p>
-      {names.map((n, i) => (
-        <div className="team-row" key={i}>
-          <input
-            value={n}
-            maxLength={24}
-            aria-label={`Team ${i + 1} name`}
-            onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))}
-          />
-        </div>
-      ))}
+      {phones.length ? (
+        <TeamPicker teamNames={names} onTeamNames={setNames} phones={phones} assign={assign} onAssign={setAssign} fixed />
+      ) : (
+        names.map((n, i) => (
+          <div className="team-row" key={i}>
+            <input
+              value={n}
+              maxLength={24}
+              aria-label={`Team ${i + 1} name`}
+              onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))}
+            />
+          </div>
+        ))
+      )}
       <label className="feud-option">
         <span>Points to win</span>
         <select value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -504,6 +519,7 @@ function TeamPanel({ team, i, game, buzzTeam, dispatch }) {
   return (
     <div className={`feud-team ${playing ? 'playing' : ''} ${stealing ? 'stealing' : ''} ${buzzTeam === i && game.stage === 'faceoff' ? 'buzzed' : ''}`}>
       <div className="feud-team-name">{team.name}</div>
+      {team.members?.length > 0 && <div className="team-members-line">{team.members.join(', ')}</div>}
       <div className="feud-team-score">{team.score}</div>
       <div className="feud-strikes" aria-label={`${strikes} strikes`}>
         {[0, 1, 2].map((s) => (

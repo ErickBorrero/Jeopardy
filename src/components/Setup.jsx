@@ -2,11 +2,16 @@ import { useEffect, useState } from 'react';
 import { config, categories, source, boards, currentBoard, loadBoard } from '../content.js';
 import { playIntro } from '../sounds.js';
 import { startHost, useBuzzHost } from '../buzz/host.js';
+import TeamPicker, { ModeSwitch, membersOf, phoneNames } from './TeamPicker.jsx';
 
 const norm = (s) => s.trim().toLowerCase();
 
 export default function Setup({ onStart, onPhones }) {
-  const max = config.maxTeams ?? 6;
+  const max = config.maxTeams ?? 12;
+  // Everyone for themselves (each player or phone is a team), or real teams with phones on them.
+  const [teamMode, setTeamMode] = useState(false);
+  const [teamNames, setTeamNames] = useState(['Team 1', 'Team 2']);
+  const [assign, setAssign] = useState({});
   const [names, setNames] = useState(() =>
     (config.defaultTeams?.length ? config.defaultTeams : ['Team 1', 'Team 2']).slice(0, max)
   );
@@ -35,6 +40,7 @@ export default function Setup({ onStart, onPhones }) {
     phoneTeams.push(n);
   }
   const shownPhones = phoneTeams.slice(0, Math.max(0, max - names.length));
+  const leftOut = phoneTeams.length - shownPhones.length; // phones past the team limit
   const total = shownPhones.length + names.length;
 
   // When the first phone player joins, drop the untouched placeholder teams ("Team 1"...).
@@ -64,6 +70,12 @@ export default function Setup({ onStart, onPhones }) {
 
   const start = (e) => {
     e.preventDefault();
+    if (teamMode) {
+      const phones = phoneNames(host, excluded);
+      const tnames = teamNames.map((n, i) => n.trim() || `Team ${i + 1}`);
+      if (tnames.length) onStart(tnames, membersOf(assign, phones, tnames.length));
+      return;
+    }
     const teams = [...shownPhones, ...names.map((n, i) => n.trim() || `Team ${shownPhones.length + i + 1}`)];
     if (teams.length) onStart(teams);
   };
@@ -100,6 +112,7 @@ export default function Setup({ onStart, onPhones }) {
         </p>
       )}
       <h2>Who is playing?</h2>
+      <ModeSwitch teams={teamMode} onChange={setTeamMode} />
       {host.status === 'off' ? (
         <button
           type="button"
@@ -120,6 +133,26 @@ export default function Setup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      {teamMode ? (
+        <>
+          <TeamPicker
+            teamNames={teamNames}
+            onTeamNames={setTeamNames}
+            phones={phoneNames(host, excluded)}
+            assign={assign}
+            onAssign={setAssign}
+            onRemovePhone={removePhone}
+            max={max}
+          />
+          <p className="muted">Anyone on a team's phones can buzz in, wager and answer for the team.</p>
+          <div className="row">
+            <button type="submit" className="btn primary" disabled={loading || !teamNames.length}>
+              Start game
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
       {shownPhones.map((n) => (
         <div className="team-row phone-row" key={`phone-${n}`}>
           <span className="phone-player">📱 {n}</span>
@@ -153,6 +186,14 @@ export default function Setup({ onStart, onPhones }) {
           Start game
         </button>
       </div>
+      {leftOut > 0 && (
+        <p className="notice">
+          {leftOut} more {leftOut === 1 ? 'phone has' : 'phones have'} joined, but the game holds {max} players. Switch to 👥 Teams to
+          fit everyone in (or raise <code>maxTeams</code> in game/config.json).
+        </p>
+      )}
+        </>
+      )}
     </form>
   );
 }
