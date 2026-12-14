@@ -25,13 +25,24 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
 
   const maxWager = Math.max(teams[active].score, maxBoardValue);
   const value = isDouble ? wager : clue.value;
-  const running = stage === 'clue' && !revealed && !locked && seconds > 0;
 
   // Phone buzzers: used for regular clues once at least one phone has joined a team.
   const host = useBuzzHost();
   const buzz = host.buzz;
   const buzzOn = host.status === 'ready' && !isDouble && host.phones.some((p) => p.team != null);
   const showBuzz = buzzOn && stage === 'clue' && !revealed && !locked;
+
+  // With phone buzzers, the clock (and think music) waits until buzzing actually opens,
+  // so reading the clue out loud doesn't eat into the time. Once started it keeps going.
+  // Without phones (or on a Daily Double) it starts as soon as the clue shows, as before.
+  const [clockStarted, setClockStarted] = useState(false);
+  const sawClosed = useRef(false); // ignore a leftover "open" from before this clue reset it
+  useEffect(() => {
+    if (!buzz.open) sawClosed.current = true;
+    else if (sawClosed.current && stage === 'clue') setClockStarted(true);
+  }, [buzz.open, stage]);
+  const waitingForBuzz = buzzOn && !clockStarted;
+  const running = stage === 'clue' && !revealed && !locked && seconds > 0 && !waitingForBuzz;
 
   const phonesOnActive = host.status === 'ready' ? host.phones.filter((p) => p.team === active) : [];
 

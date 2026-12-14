@@ -18,6 +18,7 @@ import { useNow } from '../chain/parts.jsx';
 import './wavelength.css';
 
 const SAVE_KEY = 'wavelength-save-v1';
+const SHUTTER_MS = 1450; // a bit longer than the shutter's swing in wavelength.css (1.4s)
 const SETTINGS_KEY = 'wavelength-settings-v1';
 const norm = (s) => (s || '').trim().toLowerCase();
 const secs = (ms) => {
@@ -628,9 +629,12 @@ function Clock({ endsAt }) {
   return <span className={`wl-clock ${ms <= 10000 ? 'low' : ''}`}>⏱ {secs(ms)}</span>;
 }
 
-function CardScreen({ game, act, buzz, peek, setPeek }) {
+function CardScreen(props) {
+  return props.game.round ? <CardStage {...props} /> : null;
+}
+
+function CardStage({ game, act, buzz, peek, setPeek }) {
   const r = game.round;
-  if (!r) return null;
   const hinter = game.players[game.hinter];
   const withPhone = new Set(buzz.phones.filter((p) => p.team != null).map((p) => p.team));
   const hinterHasPhone = withPhone.has(game.hinter);
@@ -641,7 +645,25 @@ function CardScreen({ game, act, buzz, peek, setPeek }) {
   const dial = r.dial ?? familyDial(game);
   const revealed = game.phase === 'reveal';
   const open = revealed || peek === 'show';
-  const tag = SET_TAGS[r.spectrum.set];
+
+  // Next card while the shutter is open (after a reveal, or a peek): close the shutter over the
+  // OLD card first, and only then show the new one — so the new target never flashes on the TV.
+  const cardKey = `${r.spectrum.id ?? `${r.spectrum.left}|${r.spectrum.right}`}|${r.target}`;
+  const [held, setHeld] = useState(null); // the old round, shown while the shutter swings shut
+  const [last, setLast] = useState({ key: cardKey, round: r, dial, open });
+  if (last.key !== cardKey) {
+    if (last.open) setHeld({ ...last.round, dial: last.dial });
+    setLast({ key: cardKey, round: r, dial, open });
+  } else if (last.round !== r || last.dial !== dial || last.open !== open) {
+    setLast({ key: cardKey, round: r, dial, open });
+  }
+  useEffect(() => {
+    if (!held) return undefined;
+    const id = setTimeout(() => setHeld(null), SHUTTER_MS);
+    return () => clearTimeout(id);
+  }, [held]);
+  const shown = held ?? r;
+  const tag = SET_TAGS[shown.spectrum.set];
 
   let banner;
   if (game.phase === 'think')
@@ -671,16 +693,16 @@ function CardScreen({ game, act, buzz, peek, setPeek }) {
         <div className="wl-dial-wrap">
           {tag && <span className="wl-set-tag">{tag}</span>}
           <Dial
-            target={r.target}
+            target={shown.target}
             band={game.cfg.band}
             points={game.cfg.points}
-            open={open}
-            needle={dial}
-            locked={game.phase !== 'think' && game.phase !== 'guess'}
-            markers={revealed || game.phase === 'locked' ? [] : markers}
-            onPick={['think', 'guess'].includes(game.phase) && !anyMarkers ? (v) => act('setDial', v) : undefined}
+            open={held ? false : open}
+            needle={held ? held.dial : dial}
+            locked={Boolean(held) || (game.phase !== 'think' && game.phase !== 'guess')}
+            markers={held || revealed || game.phase === 'locked' ? [] : markers}
+            onPick={!held && ['think', 'guess'].includes(game.phase) && !anyMarkers ? (v) => act('setDial', v) : undefined}
           />
-          <Ends spectrum={r.spectrum} />
+          <Ends spectrum={shown.spectrum} />
         </div>
 
         <aside className="wl-side">
