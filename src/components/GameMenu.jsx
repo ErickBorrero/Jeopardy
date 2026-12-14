@@ -5,6 +5,7 @@ const GAMES = [
   { id: 'millionaire', name: 'MILLIONAIRE', blurb: 'Climb the money ladder: lifelines, Fastest Finger and the hot seat', className: 'menu-millionaire' },
   { id: 'chain', name: 'CHAIN REACTION', blurb: 'Link the words: take turns, or race your own chain against the clock', className: 'menu-chain' },
   { id: 'wavelength', name: 'WAVELENGTH', blurb: 'All on one team: one clue, one dial. Can the family read each other’s minds?', className: 'menu-wavelength' },
+  { id: 'codenames', name: 'CODENAMES', blurb: 'Spymasters give one-word clues: Red vs Blue, or the whole family against the board', className: 'menu-codenames' },
 ];
 
 export default function GameMenu() {

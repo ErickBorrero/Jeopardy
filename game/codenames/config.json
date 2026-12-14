@@ -1,0 +1,23 @@
+{
+	"title": "CODENAMES",
+	"sheetUrl": "",
+	"sheetTab": "Codenames",
+	"timerOptions": [0, 60, 90, 120, 180],
+	"turnOptions": [6, 7, 8, 9, 10, 0],
+	"coop": { "family": 12, "assassins": 2 },
+	"sounds": {
+		"intro": "",
+		"deal": "",
+		"clue": "",
+		"right": "",
+		"bystander": "",
+		"wrong": "",
+		"assassin": "",
+		"turn": "",
+		"tick": "",
+		"timeUp": "",
+		"winner": "",
+		"lost": "",
+		"think": ""
+	}
+}

@@ -298,3 +298,36 @@ their own marker on their phone. The family dial is the average of the markers. 
   tab once it's set up: see `docs/wavelength-scores.md`.
 - Host keys: **Enter** next step · **←**/**→** move the dial · **S** new card · **H** next hinter ·
   **P** peek · **U** undo. Test screens: `/?game=wavelength&demo=guess`, `&demo=reveal`, `&demo=over`.
+
+## Codenames
+
+Spymasters give one-word clues and their team finds its secret agents on a 5×5 board. After setup
+there's a **How to play** screen; the ❓ button (or **?**) brings the rules back any time.
+
+- **Teams** (Red vs Blue): each team picks a spymaster in setup. Spymasters see the key on their
+  phone; everyone else sees the board. The team going first has 9 cards, the other 8, plus 7
+  bystanders and one assassin. A tally of games won tonight carries over with **Play again**
+  (which can rotate the spymasters).
+- **Co-op**: the whole family against the board. The spymaster rotates every turn. Find all 12 family
+  agents within the turn limit (6–10, or no limit) and avoid the 2 assassins. The family best (most
+  turns to spare) is kept on the TV computer.
+- The spymaster says the clue out loud **and** types it (word + number, 0–9 or ∞) on their phone, so
+  it stays on the TV. A clue that's a word on the board is refused. Without a phone, the host types it
+  on the TV or the host remote; the spymaster can peek at the key on the TV (**P**).
+- Guessers tap a card on their phone to point at it (everyone sees who's pointing where), then turn
+  it over. The host can also click a card twice on the TV, or tap it on the host remote.
+- Cards: Regular words, Kids (easy words), Kids (pictures) or Spanish (phones switch to Spanish).
+  Words come from the sheet's **Codenames** tab (columns `Word`, `Set`: blank, `Kids`, `Pictures` or
+  `Spanish`, and `Picture`: an emoji, for picture cards), or from `game/codenames/cards.json`. A set
+  needs at least 25 rows in the sheet, otherwise its built-in words are used.
+  `game/codenames/sheet-starter.csv` has every built-in word.
+- Optional timer for each clue and each round of guessing. Sounds are synthesized; put your own mp3s
+  in `public/sounds/codenames/` and list them in `game/codenames/config.json`.
+- Host keys: **Enter** next step · click a card twice to turn it over · **E** end the turn · **P** show
+  the key · **?** how to play · **U** undo. Test screens: `/?game=codenames&demo=howto`, `&demo=clue`,
+  `&demo=guess`, `&demo=over`, `&demo=coop`.
+
+### How to play screens
+
+`src/components/HowToPlay.jsx` is a shared rules screen for any game: show it full screen after
+setup (with a start button) and as an overlay from a ❓ button. Each game passes its own steps.

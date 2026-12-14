@@ -1,0 +1,216 @@
+/* Codenames look: a spy agency's briefing table. Charcoal stage, tan word cards, and bold red,
+   blue and green agent cards when they're turned over. */
+.cn-app, .phone.cn-phone, .menu-codenames {
+  --cn-bg: #15171c;
+  --cn-panel: rgba(38, 42, 52, 0.9);
+  --cn-card: #ead9b4;
+  --cn-card-ink: #2b2418;
+  --cn-red: #d7263d;
+  --cn-blue: #1f6fd6;
+  --cn-green: #1f9d55;
+  --cn-tan: #c9b48a;
+  --cn-black: #111;
+  --cn-gold: #ffcc33;
+}
+.cn-app, .phone.cn-phone {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(215, 38, 61, 0.18), transparent 50%),
+    radial-gradient(ellipse at 100% 100%, rgba(31, 111, 214, 0.2), transparent 50%),
+    linear-gradient(#22252d, var(--cn-bg));
+  min-height: 100vh;
+}
+.cn-app .topbar-title { color: var(--cn-card); letter-spacing: 0.25em; }
+.menu-codenames { background: linear-gradient(135deg, #8e1b2b 0%, #2a2d36 48%, #2a2d36 52%, #14417f 100%); }
+.menu-codenames .menu-name { font-size: 2rem; color: var(--cn-card); letter-spacing: 0.06em; }
+
+:is(.cn-app, .cn-phone) span.red { color: #ff6b7d; }
+:is(.cn-app, .cn-phone) span.blue { color: #6aa8ff; }
+:is(.cn-app, .cn-phone) span.family { color: #5ee08f; }
+
+/* ---- setup */
+.cn-setup { width: min(600px, 94vw); }
+.cn-setup h2 { margin: 0.6rem 0 0; font-size: 1.15rem; }
+.cn-logo { font-size: clamp(2.4rem, 8vw, 4rem); color: var(--cn-red); letter-spacing: 0.12em; }
+.cn-logo span { color: var(--cn-blue); }
+.cn-tagline { margin: -0.3rem 0 0; font-weight: 700; color: var(--cn-card); }
+.cn-note { margin: 0; font-size: 0.85rem; }
+.cn-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.cn-mode {
+  font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem;
+  border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06);
+}
+.cn-mode b { font-size: 1.15rem; }
+.cn-mode span { font-size: 0.85rem; opacity: 0.85; }
+.cn-mode.on { border-color: var(--cn-gold); background: rgba(255, 204, 51, 0.14); }
+.cn-player-row { border-left: 6px solid transparent; padding-left: 0.4rem; border-radius: 6px; }
+.cn-player-row.cn-on-red { border-left-color: var(--cn-red); }
+.cn-player-row.cn-on-blue { border-left-color: var(--cn-blue); }
+.cn-team-btn { min-width: 4.2rem; font-weight: 800; }
+.cn-team-btn.red { background: var(--cn-red); border-color: var(--cn-red); color: #fff; }
+.cn-team-btn.blue { background: var(--cn-blue); border-color: var(--cn-blue); color: #fff; }
+.cn-spy-btn { opacity: 0.55; white-space: nowrap; }
+.cn-spy-btn.on { opacity: 1; background: rgba(255, 204, 51, 0.25); border-color: var(--cn-gold); }
+.cn-team-count { margin: 0; font-weight: 800; }
+.cn-options { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
+.cn-option { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-weight: 600; text-align: left; }
+.cn-option select { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; max-width: 60%; }
+.cn-best { margin: 0.3rem 0 0; font-size: 1.05rem; }
+.cn-best b { color: var(--cn-gold); }
+.cn-keys { line-height: 1.6; }
+
+/* ---- how to play (Codenames colors on the shared screen) */
+.cn-howto .howto-title { color: var(--cn-card); letter-spacing: 0.08em; }
+.cn-intro-teams { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: center; align-items: stretch; }
+.cn-intro-teams .cn-roster { min-width: 180px; display: flex; flex-direction: column; gap: 0.15rem; }
+.cn-first { display: flex; flex-direction: column; gap: 0.4rem; align-items: center; justify-content: center; font-weight: 700; }
+
+/* ---- the board screen */
+.cn-stage { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.6rem 1rem 1rem; min-height: 0; }
+.cn-status { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; font-size: clamp(1rem, 1.8vw, 1.35rem); }
+.cn-left { font-weight: 800; padding: 0.15rem 0.9rem; border-radius: 999px; border: 2px solid transparent; }
+.cn-left b { font-size: 1.35em; }
+.cn-left.red.now { border-color: var(--cn-red); background: rgba(215, 38, 61, 0.2); }
+.cn-left.blue.now { border-color: var(--cn-blue); background: rgba(31, 111, 214, 0.2); }
+.cn-last { color: var(--cn-gold); }
+.cn-banner {
+  align-self: center; display: flex; align-items: center; gap: 0.6rem 1.2rem; flex-wrap: wrap; justify-content: center;
+  padding: 0.45rem 1.4rem; border-radius: 999px; background: var(--cn-panel); border: 3px solid rgba(255, 255, 255, 0.2);
+  font-size: clamp(1.05rem, 2vw, 1.55rem); text-align: center;
+}
+.cn-banner.red { border-color: var(--cn-red); box-shadow: 0 0 18px rgba(215, 38, 61, 0.45); }
+.cn-banner.blue { border-color: var(--cn-blue); box-shadow: 0 0 18px rgba(31, 111, 214, 0.45); }
+.cn-banner.family { border-color: var(--cn-green); box-shadow: 0 0 18px rgba(31, 157, 85, 0.45); }
+.cn-clue { font-family: Impact, 'Arial Narrow Bold', sans-serif; letter-spacing: 0.08em; font-size: 1.4em; color: #fff; }
+.cn-guesses { opacity: 0.85; }
+.cn-clock { font-family: Impact, sans-serif; color: var(--cn-gold); font-size: 1.15em; }
+.cn-clock.low { color: #ff5a5a; animation: cn-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes cn-pulse { to { transform: scale(1.12); } }
+
+.cn-layout { flex: 1; display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) minmax(120px, 190px); gap: 1rem; align-items: center; min-height: 0; }
+.cn-roster { background: var(--cn-panel); border-radius: 12px; padding: 0.6rem 0.8rem; border-top: 6px solid rgba(255, 255, 255, 0.3); align-self: start; }
+.cn-roster.red { border-top-color: var(--cn-red); }
+.cn-roster.blue { border-top-color: var(--cn-blue); }
+.cn-roster.family { border-top-color: var(--cn-green); }
+.cn-roster.now { box-shadow: 0 0 0 2px var(--cn-gold); }
+.cn-roster h3 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+.cn-roster ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 1.05rem; }
+.cn-roster li.spy { color: var(--cn-gold); font-weight: 700; }
+.cn-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; align-items: center; min-height: 3rem; }
+.cn-big { font-size: clamp(1.05rem, 1.8vw, 1.3rem); padding: 0.7rem 1.4rem; }
+.cn-tv-clue { display: flex; gap: 0.6rem; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.cn-log { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; justify-content: center; font-size: 0.95rem; opacity: 0.9; }
+.cn-log-item small { opacity: 0.8; color: #ddd; }
+@media (max-width: 900px) {
+  .cn-layout { grid-template-columns: 1fr; }
+  .cn-layout .cn-roster { display: none; }
+}
+
+/* ---- the grid */
+.cn-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 0.8vw, 12px); width: 100%; }
+.cn-grid.tv { width: min(100%, calc((100vh - 300px) * 1.55)); margin: 0 auto; }
+.cn-card {
+  position: relative; font: inherit; border: none; border-radius: clamp(6px, 0.8vw, 12px); padding: 0.3rem;
+  aspect-ratio: 1.55; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+  background: var(--cn-card); color: var(--cn-card-ink); box-shadow: 0 4px 0 #9c8a63, 0 6px 12px rgba(0, 0, 0, 0.4);
+  overflow: hidden; transition: transform 0.15s, box-shadow 0.15s, background 0.3s;
+}
+.cn-card:disabled { cursor: default; opacity: 1; }
+.cn-card.tappable { cursor: pointer; }
+.cn-card.tappable:hover { transform: translateY(-3px); }
+.cn-word {
+  font-family: 'Arial Black', 'Arial Bold', sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.05;
+  text-align: center; overflow-wrap: normal; word-break: keep-all;
+}
+.cn-card { container-type: inline-size; }
+.cn-card.pic .cn-word { font-family: inherit; font-weight: 700; text-transform: none; }
+.cn-emoji { font-size: 34cqi; line-height: 1; }
+/* Turned over: the card becomes its color. */
+.cn-card.up { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.5); animation: cn-flip 0.45s ease-out; }
+.cn-card.up .cn-word { opacity: 0.6; }
+.cn-card.up.k-r { background: var(--cn-red); color: #fff; }
+.cn-card.up.k-b { background: var(--cn-blue); color: #fff; }
+.cn-card.up.k-f { background: var(--cn-green); color: #fff; }
+.cn-card.up.k-n { background: var(--cn-tan); color: #4a3f2a; }
+.cn-card.up.k-a { background: var(--cn-black); color: #eee; }
+.cn-cover-icon { font-size: 26cqi; line-height: 1; order: -1; }
+@keyframes cn-flip { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+/* A spymaster's key: face-down cards tinted with their color. */
+.cn-card.spy.k-r { background: #f4b5bd; box-shadow: inset 0 0 0 5px var(--cn-red), 0 4px 0 #9c8a63; }
+.cn-card.spy.k-b { background: #b9d3f7; box-shadow: inset 0 0 0 5px var(--cn-blue), 0 4px 0 #9c8a63; }
+.cn-card.spy.k-f { background: #b7ebcb; box-shadow: inset 0 0 0 5px var(--cn-green), 0 4px 0 #9c8a63; }
+.cn-card.spy.k-a { background: #555; color: #fff; box-shadow: inset 0 0 0 5px #000, 0 4px 0 #333; }
+.cn-spy-icon { position: absolute; top: 2px; right: 4px; font-size: 0.9em; }
+/* Game over: the cards nobody turned over show their color, faded. */
+.cn-card.ghost { opacity: 0.55; }
+.cn-card.ghost.k-r { background: var(--cn-red); color: #fff; }
+.cn-card.ghost.k-b { background: var(--cn-blue); color: #fff; }
+.cn-card.ghost.k-f { background: var(--cn-green); color: #fff; }
+.cn-card.ghost.k-n { background: var(--cn-tan); }
+.cn-card.ghost.k-a { background: var(--cn-black); color: #fff; opacity: 0.85; }
+/* Picked (TV / remote) or pointed at (phone). */
+.cn-card.selected { outline: 5px solid var(--cn-gold); outline-offset: 2px; transform: translateY(-3px); }
+.cn-points { position: absolute; left: 3px; right: 3px; bottom: 3px; display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; }
+.cn-point { background: var(--cn-gold); color: #222; font-size: max(0.55rem, 7cqi); font-weight: 800; border-radius: 999px; padding: 0 0.4em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- clue form */
+.cn-clue-form { display: flex; flex-direction: column; gap: 0.5rem; align-items: stretch; width: 100%; max-width: 520px; }
+.cn-clue-input::placeholder { text-transform: none; }
+.cn-clue-input { font: inherit; font-size: 1.15rem; padding: 0.55rem 0.7rem; border-radius: 8px; border: 2px solid rgba(255, 255, 255, 0.3); text-transform: uppercase; }
+.cn-clue-issue { margin: 0; color: #ff9b9b; font-weight: 700; font-size: 0.9rem; }
+.cn-numbers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
+.cn-num { padding: 0.45rem 0; font-size: 1.15rem; font-weight: 800; }
+.cn-send { font-size: 1.05rem; padding: 0.6rem; }
+.cn-clue-form.compact .cn-numbers { grid-template-columns: repeat(11, 1fr); }
+@media (max-width: 520px) { .cn-clue-form.compact .cn-numbers { grid-template-columns: repeat(6, 1fr); } }
+
+/* ---- peek (spymaster without a phone) */
+.cn-peek-card { display: flex; flex-direction: column; gap: 1rem; align-items: center; text-align: center; }
+.cn-peek-card.wide { width: min(96vw, calc((100vh - 140px) * 1.55)); }
+.cn-peek-card.wide .cn-grid.tv { width: 100%; }
+
+/* ---- game over */
+.cn-over { align-items: center; text-align: center; }
+.cn-winner { margin: 0; font-family: Impact, 'Arial Narrow Bold', sans-serif; font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: 0.05em; text-shadow: 3px 3px 0 #000; }
+.cn-winner.red { color: #ff5c70; }
+.cn-winner.blue { color: #5b9dff; }
+.cn-winner.family { color: #5ee08f; }
+.cn-winner.lost { color: #bbb; }
+.cn-why { margin: 0; font-size: clamp(1.1rem, 2vw, 1.5rem); font-weight: 700; }
+.cn-series { margin: 0; font-size: 1.15rem; font-weight: 800; }
+.cn-over .cn-grid.tv { width: min(100%, calc((100vh - 340px) * 1.55)); }
+
+/* ---- phones */
+.phone.cn-phone { gap: 0.6rem; justify-content: flex-start; padding: 3.6rem 0.6rem 1.5rem; }
+.phone.cn-phone > * { max-width: 520px; width: 100%; }
+.phone.cn-phone > .phone-head { max-width: none; }
+.cn-phone-head { border-bottom: 4px solid rgba(255, 255, 255, 0.2); }
+.cn-phone-head.red { border-bottom-color: var(--cn-red); }
+.cn-phone-head.blue { border-bottom-color: var(--cn-blue); }
+.cn-phone-head.family { border-bottom-color: var(--cn-green); }
+.cn-phone-score { display: flex; justify-content: space-around; font-weight: 800; font-size: 1.05rem; }
+.cn-phone-score .now { text-decoration: underline; text-underline-offset: 4px; }
+.cn-phone-title { font-weight: 900; font-size: 1.3rem; text-align: center; }
+.cn-phone-title.big { font-size: 1.7rem; }
+.cn-phone-title.red { color: #ff6b7d; }
+.cn-phone-title.blue { color: #6aa8ff; }
+.cn-phone-title.family { color: #5ee08f; }
+.cn-phone-clue { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; justify-content: center; align-items: baseline; padding: 0.35rem 0.8rem; border-radius: 12px; background: var(--cn-panel); border: 3px solid rgba(255, 255, 255, 0.25); }
+.cn-phone-clue.red { border-color: var(--cn-red); }
+.cn-phone-clue.blue { border-color: var(--cn-blue); }
+.cn-phone-clue.family { border-color: var(--cn-green); }
+.cn-phone-clue .cn-clue { font-size: 1.5rem; }
+.cn-phone-clock { font-family: Impact, sans-serif; color: var(--cn-gold); font-size: 1.2rem; text-align: center; }
+.cn-phone-clock.low { color: #ff5a5a; }
+.cn-grid.handheld { gap: 4px; }
+.cn-grid.handheld .cn-word { letter-spacing: 0; }
+.cn-grid.handheld .cn-point { font-size: 0.5rem; }
+.cn-grid.handheld .cn-card { aspect-ratio: 1.05; padding: 2px; border-radius: 6px; box-shadow: 0 2px 0 #9c8a63; }
+.cn-grid.handheld .cn-card.spy.k-r { box-shadow: inset 0 0 0 3px var(--cn-red); }
+.cn-grid.handheld .cn-card.spy.k-b { box-shadow: inset 0 0 0 3px var(--cn-blue); }
+.cn-grid.handheld .cn-card.spy.k-f { box-shadow: inset 0 0 0 3px var(--cn-green); }
+.cn-grid.handheld .cn-card.selected { outline-width: 3px; }
+.cn-phone-big { font-size: 1.2rem; padding: 0.8rem; }
+.cn-phone-big.red { background: var(--cn-red); border-color: var(--cn-red); color: #fff; }
+.cn-phone-big.blue { background: var(--cn-blue); border-color: var(--cn-blue); color: #fff; }
+.cn-end { font-size: 1rem; }
+.cn-small { margin: 0; font-size: 0.85rem; text-align: center; }
