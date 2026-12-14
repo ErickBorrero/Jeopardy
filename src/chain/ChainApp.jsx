@@ -7,9 +7,9 @@
 //   U: undo
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, pickChains, pools, source } from './content.js';
-import { COUNTDOWN_MS, MODES, SETS, SET_TAGS, levelFor, mixedSets, msLeft, publicView, reduce, runDone, startGame, teamSet, wordValue } from './game.js';
+import { COUNTDOWN_MS, MODES, SETS, SET_TAGS, levelFor, mixedSets, msLeft, publicView, reduce, runDone, solvedCount, startGame, teamSet, wordValue } from './game.js';
 import { loopChain, playChain, stopChain } from './sounds.js';
-import { Countdown, Ladder, RunClock, points, secs } from './parts.jsx';
+import { Countdown, Ladder, RunClock, otherEnd, points, secs } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../buzz/host.js';
 import PhonesPanel from '../components/PhonesPanel.jsx';
@@ -88,7 +88,7 @@ function soundsFor(prev, next, action) {
   for (let i = 0; i < b.length; i++) {
     if (b[i].finished && !a[i].finished) return playChain('finish');
     if (runDone(b[i]) && !runDone(a[i])) return playChain('timeUp');
-    if (b[i].at > a[i].at) return playChain('correct');
+    if (solvedCount(b[i]) > solvedCount(a[i])) return playChain('correct');
     if (b[i].hints > a[i].hints) return playChain('hint');
     if (b[i].wrongTotal > a[i].wrongTotal) return playChain('wrong');
   }
@@ -110,7 +110,7 @@ export default function ChainApp() {
     soundsFor(prev, next, action);
     gameRef.current = next;
     // Clock ticks aren't worth an undo step of their own.
-    if (action.type !== 'tick') setHistory((h) => [...h.slice(-80), prev]);
+    if (action.type !== 'tick' && action.type !== 'aim') setHistory((h) => [...h.slice(-80), prev]);
     setGame(next);
   }, []);
 
@@ -151,6 +151,7 @@ export default function ChainApp() {
       if (action === 'pause') return dispatch({ type: g.race?.pausedAt != null ? 'resume' : 'pause' });
       if (['accept', 'giveUp', 'hint'].includes(action)) return dispatch({ type: action, team: Number(arg) });
       if (action === 'guess') return dispatch({ type: 'guess', team: Number(arg?.team), text: String(arg?.text ?? '') });
+      if (action === 'aim') return dispatch({ type: 'aim', team: Number(arg?.team), end: arg?.end === 'bottom' ? 'bottom' : 'top' });
       if (action === 'pick') return dispatch({ type: 'pick', end: arg === 'bottom' ? 'bottom' : 'top' });
       if (action === 'bonusTeam') return dispatch({ type: 'bonusTeam', team: Number(arg) });
       if (['right', 'wrong', 'reveal', 'pass', 'nextRound', 'skipBonus', 'finishBonus', 'end', 'moreRounds'].includes(action))
@@ -227,6 +228,7 @@ export default function ChainApp() {
         if (!g) return;
         if (action === 'guess') dispatch({ type: 'guess', team, text: String(arg ?? '').slice(0, 40) });
         else if (action === 'hint') dispatch({ type: 'hint', team });
+        else if (action === 'aim') dispatch({ type: 'aim', team, end: arg === 'bottom' ? 'bottom' : 'top' });
         else if (action === 'pick' && g.phase === 'classic' && g.classic.turn === team) dispatch({ type: 'pick', end: arg === 'bottom' ? 'bottom' : 'top' });
       }),
     [dispatch]
@@ -844,7 +846,12 @@ function RunPanel({ game, race, run, raw, team, name, act, single }) {
         {run.hints > 0 && ` · ${run.hints} hint${run.hints === 1 ? '' : 's'}`}
         {!done && run.hintReady && ' · 💡 hint ready'}
       </div>
-      <Ladder words={run.words} current={done ? -1 : run.at} />
+      <Ladder
+        words={run.words}
+        current={done ? -1 : run.at}
+        mark={done ? {} : otherEnd(run)}
+        onPick={done ? undefined : (end) => act('aim', { team, end })}
+      />
       {done && <div className="cr-run-done">{run.finished ? `🏁 Finished with ${secs(run.leftMs)} left!` : "⏰ Time's up"}</div>}
       {!done && (
         <ul className="cr-guesses">

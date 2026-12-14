@@ -246,3 +246,6 @@
 .mil-admin { border: 2px dashed var(--mil-gold); }
 
 .mil-remote-set { margin: 0.6rem 0 0; font-weight: 800; color: var(--mil-orange); }
+.mil-remote-restore { width: 100%; margin-top: 0.4rem; }
+.mil-remote-restore summary { cursor: pointer; opacity: 0.8; padding: 0.3rem 0; }
+.mil-remote-restore .mil-remote-grid { margin-top: 0.4rem; }

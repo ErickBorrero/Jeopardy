@@ -2,7 +2,7 @@
 // a box to type guesses, the team's clock and the hint button. Classic: the chain, and the
 // top / bottom buttons when it's the team's turn (answers are said out loud).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Countdown, Ladder, RunClock, points, secs, useNow } from './parts.jsx';
+import { Countdown, Ladder, RunClock, otherEnd, points, secs, useNow } from './parts.jsx';
 import './chain.css';
 
 export default function ChainPhone({ game, send, head }) {
@@ -148,7 +148,17 @@ function RacePhone({ x, race, run, playing, who, clock, player }) {
         <RunClock race={race} run={run} clock={clock} />
       </div>
       {paused && <div className="cr-paused small">⏸ Paused</div>}
-      <Ladder words={run.words} current={run.at} small />
+      <Ladder words={run.words} current={run.at} mark={playing ? otherEnd(run) : {}} small onPick={playing ? (end) => player('aim', end) : undefined} />
+      {playing && run.top !== run.bottom && (
+        <div className="cr-phone-ends" role="group" aria-label="Which word to guess">
+          <button type="button" className={`btn small ${run.end !== 'bottom' ? 'primary' : ''}`} onClick={() => player('aim', 'top')}>
+            ▲ Top
+          </button>
+          <button type="button" className={`btn small ${run.end === 'bottom' ? 'primary' : ''}`} onClick={() => player('aim', 'bottom')}>
+            ▼ Bottom
+          </button>
+        </div>
+      )}
       {playing ? (
         <form className="cr-phone-form" onSubmit={submit}>
           <div className="cr-phone-pattern" aria-label={`Word ${run.at} of ${run.words.length - 1}`}>

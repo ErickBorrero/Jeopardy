@@ -275,6 +275,13 @@ export function reduce(g, a) {
       return patchHot({ used: { ...h.used, phone: true }, phoneEnds: null, friend });
     }
 
+    // The host gives a used lifeline back (which: 'fifty' | 'audience' | 'phone').
+    // Anything it already did on this question stays (answers taken away, votes shown).
+    case 'restore': {
+      if (g.phase !== 'hot' || !(a.which in h.used) || !h.used[a.which]) return g;
+      return patchHot({ used: { ...h.used, [a.which]: false } });
+    }
+
     // ---- end of a turn: add the winnings to the player's total
     case 'bank': {
       if (g.phase !== 'hot' || !turnOver(h)) return g;

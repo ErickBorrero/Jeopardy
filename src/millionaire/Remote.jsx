@@ -236,6 +236,22 @@ export default function MillionaireRemote({ code }) {
             🚶 Walk away with {money(h.banked)}
           </button>
         )}
+        {!over && Object.values(h.used).some(Boolean) && (
+          <details className="mil-remote-restore">
+            <summary>🛟 Admin: give a lifeline back</summary>
+            <div className="mil-remote-grid three">
+              {[
+                ['fifty', '50:50'],
+                ['audience', '👥 Audience'],
+                ['phone', '📞 Phone'],
+              ].map(([key, label]) => (
+                <button key={key} className="btn mil-admin" disabled={!h.used[key]} onClick={() => press('restore', key)}>
+                  ↩ {label}
+                </button>
+              ))}
+            </div>
+          </details>
+        )}
       </div>
     </>
   );

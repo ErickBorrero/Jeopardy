@@ -9,6 +9,7 @@
 //            bottom, a letter of it is revealed, and they say their guess out loud. The host
 //            judges it. Right: points, and they go again. Wrong: the next team is up.
 //   race     Every team plays its own chain at the same time, typing guesses on their phones.
+//            They can work down from the top or up from the bottom, and switch any time.
 //            Each team has its own clock. A hint (one more letter) unlocks after a few wrong
 //            guesses and costs time. First to finish wins; if more than one finishes, the most
 //            time left wins; if nobody finishes, the most words solved (then the fewest hints).
@@ -119,7 +120,9 @@ function newRun(words, endsAt) {
   return {
     words,
     shown: words.map((w, i) => (i === 0 || i === last ? letterCount(w) : 1)),
-    at: 1, // the word being solved (they go top to bottom)
+    solved: words.map((_, i) => i === 0 || i === last), // the top and bottom words are given
+    at: 1, // the word being guessed: the next one down from the top or up from the bottom
+    end: 'top', // which end the team is working from (they can switch any time)
     wrong: 0, // wrong guesses since the last hint
     wrongTotal: 0,
     hints: 0,
@@ -133,7 +136,11 @@ function newRun(words, endsAt) {
 }
 
 export const runDone = (run) => run.doneAt != null;
-export const solvedCount = (run) => (run.finished ? run.words.length - 2 : run.at - 1);
+// Which words are solved. (Games saved before teams could work from the bottom only have `at`.)
+export const solvedList = (run) => run.solved ?? run.words.map((_, i) => i === 0 || i === run.words.length - 1 || i < run.at || run.finished);
+export const runTop = (run) => solvedList(run).findIndex((x) => !x);
+export const runBottom = (run) => solvedList(run).lastIndexOf(false);
+export const solvedCount = (run) => solvedList(run).filter(Boolean).length - 2;
 export const hiddenCount = (run) => run.words.length - 2;
 export const hintReady = (run, cfg) =>
   !runDone(run) && run.wrong >= cfg.hintAfterWrong && run.shown[run.at] < letterCount(run.words[run.at]) - 1;
@@ -146,15 +153,25 @@ export function msLeft(race, run, now) {
 
 const pushGuess = (run, text, ok, now) => [...run.guesses, { text: String(text).trim().slice(0, 40), ok, at: now }].slice(-4);
 
+// Point a run at the next word from one end: 'top' (next one down) or 'bottom' (next one up).
+function aimRun(run, end) {
+  const i = end === 'bottom' ? runBottom(run) : runTop(run);
+  return i < 0 ? run : { ...run, solved: solvedList(run), end, at: i };
+}
+
 function solveWord(run, now) {
   const shown = [...run.shown];
   shown[run.at] = letterCount(run.words[run.at]);
-  const at = run.at + 1;
-  const finished = at >= run.words.length - 1;
+  const solved = [...solvedList(run)];
+  solved[run.at] = true;
+  const finished = solved.every(Boolean);
+  const next = { ...run, solved };
+  const at = finished ? run.at : (run.end === 'bottom' ? runBottom(next) : runTop(next));
   return {
     ...run,
     shown,
-    at: finished ? run.at : at,
+    solved,
+    at,
     wrong: 0,
     finished,
     doneAt: finished ? now : null,
@@ -341,6 +358,17 @@ export function reduce(game, action) {
         };
       });
     }
+    // A team switches between guessing the next word from the top and the next one from the bottom.
+    case 'aim': {
+      if (!['race', 'bonus'].includes(game.phase) || !game.race) return game;
+      const team = game.phase === 'bonus' ? (action.team === game.bonusTeam || action.team == null ? 0 : -1) : action.team;
+      const race = game.race;
+      const run = race.runs[team];
+      if (!run || runDone(run)) return game;
+      const next = aimRun(run, action.end === 'bottom' ? 'bottom' : 'top');
+      if (next.at === run.at && next.end === run.end) return game;
+      return { ...game, race: { ...race, runs: race.runs.map((r, i) => (i === team ? next : r)) } };
+    }
     case 'hint': {
       if (!raceLive(game, now)) return game;
       const team = game.phase === 'bonus' ? (action.team === game.bonusTeam || action.team == null ? 0 : -1) : action.team;
@@ -490,12 +518,15 @@ export function publicView(game) {
             shownWord(
               w,
               done || runDone(run) ? letterCount(w) : run.shown[i],
-              done || runDone(run) || i < run.at || run.finished || i === run.words.length - 1 || i === 0,
+              done || runDone(run) || solvedList(run)[i],
               null,
               widthOf(run.words)
             )
           ),
           at: run.at,
+          end: run.end ?? 'top',
+          top: runTop(run),
+          bottom: runBottom(run),
           wrong: run.wrong,
           hints: run.hints,
           hintReady: hintReady(run, game.cfg),

@@ -46,6 +46,12 @@ export function Word({ word, state = '', answer, by, onClick, small }) {
 
 // The whole chain, top to bottom. current: the word being worked on (highlighted).
 // mark: { index: 'top' | 'bottom' } arrows on the words a team can pick (classic).
+// The word at the end a team isn't working from (tap it to switch): { index: 'top' | 'bottom' }.
+export function otherEnd(run) {
+  if (run.top == null || run.top < 0 || run.top === run.bottom) return {};
+  return run.end === 'bottom' ? { [run.top]: 'top' } : { [run.bottom]: 'bottom' };
+}
+
 export function Ladder({ words, current = -1, mark = {}, answers, byName, small, onPick }) {
   return (
     <div className={`cr-ladder ${small ? 'small' : ''}`}>

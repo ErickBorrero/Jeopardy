@@ -236,6 +236,7 @@ export default function MillionaireApp() {
       if (action === 'phone') return dispatch({ type: 'phone', now: Date.now(), seconds: PHONE_SECONDS });
       if (action === 'aiFriend') return dispatch({ type: 'aiFriend', now: Date.now() });
       if (action === 'select') return dispatch({ type: 'select', i: Number(arg) });
+      if (action === 'restore') return dispatch({ type: 'restore', which: String(arg) });
       if (['final', 'reveal', 'walk', 'fifty', 'audienceHide', 'phoneEnd', 'bank', 'forgive', 'ffReveal', 'ffCancel', 'end', 'resume'].includes(action))
         return dispatch({ type: action });
     },
