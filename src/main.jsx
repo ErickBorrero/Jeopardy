@@ -11,14 +11,17 @@ const params = new URLSearchParams(window.location.search);
 
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
 // The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction),
-// &host=wavelength (Wavelength), &host=codenames (Codenames) or &host=1 (Family Feud).
+// &host=wavelength (Wavelength), &host=codenames (Codenames),
+// &host=labyrinth (Labyrinth) or &host=1 (Family Feud).
 const room = params.get('room');
-// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength or ?game=codenames. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames or ?game=labyrinth. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
 
-if (room !== null && params.get('host') === 'codenames') {
+if (room !== null && params.get('host') === 'labyrinth') {
+  import('./labyrinth/Remote.jsx').then(({ default: LabyrinthRemote }) => root.render(<LabyrinthRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'codenames') {
   import('./codenames/Remote.jsx').then(({ default: CodenamesRemote }) => root.render(<CodenamesRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'wavelength') {
   import('./wavelength/Remote.jsx').then(({ default: WavelengthRemote }) => root.render(<WavelengthRemote code={room.trim().toUpperCase()} />));
@@ -93,6 +96,15 @@ if (room !== null && params.get('host') === 'codenames') {
       </React.StrictMode>
     );
   });
+} else if (which === 'labyrinth') {
+  loading('Growing the labyrinth…');
+  import('./labyrinth/LabyrinthApp.jsx').then(({ default: LabyrinthApp }) =>
+    root.render(
+      <React.StrictMode>
+        <LabyrinthApp />
+      </React.StrictMode>
+    )
+  );
 } else if (which === 'jeopardy') {
   loading('Loading questions…');
   loadContent().then(() =>

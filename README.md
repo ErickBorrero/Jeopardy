@@ -327,6 +327,32 @@ there's a **How to play** screen; the ❓ button (or **?**) brings the rules bac
   the key · **?** how to play · **U** undo. Test screens: `/?game=codenames&demo=howto`, `&demo=clue`,
   `&demo=guess`, `&demo=over`, `&demo=coop`.
 
+## Labyrinth
+
+Every player's phone is a first-person 3D view of the same labyrinth, and the race is on. The TV is for
+spectators: it shows the race through the players' eyes. Needs at least one phone (each player walks
+with their own).
+
+- **Race to the center**: everyone starts at the edge, first to the golden cup. The maze looks the same
+  after a quarter turn, so up to 4 players get exactly the same walk (5–8 get entrances that are equal
+  or within a few steps). **Race to get out**: everyone starts in the middle, any of the 8 doorways wins.
+- Phone: hold ▲ to walk, tap ↰ ↱ to turn, ↶ to turn around (or swipe the view; arrow keys on a computer).
+  A turn button lights up when there's a way through on that side.
+- **Host remote** (📱 Phones → Host remote): the whole map from above with everyone on it. Tap a player to
+  put their view on the TV, or use 🎬 Auto (takes turns, and cuts to whoever is about to make it) or
+  🔲 Everyone (split screen). The host also sets off events: lights out, move the walls (always still
+  solvable, and the same on every side), a 5-second map on the TV, and 🧭 help for one player.
+- Walls: green hedges, mossy stone, or switch every round. Three sizes, 1–5 rounds, time limit. Easier
+  options: a golden light above the goal and dots where you've been. Surprises can happen on their own.
+- When the first player makes it, everyone else has 45 seconds. Points by finishing order. After each
+  round the TV replays everyone's route on the map.
+- Settings, points, event lengths and sounds are in `game/labyrinth/config.json`; your own mp3s go in
+  `public/sounds/labyrinth/`. Everything in the 3D world is drawn in code (`src/labyrinth/textures.js`,
+  `world.js`), so there are no image files. The 3D engine (three.js) only loads for this game.
+- Host keys: **Enter** next step · **1–9** show a player · **A** auto camera · **0** everyone · **B** lights out ·
+  **S** move the walls · **M** map · **?** how to play. Test screens with computer players:
+  `/?game=labyrinth&demo=race`, `&demo=escape`, `&demo=all`, `&demo=over` (add `&style=hedge` or `&style=stone`).
+
 ### How to play screens
 
 `src/components/HowToPlay.jsx` is a shared rules screen for any game: show it full screen after

@@ -5,7 +5,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Peer, keepAlive, loadRelay, peerIdFor } from './peer.js';
 
-export default function useHostRemote(code) {
+// onLive (optional): hears the TV's quick updates (sendLive), e.g. where everyone is in the Labyrinth.
+export default function useHostRemote(code, onLive) {
+  const onLiveRef = useRef(onLive);
+  onLiveRef.current = onLive;
   const [status, setStatus] = useState('connecting');
   const [info, setInfo] = useState(null);
   const [buzz, setBuzz] = useState(null);
@@ -56,6 +59,7 @@ export default function useHostRemote(code) {
           setStatus('replaced');
           return;
         }
+        if (msg?.type === 'live') return void onLiveRef.current?.(msg.data);
         if (msg?.type !== 'host') return;
         setInfo(msg.info);
         setBuzz(msg.buzz);

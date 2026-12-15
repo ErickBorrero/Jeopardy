@@ -415,6 +415,12 @@ export function onRemote(callback) {
   return () => remoteListeners.delete(callback);
 }
 
+// Quick updates that change many times a second (where everyone is in the Labyrinth), sent to every
+// phone and host remote without the rest of the game's state.
+export function sendLive(data) {
+  conns.forEach((c) => c.conn.open && c.conn.send({ type: 'live', data }));
+}
+
 // ...and from players' phones: callback(team, action, arg). The game decides what each player may do.
 export function onPlayer(callback) {
   playerListeners.add(callback);

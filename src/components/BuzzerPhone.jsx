@@ -1,5 +1,5 @@
 // The page each player opens on their phone (via the QR code on the TV).
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Peer, hasRelay, keepAlive, loadRelay, peerIdFor } from '../buzz/peer.js';
 import { fmt } from './Scoreboard.jsx';
 import Celebration from './Celebration.jsx';
@@ -7,6 +7,9 @@ import MillionairePhone from '../millionaire/Phone.jsx';
 import ChainPhone from '../chain/Phone.jsx';
 import WavelengthPhone from '../wavelength/Phone.jsx';
 import CodenamesPhone from '../codenames/Phone.jsx';
+
+// Loaded only when it's played, because it brings the 3D engine along.
+const LabyrinthPhone = lazy(() => import('../labyrinth/Phone.jsx'));
 
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
@@ -67,6 +70,8 @@ function BuzzerPhone({ code }) {
   const registeredRef = useRef(registered);
   registeredRef.current = registered;
   const connRef = useRef(null);
+  // Quick updates from the TV (Labyrinth: where everyone is) go straight to the game's screen.
+  const liveRef = useRef({ last: null, hear: null });
   // Team to (re)join by name. null = the team named after this player; '' = let me pick.
   const wantTeam = useRef(localStorage.getItem(TEAM_KEY));
   const playerRef = useRef(player);
@@ -172,6 +177,11 @@ function BuzzerPhone({ code }) {
           standAside = true;
           stopAlive();
           setReplaced(true);
+          return;
+        }
+        if (msg?.type === 'live') {
+          liveRef.current.last = msg.data;
+          liveRef.current.hear?.(msg.data);
           return;
         }
         if (msg?.type !== 'state') return;
@@ -326,7 +336,7 @@ function BuzzerPhone({ code }) {
     const named = player.trim().length > 0;
     return (
       <div className="phone">
-        <h1 className="phone-title">{game.kind === 'wavelength' || game.kind === 'codenames' ? 'Which player are you?' : 'Pick your team'}</h1>
+        <h1 className="phone-title">{['wavelength', 'codenames', 'labyrinth'].includes(game.kind) ? 'Which player are you?' : 'Pick your team'}</h1>
         <input
           className="name-input"
           value={player}
@@ -337,7 +347,7 @@ function BuzzerPhone({ code }) {
           onChange={(e) => setPlayer(e.target.value)}
         />
         <p className="phone-msg">
-          {game.kind === 'wavelength' || game.kind === 'codenames' ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
+          {['wavelength', 'codenames', 'labyrinth'].includes(game.kind) ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
         </p>
         <div className="phone-teams">
           {game.teams.map((t, i) => (
@@ -384,6 +394,14 @@ function BuzzerPhone({ code }) {
   if (game.kind === 'wavelength') return <WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />;
   // Codenames: each phone is one player too (Red / Blue is part of the game, not the phone's team).
   if (game.kind === 'codenames') return <CodenamesPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />;
+
+  // Labyrinth: each phone is one explorer's eyes.
+  if (game.kind === 'labyrinth')
+    return (
+      <Suspense fallback={<div className="phone"><p className="phone-msg">Building the labyrinth…</p></div>}>
+        <LabyrinthPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
+      </Suspense>
+    );
 
   // Daily Double for this team: enter the wager here.
   if (w && w.team === game.you) {

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { joinUrls } from '../buzz/peer.js';
 
-export default function HostRemoteQr({ code, remotes, game }) {
+export default function HostRemoteQr({ code, remotes, game, label = 'see the answers on your phone', note = 'The host remote shows every answer, so only the host should scan this. Players use the code above.' }) {
   const url = code ? `${joinUrls(code)[0]}&host=${game}` : null;
   const [qr, setQr] = useState(null);
   useEffect(() => {
@@ -13,10 +13,8 @@ export default function HostRemoteQr({ code, remotes, game }) {
   if (!url) return null;
   return (
     <details className="host-remote-qr">
-      <summary>🎤 Host remote{remotes ? ` (${remotes} connected)` : ''}: see the answers on your phone</summary>
-      <p className="muted">
-        The host remote shows every answer, so only the host should scan this. Players use the code above.
-      </p>
+      <summary>🎤 Host remote{remotes ? ` (${remotes} connected)` : ''}: {label}</summary>
+      <p className="muted">{note}</p>
       {qr && <img className="qr" src={qr} alt="QR code for the host remote" />}
       <div className="join-url">{url}</div>
     </details>

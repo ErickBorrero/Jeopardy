@@ -235,6 +235,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .menu-jeopardy { background: linear-gradient(160deg, #1426d8, #060d6b); }
 .menu-feud { background: linear-gradient(160deg, #ff8a00, #b33a00 55%, #4a1200); }
 .menu-feud .menu-name { color: #fff3c4; }
+/* Labyrinth's own styles load with the game (it brings the 3D engine), so its menu card is here. */
+.menu-labyrinth { background: linear-gradient(135deg, #2f6b2a 0%, #1d4423 52%, #565a4c 100%); }
+.menu-labyrinth .menu-name { color: #ffe39a; }
 
 /* Jeopardy host remote (the host's phone) */
 .host-remote-qr { width: 100%; text-align: center; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.6rem; }

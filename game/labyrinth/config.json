@@ -1,0 +1,28 @@
+{
+	"title": "LABYRINTH",
+	"sizes": {
+		"small": { "label": "Small (kids, quick)", "cells": 13, "path": 30, "loops": 2 },
+		"medium": { "label": "Medium", "cells": 17, "path": 46, "loops": 3 },
+		"large": { "label": "Large (a real challenge)", "cells": 21, "path": 66, "loops": 4 }
+	},
+	"roundOptions": [1, 3, 5],
+	"timeOptions": [120, 180, 240, 300],
+	"afterFirst": 45,
+	"points": [10, 7, 5, 4, 3, 2, 1],
+	"events": { "blackout": 10, "peek": 5, "shift": 4, "gap": 4, "hint": 10, "autoEvery": [22, 38] },
+	"sounds": {
+		"intro": "",
+		"race": "",
+		"count": "",
+		"go": "",
+		"blackout": "",
+		"shift": "",
+		"peek": "",
+		"hint": "",
+		"finish": "",
+		"hurry": "",
+		"tick": "",
+		"roundOver": "",
+		"winner": ""
+	}
+}
