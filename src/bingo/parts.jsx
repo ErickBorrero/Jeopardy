@@ -1,0 +1,113 @@
+// Pieces shared by the Bingo TV, phones, host remote and printed cards.
+import { itemOf, setOf } from './content.js';
+import { PATTERNS } from './game.js';
+
+const LETTERS = ['B', 'I', 'N', 'G', 'O'];
+
+// One bingo card. cells: 25 item ids (null = free). marks / line: square indexes.
+// hint: ids to point out (players with help). onTap(index): makes the squares tappable.
+export function Card({ set, cells, marks = [], line = null, hint = null, wrong = null, onTap, number, className = '' }) {
+  const s = setOf(set);
+  const on = new Set(marks);
+  const won = new Set(line ?? []);
+  return (
+    <div className={`bg-card-wrap ${className}`} data-set={set}>
+      <div className={`bg-card ${s.columns ? 'numbers' : 'pictures'}`}>
+        <div className="bg-card-head" aria-hidden="true">
+          {LETTERS.map((l, i) => (
+            <span key={l} className={`bg-col-${i}`}>
+              {l}
+            </span>
+          ))}
+        </div>
+        <div className="bg-cells">
+          {cells.map((id, i) => {
+            const item = id && itemOf(set, id);
+            const marked = !id || on.has(i);
+            const Tag = onTap ? 'button' : 'div';
+            const cls = ['bg-cell', marked && 'marked', won.has(i) && 'won', !id && 'free', hint?.has(id) && !marked && 'hint', wrong === i && 'wrong'].filter(Boolean).join(' ');
+            return (
+              <Tag key={i} className={cls} type={onTap ? 'button' : undefined} onClick={onTap ? () => onTap(i) : undefined} aria-pressed={onTap ? marked : undefined}>
+                {!id ? (
+                  <>
+                    <span className="bg-emoji">{s.free}</span>
+                    <small>FREE</small>
+                  </>
+                ) : item?.emoji ? (
+                  <>
+                    <span className="bg-emoji">{item.emoji}</span>
+                    <small>{item.name}</small>
+                  </>
+                ) : (
+                  <b>{item?.name}</b>
+                )}
+              </Tag>
+            );
+          })}
+        </div>
+        {number != null && <div className="bg-card-no">Card {number}</div>}
+      </div>
+    </div>
+  );
+}
+
+// The ball (or picture) that was just called.
+export function Ball({ set, id, className = '' }) {
+  const item = itemOf(set, id);
+  if (!item) return null;
+  return item.emoji ? (
+    <div className={`bg-call picture ${className}`}>
+      <span className="bg-emoji">{item.emoji}</span>
+      <b>{item.name}</b>
+    </div>
+  ) : (
+    <div className={`bg-call ball bg-col-${item.col} ${className}`}>
+      <span>
+        <small>{item.letter}</small>
+        <b>{item.name}</b>
+      </span>
+    </div>
+  );
+}
+
+// A call in a few letters, for lists: "B 7" or "🦆 Duck".
+export function callText(set, id) {
+  const item = itemOf(set, id);
+  if (!item) return '';
+  return item.emoji ? `${item.emoji} ${item.name}` : `${item.letter} ${item.name}`;
+}
+
+// A little picture of what you need to win.
+export function PatternIcon({ pattern }) {
+  const show = new Set(PATTERNS[pattern]?.show);
+  return (
+    <span className="bg-pattern" aria-hidden="true">
+      {Array.from({ length: 25 }, (_, i) => (
+        <i key={i} className={show.has(i) ? 'on' : ''} />
+      ))}
+    </span>
+  );
+}
+
+export const MEDALS = ['🥇', '🥈', '🥉'];
+
+export function howTo({ set, pattern, places, paper, help }) {
+  const p = PATTERNS[pattern];
+  const thing = set === 'classic' ? 'number' : 'picture';
+  return {
+    title: 'How to play Bingo',
+    tagline: `Tonight: ${p.name}. ${p.text}.`,
+    steps: [
+      { icon: '📱', title: 'Your card', text: `Everyone has a different card${paper ? ', on their phone or on paper' : ' on their phone'}. The middle square is free.` },
+      { icon: '📣', title: 'Listen for the call', text: `The TV calls one ${thing} at a time, and they stay lit up on the TV.` },
+      { icon: '👆', title: 'Got it? Mark it!', text: `If the ${thing} is on your card, tap it. Keep up: you have to spot it yourself!` },
+      { icon: '🎉', title: 'Shout BINGO!', text: `${p.text}? Hit the BINGO button${paper ? ', or shout if you have a paper card' : ''}. The first one to call it gets the win.` },
+    ],
+    tips: [
+      ...(places > 1 ? [`We keep playing until there's a ${places === 2 ? '2nd' : '2nd and a 3rd'} place.`] : []),
+      `Tapping a square that hasn't been called freezes your card for a few seconds.`,
+      'Missed one? Check the TV and mark it late. It still counts.',
+      ...(help ? ["Players with help see their called squares glow, and they don't get frozen."] : []),
+    ],
+  };
+}

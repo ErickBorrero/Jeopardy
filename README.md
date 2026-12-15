@@ -353,6 +353,28 @@ with their own).
   **S** move the walls · **M** map · **?** how to play. Test screens with computer players:
   `/?game=labyrinth&demo=race`, `&demo=escape`, `&demo=all`, `&demo=over` (add `&style=hedge` or `&style=stone`).
 
+## Bingo
+
+A card on every player's phone, printed cards for anyone who'd rather have paper, and the TV calls.
+
+- **Cards**: Classic (1–75), Pictures (for kids), Christmas, and Disney (characters by name, with an
+  emoji hint). The picture sets are lists of `[emoji, name]` in `game/bingo/cards.json`; a set needs at
+  least 24 and is better with 40 or more.
+- **Ways to win**: any line, four corners, big X, picture frame or blackout. Stop at 1st place or play on
+  for 2nd and 3rd. First places are tallied through **Play again**.
+- **Phones**: players tap the squares themselves, then hit **BINGO!**; the TV checks it, and the first one
+  in gets the place. Tapping a square that hasn't been called freezes the card for 3 seconds. Turn on
+  🧒 **Help** next to a player in setup to make their called squares glow (and never freeze).
+- **Printed cards**: 🖨 **Print cards** in setup (or `/?game=bingo&print=1`), 1, 2 or 4 to a page. The
+  number at the bottom makes the card: when someone shouts, press **C** (or use the host remote), type
+  the number, and the TV shows whether it's a bingo. Changing a set in `cards.json` changes its cards, so
+  print new ones after that.
+- The TV reads each call out loud (🗣 in the top bar turns it off).
+- Settings and sounds are in `game/bingo/config.json`; your own mp3s go in `public/sounds/bingo/`.
+- Host keys: **Enter** next call · **R** say it again · **U** take it back · **C** check a printed card ·
+  **?** how to play. Test screens: `/?game=bingo&demo=howto`, `&demo=play`, `&demo=win`, `&demo=check`,
+  `&demo=over` (add `&set=kids`, `christmas` or `disney`).
+
 ### How to play screens
 
 `src/components/HowToPlay.jsx` is a shared rules screen for any game: show it full screen after
