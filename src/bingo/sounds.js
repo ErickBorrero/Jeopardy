@@ -5,8 +5,9 @@
 //
 // One-shot sounds: start (the game begins), call (a new ball), bingo (someone got it),
 //                  notYet (a printed card that isn't a bingo), winner (the end of the game)
-// Music (files only, silent without one): intro (the start screens, once), think (loops while
-//                  playing). config.json -> "musicVolume" sets how loud each is: 0 to 1
+// Music (files only, silent without one): music (one track that never stops: it starts on the setup
+//                  screen and loops through every round). Or, with no "music", two separate ones:
+//                  intro (the start screens, once) and think (loops while playing). config.json -> "musicVolume" sets how loud each is: 0 to 1
 import { isMuted, tone } from '../sounds.js';
 import { config } from './content.js';
 
@@ -61,6 +62,9 @@ export function playBingo(name) {
 let music = null; // { audio, volume }
 const duck = (on) => music && (music.audio.volume = music.volume * (on ? 0.35 : 1));
 
+// Where "music" got to, so turning the sound off and on doesn't start it over.
+let musicAt = 0;
+
 export function loopBingo(name, { once = false } = {}) {
   const url = config.sounds?.[name];
   if (!url || isMuted()) return () => {};
@@ -69,6 +73,7 @@ export function loopBingo(name, { once = false } = {}) {
   audio.loop = !once;
   const mine = { audio, volume: Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1)) };
   audio.volume = mine.volume;
+  if (name === 'music' && musicAt) audio.addEventListener('loadedmetadata', () => (audio.currentTime = musicAt), { once: true });
   music = mine;
   const events = ['pointerdown', 'keydown'];
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
@@ -78,6 +83,7 @@ export function loopBingo(name, { once = false } = {}) {
     stopped = true;
     detach();
     audio.pause();
+    if (name === 'music' && audio.currentTime) musicAt = audio.currentTime;
     if (music === mine) music = null;
   };
 }

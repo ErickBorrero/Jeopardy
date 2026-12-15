@@ -206,7 +206,8 @@ export default function BingoApp() {
   }, [act, showPhones, rules]);
 
   const playing = game && ['play', 'win'].includes(game.phase);
-  const music = !game || game.phase === 'howto' ? 'intro' : playing ? 'think' : null;
+  // One track for the whole evening when there is one (it never restarts between screens).
+  const music = config.sounds?.music ? 'music' : !game || game.phase === 'howto' ? 'intro' : playing ? 'think' : null;
   useEffect(() => (music ? loopBingo(music, { once: music === 'intro' }) : undefined), [music, muted]);
 
   const toggleMute = () => {
