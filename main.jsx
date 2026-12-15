@@ -1,0 +1,132 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import PhoneEntry from './shared/phones/PhoneEntry.jsx';
+import GameMenu from './shared/components/GameMenu.jsx';
+import './shared/styles.css';
+
+const root = createRoot(document.getElementById('root'));
+const params = new URLSearchParams(window.location.search);
+
+// Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
+// The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction),
+// &host=wavelength (Wavelength), &host=codenames (Codenames),
+// &host=labyrinth (Labyrinth), &host=bingo (Bingo) or &host=1 (Family Feud).
+const room = params.get('room');
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth or ?game=bingo. Without it, the menu is shown.
+const which = params.get('game');
+
+const loading = (text) => root.render(<div className="loading">{text}</div>);
+
+if (room !== null && params.get('host') === 'bingo') {
+  import('./games/bingo/Remote.jsx').then(({ default: BingoRemote }) => root.render(<BingoRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'labyrinth') {
+  import('./games/labyrinth/Remote.jsx').then(({ default: LabyrinthRemote }) => root.render(<LabyrinthRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'codenames') {
+  import('./games/codenames/Remote.jsx').then(({ default: CodenamesRemote }) => root.render(<CodenamesRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'wavelength') {
+  import('./games/wavelength/Remote.jsx').then(({ default: WavelengthRemote }) => root.render(<WavelengthRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'chain') {
+  import('./games/chain/Remote.jsx').then(({ default: ChainRemote }) => root.render(<ChainRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'millionaire') {
+  import('./games/millionaire/Remote.jsx').then(({ default: MillionaireRemote }) =>
+    root.render(<MillionaireRemote code={room.trim().toUpperCase()} />)
+  );
+} else if (room !== null && params.get('host') === 'jeopardy') {
+  import('./games/jeopardy/Remote.jsx').then(({ default: JeopardyRemote }) =>
+    root.render(<JeopardyRemote code={room.trim().toUpperCase()} />)
+  );
+} else if (room !== null && params.get('host') !== null) {
+  import('./games/feud/Remote.jsx').then(({ default: HostRemote }) =>
+    root.render(<HostRemote code={room.trim().toUpperCase()} />)
+  );
+} else if (room !== null) {
+  root.render(<PhoneEntry code={room.trim().toUpperCase()} />);
+} else if (which === 'feud') {
+  loading('Loading survey questions…');
+  Promise.all([import('./games/feud/FeudApp.jsx'), import('./games/feud/content.js')]).then(async ([app, content]) => {
+    await content.loadFeud();
+    const FeudApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <FeudApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'millionaire') {
+  loading('Loading questions…');
+  Promise.all([import('./games/millionaire/MillionaireApp.jsx'), import('./games/millionaire/content.js')]).then(async ([app, content]) => {
+    await content.loadMillionaire();
+    const MillionaireApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <MillionaireApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'chain') {
+  loading('Loading chains…');
+  Promise.all([import('./games/chain/ChainApp.jsx'), import('./games/chain/content.js')]).then(async ([app, content]) => {
+    await content.loadChains();
+    const ChainApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <ChainApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'wavelength') {
+  loading('Loading cards…');
+  Promise.all([import('./games/wavelength/WavelengthApp.jsx'), import('./games/wavelength/content.js')]).then(async ([app, content]) => {
+    await content.loadCards();
+    const WavelengthApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <WavelengthApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'codenames') {
+  loading('Loading words…');
+  Promise.all([import('./games/codenames/CodenamesApp.jsx'), import('./games/codenames/content.js')]).then(async ([app, content]) => {
+    await content.loadWords();
+    const CodenamesApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <CodenamesApp />
+      </React.StrictMode>
+    );
+  });
+} else if (which === 'labyrinth') {
+  loading('Growing the labyrinth…');
+  import('./games/labyrinth/LabyrinthApp.jsx').then(({ default: LabyrinthApp }) =>
+    root.render(
+      <React.StrictMode>
+        <LabyrinthApp />
+      </React.StrictMode>
+    )
+  );
+} else if (which === 'bingo') {
+  loading('Shuffling the cards…');
+  // ?game=bingo&print=1: cards to print.
+  const page = params.get('print') ? import('./games/bingo/PrintCards.jsx') : import('./games/bingo/BingoApp.jsx');
+  page.then(({ default: BingoPage }) =>
+    root.render(
+      <React.StrictMode>
+        <BingoPage />
+      </React.StrictMode>
+    )
+  );
+} else if (which === 'jeopardy') {
+  loading('Loading questions…');
+  Promise.all([import('./games/jeopardy/JeopardyApp.jsx'), import('./games/jeopardy/content.js')]).then(async ([app, content]) => {
+    await content.loadContent();
+    const JeopardyApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <JeopardyApp />
+      </React.StrictMode>
+    );
+  });
+} else {
+  root.render(<GameMenu />);
+}

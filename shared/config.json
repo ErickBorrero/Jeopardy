@@ -1,0 +1,8 @@
+{
+	"sheetUrl": "https://docs.google.com/spreadsheets/d/1h07W9iI2Z-dKN6wdtkgWsWaoz5y1IXKwgTrH0iwgqXQ/edit?usp=sharing",
+	"sounds": {
+		"fanfare": "/sounds/jeopardy/crowd-cheer-and-applause.mp3",
+		"buzz": "/sounds/jeopardy/jeopardy-buzz.mp3",
+		"pop": "/sounds/jeopardy/fireworks-pop.mp3"
+	}
+}

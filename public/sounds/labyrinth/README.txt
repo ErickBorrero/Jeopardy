@@ -1,8 +1,8 @@
-Put your own mp3s for Labyrinth here, then list them in game/labyrinth/config.json -> "sounds".
+Put your own mp3s for Labyrinth here, then list them in games/labyrinth/config.json -> "sounds".
 
 Music: intro (setup and how to play), raceHedge (loops in a hedge maze), raceStone (loops in a stone
 maze), race (loops in a maze without its own song)
-How loud each song is: "musicVolume" in game/labyrinth/config.json (0 to 1).
+How loud each song is: "musicVolume" in games/labyrinth/config.json (0 to 1).
 Sounds: count, go, blackout, shift, peek, hint, finish, hurry, tick, roundOver, winner
 
 Example: "race": "/sounds/labyrinth/race.mp3"

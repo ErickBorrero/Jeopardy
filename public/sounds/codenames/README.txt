@@ -1,4 +1,4 @@
-Codenames sounds go here (mp3). Then list them in game/codenames/config.json -> "sounds",
+Codenames sounds go here (mp3). Then list them in games/codenames/config.json -> "sounds",
 for example: "assassin": "/sounds/codenames/assassin.mp3"
 
 Sounds: deal, clue, right (your own card), bystander, wrong (the other team's card), assassin, turn,

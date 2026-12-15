@@ -1,0 +1,99 @@
+/* Jeopardy's own styles (the shared ones are in shared/styles.css). */
+
+/* Board and setup */
+.splash { margin-top: 18vh; gap: 2rem; }
+.board { flex: 1; display: grid; gap: 6px; min-height: 60vh; }
+.cell {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--blue); border: 2px solid #000; padding: 0.5rem;
+}
+.cell.category {
+  background: linear-gradient(#1426d8, var(--blue)); text-transform: uppercase; font-weight: 800;
+  font-size: clamp(0.8rem, 1.6vw, 1.4rem); min-height: 5rem; text-shadow: 2px 2px 0 #000; letter-spacing: 0.03em;
+}
+.cell.value {
+  font-family: Impact, 'Arial Narrow Bold', sans-serif; color: var(--gold); cursor: pointer;
+  font-size: clamp(1.6rem, 4vw, 3.2rem); text-shadow: 3px 3px 0 #000; transition: transform 0.1s, filter 0.1s;
+}
+.cell.value:hover:not(:disabled) { filter: brightness(1.4); transform: scale(1.03); }
+.cell.value:disabled { cursor: default; background: #050a4a; }
+.cell.empty { background: #050a4a; }
+.board-picker { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; }
+.board-picker select {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  border: 2px solid #5566ff;
+  background: #fff;
+  color: #111;
+}
+.board-picker .muted { font-weight: 400; }
+
+/* Scoreboard */
+.scoreboard { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+.team { min-width: 150px; flex: 1; max-width: 260px; background: rgba(0, 0, 0, 0.35); border: 3px solid transparent; border-radius: 8px; padding: 0.5rem; text-align: center; }
+.team.active { border-color: var(--gold); background: rgba(255, 204, 51, 0.12); }
+.team-name { font: inherit; font-weight: 700; color: var(--white); background: none; border: none; cursor: pointer; font-size: 1.05rem; }
+.team-score { font-family: Impact, sans-serif; font-size: 2.2rem; color: var(--gold); }
+.team-score.negative { color: #ff6b6b; }
+.scoreboard.many { gap: 0.5rem; }
+.scoreboard.many .team { min-width: 110px; padding: 0.35rem; }
+.scoreboard.many .team-name { font-size: 0.95rem; }
+.scoreboard.many .team-score { font-size: 1.6rem; }
+
+/* Clue and judging */
+.clue-text { font-size: clamp(1.4rem, 3.5vw, 2.6rem); font-weight: 700; text-transform: uppercase; line-height: 1.3; text-shadow: 2px 2px 0 #000; }
+.clue-image { max-width: 100%; max-height: 40vh; border-radius: 6px; }
+.timer { position: relative; width: min(500px, 100%); height: 1.8rem; background: rgba(0, 0, 0, 0.45); border-radius: 999px; overflow: hidden; }
+.timer-bar { position: absolute; inset: 0 auto 0 0; background: #2d9cdb; transition: width 1s linear; }
+.timer.low .timer-bar { background: #e74c3c; }
+.timer span { position: relative; font-weight: 800; line-height: 1.8rem; }
+.judge { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.judge-team { display: flex; align-items: center; gap: 0.4rem; background: rgba(0, 0, 0, 0.3); padding: 0.4rem 0.7rem; border-radius: 8px; font-weight: 600; }
+.judge-team .btn { padding: 0.3rem 0.8rem; }
+.buzzed-in { font-family: Impact, sans-serif; font-size: clamp(2rem, 6vw, 3.5rem); color: var(--gold); text-shadow: 3px 3px 0 #000; animation: pulse 0.5s infinite alternate; }
+.buzz-open { font-weight: 800; font-size: 1.4rem; color: #7dffa8; animation: pulse 0.8s infinite alternate; }
+.judge-team.buzzed { outline: 3px solid var(--gold); background: rgba(255, 204, 51, 0.25); }
+.buzzed-name { font-size: clamp(1.2rem, 3vw, 1.8rem); font-weight: 700; }
+.buzz-opening { font-weight: 800; font-size: 1.4rem; opacity: 0.75; }
+
+/* Final Jeopardy */
+.wagers { display: flex; flex-direction: column; gap: 0.5rem; width: min(480px, 100%); }
+.wager-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 600; }
+.wager-row input { width: 8rem; text-align: right; }
+.final-status { opacity: 0.7; }
+.final-status.in { opacity: 1; color: #7dffa8; font-weight: 700; }
+.answer-status { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: center; font-weight: 600; }
+.final-answers { display: flex; flex-direction: column; gap: 0.6rem; width: min(760px, 100%); }
+.final-answer-row { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr auto; gap: 1rem; align-items: center; background: rgba(0, 0, 0, 0.35); padding: 0.6rem 1rem; border-radius: 8px; text-align: left; }
+.final-answer-who { font-weight: 700; }
+.final-answer-who .muted { display: block; font-weight: 400; }
+.final-answer-text { font-size: clamp(1.1rem, 2.4vw, 1.6rem); font-weight: 700; color: var(--gold); word-break: break-word; }
+.final-answer-judge { display: flex; gap: 0.4rem; }
+.final-answer-judge .btn { padding: 0.35rem 0.9rem; }
+
+/* Host remote (the host's phone) */
+.phone.remote-j { justify-content: flex-start; gap: 0.8rem; padding-top: 0.8rem; user-select: text; -webkit-user-select: text; }
+.rj-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; font-size: 0.9rem; }
+.rj-title { font-weight: 800; white-space: nowrap; }
+.rj-scores { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; justify-content: flex-end; }
+.rj-scores b { color: var(--gold); }
+.rj-active { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.rj-status { font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.04em; }
+.rj-clue { font-size: 1.15rem; font-weight: 600; }
+.rj-answer-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; margin-bottom: -0.5rem; }
+.rj-answer { font-size: 1.6rem; width: 100%; word-break: break-word; }
+.rj-buttons { width: 100%; display: flex; flex-direction: column; gap: 0.55rem; align-items: stretch; }
+.rj-big { font-size: 1.2rem; padding: 0.85rem; }
+.rj-buzz { font-weight: 800; font-size: 1.2rem; color: var(--gold); }
+.rj-judge { justify-content: space-between; font-size: 1.15rem; }
+.rj-judge span { flex: 1; text-align: left; }
+.rj-judge .btn { padding: 0.55rem 1.3rem; font-size: 1.2rem; }
+.rj-box { width: 100%; display: flex; flex-direction: column; gap: 0.6rem; align-items: center; background: rgba(0, 0, 0, 0.3); border-radius: 8px; padding: 0.8rem; }
+.rj-final-row { text-align: left; width: 100%; }
+.rj-hint { margin: 0; }
+.rj-board { display: grid; gap: 3px; width: 100%; }
+.rj-cat { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; background: rgba(0, 0, 0, 0.35); padding: 0.3rem 0.1rem; border-radius: 4px; display: grid; place-items: center; word-break: break-word; }
+.rj-cell { font: inherit; font-family: Impact, sans-serif; font-size: 1rem; color: var(--gold); background: var(--blue); border: 1px solid #000; border-radius: 4px; padding: 0.6rem 0; cursor: pointer; }
+.rj-cell:disabled { background: rgba(0, 0, 0, 0.3); cursor: default; }
