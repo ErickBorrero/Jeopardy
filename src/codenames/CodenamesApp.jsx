@@ -78,6 +78,8 @@ function soundsFor(prev, next) {
     const k = next.key[i];
     const mine = next.mode === 'coop' ? 'f' : TEAM_KEYS[prev.turn];
     playCode(k === 'a' ? 'assassin' : k === mine ? 'right' : k === 'n' ? 'bystander' : 'wrong');
+    // Your own assassin sound gets the ending to itself: no winner / lost sound on top of it.
+    if (next.phase === 'over' && k === 'a' && config.sounds?.assassin) return;
     if (next.phase === 'over') playCode(next.winner === 'board' ? 'lost' : 'winner', k === 'a' ? 1600 : 900);
     else if (next.turnNo !== prev.turnNo) playCode('turn', 900);
     return;
@@ -290,9 +292,10 @@ export default function CodenamesApp() {
     return () => window.removeEventListener('keydown', onKey);
   }); // re-attached every render so it sees the latest selection
 
-  // Music: the intro on the setup / how-to-play screens, once; the think music while a team guesses.
-  const music = !game || game.phase === 'intro' ? 'intro' : game.phase === 'guess' ? `think:${game.turnNo}` : null;
-  useEffect(() => (music ? loopCode(music.split(':')[0], { once: music === 'intro' }) : undefined), [music, muted]);
+  const playing = game && !['intro', 'over'].includes(game.phase);
+  // Music: the intro on the setup / how-to-play screens, once; the think music for the whole round (clues and guessing).
+  const music = !game || game.phase === 'intro' ? 'intro' : playing ? 'think' : null;
+  useEffect(() => (music ? loopCode(music, { once: music === 'intro' }) : undefined), [music, muted]);
 
   const toggleMute = () => {
     setMuted(!muted);
@@ -300,7 +303,6 @@ export default function CodenamesApp() {
   };
 
   const howToProps = game ? howToSteps(game.mode, { timer: game.timer, turns: game.turns, coop: game.cfg.coop, pictures: game.set === 'pictures' }) : null;
-  const playing = game && !['intro', 'over'].includes(game.phase);
   return (
     <div className="app cn-app">
       <header className="topbar">

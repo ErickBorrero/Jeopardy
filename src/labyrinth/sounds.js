@@ -6,7 +6,9 @@
 // One-shot sounds: count (3, 2, 1), go, blackout, shift (walls moving), peek (map on the TV), hint,
 //                  finish (someone made it), hurry (the last-chance clock), tick (last 10 seconds),
 //                  roundOver, winner
-// Music (files only, silent without one): intro (setup / how to play, once), race (loops during a race)
+// Music (files only, silent without one): intro (setup / how to play, once), raceHedge / raceStone (loop
+//                  during a race in that kind of maze), race (loops in a maze without its own song).
+//                  config.json -> "musicVolume" sets how loud each is: 0 to 1
 import { isMuted, tone } from '../sounds.js';
 import config from '../../game/labyrinth/config.json';
 
@@ -76,6 +78,12 @@ export function playLab(name, delay = 0) {
   audio.play().catch(() => synth[name]?.());
 }
 
+// The song for a race, by the kind of walls: 'hedge' or 'stone'.
+export function raceMusic(style) {
+  const own = style === 'stone' ? 'raceStone' : 'raceHedge';
+  return config.sounds?.[own] ? own : 'race';
+}
+
 // Music from a file, on a loop (or once). Returns a stop function. Does nothing without a file.
 export function loopLab(name, { once = false } = {}) {
   const url = config.sounds?.[name];
@@ -83,6 +91,7 @@ export function loopLab(name, { once = false } = {}) {
   let stopped = false;
   const audio = new Audio(url);
   audio.loop = !once;
+  audio.volume = Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
   const events = ['pointerdown', 'keydown'];
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
   const retry = () => !stopped && audio.play().then(detach, () => {});

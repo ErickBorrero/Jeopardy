@@ -6,18 +6,18 @@
 	"turnOptions": [6, 7, 8, 9, 10, 0],
 	"coop": { "family": 12, "assassins": 2 },
 	"sounds": {
-		"intro": "",
-		"deal": "",
+		"intro": "/sounds/codenames/intro-music.mp3",
+		"deal": "/sounds/codenames/deal-cards.mp3#t=0.2",
 		"clue": "",
-		"right": "",
+		"right": "/sounds/codenames/correct-answer.mp3",
 		"bystander": "",
 		"wrong": "",
-		"assassin": "",
+		"assassin": "/sounds/codenames/assassin-card.mp3#t=0.75",
 		"turn": "",
-		"tick": "",
+		"tick": "/sounds/codenames/clock-tick.mp3",
 		"timeUp": "",
 		"winner": "",
 		"lost": "",
-		"think": ""
+		"think": "/sounds/codenames/round-music.mp3"
 	}
 }

@@ -8,7 +8,7 @@ import config from '../../game/labyrinth/config.json';
 import { COLORS, MAX_PLAYERS, botMove, canMove, distances, finishView, goalCells, isGoal, makeMaze, pointsFor, shiftWalls, standings, startSpots } from './game.js';
 import { Stage, splitCols } from './world.js';
 import { Walker } from './walker.js';
-import { loopLab, playLab } from './sounds.js';
+import { loopLab, playLab, raceMusic } from './sounds.js';
 import { EVENTS, MODES, MapView, STYLES, medal } from './parts.jsx';
 import { isMuted, setMuted } from '../sounds.js';
 import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, startHost, syncGame, useBuzzHost } from '../buzz/host.js';
@@ -354,7 +354,7 @@ export default function LabyrinthApp() {
   }, [act, howTo, showPhones]);
 
   const racing = game && ['ready', 'race'].includes(game.phase);
-  const music = !game || game.phase === 'intro' ? 'intro' : racing ? 'race' : null;
+  const music = !game || game.phase === 'intro' ? 'intro' : racing ? raceMusic(game.style) : null;
   useEffect(() => (music ? loopLab(music, { once: music === 'intro' }) : undefined), [music, muted]);
 
   // Demo screens

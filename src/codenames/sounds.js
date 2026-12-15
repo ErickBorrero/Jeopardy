@@ -7,7 +7,7 @@
 //                  bystander (a bystander), wrong (the other team's word), assassin, turn (the other
 //                  team is up), tick (each second of the last 10), timeUp, winner, lost (co-op loss)
 // Music (files only, silent without one): intro (the setup/how-to-play screens, once), think
-//                  (loops while a team is guessing)
+//                  (loops for the whole round: clues and guessing)
 import { isMuted, tone } from '../sounds.js';
 import { config } from './content.js';
 

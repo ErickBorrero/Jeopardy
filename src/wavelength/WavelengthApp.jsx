@@ -289,16 +289,16 @@ export default function WavelengthApp() {
     if (!['think', 'guess'].includes(game?.phase)) setPeek(null);
   }, [game?.phase]);
 
-  // Music: the intro on the start screens, once; the think music while the family talks it over.
-  const music = !game || game.phase === 'intro' ? 'intro' : game.phase === 'guess' ? `think:${game.card}:${cardId}` : null;
-  useEffect(() => (music ? loopWave(music.split(':')[0], { once: music === 'intro' }) : undefined), [music, muted]);
+  const playing = game && !['intro', 'over'].includes(game.phase);
+  // Music: the intro on the start screens, once; the think music for the whole game, card after card.
+  const music = !game || game.phase === 'intro' ? 'intro' : playing ? 'think' : null;
+  useEffect(() => (music ? loopWave(music, { once: music === 'intro' }) : undefined), [music, muted]);
 
   const toggleMute = () => {
     setMuted(!muted);
     setMutedState(!muted);
   };
 
-  const playing = game && !['intro', 'over'].includes(game.phase);
   return (
     <div className="app wl-app">
       <header className="topbar">

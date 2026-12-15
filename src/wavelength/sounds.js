@@ -7,8 +7,8 @@
 //                  tick (each second of the last 10), reveal (the shutter opens), bullseye (4 points),
 //                  good (3), ok (2), miss (0), bonusCard (a bullseye earned an extra card),
 //                  winner (the end of the game)
-// Music (files only, silent without one): intro (the setup/start screen, once), think (loops while
-//                  the family talks it over)
+// Music (files only, silent without one): intro (the setup/start screen, once), think (loops for
+//                  the whole game). config.json -> "musicVolume" sets how loud each is: 0 to 1
 import { isMuted, tone } from '../sounds.js';
 import { config } from './content.js';
 
@@ -96,6 +96,7 @@ export function loopWave(name, { once = false } = {}) {
   let stopped = false;
   const audio = new Audio(url);
   audio.loop = !once;
+  audio.volume = Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
   const events = ['pointerdown', 'keydown'];
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
   const retry = () => !stopped && audio.play().then(detach, () => {});
