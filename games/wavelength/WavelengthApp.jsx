@@ -9,11 +9,11 @@ import { SETS, complete, familyDial, guessers, publicView, ratingFor, reduce, se
 import { loopWave, playWave } from './sounds.js';
 import Dial, { Ends } from './Dial.jsx';
 import { isMuted, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
-import { phoneNames } from '../../shared/components/TeamPicker.jsx';
+import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
 import { useNow } from '../../shared/time.js';
 import './wavelength.css';
 
@@ -389,7 +389,6 @@ function WavelengthSetup({ onStart, onPhones }) {
       return next;
     });
   const [names, setNames] = useState(['Player 1', 'Player 2', 'Player 3']);
-  const [excluded, setExcluded] = useState([]);
   const [playerSets, setPlayerSets] = useState({}); // lowercased name → set, when it differs from the main set
   const [, rerender] = useState(0);
   useEffect(() => onSheetScores(() => rerender((n) => n + 1)), []);
@@ -397,7 +396,7 @@ function WavelengthSetup({ onStart, onPhones }) {
 
   // Everyone who joins from a phone becomes a player; typed names are for players without a phone.
   const typed = new Set(names.map(norm).filter(Boolean));
-  const phones = phoneNames(host, excluded).filter((n) => !typed.has(norm(n)));
+  const phones = phoneNames(host).filter((n) => !typed.has(norm(n)));
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (phones.length && !touched) {
@@ -472,6 +471,7 @@ function WavelengthSetup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      <RemovedPhones />
       <p className="muted wl-note">
         Phones move their own marker on the dial. Players without a phone just talk it over; the host moves the dial for them.
       </p>
@@ -480,7 +480,7 @@ function WavelengthSetup({ onStart, onPhones }) {
         <div className="team-row phone-row" key={`phone-${n}`}>
           <span className="phone-player">📱 {n}</span>
           {setPicker(n)}
-          <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(n)])} aria-label={`Remove ${n}`}>
+          <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
             ✕
           </button>
         </div>

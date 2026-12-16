@@ -11,12 +11,12 @@ import { Walker } from './walker.js';
 import { loopLab, playLab, raceMusic } from './sounds.js';
 import { EVENTS, MODES, MapView, STYLES, medal } from './parts.jsx';
 import { isMuted, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
-import { phoneNames } from '../../shared/components/TeamPicker.jsx';
+import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
 import { secs, useNow } from '../../shared/time.js';
 import './labyrinth.css';
 
@@ -641,10 +641,9 @@ function Setup({ onStart, onPhones }) {
       }
       return next;
     });
-  const [excluded, setExcluded] = useState([]);
   const [bots, setBots] = useState([]);
   const host = useBuzzHost();
-  const phones = phoneNames(host, excluded).slice(0, MAX_PLAYERS);
+  const phones = phoneNames(host).slice(0, MAX_PLAYERS);
   const computer = bots.slice(0, MAX_PLAYERS - phones.length);
   const pick = (label, key, options) => (
     <label className="lab-option">
@@ -707,12 +706,13 @@ function Setup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      <RemovedPhones />
       {phones.map((n, i) => (
         <div className="team-row" key={n}>
           <span className="phone-player" style={{ '--me': COLORS[i] }}>
             <i className="lab-dot" /> {n}
           </span>
-          <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(n)])} aria-label={`Remove ${n}`}>
+          <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
             ✕
           </button>
         </div>

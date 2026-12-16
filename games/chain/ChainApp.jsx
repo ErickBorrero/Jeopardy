@@ -12,9 +12,9 @@ import { loopChain, playChain, stopChain } from './sounds.js';
 import { Countdown, Ladder, RunClock, otherEnd, points } from './parts.jsx';
 import { secs } from '../../shared/time.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, setHostInfo, setPhoneTeams, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import TeamPicker, { ModeSwitch, membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
+import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './chain.css';
@@ -370,7 +370,6 @@ function ChainSetup({ onStart, onPhones }) {
   const [soloName, setSoloName] = useState('');
   const [teamNames, setTeamNames] = useState(['Team 1', 'Team 2']);
   const [assign, setAssign] = useState({});
-  const [excluded, setExcluded] = useState([]);
   const [teamSets, setTeamSets] = useState({}); // race: team index → chain set, when it differs
   const host = useBuzzHost();
   const solo = s.mode === 'solo';
@@ -378,7 +377,7 @@ function ChainSetup({ onStart, onPhones }) {
 
   // Everyone who joins from a phone becomes a player, or goes on a team.
   const typed = new Set(teamsMode ? [] : names.map(norm).filter(Boolean));
-  const phones = phoneNames(host, excluded).filter((n) => !typed.has(norm(n)));
+  const phones = phoneNames(host).filter((n) => !typed.has(norm(n)));
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (phones.length && !touched && !teamsMode) {
@@ -460,6 +459,7 @@ function ChainSetup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      <RemovedPhones />
       {s.mode === 'race' && host.status === 'off' && <p className="muted">Race mode is made for phones: each team types its guesses on a phone. Without phones, type them on this screen.</p>}
 
       {solo ? (
@@ -476,14 +476,14 @@ function ChainSetup({ onStart, onPhones }) {
               phones={phones}
               assign={assign}
               onAssign={setAssign}
-              onRemovePhone={(m) => setExcluded([...excluded, norm(m)])}
+              onRemovePhone={removePhone}
             />
           ) : (
             <>
               {phones.map((n) => (
                 <div className="team-row phone-row" key={`phone-${n}`}>
                   <span className="phone-player">📱 {n}</span>
-                  <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(n)])} aria-label={`Remove ${n}`}>
+                  <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
                     ✕
                   </button>
                 </div>

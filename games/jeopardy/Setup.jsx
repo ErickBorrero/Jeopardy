@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { config, categories, source, boards, currentBoard, loadBoard } from './content.js';
 import { playIntro } from './sounds.js';
-import { startHost, useBuzzHost } from '../../shared/phones/host.js';
-import TeamPicker, { ModeSwitch, membersOf, phoneNames } from '../../shared/components/TeamPicker.jsx';
+import { removePhone, startHost, useBuzzHost } from '../../shared/phones/host.js';
+import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneNames } from '../../shared/components/TeamPicker.jsx';
 
 const norm = (s) => s.trim().toLowerCase();
 
@@ -30,13 +30,12 @@ export default function Setup({ onStart, onPhones }) {
   // Everyone who joins from a phone (with their name) becomes their own team.
   const host = useBuzzHost();
   const [touched, setTouched] = useState(false); // has the host edited the typed-in teams?
-  const [excluded, setExcluded] = useState([]); // phone players the host removed
   const typed = new Set(names.map(norm).filter(Boolean));
   const phoneTeams = [];
   for (const p of host.status === 'ready' ? host.phones : []) {
     const n = (p.name || '').trim();
     const key = norm(n);
-    if (!n || typed.has(key) || excluded.includes(key) || phoneTeams.some((t) => norm(t) === key)) continue;
+    if (!n || typed.has(key) || host.removed.includes(key) || phoneTeams.some((t) => norm(t) === key)) continue;
     phoneTeams.push(n);
   }
   const shownPhones = phoneTeams.slice(0, Math.max(0, max - names.length));
@@ -63,7 +62,6 @@ export default function Setup({ onStart, onPhones }) {
     setTouched(true);
     setNames(names.filter((_, idx) => idx !== i));
   };
-  const removePhone = (name) => setExcluded([...excluded, norm(name)]);
 
   // Intro music plays while teams are being set up.
   useEffect(() => playIntro(), []);
@@ -71,7 +69,7 @@ export default function Setup({ onStart, onPhones }) {
   const start = (e) => {
     e.preventDefault();
     if (teamMode) {
-      const phones = phoneNames(host, excluded);
+      const phones = phoneNames(host);
       const tnames = teamNames.map((n, i) => n.trim() || `Team ${i + 1}`);
       if (tnames.length) onStart(tnames, membersOf(assign, phones, tnames.length));
       return;
@@ -133,12 +131,13 @@ export default function Setup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      <RemovedPhones />
       {teamMode ? (
         <>
           <TeamPicker
             teamNames={teamNames}
             onTeamNames={setTeamNames}
-            phones={phoneNames(host, excluded)}
+            phones={phoneNames(host)}
             assign={assign}
             onAssign={setAssign}
             onRemovePhone={removePhone}

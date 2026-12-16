@@ -2,6 +2,9 @@
 // the phones that aren't on a team yet, and a shuffle. Used by Jeopardy, Family Feud and
 // Millionaire. Phones left off a team pick one on their phone when the game starts.
 
+import { useEffect } from 'react';
+import { restoreAllPhones, restorePhone, useBuzzHost } from '../phones/host.js';
+
 export const normName = (s) => (s || '').trim().toLowerCase();
 
 // assign: { lowercased phone name: team index }
@@ -21,14 +24,36 @@ export function phoneTeamsOf(teams) {
   return map;
 }
 
-// The names of the phones that joined, once each.
-export function phoneNames(host, excluded = []) {
+// The names of the phones that joined, once each, without the ones the host removed.
+export function phoneNames(host) {
   const out = [];
   for (const p of host.status === 'ready' ? host.phones : []) {
     const n = (p.name || '').trim();
-    if (n && !excluded.includes(normName(n)) && !out.some((x) => normName(x) === normName(n))) out.push(n);
+    if (n && !host.removed.includes(normName(n)) && !out.some((x) => normName(x) === normName(n))) out.push(n);
   }
   return out;
+}
+
+// On every setup screen where phone players can be removed: who was, with a way to bring them back.
+export function RemovedPhones() {
+  const host = useBuzzHost();
+  // Every setup screen starts with nobody removed.
+  useEffect(() => {
+    restoreAllPhones();
+    return restoreAllPhones;
+  }, []);
+  const gone = phoneNames({ ...host, removed: [] }).filter((n) => host.removed.includes(normName(n)));
+  if (!gone.length) return null;
+  return (
+    <div className="removed-phones">
+      <span className="muted">Removed:</span>
+      {gone.map((n) => (
+        <button type="button" key={n} className="btn small" onClick={() => restorePhone(n)} aria-label={`Add ${n} back`}>
+          ↩ Add {n} back
+        </button>
+      ))}
+    </div>
+  );
 }
 
 // fixed: the number of teams can't change (Family Feud's two teams).

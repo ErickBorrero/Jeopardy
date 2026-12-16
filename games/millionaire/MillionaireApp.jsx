@@ -32,13 +32,14 @@ import {
   onRemote,
   setHostInfo,
   setPhoneTeams,
+  removePhone,
   startHost,
   startPoll,
   syncGame,
   useBuzzHost,
 } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import TeamPicker, { ModeSwitch, membersOf, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
+import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './millionaire.css';
@@ -493,13 +494,12 @@ function MilSetup({ onStart, onPhones }) {
 
   // Everyone who joins from a phone (with their name) becomes a player, or goes on a team.
   const [touched, setTouched] = useState(false);
-  const [excluded, setExcluded] = useState([]);
   const typed = new Set(teams ? [] : names.map(norm).filter(Boolean));
   const phonePlayers = [];
   for (const p of host.status === 'ready' ? host.phones : []) {
     const n = (p.name || '').trim();
     const key = norm(n);
-    if (!n || typed.has(key) || excluded.includes(key) || phonePlayers.some((t) => norm(t) === key)) continue;
+    if (!n || typed.has(key) || host.removed.includes(key) || phonePlayers.some((t) => norm(t) === key)) continue;
     phonePlayers.push(n);
   }
   useEffect(() => {
@@ -569,6 +569,7 @@ function MilSetup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      <RemovedPhones />
 
       {teams ? (
         <>
@@ -578,7 +579,7 @@ function MilSetup({ onStart, onPhones }) {
             phones={phonePlayers}
             assign={assign}
             onAssign={setAssign}
-            onRemovePhone={(m) => setExcluded([...excluded, norm(m)])}
+            onRemovePhone={removePhone}
           />
           {teamNames.length > 0 && (
             <div className="mil-team-sets">
@@ -602,7 +603,7 @@ function MilSetup({ onStart, onPhones }) {
             <div className="team-row phone-row" key={`phone-${n}`}>
               <span className="phone-player">📱 {n}</span>
               <SetPicker value={setForName(n)} onChange={(s) => pickSetForName(n, s)} who={n} />
-              <button type="button" className="btn small" onClick={() => setExcluded([...excluded, norm(n)])} aria-label={`Remove ${n}`}>
+              <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
                 ✕
               </button>
             </div>

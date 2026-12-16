@@ -18,6 +18,7 @@ let state = {
   code: null,
   error: null,
   phones: [], // [{ id, team, name }]
+  removed: [], // lowercased names the host took off the setup screen with ✕
   buzz: idleBuzz,
   wager: null, // Daily Double wager asked of a team's phones: { team, min, max, amount }
   final: null, // Final Jeopardy: { stage: 'wager'|'answer'|'done', category, maxes, wagers, answers }
@@ -149,6 +150,9 @@ function handle(id, msg) {
     // connection takes the old one's place. The old tab is told why it was let go.
     entry.device = typeof msg.device === 'string' ? msg.device.slice(0, 40) : null;
     entry.kind = msg.kind === 'remote' ? 'remote' : 'player';
+    // The state sent the moment the connection opened sometimes never arrives, which left the phone
+    // on "Connecting…" for good. By now it's surely listening, so send it again.
+    send(entry);
     if (!entry.device) return;
     conns.forEach((other, otherId) => {
       if (otherId === id || other.device !== entry.device || other.kind !== entry.kind) return;
@@ -178,6 +182,9 @@ function handle(id, msg) {
     entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
     // auto: the phone is (re)joining on its own, so it goes back to the team the TV gave it.
     if (entry.team == null && msg.auto) entry.team = assignedTeam(entry.name);
+    // back: somebody opened the page or typed their name just now, so a removed player is back on
+    // purpose. (A phone that only lost its connection for a moment stays removed.)
+    if (msg.back) restorePhone(entry.name);
     emit();
     send(entry);
   } else if (msg.type === 'buzz') {
@@ -250,8 +257,10 @@ function connect(code, attempt) {
   sweepTimer = setInterval(sweep, 3000);
 
   // Lost touch with the PeerJS server (not the phones): ask to be re-registered.
+  // Not when we let go of it ourselves: destroy() says 'disconnected' first, and reconnecting then
+  // would hold on to the room code, so turning phones back on would need a new one.
   p.on('disconnected', () => {
-    if (!p.destroyed) p.reconnect();
+    if (peer === p && !p.destroyed) p.reconnect();
   });
 
   p.on('error', (err) => {
@@ -259,8 +268,8 @@ function connect(code, attempt) {
     if (err.type === 'unavailable-id') {
       // The code is still held, usually by this same TV from just before a refresh.
       // Give the server a moment to let it go, then pick a fresh code.
-      p.destroy();
       peer = null;
+      p.destroy();
       if (attempt < 3) setTimeout(() => peer === null && connect(code, attempt + 1), 2500);
       else connect(newRoomCode(), 0);
     } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(err.type)) {
@@ -290,10 +299,26 @@ export function stopHost() {
   clearInterval(sweepTimer);
   conns.forEach(({ conn }) => conn.close());
   conns.clear();
-  if (peer) peer.destroy();
+  const old = peer;
   peer = null;
-  state = { ...state, buzz: idleBuzz, wager: null, final: null, poll: null };
+  old?.destroy();
+  state = { ...state, removed: [], buzz: idleBuzz, wager: null, final: null, poll: null };
   emit({ status: 'off', error: null });
+}
+
+// The ✕ next to a phone player on a setup screen, and bringing them back. The phone stays
+// connected the whole time; phoneNames() just leaves removed players out.
+const nameKey = (name) => (name || '').trim().toLowerCase();
+export function removePhone(name) {
+  const key = nameKey(name);
+  if (key && !state.removed.includes(key)) emit({ removed: [...state.removed, key] });
+}
+export function restorePhone(name) {
+  const key = nameKey(name);
+  if (state.removed.includes(key)) emit({ removed: state.removed.filter((k) => k !== key) });
+}
+export function restoreAllPhones() {
+  if (state.removed.length) emit({ removed: [] });
 }
 
 // Called by App whenever the game changes, so phones see the teams and scores.

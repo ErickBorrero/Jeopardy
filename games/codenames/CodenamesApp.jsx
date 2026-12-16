@@ -9,12 +9,12 @@ import { loopCode, playCode } from './sounds.js';
 import Grid from './Grid.jsx';
 import { CLUE_TEXT, ClueForm, TEAM_CLASS, clueText, howToSteps, teamName } from './parts.jsx';
 import { isMuted, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
-import { phoneNames } from '../../shared/components/TeamPicker.jsx';
+import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
 import { secs, useNow } from '../../shared/time.js';
 import './codenames.css';
 
@@ -400,7 +400,6 @@ function CodenamesSetup({ onStart, onPhones }) {
       return next;
     });
   const [names, setNames] = useState(['Player 1', 'Player 2', 'Player 3', 'Player 4']);
-  const [excluded, setExcluded] = useState([]);
   const [teamOf, setTeamOf] = useState({}); // lowercased name → 0 / 1
   const [spies, setSpies] = useState([null, null]); // lowercased names
   const host = useBuzzHost();
@@ -408,7 +407,7 @@ function CodenamesSetup({ onStart, onPhones }) {
 
   // Everyone who joins from a phone becomes a player; typed names are for players without a phone.
   const typed = new Set(names.map(norm).filter(Boolean));
-  const phones = phoneNames(host, excluded).filter((n) => !typed.has(norm(n)));
+  const phones = phoneNames(host).filter((n) => !typed.has(norm(n)));
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     if (phones.length && !touched) {
@@ -477,7 +476,7 @@ function CodenamesSetup({ onStart, onPhones }) {
         <button
           type="button"
           className="btn small"
-          onClick={() => (p.phone ? setExcluded([...excluded, norm(p.name)]) : edit(names.filter((_, j) => j !== p.index)))}
+          onClick={() => (p.phone ? removePhone(p.name) : edit(names.filter((_, j) => j !== p.index)))}
           aria-label={`Remove ${p.name}`}
         >
           ✕
@@ -528,6 +527,7 @@ function CodenamesSetup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      <RemovedPhones />
       <p className="muted cn-note">
         {coop
           ? 'Everyone takes a turn as the spymaster, in this order. Spymasters see the key on their phone; a spymaster without a phone can peek on the TV (P).'

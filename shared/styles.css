@@ -188,6 +188,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .team-unassigned { display: flex; flex-direction: column; gap: 0.4rem; }
 .team-unassigned h3 { margin: 0.4rem 0 0; font-size: 1rem; }
 .team-put { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-left: auto; }
+.removed-phones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .team-members-line { display: block; font-size: 0.8rem; opacity: 0.8; font-weight: 400; }
 
 /* ---- How to play (shared by every game: components/HowToPlay.jsx) */

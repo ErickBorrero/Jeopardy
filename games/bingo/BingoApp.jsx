@@ -9,12 +9,12 @@ import { hush, isCalling, loopBingo, playBingo, sayCall, setCalling } from './so
 import { Ball, Card, MEDALS, PatternIcon, howTo } from './parts.jsx';
 import { PaperForm } from './Remote.jsx';
 import { isMuted, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
-import { normName, phoneNames } from '../../shared/components/TeamPicker.jsx';
+import { RemovedPhones, normName, phoneNames } from '../../shared/components/TeamPicker.jsx';
 import './bingo.css';
 
 const SAVE_KEY = 'bingo-save-v1';
@@ -317,8 +317,7 @@ function BingoSetup({ onStart, onPhones }) {
     }
   };
   const [paper, setPaper] = useState([]); // names of players with printed cards
-  const [excluded, setExcluded] = useState([]);
-  const phones = phoneNames(host, excluded);
+  const phones = phoneNames(host);
   const taken = new Set(phones.map(normName));
   // Two players can't share a name: a second "Sam" becomes "Sam 2".
   const papers = paper.map((n, i) => {
@@ -406,13 +405,14 @@ function BingoSetup({ onStart, onPhones }) {
           </button>
         </p>
       )}
+      <RemovedPhones />
       {phones.map((n) => (
         <div className="team-row phone-row" key={n}>
           <span className="phone-player">📱 {n}</span>
           <button type="button" className={`btn small ${helped(n) ? 'primary' : ''}`} aria-pressed={helped(n)} onClick={() => toggleHelp(n)} title="Called squares glow on their card">
             {helped(n) ? '🧒 Help on' : '🧒 Help off'}
           </button>
-          <button type="button" className="btn small" onClick={() => setExcluded([...excluded, normName(n)])} aria-label={`Remove ${n}`}>
+          <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
             ✕
           </button>
         </div>

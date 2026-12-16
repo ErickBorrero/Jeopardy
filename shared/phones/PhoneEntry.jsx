@@ -71,6 +71,9 @@ function BuzzerPhone({ code }) {
   const registeredRef = useRef(registered);
   registeredRef.current = registered;
   const connRef = useRef(null);
+  // True after opening the page or typing a name, until the TV has been told. It brings a player
+  // the host removed back onto the setup screen; reconnecting on its own doesn't.
+  const backRef = useRef(true);
   // Quick updates from the TV (Labyrinth: where everyone is) go straight to the game's screen.
   const liveRef = useRef({ last: null, hear: null });
   // Team to (re)join by name. null = the team named after this player; '' = let me pick.
@@ -79,13 +82,18 @@ function BuzzerPhone({ code }) {
   playerRef.current = player.trim();
 
   const send = (msg) => connRef.current?.open && connRef.current.send(msg);
+  const sendJoin = (conn, msg) => {
+    if (!conn?.open) return;
+    conn.send({ type: 'join', ...msg, back: backRef.current });
+    backRef.current = false;
+  };
 
   const joinTeam = (index, teamName) => {
     wantTeam.current = teamName;
     if (teamName == null) localStorage.removeItem(TEAM_KEY);
     else localStorage.setItem(TEAM_KEY, teamName);
     localStorage.setItem(NAME_KEY, playerRef.current);
-    send({ type: 'join', team: index, name: playerRef.current });
+    sendJoin(connRef.current, { team: index, name: playerRef.current });
   };
 
   // Before the game starts: send our name so the TV lists us as a team.
@@ -96,7 +104,8 @@ function BuzzerPhone({ code }) {
     localStorage.removeItem(TEAM_KEY);
     wantTeam.current = null;
     setRegistered(true);
-    send({ type: 'join', team: null, name: playerRef.current });
+    backRef.current = true;
+    sendJoin(connRef.current, { team: null, name: playerRef.current });
   };
 
   // A new Daily Double wager request clears the last one's "sent" state.
@@ -192,15 +201,15 @@ function BuzzerPhone({ code }) {
         if (msg.you == null && registeredRef.current && name) {
           if (!msg.teams.length) {
             // Game not started yet: make sure the TV has our name.
-            if (msg.me !== name) conn.send({ type: 'join', team: null, name });
+            if (msg.me !== name) sendJoin(conn, { team: null, name });
           } else if (wantTeam.current !== '') {
             // Join our own team (named after us) or the team we picked before,
             // after the game starts, a refresh or a dropped connection.
             const target = (wantTeam.current ?? name).toLowerCase();
             const i = msg.teams.findIndex((t) => t.name.trim().toLowerCase() === target);
-            if (i >= 0) conn.send({ type: 'join', team: i, name });
+            if (i >= 0) sendJoin(conn, { team: i, name });
             // No team by that name: the TV may have put us on a team itself (Millionaire's Teams).
-            else if (msg.me !== name) conn.send({ type: 'join', team: null, name, auto: true });
+            else if (msg.me !== name) sendJoin(conn, { team: null, name, auto: true });
           }
         }
         if (msg.buzz.winner != null && msg.buzz.winner === msg.you) navigator.vibrate?.(250);
