@@ -203,3 +203,7 @@ button.cr-word { cursor: pointer; }
 /* race / solo / speed: pick the top or the bottom word to guess */
 .cr-phone-ends { display: flex; gap: 0.5rem; justify-content: center; margin: 0.4rem 0; }
 .cr-phone-ends .btn { flex: 1; max-width: 11rem; }
+
+/* No host */
+.cr-option-note { display: block; font-weight: 400; opacity: 0.75; font-size: 0.85em; }
+.cr-phone-start { font-size: 1.3rem; padding: 0.9rem 1.4rem; }

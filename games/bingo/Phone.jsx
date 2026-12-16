@@ -2,8 +2,8 @@
 // The TV only sends a phone its own card (game.secret).
 import { useEffect, useRef, useState } from 'react';
 import { config, itemOf } from './content.js';
-import { PATTERNS, PLACE, toGo, winningLine } from './game.js';
-import { Card, MEDALS, PatternIcon, callText } from './parts.jsx';
+import { PATTERNS, placeName, toGo, winningLine } from './game.js';
+import { Card, medal, PatternIcon, callText } from './parts.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './bingo.css';
 
@@ -86,7 +86,7 @@ function Play({ x, mine, you, tell }) {
       <div className="bg-phone-top">
         {won ? (
           <div className="bg-phone-won">
-            {MEDALS[won.place]} BINGO! You got {PLACE[won.place]} place!
+            {medal(won.place)} BINGO! You got {placeName(won.place)} place!
           </div>
         ) : x.phase === 'over' ? (
           <div className="bg-phone-won">
@@ -94,7 +94,7 @@ function Play({ x, mine, you, tell }) {
           </div>
         ) : x.phase === 'win' ? (
           <div className="bg-phone-won">
-            {winner?.name} got BINGO! {x.open && <small>Keep your card: {PLACE[x.winners.length]} place is still open.</small>}
+            {winner?.name} got BINGO! {x.open && <small>Keep your card: {placeName(x.winners.length)} place is still open.</small>}
           </div>
         ) : last ? (
           <>

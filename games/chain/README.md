@@ -24,6 +24,11 @@ Teams of one work in every mode ("Everyone for themselves"). Without phones, eac
 
 **Host remote**: in the 📱 Phones panel, scan the Host remote code. It shows every answer and runs the game: top/bottom, ✓/✗, one more letter, skip a team; in race mode, accept a word (for a typo or an answer said out loud), stop a team's clock, and pause the clocks.
 
+**No host** (a checkbox in setup): everyone can play.
+- Classic: the team types its answer on a phone (or on the TV, for a team without one) and the game checks it. After 3 wrong guesses the next team is up; setup has 1, 2, 3, 5, or keep trying until it's right. A team can also pass.
+- Race: the game always checks the answers; this just adds the start and next buttons to the phones.
+- Any player's phone can start the next round. Only the team playing a speed round can start it.
+
 **Host keys** on the TV: Enter start / next · ↑ or T top · ↓ or B bottom · Y right · N wrong · L one more letter · S skip the team · P pause (race) · U undo.
 
 **Test shortcuts**: `/?game=chain&demo=race`, `&demo=classic` and `&demo=winner` (a demo game is never saved).

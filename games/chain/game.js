@@ -8,6 +8,8 @@
 //   classic  Teams take turns. The team up picks the next word down from the top or up from the
 //            bottom, a letter of it is revealed, and they say their guess out loud. The host
 //            judges it. Right: points, and they go again. Wrong: the next team is up.
+//            Without a host (noHost) they type the guess and the game judges it; a team gets
+//            `tries` wrong guesses before the next team is up (0: until they get it or pass).
 //   race     Every team plays its own chain at the same time, typing guesses on their phones.
 //            They can work down from the top or up from the bottom, and switch any time.
 //            Each team has its own clock. A hint (one more letter) unlocks after a few wrong
@@ -75,7 +77,7 @@ export const mixedSets = (game) => new Set(game.teams.map((_, i) => teamSet(game
 // ---------------------------------------------------------------- start
 
 // opts: { mode, teams: [{ name, members? }], set, length, rounds, clock (s), hintPenalty (s), bonus, cfg }
-export function startGame({ mode = 'classic', teams, set = 'standard', length = 7, rounds = 3, clock = 120, hintPenalty = 10, bonus = true, cfg = {} }) {
+export function startGame({ mode = 'classic', teams, set = 'standard', length = 7, rounds = 3, clock = 120, hintPenalty = 10, bonus = true, noHost = false, tries = 3, cfg = {} }) {
   return {
     v: 1,
     mode,
@@ -85,6 +87,8 @@ export function startGame({ mode = 'classic', teams, set = 'standard', length = 
     clock,
     hintPenalty,
     bonus: mode !== 'solo' && bonus,
+    noHost: mode !== 'solo' && noHost, // the game judges, and players' phones move it along
+    tries,
     // Settings from games/chain/config.json, kept with the game so it plays the same after a refresh.
     cfg: {
       wordValues: cfg.wordValues ?? [100, 200, 300, 400, 500],
@@ -259,7 +263,8 @@ function newClassic(words, turn) {
     turn,
     stage: 'pick', // pick | guess
     target: null,
-    last: null, // the last guess: { team, ok, i }
+    misses: 0, // wrong guesses at this word this turn (no host)
+    last: null, // the last guess: { team, ok, i, text?, again? } (again: they can still try)
     points: [], // this round's points per team
   };
 }
@@ -424,7 +429,17 @@ export function reduce(game, action) {
       if (i < 0) return game;
       const shown = [...c.shown];
       if (shown[i] < letterCount(c.words[i]) - 1) shown[i] += 1;
-      return { ...game, classic: { ...c, shown, stage: 'guess', target: i } };
+      return { ...game, classic: { ...c, shown, stage: 'guess', target: i, misses: 0, last: game.noHost ? null : c.last } };
+    }
+    // No host: the team types its guess and the game judges it.
+    case 'say': {
+      if (!game.noHost || game.phase !== 'classic' || c.stage !== 'guess' || action.team !== c.turn || !letters(action.text)) return game;
+      const text = String(action.text).trim().slice(0, 40);
+      const ok = matches(text, c.words[c.target]);
+      const misses = (c.misses ?? 0) + 1;
+      if (!ok && (!game.tries || misses < game.tries)) return { ...game, classic: { ...c, misses, last: { team: c.turn, ok, i: c.target, text, again: true } } };
+      const next = reduce(game, { type: ok ? 'right' : 'wrong', now });
+      return { ...next, classic: { ...next.classic, last: { ...next.classic.last, text } } };
     }
     // One more letter of the word being guessed (the host's call).
     case 'reveal': {
@@ -487,6 +502,7 @@ export function publicView(game) {
     value: wordValue(game.cfg, game.round),
     bonusTeam: game.bonusTeam,
     speedKind: game.speedKind,
+    noHost: Boolean(game.noHost),
   };
   if (game.phase === 'classic' || (game.phase === 'roundOver' && game.classic)) {
     const c = game.classic;
@@ -501,6 +517,8 @@ export function publicView(game) {
         top: firstOpen(c),
         bottom: lastOpen(c),
         last: c.last,
+        misses: c.misses ?? 0,
+        triesLeft: game.noHost && game.tries ? game.tries - (c.misses ?? 0) : null,
       },
     };
   }

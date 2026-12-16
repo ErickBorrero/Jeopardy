@@ -7,7 +7,8 @@
 //                  bystander (a bystander), wrong (the other team's word), assassin, turn (the other
 //                  team is up), tick (each second of the last 10), timeUp, winner, lost (co-op loss)
 // Music (files only, silent without one): intro (the setup/how-to-play screens, once), think
-//                  (loops for the whole round: clues and guessing)
+//                  (loops for the whole round: clues and guessing).
+//                  config.json -> "musicVolume" sets how loud each is: 0 to 1
 import { isMuted, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
@@ -93,6 +94,7 @@ export function loopCode(name, { once = false } = {}) {
   let stopped = false;
   const audio = new Audio(url);
   audio.loop = !once;
+  audio.volume = Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
   const events = ['pointerdown', 'keydown'];
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
   const retry = () => !stopped && audio.play().then(detach, () => {});

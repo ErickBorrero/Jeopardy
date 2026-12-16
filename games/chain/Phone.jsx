@@ -24,15 +24,24 @@ export default function ChainPhone({ game, send, head }) {
     </div>
   );
 
+  // Without a host, anyone can move the game along.
+  const go = (label) =>
+    x.noHost && (
+      <button className="btn primary cr-phone-start" onClick={() => player('go', `${x.phase}:${x.round}`)}>
+        {label}
+      </button>
+    );
+
   if (!x.phase || x.phase === 'intro') {
     return wrap(
       <>
         <div className="cr-phone-tag">Round {x.round ?? 1}</div>
         <p className="phone-msg">
           {x.mode === 'classic'
-            ? 'Watch the TV. When it’s your team’s turn, pick top or bottom here, then say your answer out loud.'
+            ? `Watch the TV. When it’s your team’s turn, pick top or bottom here, then ${x.noHost ? 'type your answer' : 'say your answer out loud'}.`
             : 'Get ready! Your chain shows up here when the clock starts. Type each word as fast as you can.'}
         </p>
+        {x.phase === 'intro' && go(x.mode === 'classic' ? '▶ Show the chain' : '▶ Start the clock')}
       </>
     );
   }
@@ -44,7 +53,7 @@ export default function ChainPhone({ game, send, head }) {
     return wrap(
       <>
         <div className={`cr-phone-turn ${mine ? 'mine' : ''}`}>
-          {mine ? (c.stage === 'pick' ? 'Your turn! Top or bottom?' : 'Say your answer out loud!') : `${teamName(c.turn)}'s turn`}
+          {mine ? (c.stage === 'pick' ? 'Your turn! Top or bottom?' : x.noHost ? 'What’s the word?' : 'Say your answer out loud!') : `${teamName(c.turn)}'s turn`}
         </div>
         {mine && c.stage === 'pick' && (
           <div className="cr-phone-picks">
@@ -58,6 +67,7 @@ export default function ChainPhone({ game, send, head }) {
             )}
           </div>
         )}
+        {mine && c.stage === 'guess' && x.noHost && <SayForm key={c.target} c={c} word={c.words[c.target]} player={player} />}
         <Ladder words={c.words} current={c.target ?? -1} mark={mark} byName={teamName} small onPick={(end) => player('pick', end)} />
       </>,
       'cr-phone-classic'
@@ -82,6 +92,7 @@ export default function ChainPhone({ game, send, head }) {
       <>
         <div className="cr-phone-tag">Round {x.round} is over</div>
         <p className="phone-msg">Your team has {points(game.teams[me]?.score)} points. Look at the TV for the results!</p>
+        {go('Next ▶')}
       </>
     );
   }
@@ -95,11 +106,64 @@ export default function ChainPhone({ game, send, head }) {
             ? `${x.speedKind === 'round' ? 'You won the round! ' : ''}Your team is up! Get ready to type fast.`
             : `${teamName(x.bonusTeam) ?? 'The leader'} plays the ${x.speedKind === 'round' ? 'speed' : 'bonus'} chain.`}
         </p>
+        {x.bonusTeam === me && go('▶ Start the clock')}
       </>
     );
   }
 
-  return wrap(<p className="phone-msg">Look at the TV 📺</p>);
+  return wrap(
+    <>
+      <p className="phone-msg">Look at the TV 📺</p>
+      {x.phase === 'bonusOver' && go('Next ▶')}
+    </>
+  );
+}
+
+// Classic without a host: type the word, and the game says if it's right.
+function SayForm({ c, word, player }) {
+  const [text, setText] = useState('');
+  const inputRef = useRef(null);
+  useEffect(() => {
+    if (c.misses) navigator.vibrate?.([60, 40, 60]);
+  }, [c.misses]);
+  const submit = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    player('say', text.trim());
+    setText('');
+    inputRef.current?.focus();
+  };
+  return (
+    <form className="cr-phone-form" onSubmit={submit}>
+      <div className="cr-phone-pattern">{word.text}</div>
+      <input
+        ref={inputRef}
+        className="cr-phone-input"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Type the word"
+        autoCapitalize="characters"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="go"
+        maxLength={40}
+        aria-label="Your guess"
+      />
+      <button className="btn primary cr-phone-go" type="submit" disabled={!text.trim()} onPointerDown={(e) => e.preventDefault()}>
+        Guess
+      </button>
+      {c.last?.again && (
+        <div className="cr-phone-last bad" role="status">
+          ✗ {c.last.text}
+          {c.triesLeft ? ` · ${c.triesLeft} ${c.triesLeft === 1 ? 'try' : 'tries'} left` : ''}
+        </div>
+      )}
+      <button type="button" className="btn small" onClick={() => player('pass')}>
+        Pass to the next team
+      </button>
+    </form>
+  );
 }
 
 function RacePhone({ x, race, run, playing, who, clock, player }) {

@@ -4,9 +4,9 @@
 //             A: automatic calls on / off · R: say the last call again · U: take the last call back · C: check a printed card · ?: how to play
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_PAPER, SETS, cardFor, config, itemOf, phoneNumbers, setOf, shuffle } from './content.js';
-import { PATTERNS, PLACE, calledIds, hasWon, moreToWin, publicView, reduce, startGame } from './game.js';
+import { PATTERNS, placeName, calledIds, hasWon, moreToWin, publicView, reduce, startGame } from './game.js';
 import { hush, isCalling, loopBingo, playBingo, sayCall, setCalling } from './sounds.js';
-import { AutoPicker, Ball, Card, MEDALS, PatternIcon, howTo } from './parts.jsx';
+import { AutoPicker, Ball, Card, medal, PatternIcon, howTo } from './parts.jsx';
 import { PaperForm } from './Remote.jsx';
 import { isMuted, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
@@ -28,12 +28,13 @@ const params = new URLSearchParams(window.location.search);
 const DEMO = params.get('demo');
 
 // Deal a game: a new card for every phone, and the calls in a random order.
-function deal({ players, set, pattern, places, series }) {
+function deal({ players, set, pattern, places, everyone, series }) {
   const numbers = phoneNumbers(players.length);
   return startGame({
     set,
     pattern,
-    places,
+    places: everyone ? players.length : places,
+    everyone: Boolean(everyone),
     series,
     order: shuffle(setOf(set).items.map((x) => x.id)),
     players: players.map((p, i) => ({ name: p.name, phone: p.phone, help: p.help, ...(p.phone ? { number: numbers[i], cells: cardFor(set, numbers[i]) } : {}) })),
@@ -377,6 +378,7 @@ function BingoSetup({ auto, onAuto, onStart, onPhones }) {
       set: s.set,
       pattern: s.pattern,
       places: s.places,
+      everyone: s.places === 'all',
       players: [...phones.map((name) => ({ name, phone: true, help: helped(name) })), ...papers.map((name) => ({ name, phone: false }))],
     });
   };
@@ -417,11 +419,14 @@ function BingoSetup({ auto, onAuto, onStart, onPhones }) {
       </p>
       <div className="bg-places">
         <span>Play until</span>
-        {PLACE.slice(0, config.maxPlaces).map((p, i) => (
-          <button type="button" key={p} className={`btn small ${s.places === i + 1 ? 'primary' : ''}`} aria-pressed={s.places === i + 1} onClick={() => change({ places: i + 1 })}>
-            {MEDALS[i]} {p} place
+        {Array.from({ length: config.maxPlaces }, (_, i) => (
+          <button type="button" key={i} className={`btn small ${s.places === i + 1 ? 'primary' : ''}`} aria-pressed={s.places === i + 1} onClick={() => change({ places: i + 1 })}>
+            {medal(i)} {placeName(i)} place
           </button>
         ))}
+        <button type="button" className={`btn small ${s.places === 'all' ? 'primary' : ''}`} aria-pressed={s.places === 'all'} onClick={() => change({ places: 'all' })}>
+          🎉 Everyone gets a BINGO
+        </button>
       </div>
 
       <h2>Calling</h2>
@@ -541,7 +546,7 @@ function Board({ game, act, auto, ticking, onAsk }) {
           <span>
             <b>{PATTERNS[game.pattern].name}</b>
             <small>
-              {game.places > 1 && `Playing for ${PLACE[Math.min(game.winners.length, game.places - 1)]} place · `}
+              {game.places > 1 && `Playing for ${placeName(Math.min(game.winners.length, game.places - 1))} place · `}
               {game.calls} of {game.order.length} called
             </small>
           </span>
@@ -578,7 +583,7 @@ function Board({ game, act, auto, ticking, onAsk }) {
                 ) : (
                   <b>{p.name}</b>
                 )}
-                <small>{w ? `${MEDALS[w.place]} ${PLACE[w.place]}` : p.toGo == null ? '📄 paper' : p.toGo === 0 ? 'Say it!' : p.toGo === 1 ? '1 away!' : `${p.toGo} to go`}</small>
+                <small>{w ? `${medal(w.place)} ${placeName(w.place)}` : p.toGo == null ? '📄 paper' : p.toGo === 0 ? 'Say it!' : p.toGo === 1 ? '1 away!' : `${p.toGo} to go`}</small>
               </li>
             );
           })}
@@ -599,11 +604,11 @@ function Board({ game, act, auto, ticking, onAsk }) {
               </h1>
               <p className="bg-win-name">{latest.name}</p>
               <p>
-                {MEDALS[latest.place]} {PLACE[latest.place]} place in {game.calls} calls
+                {medal(latest.place)} {placeName(latest.place)} place in {game.calls} calls
               </p>
-              {game.winners.length > 1 && <p className="muted">{game.winners.slice(0, -1).map((w) => `${MEDALS[w.place]} ${w.name}`).join('   ')}</p>}
+              {game.winners.length > 1 && <p className="muted">{game.winners.slice(0, -1).map((w) => `${medal(w.place)} ${w.name}`).join('   ')}</p>}
               <button className="btn primary bg-next" onClick={() => act('enter')}>
-                {moreToWin(game) ? `Keep playing for ${PLACE[game.winners.length]} place (Enter)` : 'See the winners (Enter)'}
+                {moreToWin(game) ? `Keep playing for ${placeName(game.winners.length)} place (Enter)` : 'See the winners (Enter)'}
               </button>
               {moreToWin(game) && (
                 <div className="row">
@@ -641,7 +646,7 @@ function Check({ game, act }) {
           )}
           {c.line && !used && (
             <button className="btn primary bg-next" onClick={() => act('acceptCheck')}>
-              Give {name ?? 'them'} {PLACE[game.winners.length]} place
+              Give {name ?? 'them'} {placeName(game.winners.length)} place
             </button>
           )}
           <button className="btn" onClick={() => act('closeCheck')}>
@@ -661,15 +666,24 @@ function Over({ game, onPlayAgain, onNewGame }) {
       {game.winners.length > 0 && <Celebration duration={9000} />}
       <h1 className="bg-win-name">{game.winners.length ? `${game.winners[0].name} wins!` : 'Nobody got it this time'}</h1>
       <div className="bg-podium">
-        {game.winners.map((w) => (
+        {game.winners.slice(0, 3).map((w) => (
           <div key={w.place} className={`p${w.place}`}>
             <p>
-              {MEDALS[w.place]} <b>{w.name}</b>
+              {medal(w.place)} <b>{w.name}</b>
             </p>
             <Card set={game.set} cells={w.cells} marks={w.marks} line={w.line} />
           </div>
         ))}
       </div>
+      {game.winners.length > 3 && (
+        <ol className="bg-rest" start={4}>
+          {game.winners.slice(3).map((w) => (
+            <li key={w.place}>
+              {medal(w.place)} {placeName(w.place)}: <b>{w.name}</b>
+            </li>
+          ))}
+        </ol>
+      )}
       {tally.reduce((n, [, w]) => n + w, 0) > 1 && <p>Wins tonight: {tally.map(([n, w]) => `${n} ${w}`).join(' · ')}</p>}
       <div className="row">
         <button className="btn primary bg-next" onClick={onPlayAgain}>

@@ -5,6 +5,7 @@
 	"timerOptions": [0, 60, 90, 120, 180],
 	"turnOptions": [6, 7, 8, 9, 10, 0],
 	"coop": { "family": 12, "assassins": 2 },
+	"musicVolume": { "intro": 1, "think": 0.3 },
 	"sounds": {
 		"intro": "/sounds/codenames/intro-music.mp3",
 		"deal": "/sounds/codenames/deal-cards.mp3#t=0.2",

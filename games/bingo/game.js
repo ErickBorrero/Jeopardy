@@ -1,6 +1,7 @@
 // Bingo rules: no screens, sounds or randomness in here.
 //
 // phase: howto → play ⇄ win (someone got it; the calling stops) → over
+// places: how many can win (as many as there are players when it's played until everyone finishes).
 // players: [{ name, phone, help, number, cells }]. A player without a phone uses a printed card,
 //   so they have no number or cells here: the host checks their card by its number.
 // marks: one list of square indexes per player. winners: [{ player, name, place, cells, marks, line, number }]
@@ -33,11 +34,16 @@ export function toGo(pattern, marks) {
   return Math.min(...linesOf(pattern).map((line) => line.filter((i) => !on.has(i)).length));
 }
 
-export const PLACE = ['1st', '2nd', '3rd'];
+// 0 → '1st', 1 → '2nd', 3 → '4th', 20 → '21st'
+export const placeName = (i) => {
+  const n = i + 1;
+  const teen = n % 100 > 10 && n % 100 < 14;
+  return `${n}${(!teen && ['th', 'st', 'nd', 'rd'][n % 10]) || 'th'}`;
+};
 
 // players: [{ name, phone, help, number, cells }]; order: every item id, shuffled.
-export function startGame({ players, set, pattern, places, order, series = {}, phase = 'howto' }) {
-  return { v: 1, phase, set, pattern, places, players, order, calls: 0, marks: players.map(() => []), winners: [], check: null, series };
+export function startGame({ players, set, pattern, places, everyone = false, order, series = {}, phase = 'howto' }) {
+  return { v: 1, phase, set, pattern, places, everyone, players, order, calls: 0, marks: players.map(() => []), winners: [], check: null, series };
 }
 
 export const calledIds = (g) => g.order.slice(0, g.calls);

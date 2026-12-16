@@ -79,6 +79,7 @@ function soundsFor(prev, next, action) {
   }
   if (next.phase === 'bonusOver' && prev.phase !== 'bonusOver') return playChain(next.bonusResult.finished ? 'bonusWin' : 'timeUp');
   if (prev.phase === 'classic' && next.phase === 'classic') {
+    if (action.type === 'say') return playChain(next.classic.last?.ok ? 'correct' : 'wrong');
     if (action.type === 'right') return playChain('correct');
     if (action.type === 'wrong') return playChain('wrong');
     if (action.type === 'pick' || action.type === 'reveal') return playChain('hint');
@@ -153,6 +154,7 @@ export default function ChainApp() {
       if (['accept', 'giveUp', 'hint'].includes(action)) return dispatch({ type: action, team: Number(arg) });
       if (action === 'guess') return dispatch({ type: 'guess', team: Number(arg?.team), text: String(arg?.text ?? '') });
       if (action === 'aim') return dispatch({ type: 'aim', team: Number(arg?.team), end: arg?.end === 'bottom' ? 'bottom' : 'top' });
+      if (action === 'say') return dispatch({ type: 'say', team: Number(arg?.team), text: String(arg?.text ?? '') });
       if (action === 'pick') return dispatch({ type: 'pick', end: arg === 'bottom' ? 'bottom' : 'top' });
       if (action === 'bonusTeam') return dispatch({ type: 'bonusTeam', team: Number(arg) });
       if (['right', 'wrong', 'reveal', 'pass', 'nextRound', 'skipBonus', 'finishBonus', 'end', 'moreRounds'].includes(action))
@@ -231,8 +233,16 @@ export default function ChainApp() {
         else if (action === 'hint') dispatch({ type: 'hint', team });
         else if (action === 'aim') dispatch({ type: 'aim', team, end: arg === 'bottom' ? 'bottom' : 'top' });
         else if (action === 'pick' && g.phase === 'classic' && g.classic.turn === team) dispatch({ type: 'pick', end: arg === 'bottom' ? 'bottom' : 'top' });
+        else if (!g.noHost) return;
+        else if (action === 'say') dispatch({ type: 'say', team, text: String(arg ?? '').slice(0, 40) });
+        else if (action === 'pass' && g.phase === 'classic' && g.classic.turn === team) dispatch({ type: 'pass' });
+        // Start / next from any phone. arg says which screen it was pressed on, so two people
+        // pressing at once only move the game along one step.
+        else if (action === 'go' && arg === `${g.phase}:${g.round}` && ['intro', 'roundOver', 'bonusPick', 'bonusOver'].includes(g.phase)) {
+          if (g.phase !== 'bonusPick' || g.bonusTeam === team) act('enter');
+        }
       }),
-    [dispatch]
+    [dispatch, act]
   );
 
   // Keyboard shortcuts for the host.
@@ -248,9 +258,9 @@ export default function ChainApp() {
       else if (k === 'enter') act('enter');
       else if (g.phase === 'classic' && (k === 'arrowup' || k === 't')) act('pick', 'top');
       else if (g.phase === 'classic' && (k === 'arrowdown' || k === 'b')) act('pick', 'bottom');
-      else if (g.phase === 'classic' && k === 'y') act('right');
-      else if (g.phase === 'classic' && k === 'n') act('wrong');
-      else if (g.phase === 'classic' && k === 'l') act('reveal');
+      else if (g.phase === 'classic' && !g.noHost && k === 'y') act('right');
+      else if (g.phase === 'classic' && !g.noHost && k === 'n') act('wrong');
+      else if (g.phase === 'classic' && !g.noHost && k === 'l') act('reveal');
       else if (g.phase === 'classic' && k === 's') act('pass');
       else if ((g.phase === 'race' || g.phase === 'bonus') && k === 'p') act('pause');
       else return;
@@ -345,11 +355,14 @@ const LENGTHS = [5, 6, 7, 8];
 const CLOCKS = [60, 90, 120, 150, 180, 240, 300];
 const PENALTIES = [0, 5, 10, 15, 20, 30];
 
+const TRIES = [1, 2, 3, 5, 0];
+const DEFAULTS = { mode: 'classic', set: 'standard', length: 7, rounds: 3, clock: 120, hintPenalty: 10, bonus: true, noHost: false, tries: 3 };
+
 function loadSettings() {
   try {
-    return { mode: 'classic', set: 'standard', length: 7, rounds: 3, clock: 120, hintPenalty: 10, bonus: true, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
   } catch {
-    return { mode: 'classic', set: 'standard', length: 7, rounds: 3, clock: 120, hintPenalty: 10, bonus: true };
+    return DEFAULTS;
   }
 }
 
@@ -400,7 +413,7 @@ function ChainSetup({ onStart, onPhones }) {
 
   const submit = (e) => {
     e.preventDefault();
-    const opts = { mode: s.mode, set: s.set, length: s.length, rounds: s.rounds, clock: s.clock, hintPenalty: s.hintPenalty, bonus: s.bonus };
+    const opts = { mode: s.mode, set: s.set, length: s.length, rounds: s.rounds, clock: s.clock, hintPenalty: s.hintPenalty, bonus: s.bonus, noHost: s.noHost, tries: s.tries };
     if (solo) {
       const name = soloName.trim() || phones[0] || 'Player';
       return onStart({ ...opts, teams: [{ name, members: [] }] });
@@ -505,6 +518,31 @@ function ChainSetup({ onStart, onPhones }) {
       )}
 
       <div className="cr-options">
+        {!solo && (
+          <label className="cr-option cr-check">
+            <span>
+              No host, so everyone can play
+              <small className="cr-option-note">
+                {s.mode === 'classic'
+                  ? 'Teams type their answers and the game checks them. Any phone can start the next round.'
+                  : 'The game already checks race answers. With this on, any phone can start the next round too.'}
+              </small>
+            </span>
+            <input type="checkbox" checked={s.noHost} onChange={(e) => set({ noHost: e.target.checked })} />
+          </label>
+        )}
+        {s.mode === 'classic' && s.noHost && (
+          <label className="cr-option">
+            <span>Wrong guesses before the next team is up</span>
+            <select value={s.tries} onChange={(e) => set({ tries: Number(e.target.value) })}>
+              {TRIES.map((n) => (
+                <option key={n} value={n}>
+                  {n || 'No limit'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="cr-option">
           <span>Chains</span>
           <select value={s.set} onChange={(e) => set({ set: e.target.value })}>
@@ -589,7 +627,11 @@ function ChainSetup({ onStart, onPhones }) {
         Start the game
       </button>
       <p className="muted cr-keys">
-        {s.mode === 'classic' ? (
+        {s.mode === 'classic' && s.noHost ? (
+          <>
+            Keys: <b>↑</b>/<b>↓</b> the team picks top or bottom · <b>S</b> pass · <b>Enter</b> start / next round · <b>U</b> undo
+          </>
+        ) : s.mode === 'classic' ? (
           <>
             Host keys: <b>↑</b>/<b>↓</b> the team picks top or bottom · <b>Y</b> right · <b>N</b> wrong · <b>L</b> one more letter · <b>S</b> skip
             the team · <b>Enter</b> start / next round · <b>U</b> undo
@@ -641,7 +683,12 @@ function RoundIntro({ game, act }) {
       {game.mode === 'classic' ? (
         <p className="cr-rules">
           <b>{game.teams[(game.round - 1) % game.teams.length].name}</b> goes first. Pick the next word down from the top or up from the bottom,
-          get a letter, and say your answer. Right: keep going. Wrong: the next team is up.
+          get a letter, and {game.noHost ? 'type' : 'say'} your answer. Right: keep going.{' '}
+          {!game.noHost || game.tries === 1
+            ? 'Wrong: the next team is up.'
+            : game.tries
+              ? `After ${game.tries} wrong guesses, the next team is up.`
+              : 'Wrong: try again, or pass to the next team.'}
           {game.bonus && <> The team that wins the round plays a {game.cfg.bonusSeconds}-second speed round.</>}
         </p>
       ) : (
@@ -737,17 +784,44 @@ function Chains({ game, view }) {
 
 // ---------------------------------------------------------------- classic
 
+// No host: a box to type on the TV, for a team without a phone.
+function TypeHere({ name, open, onGuess }) {
+  const [text, setText] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    onGuess(text);
+    setText('');
+  };
+  return (
+    <details className="cr-tv-input" open={open}>
+      <summary>⌨ Type for {name}</summary>
+      <form onSubmit={submit} className="row">
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Guess" aria-label={`Guess for ${name}`} autoComplete="off" autoFocus={open} maxLength={40} />
+        <button className="btn small primary" type="submit">
+          Guess
+        </button>
+      </form>
+    </details>
+  );
+}
+
 function ClassicBoard({ game, view, act }) {
   const c = view.classic;
   const up = game.teams[c.turn]?.name;
   const mark = c.stage === 'pick' ? (c.top === c.bottom ? { [c.top]: 'top' } : { [c.top]: 'top', [c.bottom]: 'bottom' }) : {};
   const last = c.last && game.teams[c.last.team]?.name;
+  const hasPhone = useBuzzHost().phones.some((p) => p.team === c.turn);
   return (
     <main className="cr-stage cr-classic">
       <div className="cr-status">
         {c.last && (
-          <div className={`cr-last ${c.last.ok ? 'ok' : 'bad'}`} key={`${c.last.team}-${c.last.i}-${c.last.ok}`}>
-            {c.last.ok ? `✓ ${last} got it!` : `✗ Not quite, ${last}`}
+          <div className={`cr-last ${c.last.ok ? 'ok' : 'bad'}`} key={`${c.last.team}-${c.last.i}-${c.last.ok}-${c.misses}`}>
+            {c.last.ok
+              ? `✓ ${last} got it!`
+              : c.last.text
+                ? `✗ Not ${c.last.text.toUpperCase()}${c.last.again ? (c.triesLeft ? ` · ${c.triesLeft} ${c.triesLeft === 1 ? 'try' : 'tries'} left` : ' · try again') : `, ${last}`}`
+                : `✗ Not quite, ${last}`}
           </div>
         )}
         <div className="cr-turn">
@@ -771,6 +845,13 @@ function ClassicBoard({ game, view, act }) {
               Skip {up}
             </button>
           </>
+        ) : game.noHost ? (
+          <>
+            <TypeHere key={`${c.turn}-${c.target}`} name={up} open={!hasPhone} onGuess={(text) => act('say', { team: c.turn, text })} />
+            <button className="btn small" onClick={() => act('pass')}>
+              Pass to the next team
+            </button>
+          </>
         ) : (
           <>
             <button className="btn good" onClick={() => act('right')}>
@@ -785,7 +866,9 @@ function ClassicBoard({ game, view, act }) {
           </>
         )}
       </div>
-      <p className="muted cr-hint-line">Answers are on the host remote (📱 Phones → Host remote).</p>
+      <p className="muted cr-hint-line">
+        {game.noHost ? (hasPhone ? `${up}: pick and type on your phone.` : `${up}: pick and type right here.`) : 'Answers are on the host remote (📱 Phones → Host remote).'}
+      </p>
     </main>
   );
 }
@@ -899,7 +982,7 @@ function BonusPick({ game, act }) {
       <p className="cr-rules">
         {perRound && <>One chain, {game.cfg.bonusSeconds} seconds. </>}
         Solve the whole chain before time runs out for <b>{points(game.cfg.bonusPrize)}</b> points ({points(Math.round(game.cfg.bonusPrize / 10))} a
-        word if you don't finish). Type the words on your phones, or say them and the host accepts them on the host remote.
+        word if you don't finish). {game.noHost ? 'Type the words on your phones.' : 'Type the words on your phones, or say them and the host accepts them on the host remote.'}
       </p>
       {!perRound && (
         <>

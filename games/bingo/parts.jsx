@@ -89,9 +89,9 @@ export function PatternIcon({ pattern }) {
   );
 }
 
-export const MEDALS = ['🥇', '🥈', '🥉'];
+export const medal = (place) => ['🥇', '🥈', '🥉'][place] ?? '🏅';
 
-export function howTo({ set, pattern, places, paper, help }) {
+export function howTo({ set, pattern, places, everyone, paper, help }) {
   const p = PATTERNS[pattern];
   const thing = set === 'classic' ? 'number' : 'picture';
   return {
@@ -104,7 +104,7 @@ export function howTo({ set, pattern, places, paper, help }) {
       { icon: '🎉', title: 'Shout BINGO!', text: `${p.text}? Hit the BINGO button${paper ? ', or shout if you have a paper card' : ''}. The first one to call it gets the win.` },
     ],
     tips: [
-      ...(places > 1 ? [`We keep playing until there's a ${places === 2 ? '2nd' : '2nd and a 3rd'} place.`] : []),
+      ...(everyone ? ['We keep playing until everyone has a BINGO.'] : places > 1 ? [`We keep playing until there's a ${places === 2 ? '2nd' : '2nd and a 3rd'} place.`] : []),
       `Tapping a square that hasn't been called freezes your card for a few seconds.`,
       'Missed one? Check the TV and mark it late. It still counts.',
       ...(help ? ["Players with help see their called squares glow, and they don't get frozen."] : []),

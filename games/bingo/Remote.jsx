@@ -5,8 +5,8 @@ import { useState } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
 import { MAX_PAPER, config } from './content.js';
-import { PATTERNS, PLACE } from './game.js';
-import { AutoPicker, Ball, Card, MEDALS, callText } from './parts.jsx';
+import { PATTERNS, placeName } from './game.js';
+import { AutoPicker, Ball, Card, medal, callText } from './parts.jsx';
 import './bingo.css';
 
 export default function BingoRemote({ code }) {
@@ -31,7 +31,7 @@ export default function BingoRemote({ code }) {
 
   const last = x.called[x.called.length - 1];
   const winners = x.winners.length > 0 && (
-    <p className="phone-msg">{x.winners.map((w) => `${MEDALS[w.place]} ${w.name}`).join('  ')}</p>
+    <p className="phone-msg">{x.winners.map((w) => `${medal(w.place)} ${w.name}`).join('  ')}</p>
   );
 
   if (x.phase === 'howto')
@@ -60,7 +60,7 @@ export default function BingoRemote({ code }) {
       <>
         {winners}
         <button className="btn primary remote-big" onClick={() => press('enter')}>
-          {info.more ? `Keep playing for ${PLACE[x.winners.length]} place` : 'See the winners'}
+          {info.more ? `Keep playing for ${placeName(x.winners.length)} place` : 'See the winners'}
         </button>
         {x.open && <PaperForm info={info} press={press} />}
         {info.more && (
@@ -104,7 +104,7 @@ function RemoteCheck({ x, check, name, press }) {
       <Card set={x.set} cells={check.cells} marks={check.hit} line={check.line} number={check.number} className="on-phone" />
       {check.line && !check.used && (
         <button className="btn primary remote-big" onClick={() => press('acceptCheck')}>
-          Give them {PLACE[x.winners.length]} place
+          Give them {placeName(x.winners.length)} place
         </button>
       )}
       {check.used && <p className="phone-msg">This card already won.</p>}

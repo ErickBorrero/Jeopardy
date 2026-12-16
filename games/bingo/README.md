@@ -12,7 +12,7 @@ A card on every player's phone, printed cards for anyone who'd rather have paper
   emoji hint). The picture sets are lists of `[emoji, name]` in `cards.json`; a set needs at
   least 24 and is better with 40 or more.
 - **Ways to win**: any line, four corners, big X, picture frame or blackout. Stop at 1st place or play on
-  for 2nd and 3rd. First places are tallied through **Play again**.
+  for 2nd and 3rd, or until everyone gets a BINGO. First places are tallied through **Play again**.
 - **Phones**: players tap the squares themselves, then hit **BINGO!**; the TV checks it, and the first one
   in gets the place. Tapping a square that hasn't been called freezes the card for 3 seconds. Turn on
   🧒 **Help** next to a player in setup to make their called squares glow (and never freeze). During a game,
