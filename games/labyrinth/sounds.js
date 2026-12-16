@@ -10,6 +10,8 @@
 //                  raceDesert, raceCandy, raceLava (loop during a race in that world). A world without its own
 //                  song borrows the hedges' (by day) or the stone maze's (by night); race is the last resort.
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1
+// winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
+// \"fanfare\"); a \"winner\" song plays along with it.
 import { isMuted, tone } from '../../shared/sounds.js';
 import config from './config.json';
 
@@ -30,7 +32,6 @@ const synth = {
   hurry: () => run([81, 76, 81, 76, 81], 0.12, { type: 'square', gain: 0.07 }),
   tick: () => tone({ freq: 1300, dur: 0.04, type: 'square', gain: 0.04 }),
   roundOver: () => run([72, 67, 64, 72], 0.16),
-  winner: () => run([60, 64, 67, 72, 67, 72, 76, 79, 84], 0.15),
 };
 
 // Little sounds that play over whatever is on.

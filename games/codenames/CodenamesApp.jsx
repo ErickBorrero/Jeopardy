@@ -8,7 +8,7 @@ import { SETS, TEAM_KEYS, canGuess, clueProblem, makeKey, publicView, reduce, se
 import { loopCode, playCode } from './sounds.js';
 import Grid from './Grid.jsx';
 import { CLUE_TEXT, ClueForm, TEAM_CLASS, clueText, howToSteps, teamName } from './parts.jsx';
-import { isMuted, setMuted } from '../../shared/sounds.js';
+import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
@@ -68,6 +68,13 @@ function loadSaved() {
   }
 }
 
+// The end: the crowd cheers for a win (plus the "winner" song, if there is one).
+function playEnd(winner, delay = 0) {
+  if (winner === 'board') return playCode('lost', delay);
+  setTimeout(() => playSound('fanfare'), delay);
+  playCode('winner', delay);
+}
+
 // Sounds for what just changed.
 function soundsFor(prev, next) {
   if (prev.phase === 'intro' && next.phase === 'clue') return playCode('deal');
@@ -80,14 +87,14 @@ function soundsFor(prev, next) {
     playCode(k === 'a' ? 'assassin' : k === mine ? 'right' : k === 'n' ? 'bystander' : 'wrong');
     // Your own assassin sound gets the ending to itself: no winner / lost sound on top of it.
     if (next.phase === 'over' && k === 'a' && config.sounds?.assassin) return;
-    if (next.phase === 'over') playCode(next.winner === 'board' ? 'lost' : 'winner', k === 'a' ? 1600 : 900);
+    if (next.phase === 'over') playEnd(next.winner, k === 'a' ? 1600 : 900);
     else if (next.turnNo !== prev.turnNo) playCode('turn', 900);
     return;
   }
   if (next.phase === 'guess' && prev.phase === 'clue') return playCode('clue');
   if (next.timeUp && !prev.timeUp) return playCode('timeUp');
   if (next.turnNo !== prev.turnNo && next.phase === 'clue') return playCode(prev.endsAt && prev.phase === 'guess' && !next.endsAt ? 'timeUp' : 'turn');
-  if (next.phase === 'over' && prev.phase !== 'over' && next.winner != null) playCode(next.winner === 'board' ? 'lost' : 'winner');
+  if (next.phase === 'over' && prev.phase !== 'over' && next.winner != null) playEnd(next.winner);
 }
 
 export default function CodenamesApp() {
@@ -896,7 +903,7 @@ function Over({ game, onPlayAgain, onNewGame }) {
   const best = coop && game.turns ? coopBest(game.turns) : null;
   return (
     <main className="cn-stage cn-over">
-      {game.winner != null && game.winner !== 'board' && <Celebration duration={game.newBest ? 12000 : 7000} sound={false} fireworks={Boolean(game.newBest)} />}
+      {game.winner != null && game.winner !== 'board' && <Celebration duration={game.newBest ? 12000 : 7000} sound={!(game.why === 'assassin' && config.sounds?.assassin)} />}
       <h1 className={`cn-winner ${cls}`}>{title}</h1>
       <p className="cn-why">{why}</p>
       {game.newBest && <p className="cn-best">🏆 New family best for {game.turns} turns!</p>}

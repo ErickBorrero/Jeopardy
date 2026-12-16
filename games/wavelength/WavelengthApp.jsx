@@ -8,7 +8,7 @@ import { bestFor, config, localScores, onSheetScores, pickCard, pools, randomTar
 import { SETS, complete, familyDial, guessers, publicView, ratingFor, reduce, setOf, startGame } from './game.js';
 import { loopWave, playWave } from './sounds.js';
 import Dial, { Ends } from './Dial.jsx';
-import { isMuted, setMuted } from '../../shared/sounds.js';
+import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
@@ -71,7 +71,10 @@ function soundsFor(prev, next) {
     playWave(name, 1400);
     if (next.round.bonusCard) playWave('bonusCard', 3200);
   }
-  if (next.phase === 'over' && prev.phase !== 'over') playWave('winner');
+  if (next.phase === 'over' && prev.phase !== 'over') {
+    playSound('fanfare');
+    playWave('winner');
+  }
 }
 
 export default function WavelengthApp() {

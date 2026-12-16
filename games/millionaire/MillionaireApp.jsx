@@ -24,7 +24,7 @@ import {
   turnOver,
 } from './game.js';
 import { hasMilFile, loopMil, playMil, stopMil } from './sounds.js';
-import { isMuted, setMuted } from '../../shared/sounds.js';
+import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import {
   buzzersWanted,
   endPoll,
@@ -904,7 +904,7 @@ function HotSeat({ game, act, buzz }) {
 
   return (
     <main className="mil-hot">
-      {h.stage === 'won' && <Celebration duration={14000} />}
+      {h.stage === 'won' && <Celebration duration={14000} sound />}
       <div className="mil-hot-main">
         <div className="mil-seat">
           <span className="mil-seat-name">💺 {player.name}</span>
@@ -1136,11 +1136,12 @@ function Results({ game, act, onNewGame }) {
   useEffect(() => {
     if (top <= 0) return undefined;
     playMil('winner');
+    playSound('fanfare');
     return () => stopMil('winner');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="mil-results">
-      {top > 0 && <Celebration duration={12000} />}
+      {top > 0 && <Celebration duration={12000} sound />}
       <h1 className="mil-title">{top > 0 ? `${ranked.filter((p) => p.total === top).map((p) => p.name).join(' & ')} wins!` : 'Game over'}</h1>
       <ol className="mil-board">
         {ranked.map((p) => (

@@ -9,6 +9,8 @@
 //                  winner (the end of the game)
 // Music (files only, silent without one): intro (the setup/start screen, once), think (loops for
 //                  the whole game). config.json -> "musicVolume" sets how loud each is: 0 to 1
+// winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
+// \"fanfare\"); a \"winner\" song plays along with it.
 import { isMuted, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
@@ -40,7 +42,6 @@ const synth = {
     tone({ freq: 200, start: 0.3, dur: 0.5, type: 'sawtooth', gain: 0.07, slideTo: 120 });
   },
   bonusCard: () => [84, 88, 91, 96].forEach((m, i) => tone({ midi: m, start: i * 0.08, dur: 0.2, type: 'sine', gain: 0.14 })),
-  winner: () => [60, 64, 67, 72, 67, 72, 76, 79, 84].forEach((m, i) => tone({ midi: m, start: i * 0.15, dur: 0.3, type: 'triangle', gain: 0.14 })),
 };
 
 // Little sounds that play over whatever is on.

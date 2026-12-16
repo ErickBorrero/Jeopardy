@@ -1014,7 +1014,7 @@ function BonusOver({ game, view, act }) {
   const name = game.teams[b.team]?.name;
   return (
     <main className="cr-center">
-      {b.finished && <Celebration duration={6000} />}
+      {b.finished && <Celebration duration={6000} sound />}
       <h1 className="cr-title">{b.finished ? `${name} solved it! +${points(b.points)}` : `${name}: ${b.solved} of ${b.total} words, +${points(b.points)}`}</h1>
       <Chains game={game} view={view} />
       <button className="btn primary cr-big" onClick={() => act('finishBonus')}>

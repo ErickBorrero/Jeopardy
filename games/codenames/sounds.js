@@ -9,6 +9,8 @@
 // Music (files only, silent without one): intro (the setup/how-to-play screens, once), think
 //                  (loops for the whole round: clues and guessing).
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1
+// winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
+// \"fanfare\"); a \"winner\" song plays along with it.
 import { isMuted, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
@@ -37,7 +39,6 @@ const synth = {
   turn: () => tone({ freq: 440, dur: 0.3, type: 'sine', gain: 0.1, slideTo: 660 }),
   tick: () => tone({ freq: 1300, dur: 0.04, type: 'square', gain: 0.04 }),
   timeUp: () => [0, 0.2, 0.4].forEach((s) => tone({ freq: 880, start: s, dur: 0.12, type: 'square', gain: 0.08 })),
-  winner: () => [60, 64, 67, 72, 67, 72, 76, 79, 84].forEach((m, i) => tone({ midi: m, start: i * 0.15, dur: 0.3, type: 'triangle', gain: 0.14 })),
   lost: () => [67, 63, 60, 55].forEach((m, i) => tone({ midi: m, start: i * 0.3, dur: 0.45, type: 'triangle', gain: 0.13 })),
 };
 

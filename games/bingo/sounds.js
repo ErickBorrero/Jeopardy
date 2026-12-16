@@ -8,6 +8,8 @@
 // Music (files only, silent without one): music (one track that never stops: it starts on the setup
 //                  screen and loops through every round). Or, with no "music", two separate ones:
 //                  intro (the start screens, once) and think (loops while playing). config.json -> "musicVolume" sets how loud each is: 0 to 1
+// winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
+// \"fanfare\"); a \"winner\" song plays along with it.
 import { isMuted, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
@@ -30,7 +32,6 @@ const synth = {
     tone({ freq: 300, dur: 0.25, type: 'triangle', gain: 0.15, slideTo: 220 });
     tone({ freq: 220, start: 0.25, dur: 0.4, type: 'triangle', gain: 0.15, slideTo: 150 });
   },
-  winner: () => [60, 64, 67, 72, 67, 72, 76, 79, 84].forEach((m, i) => tone({ midi: m, start: i * 0.15, dur: 0.3, type: 'triangle', gain: 0.14 })),
 };
 
 // "/file.mp3#t=1.5,2.25" → { url, start: 1.5, end: 2.25 }; no #t → the whole file.

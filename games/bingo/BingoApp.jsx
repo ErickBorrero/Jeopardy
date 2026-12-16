@@ -8,7 +8,7 @@ import { PATTERNS, placeName, calledIds, hasWon, moreToWin, publicView, reduce, 
 import { hush, isCalling, loopBingo, playBingo, sayCall, setCalling } from './sounds.js';
 import { AutoPicker, Ball, Card, medal, PatternIcon, howTo } from './parts.jsx';
 import { PaperForm } from './Remote.jsx';
-import { isMuted, setMuted } from '../../shared/sounds.js';
+import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
@@ -98,7 +98,10 @@ function soundsFor(prev, next) {
   if (next.check && next.check !== prev.check && !next.check.line) return playBingo('notYet');
   if (next.phase === 'over' && prev.phase !== 'over') {
     hush();
-    playBingo('winner');
+    if (next.winners.length) {
+      playSound('fanfare');
+      playBingo('winner');
+    }
   }
 }
 
@@ -592,7 +595,7 @@ function Board({ game, act, auto, ticking, onAsk }) {
 
       {game.phase === 'win' && !game.check && (
         <div className="overlay bg-win">
-          <Celebration key={game.winners.length} duration={6000} fireworks={latest.place === 0} />
+          <Celebration key={game.winners.length} duration={6000} sound fireworks={latest.place === 0} />
           <div className="bg-win-card">
             <div className="bg-win-text">
               <h1 className="bg-logo small" aria-label="Bingo!">
@@ -663,7 +666,7 @@ function Over({ game, onPlayAgain, onNewGame }) {
   const tally = Object.entries(game.series).sort((a, b) => b[1] - a[1]);
   return (
     <main className="bg-over">
-      {game.winners.length > 0 && <Celebration duration={9000} />}
+      {game.winners.length > 0 && <Celebration duration={9000} sound />}
       <h1 className="bg-win-name">{game.winners.length ? `${game.winners[0].name} wins!` : 'Nobody got it this time'}</h1>
       <div className="bg-podium">
         {game.winners.slice(0, 3).map((w) => (

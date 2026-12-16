@@ -10,7 +10,7 @@ import { Stage, splitCols } from './world.js';
 import { Walker } from './walker.js';
 import { loopLab, playLab, raceMusic } from './sounds.js';
 import { EVENTS, MODES, MapView, STYLES, WORLDS, medal } from './parts.jsx';
-import { isMuted, setMuted } from '../../shared/sounds.js';
+import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
@@ -210,6 +210,7 @@ export default function LabyrinthApp() {
         if (g.phase === 'intro') startRound(g);
         else if (g.phase === 'round') {
           if (g.round >= g.settings.rounds) {
+            playSound('fanfare');
             playLab('winner');
             commit({ ...g, phase: 'over', winners: winnersOf(g) });
           } else startRound(g);
@@ -601,7 +602,7 @@ function Results({ game, live, act }) {
   const last = game.round >= game.settings.rounds;
   return (
     <div className="lab-results">
-      {over && <Celebration duration={12000} />}
+      {over && <Celebration duration={12000} sound />}
       <div className="lab-results-map">
         <h2>The way everyone went</h2>
         <MapView maze={game.maze} style={game.style} mode={game.settings.mode} players={game.players} replay={replay} names={false} />
