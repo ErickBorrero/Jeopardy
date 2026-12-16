@@ -94,6 +94,9 @@ export function reduce(g, a) {
       if (!c?.line || g.winners.some((w) => w.number === c.number)) return g;
       return addWinner(g, { player: c.player, name: g.players[c.player]?.name ?? `Card ${c.number}`, number: c.number, cells: c.cells, marks: c.hit, line: c.line });
     }
+    case 'help':
+      // 🧒 Help on or off for one player, also in the middle of a game.
+      return g.players[a.player]?.cells ? { ...g, players: g.players.map((p, i) => (i === a.player ? { ...p, help: !p.help } : p)) } : g;
     case 'resume':
       if (g.phase !== 'win') return g;
       return { ...g, phase: moreToWin(g) ? 'play' : 'over', check: null };

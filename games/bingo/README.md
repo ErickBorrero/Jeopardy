@@ -15,14 +15,19 @@ A card on every player's phone, printed cards for anyone who'd rather have paper
   for 2nd and 3rd. First places are tallied through **Play again**.
 - **Phones**: players tap the squares themselves, then hit **BINGO!**; the TV checks it, and the first one
   in gets the place. Tapping a square that hasn't been called freezes the card for 3 seconds. Turn on
-  🧒 **Help** next to a player in setup to make their called squares glow (and never freeze).
+  🧒 **Help** next to a player in setup to make their called squares glow (and never freeze). During a game,
+  click the player's name on the TV to turn it on or off. Help never marks squares by itself.
 - **Printed cards**: 🖨 **Print cards** in setup (or `/?game=bingo&print=1`), 1, 2 or 4 to a page. The
   number at the bottom makes the card: when someone shouts, press **C** (or use the host remote), type
   the number, and the TV shows whether it's a bingo. Changing a set in `cards.json` changes its cards, so
   print new ones after that.
+- **Automatic calls**: pick it in setup, or turn it on and off during the game with ⏱ on the TV, **A**, or the
+  host remote, and choose how many seconds between calls (`autoSeconds` in `config.json`). It waits while
+  someone has a BINGO, a printed card is being checked, or a window is open on the TV. Taking a call back
+  turns it off.
 - The TV reads each call out loud (🗣 in the top bar turns it off).
 - Settings and sounds are in `config.json`; your own mp3s go in `public/sounds/bingo/`.
-- Host keys: **Enter** next call · **R** say it again · **U** take it back · **C** check a printed card ·
+- Host keys: **Enter** next call · **A** automatic calls · **R** say it again · **U** take it back · **C** check a printed card ·
   **?** how to play. Test screens: `/?game=bingo&demo=howto`, `&demo=play`, `&demo=win`, `&demo=check`,
   `&demo=over` (add `&set=kids`, `christmas` or `disney`).
 

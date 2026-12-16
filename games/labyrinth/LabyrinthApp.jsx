@@ -9,7 +9,7 @@ import { COLORS, MAX_PLAYERS, botMove, canMove, distances, finishView, goalCells
 import { Stage, splitCols } from './world.js';
 import { Walker } from './walker.js';
 import { loopLab, playLab, raceMusic } from './sounds.js';
-import { EVENTS, MODES, MapView, STYLES, medal } from './parts.jsx';
+import { EVENTS, MODES, MapView, STYLES, WORLDS, medal } from './parts.jsx';
 import { isMuted, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
@@ -28,16 +28,18 @@ const norm = (s) => (s || '').trim().toLowerCase();
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // Test shortcuts: /?game=labyrinth&demo=race | escape | all | over (computer players only).
-// Add &style=hedge or &style=stone. A demo game is never saved.
+// Add &style=hedge, stone, ice, desert, candy or lava. A demo game is never saved.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
 
-const baseSettings = { mode: 'center', style: 'switch', size: 'medium', rounds: 3, time: 180, beacon: true, crumbs: true, auto: true };
+const baseSettings = { mode: 'center', style: 'switch', size: 'medium', rounds: 3, time: 180, beacon: true, crumbs: true, auto: true, casual: false };
+const shuffled = (list) => list.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
 
 // ---------------------------------------------------------------- the game's state
 
-function newGame(players, settings) {
-  return { v: 1, phase: 'intro', settings, players: players.map((p, i) => ({ ...p, color: COLORS[i % COLORS.length] })), round: 0, scores: players.map(() => 0), firstStyle: Math.random() < 0.5 ? 0 : 1, finish: [], times: {}, hints: {} };
+// worlds: the order they come up in when there's a new one every round.
+function newGame(players, settings, worlds = shuffled(WORLDS)) {
+  return { v: 1, phase: 'intro', settings, players: players.map((p, i) => ({ ...p, color: COLORS[i % COLORS.length] })), round: 0, scores: players.map(() => 0), worlds, finish: [], times: {}, hints: {} };
 }
 
 function nextRound(g) {
@@ -52,7 +54,7 @@ function nextRound(g) {
     phase: 'ready',
     round,
     rid: `${round}-${now.toString(36)}`,
-    style: s.style === 'switch' ? ['hedge', 'stone'][(g.firstStyle + round) % 2] : s.style,
+    style: s.style === 'switch' ? (g.worlds ?? WORLDS)[(round - 1) % WORLDS.length] : s.style,
     maze,
     far: Math.max(...spots.map((p) => distances(maze, goalCells(maze, s.mode))[p.y * maze.n + p.x])),
     startAt: now + READY_MS,
@@ -169,10 +171,12 @@ export default function LabyrinthApp() {
       const people = g.players.map((_, j) => j).filter((j) => !g.players[j].bot);
       const waitFor = people.length ? people : g.players.map((_, j) => j);
       const next = { ...g, phase: 'race', finish, times: { ...g.times, [i]: now - g.startAt } };
-      if (finish.length === 1) next.endsAt = Math.min(g.endsAt, now + config.afterFirst * 1000);
+      // Casual: the clock keeps going as if nothing happened.
+      const lastChance = finish.length === 1 && !g.settings.casual;
+      if (lastChance) next.endsAt = Math.min(g.endsAt, now + config.afterFirst * 1000);
       playLab('finish');
       if (waitFor.every((j) => finish.includes(j))) next.endsAt = Math.min(next.endsAt, now + 2500); // a moment to cheer
-      else if (finish.length === 1) playLab('hurry', 900);
+      else if (lastChance) playLab('hurry', 900);
       commit(next);
     },
     [commit]
@@ -209,7 +213,12 @@ export default function LabyrinthApp() {
             playLab('winner');
             commit({ ...g, phase: 'over', winners: winnersOf(g) });
           } else startRound(g);
-        } else if (g.phase === 'over') startRound({ ...newGame(g.players, g.settings), firstStyle: 1 - g.firstStyle });
+        } else if (g.phase === 'over') {
+          // Carry on through the worlds where the last game stopped.
+          const order = g.worlds ?? WORLDS;
+          const k = g.round % order.length;
+          startRound(newGame(g.players, g.settings, [...order.slice(k), ...order.slice(0, k)]));
+        }
       } else if (action === 'camera') {
         if (arg === 'auto' || arg === 'all') setCamera(arg);
         else if (g.players[Number(arg)]) {
@@ -441,10 +450,10 @@ function howToSteps(s) {
         ? { icon: '🚪', title: 'Find a way out', text: `There are 8 glowing doorways in the outer wall, and any of them will do.${s.beacon ? ' Each has a green light above it.' : ''}` }
         : { icon: '🏆', title: 'Find the golden cup', text: s.beacon ? 'A golden light shines above it. Look for it over the walls!' : 'It’s in the round middle of the labyrinth. Everyone’s walk is just as long.' },
       { icon: '🌑', title: 'Watch out', text: 'The lights can go out, the walls can move, and now and then the map flashes up on the TV.' },
-      { icon: '⏱', title: 'Beat the clock', text: `When the first player makes it, everyone else has ${config.afterFirst} seconds left. The sooner you finish, the more points.` },
+      { icon: '⏱', title: 'Beat the clock', text: s.casual ? 'Everyone keeps the full time, even after the first player makes it. The sooner you finish, the more points.' : `When the first player makes it, everyone else has ${config.afterFirst} seconds left. The sooner you finish, the more points.` },
       { icon: '📺', title: 'Watching?', text: 'The TV shows the race through the players’ eyes. The host picks whose.' },
     ],
-    tips: [s.crumbs ? 'Dots on the ground show where you’ve already been.' : 'Remember your way: there are no tracks to follow back.', s.style === 'stone' ? 'Banner colors tell you which corner of the labyrinth you’re in.' : s.style === 'hedge' ? 'Flower colors tell you which corner of the labyrinth you’re in.' : 'Flower and banner colors tell you which corner of the labyrinth you’re in.'],
+    tips: [s.crumbs ? 'Dots on the ground show where you’ve already been.' : 'Remember your way: there are no tracks to follow back.', `${{ hedge: 'Flower', candy: 'Lollipop', switch: 'Flower, banner and lollipop' }[s.style] ?? 'Banner'} colors tell you which corner of the labyrinth you’re in.`],
   };
 }
 
@@ -734,12 +743,13 @@ function Setup({ onStart, onPhones }) {
       )}
 
       <div className="lab-options">
-        {pick('Walls', 'style', Object.entries(STYLES))}
+        {pick('World', 'style', Object.entries(STYLES))}
         {pick('Size', 'size', Object.entries(config.sizes).map(([k, v]) => [k, v.label]))}
         {pick('Rounds', 'rounds', config.roundOptions.map((n) => [n, String(n)]))}
         {pick('Time limit', 'time', config.timeOptions.map((n) => [n, `${n / 60} minutes`]))}
         {check(s.mode === 'escape' ? 'Lights above the exits (easier)' : 'Golden light above the center (easier)', 'beacon')}
         {check('Dots show where you’ve been (easier)', 'crumbs')}
+        {check(`Casual: the clock doesn’t drop to ${config.afterFirst} seconds when the first player makes it`, 'casual')}
         {check('Surprises happen on their own (the host can always set them off)', 'auto')}
       </div>
       <button type="submit" className="btn primary" disabled={!phones.length}>

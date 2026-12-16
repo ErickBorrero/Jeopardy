@@ -188,6 +188,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .team-unassigned { display: flex; flex-direction: column; gap: 0.4rem; }
 .team-unassigned h3 { margin: 0.4rem 0 0; font-size: 1rem; }
 .team-put { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-left: auto; }
+.phone-shared { position: fixed; z-index: 40; left: 0.5rem; right: 0.5rem; top: 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: #ffd23f; color: #2a1d00; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.phone-shared .btn { flex: none; background: #2a1d00; color: #fff; }
 .removed-phones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .team-members-line { display: block; font-size: 0.8rem; opacity: 0.8; font-weight: 400; }
 

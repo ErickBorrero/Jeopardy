@@ -2,7 +2,16 @@
 import { useEffect, useRef } from 'react';
 import { DX, DY, isOpen } from './game.js';
 
-export const STYLES = { hedge: '🌿 Green hedges', stone: '🪨 Mossy stone', switch: '🔀 Switch every round' };
+export const STYLES = {
+  switch: '🔀 A new world every round',
+  hedge: '🌿 Green hedges',
+  stone: '🪨 Mossy stone',
+  ice: '❄️ Ice palace',
+  desert: '🏜️ Desert temple',
+  candy: '🍭 Candy land',
+  lava: '🌋 Volcano',
+};
+export const WORLDS = Object.keys(STYLES).filter((k) => k !== 'switch');
 export const MODES = { center: 'Race to the center', escape: 'Race to get out' };
 export const EVENTS = {
   blackout: { icon: '🌑', name: 'Lights out', tv: 'Lights out!', phone: '🌑 Lights out!' },
@@ -15,6 +24,10 @@ export const medal = (place) => ['🥇', '🥈', '🥉'][place] ?? `${place + 1}
 const INK = {
   hedge: { floor: '#d9c99a', wall: '#2f6b2a', room: '#f3dc8a' },
   stone: { floor: '#3b4150', wall: '#a9ac97', room: '#8a7434' },
+  ice: { floor: '#dcebf5', wall: '#3f7fae', room: '#ffe9a6' },
+  desert: { floor: '#ecd09a', wall: '#8f5a26', room: '#ffe27a' },
+  candy: { floor: '#fff1e2', wall: '#e8508c', room: '#ffe07a' },
+  lava: { floor: '#2c2120', wall: '#e8602a', room: '#94701f' },
 };
 
 // The labyrinth from above. getLive(): [{ x, y, d, fin }] (drawn gliding from square to square).

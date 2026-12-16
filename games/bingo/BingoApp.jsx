@@ -1,12 +1,12 @@
 // Bingo on the TV. The rules are in game.js; this file is the screens.
 //
 // Host keys:  Enter: next step (start → call → call … → keep playing after a BINGO)
-//             R: say the last call again · U: take the last call back · C: check a printed card · ?: how to play
+//             A: automatic calls on / off · R: say the last call again · U: take the last call back · C: check a printed card · ?: how to play
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_PAPER, SETS, cardFor, config, itemOf, phoneNumbers, setOf, shuffle } from './content.js';
 import { PATTERNS, PLACE, calledIds, hasWon, moreToWin, publicView, reduce, startGame } from './game.js';
 import { hush, isCalling, loopBingo, playBingo, sayCall, setCalling } from './sounds.js';
-import { Ball, Card, MEDALS, PatternIcon, howTo } from './parts.jsx';
+import { AutoPicker, Ball, Card, MEDALS, PatternIcon, howTo } from './parts.jsx';
 import { PaperForm } from './Remote.jsx';
 import { isMuted, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
@@ -19,6 +19,7 @@ import './bingo.css';
 
 const SAVE_KEY = 'bingo-save-v1';
 const SETTINGS_KEY = 'bingo-settings-v1';
+const AUTO_KEY = 'bingo-auto-v1';
 const CALL_GAP_MS = 700; // a double press doesn't call two
 
 // Test shortcuts: /?game=bingo&demo=howto | play | win | check | over (add &set=kids, christmas or disney).
@@ -70,6 +71,17 @@ function loadSaved() {
   }
 }
 
+// Automatic calls, remembered on this computer.
+function loadAuto() {
+  const base = { on: false, secs: 10 };
+  try {
+    const a = { ...base, ...JSON.parse(localStorage.getItem(AUTO_KEY)) };
+    return { on: a.on === true, secs: config.autoSeconds.includes(a.secs) ? a.secs : base.secs };
+  } catch {
+    return base;
+  }
+}
+
 function soundsFor(prev, next) {
   if (next.phase === 'play' && prev.phase === 'howto') return playBingo('start');
   if (next.calls > prev.calls) {
@@ -97,6 +109,20 @@ export default function BingoApp() {
   const [showPhones, setShowPhones] = useState(false);
   const [rules, setRules] = useState(false);
   const [asking, setAsking] = useState(false); // "which printed card?"
+  const [auto, setAutoState] = useState(loadAuto);
+  const setAuto = useCallback(
+    (patch) =>
+      setAutoState((old) => {
+        const next = { ...old, ...patch };
+        try {
+          localStorage.setItem(AUTO_KEY, JSON.stringify(next));
+        } catch {
+          /* storage unavailable */
+        }
+        return next;
+      }),
+    []
+  );
   const lastCall = useRef(0);
   const buzz = useBuzzHost();
 
@@ -142,9 +168,13 @@ export default function BingoApp() {
         setAsking(false);
         return dispatch({ type: 'check', number: n, player: arg.player, cells: cardFor(g.set, n) });
       }
+      if (action === 'help') return dispatch({ type: 'help', player: Number(arg) });
+      if (action === 'auto') return setAuto(config.autoSeconds.includes(arg?.secs) ? { secs: arg.secs } : { on: Boolean(arg?.on) });
+      // Taking a call back: the host wants to sort something out, so stop calling.
+      if (action === 'uncall') setAuto({ on: false });
       if (['uncall', 'closeCheck', 'acceptCheck', 'end'].includes(action)) return dispatch({ type: action });
     },
-    [dispatch, playAgain]
+    [dispatch, playAgain, setAuto]
   );
 
   const newGame = () => {
@@ -154,6 +184,14 @@ export default function BingoApp() {
       put(null);
     }
   };
+
+  // Automatic calls: the next one comes a set time after the last (however that one was called).
+  const ticking = Boolean(auto.on && game?.phase === 'play' && !game.check && game.calls < game.order.length && !asking && !rules && !showPhones);
+  useEffect(() => {
+    if (!ticking) return undefined;
+    const id = setTimeout(() => act('enter'), auto.secs * 1000);
+    return () => clearTimeout(id);
+  }, [ticking, auto.secs, game?.calls, act]);
 
   // Save after every change so a refresh picks up where you left off.
   useEffect(() => {
@@ -171,8 +209,8 @@ export default function BingoApp() {
   useEffect(() => {
     const secrets = game && Object.fromEntries(game.players.map((p, i) => [i, p.cells ? { number: p.number, cells: p.cells, marks: game.marks[i], help: Boolean(p.help) } : null]));
     syncGame(game?.phase ?? null, teams, 'bingo', view, secrets);
-    setHostInfo({ kind: 'bingo', view, ...hostInfo(game) });
-  }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
+    setHostInfo({ kind: 'bingo', view, auto, ...hostInfo(game) });
+  }, [game, auto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onRemote((action, arg) => act(action, arg)), [act]);
   useEffect(
     () =>
@@ -192,6 +230,7 @@ export default function BingoApp() {
       if ((k === ' ' || k === 'enter') && document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
       if (k === 'enter') act('enter');
       else if (k === 'r') act('repeat');
+      else if (k === 'a') act('auto', { on: !auto.on });
       else if (k === 'u') act('uncall');
       else if (k === 'c' && ['play', 'win'].includes(gameRef.current.phase)) setAsking((a) => !a);
       else if (k === 'escape') {
@@ -203,7 +242,7 @@ export default function BingoApp() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [act, showPhones, rules]);
+  }, [act, showPhones, rules, auto.on]);
 
   const playing = game && ['play', 'win'].includes(game.phase);
   // One track for the whole evening when there is one (it never restarts between screens).
@@ -255,9 +294,9 @@ export default function BingoApp() {
         </div>
       </header>
 
-      {!game && <BingoSetup onStart={(opts) => put(deal(opts))} onPhones={() => setShowPhones(true)} />}
+      {!game && <BingoSetup auto={auto} onAuto={setAuto} onStart={(opts) => put(deal(opts))} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'howto' && <HowToPlay className="bg-howto" {...how} startLabel="Start calling" onStart={() => act('enter')} />}
-      {playing && <Board game={game} act={act} onAsk={() => setAsking(true)} />}
+      {playing && <Board game={game} act={act} auto={auto} ticking={ticking} onAsk={() => setAsking(true)} />}
       {game?.phase === 'over' && <Over game={game} onPlayAgain={playAgain} onNewGame={newGame} />}
 
       {playing && game.check && <Check game={game} act={act} />}
@@ -304,7 +343,7 @@ function loadSettings() {
   }
 }
 
-function BingoSetup({ onStart, onPhones }) {
+function BingoSetup({ auto, onAuto, onStart, onPhones }) {
   const host = useBuzzHost();
   const [s, setS] = useState(loadSettings);
   const change = (patch) => {
@@ -385,6 +424,10 @@ function BingoSetup({ onStart, onPhones }) {
         ))}
       </div>
 
+      <h2>Calling</h2>
+      <AutoPicker auto={auto} choices={config.autoSeconds} onChange={onAuto} />
+      <p className="muted">{auto.on ? 'The TV calls by itself, and stops when someone gets a BINGO.' : 'You press Enter (or use the host remote) for each call.'}</p>
+
       <h2>Who's playing?</h2>
       {host.status === 'off' ? (
         <button
@@ -410,7 +453,7 @@ function BingoSetup({ onStart, onPhones }) {
         <div className="team-row phone-row" key={n}>
           <span className="phone-player">📱 {n}</span>
           <button type="button" className={`btn small ${helped(n) ? 'primary' : ''}`} aria-pressed={helped(n)} onClick={() => toggleHelp(n)} title="Called squares glow on their card">
-            {helped(n) ? '🧒 Help on' : '🧒 Help off'}
+            {helped(n) ? '🧒 Help is on' : '🧒 Help is off'}
           </button>
           <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
             ✕
@@ -444,7 +487,7 @@ function BingoSetup({ onStart, onPhones }) {
 
 // ---------------------------------------------------------------- the calling board
 
-function Board({ game, act, onAsk }) {
+function Board({ game, act, auto, ticking, onAsk }) {
   const set = setOf(game.set);
   const called = calledIds(game);
   const done = new Set(called);
@@ -473,6 +516,12 @@ function Board({ game, act, onAsk }) {
         <button className="btn primary bg-next" onClick={() => act('enter')} disabled={all}>
           {all ? 'Everything has been called!' : last ? 'Next call (Enter)' : 'First call (Enter)'}
         </button>
+        {auto.on && !all && (
+          <div className="bg-countdown" aria-hidden="true">
+            {ticking && <i key={`${game.calls}-${auto.secs}`} style={{ animationDuration: `${auto.secs}s` }} />}
+          </div>
+        )}
+        <AutoPicker auto={auto} choices={config.autoSeconds} onChange={(p) => act('auto', p)} />
         <div className="row">
           <button className="btn small" onClick={() => act('repeat')} disabled={!last}>
             🔁 Say it again
@@ -521,7 +570,14 @@ function Board({ game, act, onAsk }) {
             const w = game.winners.find((x) => x.player === i);
             return (
               <li key={i} className={w ? 'won' : p.toGo != null && p.toGo <= 1 ? 'close' : ''}>
-                <b>{p.name}</b>
+                {p.phone ? (
+                  <button type="button" className="bg-help" onClick={() => act('help', i)} aria-pressed={Boolean(game.players[i].help)} title={`Help is ${game.players[i].help ? 'on' : 'off'} for ${p.name}: click to turn it ${game.players[i].help ? 'off' : 'on'}`}>
+                    <b>{p.name}</b>
+                    {game.players[i].help && ' 🧒'}
+                  </button>
+                ) : (
+                  <b>{p.name}</b>
+                )}
                 <small>{w ? `${MEDALS[w.place]} ${PLACE[w.place]}` : p.toGo == null ? '📄 paper' : p.toGo === 0 ? 'Say it!' : p.toGo === 1 ? '1 away!' : `${p.toGo} to go`}</small>
               </li>
             );

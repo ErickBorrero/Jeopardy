@@ -6,8 +6,9 @@
 // One-shot sounds: count (3, 2, 1), go, blackout, shift (walls moving), peek (map on the TV), hint,
 //                  finish (someone made it), hurry (the last-chance clock), tick (last 10 seconds),
 //                  roundOver, winner
-// Music (files only, silent without one): intro (setup / how to play, once), raceHedge / raceStone (loop
-//                  during a race in that kind of maze), race (loops in a maze without its own song).
+// Music (files only, silent without one): intro (setup / how to play, once), raceHedge, raceStone, raceIce,
+//                  raceDesert, raceCandy, raceLava (loop during a race in that world). A world without its own
+//                  song borrows the hedges' (by day) or the stone maze's (by night); race is the last resort.
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1
 import { isMuted, tone } from '../../shared/sounds.js';
 import config from './config.json';
@@ -78,11 +79,9 @@ export function playLab(name, delay = 0) {
   audio.play().catch(() => synth[name]?.());
 }
 
-// The song for a race, by the kind of walls: 'hedge' or 'stone'.
-export function raceMusic(style) {
-  const own = style === 'stone' ? 'raceStone' : 'raceHedge';
-  return config.sounds?.[own] ? own : 'race';
-}
+// The song for a race, by world.
+const SONGS = { hedge: ['raceHedge'], stone: ['raceStone'], ice: ['raceIce', 'raceStone'], desert: ['raceDesert', 'raceHedge'], candy: ['raceCandy', 'raceHedge'], lava: ['raceLava', 'raceStone'] };
+export const raceMusic = (style) => (SONGS[style] ?? []).find((k) => config.sounds?.[k]) ?? 'race';
 
 // Music from a file, on a loop (or once). Returns a stop function. Does nothing without a file.
 export function loopLab(name, { once = false } = {}) {

@@ -9,13 +9,28 @@ const EYE = 1.5;
 const BACK = 0.95; // the eyes sit a bit behind the middle, so side passages are easy to see
 const QUADRANT = ['#ff5a6e', '#ffd34d', '#6fb8ff', '#d58bff']; // flowers / banners, by corner of the maze
 
+// How each world looks. H, T: height and thickness of the walls. leafy: hedges with leaves and flowers;
+// the others have flat stones on top and something hanging on the walls (banner). cap: color of those top
+// stones (none: same as the wall). torch: [halo, flame] colors. night: bright beams that glow against the sky.
 const LOOKS = {
-  hedge: { H: 2.9, T: 0.78, fog: 0xcfd9c4, density: 0.013, hemi: [0xe4efff, 0x7c8450, 2.1], sun: [0xffe2b4, 3.2], sunAt: [0.62, 0.85, 0.42], lantern: 0 },
-  stone: { H: 2.8, T: 0.6, fog: 0x18263a, density: 0.03, hemi: [0x9db8e6, 0x3a4530, 1.7], sun: [0xc4d6ff, 1.7], sunAt: [-0.5, 1, 0.45], lantern: 8 },
+  hedge: { H: 2.9, T: 0.78, fog: 0xcfd9c4, density: 0.013, hemi: [0xe4efff, 0x7c8450, 2.1], sun: [0xffe2b4, 3.2], sunAt: [0.62, 0.85, 0.42], lantern: 0, leafy: true, wall: paint.hedgeWall, floor: paint.grassFloor, arch: 0xe9e4d4 },
+  stone: { H: 2.8, T: 0.6, fog: 0x18263a, density: 0.03, hemi: [0x9db8e6, 0x3a4530, 1.7], sun: [0xc4d6ff, 1.7], sunAt: [-0.5, 1, 0.45], lantern: 8, night: true, wall: paint.stoneWall, floor: paint.stoneFloor, arch: 0x8d8f80, torch: [0xff8a30, 0xffc060], banner: paint.bannerCloth },
+  ice: { H: 2.8, T: 0.62, fog: 0x8fbad6, density: 0.02, hemi: [0xd6ecff, 0x7f9cc0, 2.15], sun: [0xe6f3ff, 1.5], sunAt: [0.5, 1, -0.4], lantern: 2, night: true, wall: paint.iceWall, floor: paint.snowFloor, arch: 0xdff1ff, cap: 0xffffff, torch: [0x3f9dff, 0xc4ecff], banner: paint.bannerCloth },
+  desert: { H: 2.8, T: 0.62, fog: 0xe0a06c, density: 0.015, hemi: [0xffd9b8, 0x9a6a3c, 1.7], sun: [0xffc98a, 2.6], sunAt: [0.7, 0.62, 0.35], lantern: 1, wall: paint.desertWall, floor: paint.sandFloor, arch: 0xe2bf86, torch: [0xff8a30, 0xffc060], banner: paint.bannerCloth },
+  candy: { H: 2.7, T: 0.66, fog: 0xf8d3e6, density: 0.013, hemi: [0xfff2fa, 0xd9b6c8, 2.55], sun: [0xfff0d8, 2.1], sunAt: [0.5, 0.95, 0.5], lantern: 0, wall: paint.candyWall, floor: paint.candyFloor, arch: 0xffffff, cap: 0xff8fba, banner: paint.lollipop, hang: 0.34 },
+  lava: { H: 2.8, T: 0.62, fog: 0x3a0f0a, density: 0.028, hemi: [0xffa888, 0x7a2c18, 1.75], sun: [0xff9a66, 1.5], sunAt: [-0.5, 0.9, 0.5], lantern: 7, night: true, wall: paint.lavaWall, floor: paint.lavaFloor, arch: 0x6a5048, torch: [0xff6a20, 0xffd070], banner: paint.bannerCloth },
 };
 
 const cache = {};
 const once = (key, make) => (cache[key] ??= make());
+// Only keep the pictures of the world that's on: six worlds' worth is a lot for a phone.
+function forgetOthers(style) {
+  for (const key of Object.keys(cache)) {
+    if (!/^(sky|floor|wall|banner)-/.test(key) || key.endsWith(`-${style}`)) continue;
+    (cache[key].isTexture ? [cache[key]] : Object.values(cache[key])).forEach((t) => t.dispose());
+    delete cache[key];
+  }
+}
 const hash = (i, k = 0) => {
   const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -67,6 +82,7 @@ export class Stage {
   load({ maze, style, mode, beacon = true, players }) {
     this.clear();
     const look = LOOKS[style] ?? LOOKS.hedge;
+    forgetOthers(style);
     Object.assign(this, { maze, style, look, n: maze.n, mode });
     const { n } = maze;
     const scene = (this.scene = new THREE.Scene());
@@ -95,12 +111,12 @@ export class Stage {
     scene.add(this.lantern);
 
     // Ground
-    const stone = style === 'stone';
-    const floor = once(`floor-${style}`, () => (stone ? paint.stoneFloor() : paint.grassFloor()));
+    this.glowing = []; // what shines by itself (lava); it goes out with the lights
+    const floor = once(`floor-${style}`, look.floor);
     const span = n + 24 + ((n + 24) % 2 === n % 2 ? 0 : 1);
     const ground = new THREE.PlaneGeometry(span * C, span * C);
     ground.attributes.uv.array.forEach((v, i, a) => (a[i] = v * span));
-    const floorMesh = new THREE.Mesh(ground, new THREE.MeshLambertMaterial({ map: floor.map }));
+    const floorMesh = new THREE.Mesh(ground, this.shining(new THREE.MeshLambertMaterial({ map: floor.map }), floor));
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.set(mid, 0, mid);
     floorMesh.receiveShadow = true;
@@ -122,10 +138,18 @@ export class Stage {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
+  shining(material, { glow }) {
+    if (!glow) return material;
+    material.emissiveMap = glow;
+    material.emissive.set(0xffffff);
+    this.glowing.push(material);
+    return material;
+  }
+
   buildWalls() {
     const { maze, n, look, scene, style } = this;
     const { H, T } = look;
-    const stone = style === 'stone';
+    const stone = !look.leafy;
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const mat = new THREE.Matrix4();
@@ -148,9 +172,9 @@ export class Stage {
       e.edge = e.side ? e.x === 0 || e.x === n : e.y === 0 || e.y === n;
     });
 
-    const wall = once(`wall-${style}`, () => (stone ? paint.stoneWall() : paint.hedgeWall()));
-    const wallMat = stone
-      ? new THREE.MeshStandardMaterial({ map: wall.map, bumpMap: wall.bump, bumpScale: 4, roughness: 0.95 })
+    const wall = once(`wall-${style}`, look.wall);
+    const wallMat = wall.bump
+      ? this.shining(new THREE.MeshStandardMaterial({ map: wall.map, bumpMap: wall.bump, bumpScale: 4, roughness: 0.95 }), wall)
       : new THREE.MeshLambertMaterial({ map: wall.map });
     const walls = (this.walls = new THREE.InstancedMesh(block(C - T, H, T, H), wallMat, edges.length));
     this.parts = [{ mesh: walls, per: 1, local: () => new THREE.Matrix4().makeTranslation(0, H / 2, 0) }];
@@ -172,36 +196,38 @@ export class Stage {
 
     if (stone) {
       // Flat stones along the top of the walls and the corner pillars.
-      const cap = new THREE.InstancedMesh(block(C - T, 0.2, T + 0.16, H), wallMat, edges.length);
-      edges.forEach((e, i) => cap.setColorAt(i, tint.setScalar(1.1 + hash(i, 3) * 0.25)));
+      const capMat = look.cap ? new THREE.MeshLambertMaterial({ color: look.cap }) : wallMat;
+      const cap = new THREE.InstancedMesh(block(C - T, 0.2, T + 0.16, H), capMat, edges.length);
+      edges.forEach((e, i) => cap.setColorAt(i, tint.setScalar(look.cap ? 0.92 + hash(i, 3) * 0.08 : 1.1 + hash(i, 3) * 0.25)));
       this.parts.push({ mesh: cap, per: 1, local: () => new THREE.Matrix4().makeTranslation(0, H, 0) });
-      const top = new THREE.InstancedMesh(block(pw + 0.2, 0.2, pw + 0.2, H), wallMat, posts.length);
+      const top = new THREE.InstancedMesh(block(pw + 0.2, 0.2, pw + 0.2, H), capMat, posts.length);
       posts.forEach(([x, z], i) => {
         top.setMatrixAt(i, mat.makeTranslation(x, ph + 0.1, z));
-        top.setColorAt(i, tint.setScalar(1.2));
+        top.setColorAt(i, tint.setScalar(look.cap ? 1 : 1.2));
       });
       scene.add(top);
       solid.push(cap, top);
 
       // Torches on some walls, and cloth banners in the colors of each corner of the maze.
-      const torch = edges.map((e) => (!e.edge || hash(e.i, 5) < 0.5) && hash(e.i, 6) < 0.16);
+      const [haloColor, flameColor] = look.torch ?? [];
+      const torch = edges.map((e) => look.torch && (!e.edge || hash(e.i, 5) < 0.5) && hash(e.i, 6) < 0.16);
       const stick = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.035, 0.6, 7), new THREE.MeshLambertMaterial({ color: 0x4a3524 }), edges.length * 2);
       const zSide = (k) => (k ? -1 : 1);
       this.parts.push({ mesh: stick, per: 2, show: (e) => torch[e.i], local: (e, k) => new THREE.Matrix4().makeRotationX(zSide(k) * 0.3).setPosition(0, 1.78, zSide(k) * (T / 2 + 0.12)) });
       const glowTex = once('glow', paint.glow);
-      const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xff8a30, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }), edges.length * 2);
+      const halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.1, 2.1), new THREE.MeshBasicMaterial({ map: glowTex, color: haloColor, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }), edges.length * 2);
       this.parts.push({ mesh: halo, per: 2, show: (e) => torch[e.i], local: (e, k) => new THREE.Matrix4().makeRotationY(k ? Math.PI : 0).setPosition(0, 2, zSide(k) * (T / 2 + 0.03)) });
       const flames = (this.flames = []);
       edges.forEach((e) => torch[e.i] && !e.gate && [0, 1].forEach((k) => flames.push({ e, k })));
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(flames.length * 3), 3));
-      this.flameMesh = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex, color: 0xffc060, size: 0.75, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      this.flameMesh = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex, color: flameColor, size: 0.75, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       this.flameMesh.frustumCulled = false;
       scene.add(this.flameMesh);
 
-      const banner = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.8, 1.45), new THREE.MeshLambertMaterial({ map: once('banner', paint.bannerCloth), alphaTest: 0.5, side: THREE.DoubleSide }), edges.length * 2);
+      const banner = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.8, 1.45), new THREE.MeshLambertMaterial({ map: once(`banner-${style}`, look.banner), alphaTest: 0.5, side: THREE.DoubleSide }), edges.length * 2);
       edges.forEach((e, i) => [0, 1].forEach((k) => banner.setColorAt(i * 2 + k, tint.set(QUADRANT[e.corner]).multiplyScalar(0.95))));
-      this.parts.push({ mesh: banner, per: 2, show: (e) => !torch[e.i] && hash(e.i, 7) < 0.17, local: (e, k) => new THREE.Matrix4().makeRotationY(k ? Math.PI : 0).setPosition(0, 1.65, zSide(k) * (T / 2 + 0.03)) });
+      this.parts.push({ mesh: banner, per: 2, show: (e) => !torch[e.i] && hash(e.i, 7) < (look.hang ?? 0.17), local: (e, k) => new THREE.Matrix4().makeRotationY(k ? Math.PI : 0).setPosition(0, 1.65, zSide(k) * (T / 2 + 0.03)) });
       scene.add(cap, stick, halo, banner);
     } else {
       this.flames = null;
@@ -309,7 +335,7 @@ export class Stage {
     const addBeam = (x, z, color, r) => {
       const m = new THREE.Mesh(
         new THREE.CylinderGeometry(r, r, 46, 20, 1, true),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: this.style === 'stone' ? 0.5 : 0.8, blending: this.style === 'stone' ? THREE.AdditiveBlending : THREE.NormalBlending, alphaMap: once('beam', paint.beam), depthWrite: false, side: THREE.DoubleSide, fog: false })
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: look.night ? 0.5 : 0.8, blending: look.night ? THREE.AdditiveBlending : THREE.NormalBlending, alphaMap: once('beam', paint.beam), depthWrite: false, side: THREE.DoubleSide, fog: false })
       );
       m.position.set(x, 23 + 2.3, z); // starts just above the cup / doorway
       scene.add(m);
@@ -345,11 +371,11 @@ export class Stage {
       const l = new THREE.PointLight(0xffd070, 14, 11, 1.6);
       l.position.set(mid, 2.6, mid);
       scene.add(l);
-      if (beacon) addBeam(mid, mid, this.style === 'stone' ? 0xffd76a : 0xffc21f, 0.5);
+      if (beacon) addBeam(mid, mid, look.night ? 0xffd76a : 0xffc21f, 0.5);
     }
 
     // Entrances: an arch with a glowing doorway in the outer wall.
-    const archMat = new THREE.MeshLambertMaterial({ color: this.style === 'stone' ? 0x8d8f80 : 0xe9e4d4 });
+    const archMat = new THREE.MeshLambertMaterial({ color: look.arch });
     const doorColor = this.mode === 'escape' ? 0x8dffb0 : 0x9fd0ff;
     maze.gates.forEach((g) => {
       const grp = new THREE.Group();
@@ -440,6 +466,7 @@ export class Stage {
     this.hemi.intensity = look.hemi[2] * (0.03 + 0.97 * lit);
     this.sun.intensity = look.sun[1] * lit;
     this.skyMat.color.setScalar(0.015 + 0.985 * lit);
+    this.glowing.forEach((m) => (m.emissiveIntensity = 0.06 + 1.15 * lit));
     this.scene.fog.color.set(look.fog).multiplyScalar(lit * lit);
     this.scene.fog.density = look.density + this.dark * 0.2;
     this.beams.forEach((b) => {

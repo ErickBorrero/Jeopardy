@@ -2,6 +2,7 @@
 	"title": "BINGO",
 	"maxPlaces": 3,
 	"wrongTapSeconds": 3,
+	"autoSeconds": [6, 8, 10, 12, 15, 20, 30],
 	"musicVolume": { "music": 0.35, "intro": 0.7, "think": 0.3 },
 	"sounds": {
 		"music": "/sounds/bingo/background-music.mp3",

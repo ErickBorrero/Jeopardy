@@ -205,3 +205,11 @@ button.bg-cell { cursor: pointer; }
   .bg-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (prefers-reduced-motion: reduce) { .bg-call.drop, .bg-phone-last, .bg-bingo-btn.ready, .bg-cell.marked::before { animation: none; } }
+
+/* Automatic calls */
+.bg-auto { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.6rem; }
+.bg-auto select { font: inherit; padding: 0.3rem 0.4rem; border-radius: 6px; }
+.bg-countdown { width: min(320px, 90%); height: 8px; border-radius: 4px; overflow: hidden; background: rgba(0, 0, 0, 0.3); }
+.bg-countdown i { display: block; height: 100%; background: var(--gold, #ffd23f); transform-origin: left; animation: bg-countdown linear forwards; }
+@keyframes bg-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.bg-help { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }

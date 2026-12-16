@@ -19,16 +19,19 @@ with their own).
   put their view on the TV, or use 🎬 Auto (takes turns, and cuts to whoever is about to make it) or
   🔲 Everyone (split screen). The host also sets off events: lights out, move the walls (always still
   solvable, and the same on every side), a 5-second map on the TV, and 🧭 help for one player.
-- Walls: green hedges, mossy stone, or switch every round. Three sizes, 1–5 rounds, time limit. Easier
+- Worlds: green hedges, mossy stone, ice palace, desert temple, candy land or volcano, or a new one every
+  round (all six come up before one repeats). The maze itself is different every round. Three sizes, 1–5 rounds, time limit. Easier
   options: a golden light above the goal and dots where you've been. Surprises can happen on their own.
-- When the first player makes it, everyone else has 45 seconds. Points by finishing order. After each
+- When the first player makes it, everyone else has 45 seconds (turn on **Casual** in setup to keep the full time). Points by finishing order. After each
   round the TV replays everyone's route on the map.
+- Songs: `raceHedge`, `raceStone`, `raceIce`, `raceDesert`, `raceCandy` and `raceLava` in `config.json`. A world
+  without its own song borrows the hedges' (desert, candy) or the stone maze's (ice, volcano).
 - Settings, points, event lengths and sounds are in `config.json`; your own mp3s go in
   `public/sounds/labyrinth/`. Everything in the 3D world is drawn in code (`textures.js`,
   `world.js`), so there are no image files. The 3D engine (three.js) only loads for this game.
 - Host keys: **Enter** next step · **1–9** show a player · **A** auto camera · **0** everyone · **B** lights out ·
   **S** move the walls · **M** map · **?** how to play. Test screens with computer players:
-  `/?game=labyrinth&demo=race`, `&demo=escape`, `&demo=all`, `&demo=over` (add `&style=hedge` or `&style=stone`).
+  `/?game=labyrinth&demo=race`, `&demo=escape`, `&demo=all`, `&demo=over` (add `&style=hedge`, `stone`, `ice`, `desert`, `candy` or `lava`).
 
 ## Files in this folder
 

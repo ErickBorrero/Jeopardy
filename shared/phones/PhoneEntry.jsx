@@ -15,6 +15,9 @@ const LabyrinthPhone = lazy(() => import('../../games/labyrinth/Phone.jsx'));
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
 
+// Games where every phone is one player (not a member of a team).
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo'];
+
 const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
 const PENALTY_MS = 750;
@@ -205,8 +208,11 @@ function BuzzerPhone({ code }) {
           } else if (wantTeam.current !== '') {
             // Join our own team (named after us) or the team we picked before,
             // after the game starts, a refresh or a dropped connection.
-            const target = (wantTeam.current ?? name).toLowerCase();
-            const i = msg.teams.findIndex((t) => t.name.trim().toLowerCase() === target);
+            // When each phone is one player, our own name comes first: a name picked in an earlier
+            // game would put two phones on one player (and one's Bingo taps on the other's card).
+            const at = (n) => msg.teams.findIndex((t) => t.name.trim().toLowerCase() === n.toLowerCase());
+            const own = SOLO_KINDS.includes(msg.kind) ? at(name) : -1;
+            const i = own >= 0 ? own : at(wantTeam.current ?? name);
             if (i >= 0) sendJoin(conn, { team: i, name });
             // No team by that name: the TV may have put us on a team itself (Millionaire's Teams).
             else if (msg.me !== name) sendJoin(conn, { team: null, name, auto: true });
@@ -335,6 +341,7 @@ function BuzzerPhone({ code }) {
       <div className="phone">
         <h1 className="phone-title">You're in, {player.trim()}!</h1>
         <p className="phone-msg">Look for your name on the TV. Waiting for the game to start…</p>
+        {game.shared && <p className="notice">Another phone is also called {player.trim()}. One of you should pick a different name.</p>}
         <button className="btn small" onClick={() => setRegistered(false)}>
           Change name
         </button>
@@ -346,7 +353,7 @@ function BuzzerPhone({ code }) {
     const named = player.trim().length > 0;
     return (
       <div className="phone">
-        <h1 className="phone-title">{['wavelength', 'codenames', 'labyrinth', 'bingo'].includes(game.kind) ? 'Which player are you?' : 'Pick your team'}</h1>
+        <h1 className="phone-title">{SOLO_KINDS.includes(game.kind) ? 'Which player are you?' : 'Pick your team'}</h1>
         <input
           className="name-input"
           value={player}
@@ -357,7 +364,7 @@ function BuzzerPhone({ code }) {
           onChange={(e) => setPlayer(e.target.value)}
         />
         <p className="phone-msg">
-          {['wavelength', 'codenames', 'labyrinth', 'bingo'].includes(game.kind) ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
+          {SOLO_KINDS.includes(game.kind) ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
         </p>
         <div className="phone-teams">
           {game.teams.map((t, i) => (
@@ -395,22 +402,37 @@ function BuzzerPhone({ code }) {
       </button>
     </div>
   );
+  // Two phones on one player: they'd share a card, a spymaster's key, a pair of legs…
+  const solo = (screen) =>
+    game.shared ? (
+      <>
+        <div className="phone-shared" role="status">
+          Another phone is also playing as {me.name}.
+          <button className="btn small" onClick={() => joinTeam(null, '')}>
+            That's not me
+          </button>
+        </div>
+        {screen}
+      </>
+    ) : (
+      screen
+    );
 
   // Who Wants to Be a Millionaire has its own phone screens (the winner screen below is shared).
   if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} />;
   // Chain Reaction too.
   if (game.kind === 'chain' && game.phase !== 'over') return <ChainPhone game={game} send={send} head={head} />;
   // Wavelength: everyone is on one family team, and each phone is one player (game over included).
-  if (game.kind === 'wavelength') return <WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />;
+  if (game.kind === 'wavelength') return solo(<WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
   // Codenames: each phone is one player too (Red / Blue is part of the game, not the phone's team).
-  if (game.kind === 'codenames') return <CodenamesPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />;
+  if (game.kind === 'codenames') return solo(<CodenamesPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
 
   // Bingo: each phone is one player's card.
-  if (game.kind === 'bingo') return <BingoPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />;
+  if (game.kind === 'bingo') return solo(<BingoPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
 
   // Labyrinth: each phone is one explorer's eyes.
   if (game.kind === 'labyrinth')
-    return (
+    return solo(
       <Suspense fallback={<div className="phone"><p className="phone-msg">Building the labyrinth…</p></div>}>
         <LabyrinthPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
       </Suspense>

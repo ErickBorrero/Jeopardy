@@ -4,9 +4,9 @@
 import { useState } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
-import { MAX_PAPER } from './content.js';
+import { MAX_PAPER, config } from './content.js';
 import { PATTERNS, PLACE } from './game.js';
-import { Ball, Card, MEDALS, callText } from './parts.jsx';
+import { AutoPicker, Ball, Card, MEDALS, callText } from './parts.jsx';
 import './bingo.css';
 
 export default function BingoRemote({ code }) {
@@ -76,6 +76,7 @@ export default function BingoRemote({ code }) {
       <button className="btn primary remote-big bg-next" onClick={() => press('enter')} disabled={x.called.length >= x.total}>
         {x.called.length >= x.total ? 'Everything has been called' : 'Call the next one'}
       </button>
+      {info.auto && <AutoPicker auto={info.auto} choices={config.autoSeconds} onChange={(p) => press('auto', p)} />}
       <div className="row">
         <button className="btn small" onClick={() => press('repeat')} disabled={!last}>
           🔁 Say it again

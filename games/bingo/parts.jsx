@@ -111,3 +111,24 @@ export function howTo({ set, pattern, places, paper, help }) {
     ],
   };
 }
+
+// Automatic calls: on or off, and how long between them.
+export function AutoPicker({ auto, choices, onChange }) {
+  return (
+    <div className="bg-auto">
+      <button type="button" className={`btn small ${auto.on ? 'primary' : ''}`} aria-pressed={auto.on} onClick={() => onChange({ on: !auto.on })}>
+        {auto.on ? '⏱ Automatic calls on' : '⏱ Automatic calls off'}
+      </button>
+      <label>
+        every{' '}
+        <select value={auto.secs} onChange={(e) => onChange({ secs: Number(e.target.value) })} aria-label="Seconds between calls">
+          {choices.map((n) => (
+            <option key={n} value={n}>
+              {n} seconds
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}

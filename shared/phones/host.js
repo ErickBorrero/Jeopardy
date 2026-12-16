@@ -62,6 +62,16 @@ function emit(patch = {}) {
   listeners.forEach((l) => l());
 }
 
+// Is another phone on the same player? Only matters when every phone is one player; before the
+// game starts, it's two phones with the same name.
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo'];
+function isShared(entry) {
+  if (!SOLO_KINDS.includes(game.kind)) return false;
+  const mine = game.teams.length ? entry.team : nameKey(entry.name);
+  if (mine == null || mine === '') return false;
+  return [...conns.values()].some((c) => c !== entry && c.role !== 'host' && c.conn.open && (game.teams.length ? c.team : nameKey(c.name)) === mine);
+}
+
 // now: the TV's clock, so phones can show timers that match it (Chain Reaction's race clocks).
 const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hostInfo && { ...hostInfo, now: Date.now() }, buzz: state.buzz } : ({
   type: 'state',
@@ -94,6 +104,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
   secret: entry.team != null ? game.secrets?.[entry.team] ?? null : null,
   you: entry.team,
   me: entry.name,
+  shared: isShared(entry),
   buzzers: buzzerNames,
 });
 
@@ -125,6 +136,7 @@ function drop(id) {
     /* already gone */
   }
   emit();
+  broadcast();
 }
 
 // Every few seconds: forget phones that stopped checking in, or whose connection died.
@@ -186,7 +198,7 @@ function handle(id, msg) {
     // purpose. (A phone that only lost its connection for a moment stays removed.)
     if (msg.back) restorePhone(entry.name);
     emit();
-    send(entry);
+    broadcast(); // everyone: another phone may be on this player now, or no longer
   } else if (msg.type === 'buzz') {
     const t = entry.team;
     const b = state.buzz;
