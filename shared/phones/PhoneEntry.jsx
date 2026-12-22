@@ -8,6 +8,7 @@ import ChainPhone from '../../games/chain/Phone.jsx';
 import WavelengthPhone from '../../games/wavelength/Phone.jsx';
 import CodenamesPhone from '../../games/codenames/Phone.jsx';
 import BingoPhone from '../../games/bingo/Phone.jsx';
+import LadderPhone from '../../games/ladder/Phone.jsx';
 
 // Loaded only when it's played, because it brings the 3D engine along.
 const LabyrinthPhone = lazy(() => import('../../games/labyrinth/Phone.jsx'));
@@ -388,7 +389,7 @@ function BuzzerPhone({ code }) {
 
   const me = game.teams[game.you];
   const feud = game.kind === 'feud';
-  const money = feud || game.kind === 'chain' ? (n) => `${n} pts` : game.kind === 'millionaire' ? (n) => `$${n.toLocaleString('en-US')}` : fmt;
+  const money = feud || ['chain', 'ladder'].includes(game.kind) ? (n) => `${n} pts` : game.kind === 'millionaire' ? (n) => `$${n.toLocaleString('en-US')}` : fmt;
   const b = game.buzz;
   const w = game.wager;
 
@@ -423,6 +424,8 @@ function BuzzerPhone({ code }) {
   if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} />;
   // Chain Reaction too.
   if (game.kind === 'chain' && game.phase !== 'over') return <ChainPhone game={game} send={send} head={head} />;
+  // And Word Ladder.
+  if (game.kind === 'ladder' && game.phase !== 'over') return <LadderPhone game={game} send={send} head={head} />;
   // Wavelength: everyone is on one family team, and each phone is one player (game over included).
   if (game.kind === 'wavelength') return solo(<WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
   // Codenames: each phone is one player too (Red / Blue is part of the game, not the phone's team).

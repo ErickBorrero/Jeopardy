@@ -10,15 +10,17 @@ const params = new URLSearchParams(window.location.search);
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
 // The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction),
 // &host=wavelength (Wavelength), &host=codenames (Codenames),
-// &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo) or &host=1 (Family Feud).
+// &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo), &host=ladder (Word Ladder) or &host=1 (Family Feud).
 const room = params.get('room');
-// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers or ?game=bingo. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo or ?game=ladder. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
 
 if (room !== null && params.get('host') === 'bingo') {
   import('./games/bingo/Remote.jsx').then(({ default: BingoRemote }) => root.render(<BingoRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'ladder') {
+  import('./games/ladder/Remote.jsx').then(({ default: LadderRemote }) => root.render(<LadderRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'labyrinth') {
   import('./games/labyrinth/Remote.jsx').then(({ default: LabyrinthRemote }) => root.render(<LabyrinthRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'wallflowers') {
@@ -127,6 +129,17 @@ if (room !== null && params.get('host') === 'bingo') {
       </React.StrictMode>
     )
   );
+} else if (which === 'ladder') {
+  loading('Setting up the ladder…');
+  Promise.all([import('./games/ladder/LadderApp.jsx'), import('./games/ladder/content.js')]).then(async ([app, content]) => {
+    await content.loadPairs();
+    const LadderApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <LadderApp />
+      </React.StrictMode>
+    );
+  });
 } else if (which === 'jeopardy') {
   loading('Loading questions…');
   Promise.all([import('./games/jeopardy/JeopardyApp.jsx'), import('./games/jeopardy/content.js')]).then(async ([app, content]) => {

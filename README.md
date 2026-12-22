@@ -15,6 +15,7 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 | [Labyrinth](games/labyrinth/README.md) | `/?game=labyrinth` | none |
 | [Wallflowers](games/wallflowers/README.md) | `/?game=wallflowers` | none |
 | [Bingo](games/bingo/README.md) | `/?game=bingo` | none |
+| [Word Ladder](games/ladder/README.md) | `/?game=ladder` | **Word Ladder** |
 
 Without `?game=`, the site opens on a menu with all of them.
 
