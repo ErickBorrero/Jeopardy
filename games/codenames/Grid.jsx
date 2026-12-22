@@ -6,6 +6,7 @@
 //   selected: a card picked but not turned over yet (outlined)
 //   onTap(i): tap a face-down card
 //   revealedBy: the game's revealed map (which cards are turned over)
+//   roomy:   bigger words (a phone that's the whole game)
 //   over:    the game is over: face-down cards show their key, faded
 import { Fragment } from 'react';
 
@@ -18,7 +19,7 @@ const fit = (word, cap) => {
   return { fontSize: `${Math.min(cap, 112 / n).toFixed(1)}cqi` };
 };
 
-export default function Grid({ board, shown, secret, points = [], selected = null, onTap, revealedBy, over = false, className = '' }) {
+export default function Grid({ board, shown, secret, points = [], selected = null, onTap, revealedBy, over = false, roomy = false, className = '' }) {
   if (!board) return null;
   return (
     <div className={`cn-grid ${className}`}>
@@ -45,7 +46,7 @@ export default function Grid({ board, shown, secret, points = [], selected = nul
             aria-label={c.word}
           >
             {c.emoji && <span className="cn-emoji">{c.emoji}</span>}
-            <span className="cn-word" style={fit(c.word, c.emoji ? 11 : up ? 9 : 15)}>
+            <span className="cn-word" style={fit(c.word, c.emoji ? 11 : up ? (roomy ? 15 : 9) : roomy ? 21 : 15)}>
               {c.word}
             </span>
             {up && <span className="cn-cover-icon">{KEY_ICONS[up]}</span>}

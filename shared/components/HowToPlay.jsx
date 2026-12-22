@@ -54,7 +54,7 @@ export default function HowToPlay({ title, tagline, steps, tips = [], startLabel
       {children}
       {overlay ? (
         <button className="btn primary howto-go" onClick={onClose} autoFocus>
-          Got it, back to the game
+          {HERE ? 'Got it!' : 'Got it, back to the game'}
         </button>
       ) : (
         onStart && (

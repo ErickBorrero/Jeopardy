@@ -115,3 +115,11 @@
 .lab-events .btn { padding: 0.75rem 0.4rem; display: flex; align-items: center; justify-content: center; gap: 0.45rem; }
 .lab-events span { font-size: 1.4rem; }
 @media (prefers-reduced-motion: reduce) { .lab-count b, .lab-banner, .lab-flash, .lab-name.big { animation: none; } }
+
+/* ---- playing right on a phone: room for the ✕, and the map over the view */
+.here .lab-hud { left: 3.7rem; }
+.lab-here-map { position: absolute; left: 50%; top: 6.6rem; transform: translateX(-50%); padding: 0.5rem; border-radius: 14px; background: rgba(8, 16, 10, 0.85); }
+.lab-here-map .lab-map { width: min(82vw, 40vh); }
+.here .lab-results { gap: 1rem; padding: 0.8rem; }
+.here .lab-results-side { order: -1; }
+.here .lab-results-map .lab-map { width: min(86vw, 46vh); }

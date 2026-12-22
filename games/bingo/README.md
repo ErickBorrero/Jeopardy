@@ -6,6 +6,8 @@ Numbers, pictures, Christmas or Disney.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
+**On a phone, without a TV:** `/?game=bingo&play=phone`, or **▶ Play on this phone** on the menu. Your card against up to 5 computer players, with the balls called by themselves. **Next ball** skips the wait.
+
 A card on every player's phone, printed cards for anyone who'd rather have paper, and the TV calls.
 
 - **Cards**: Classic (1–75), Pictures (for kids), Christmas, and Disney (characters by name, with an

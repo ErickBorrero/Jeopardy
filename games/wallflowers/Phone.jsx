@@ -43,13 +43,14 @@ function useAwake() {
   }, []);
 }
 
-export default function WallflowersPhone({ game, send, live, onChangePlayer }) {
+// stageRef: only when it's played right on the phone. The computer players are painted with its house.
+export default function WallflowersPhone({ game, send, live, onChangePlayer, stageRef }) {
   const x = game.extra ?? {};
   const me = game.you;
   const players = x.players ?? [];
   const mine = players[me];
   useAwake();
-  if (x.phase === 'hide' || x.phase === 'seek') return <Play key={me} game={game} x={x} me={me} send={send} live={live} />;
+  if (x.phase === 'hide' || x.phase === 'seek') return <Play key={me} game={game} x={x} me={me} send={send} live={live} stageRef={stageRef} />;
 
   const wrap = (body) => (
     <div className="phone wf-phone" style={{ '--me': mine?.color }}>
@@ -126,7 +127,7 @@ export default function WallflowersPhone({ game, send, live, onChangePlayer }) {
 
 // ---------------------------------------------------------------- in the house
 
-function Play({ game, x, me, send, live }) {
+function Play({ game, x, me, send, live, stageRef }) {
   const canvasRef = useRef(null);
   const loupeRef = useRef(null);
   const ctl = useRef(null);
@@ -185,6 +186,7 @@ function Play({ game, x, me, send, live }) {
       rid: null,
     };
     ctl.current = c;
+    if (stageRef) stageRef.current = stage;
     window.__wf = c; // for tests
     const tell = (action, arg) => latest.current.send({ type: 'player', action, arg });
 
@@ -554,10 +556,11 @@ function Play({ game, x, me, send, live }) {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', drop);
       if (live.hear === hear) live.hear = null;
+      if (stageRef?.current === stage) stageRef.current = null;
       stage.dispose();
       ctl.current = null;
     };
-  }, [me, live, map]);
+  }, [me, live, map, stageRef]);
 
   // ---- fingers on the picture: look around, or paint
   const touches = useRef(new Map());

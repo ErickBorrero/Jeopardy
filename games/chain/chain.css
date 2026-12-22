@@ -207,3 +207,9 @@ button.cr-word { cursor: pointer; }
 /* No host */
 .cr-option-note { display: block; font-weight: 400; opacity: 0.75; font-size: 0.85em; }
 .cr-phone-start { font-size: 1.3rem; padding: 0.9rem 1.4rem; }
+
+/* playing right on a phone */
+@media (max-width: 480px) {
+  .here .cr-table { min-width: 0; width: 100%; }
+  .here .cr-table th, .here .cr-table td { padding: 0.45rem 0.4rem; }
+}

@@ -1,4 +1,5 @@
 // Pieces shared by the Bingo TV, phones, host remote and printed cards.
+import { HERE } from '../../shared/play.js';
 import { itemOf, setOf } from './content.js';
 import { PATTERNS } from './game.js';
 
@@ -98,15 +99,15 @@ export function howTo({ set, pattern, places, everyone, paper, help }) {
     title: 'How to play Bingo',
     tagline: `Tonight: ${p.name}. ${p.text}.`,
     steps: [
-      { icon: '📱', title: 'Your card', text: `Everyone has a different card${paper ? ', on their phone or on paper' : ' on their phone'}. The middle square is free.` },
-      { icon: '📣', title: 'Listen for the call', text: `The TV calls one ${thing} at a time, and they stay lit up on the TV.` },
+      { icon: '📱', title: 'Your card', text: HERE ? 'You and the computer players each have a different card. The middle square is free.' : `Everyone has a different card${paper ? ', on their phone or on paper' : ' on their phone'}. The middle square is free.` },
+      { icon: '📣', title: 'Listen for the call', text: HERE ? `One ${thing} is called at a time. The last few stay at the top.` : `The TV calls one ${thing} at a time, and they stay lit up on the TV.` },
       { icon: '👆', title: 'Got it? Mark it!', text: `If the ${thing} is on your card, tap it. Keep up: you have to spot it yourself!` },
       { icon: '🎉', title: 'Shout BINGO!', text: `${p.text}? Hit the BINGO button${paper ? ', or shout if you have a paper card' : ''}. The first one to call it gets the win.` },
     ],
     tips: [
       ...(everyone ? ['We keep playing until everyone has a BINGO.'] : places > 1 ? [`We keep playing until there's a ${places === 2 ? '2nd' : '2nd and a 3rd'} place.`] : []),
       `Tapping a square that hasn't been called freezes your card for a few seconds.`,
-      'Missed one? Check the TV and mark it late. It still counts.',
+      'Missed one? ' + (HERE ? 'You can still mark it later.' : 'Check the TV and mark it late. It still counts.'),
       ...(help ? ["Players with help see their called squares glow, and they don't get frozen."] : []),
     ],
   };

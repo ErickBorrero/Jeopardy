@@ -6,6 +6,8 @@ Your phone is your eyes: race through a 3D maze while everyone else watches.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
+**On a phone, without a TV:** `/?game=labyrinth&play=phone`, or **▶ Play on this phone** on the menu. You against up to 4 computer explorers. The map flashes up on the phone instead of the TV.
+
 Every player's phone is a first-person 3D view of the same labyrinth, and the race is on. The TV is for
 spectators: it shows the race through the players' eyes. Needs at least one phone (each player walks
 with their own).

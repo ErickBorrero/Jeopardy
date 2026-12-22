@@ -19,7 +19,7 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 
 Without `?game=`, the site opens on a menu with all of them.
 
-**Without a TV:** games with a **▶ Play on this phone** button on the menu can be played right there, solo. Their address is the game's plus `&play=phone`.
+**Without a TV:** every game can be played solo, right on a phone: **▶ Play on this phone** on the menu, or the game's address plus `&play=phone`.
 
 ## Run it
 
@@ -86,6 +86,7 @@ shared/                 what the games have in common
   sheet.js, csv.js      reading the Google Sheet
   sounds.js             mute, built-in tones, shared sounds
   time.js, format.js    clocks and money
+  match.js              is a typed answer right? (solo Jeopardy and Family Feud)
   play.js               playing right on a phone (`&play=phone`)
   components/           menu, phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
@@ -106,4 +107,7 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
 5. Show `shared/components/HowToPlay.jsx` after setup, and again from a ❓ button. Each game passes its own steps.
 6. Put its sounds in `public/sounds/<name>/`, and its questions in a new tab of the Google Sheet if it has any.
 7. Add it to the table at the top of this page.
-8. To let it be played right on a phone: when `HERE` (from `shared/play.js`) is true, show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then give its menu card a `phone` line.
+8. Let it be played solo, right on a phone (`HERE` from `shared/play.js` is true). Give its menu card a `phone` line, show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then one of:
+   - the TV screen, if it fits a phone (Word Ladder, Millionaire)
+   - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Bingo, Chain Reaction)
+   - a separate `Solo.jsx` built with `SoloGame.jsx`, when playing alone needs its own rules (Jeopardy, Family Feud, Wavelength, Codenames)

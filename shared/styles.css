@@ -155,9 +155,9 @@ input { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; border: 2px 
 
 /* Game menu (first screen) */
 a.btn { text-decoration: none; display: inline-block; }
-.game-menu { width: min(760px, 92vw); margin-top: 10vh; gap: 2rem; }
+.setup.game-menu { width: min(1080px, 92vw); margin-top: 6vh; gap: 2rem; }
 .game-menu .logo { font-size: clamp(2.4rem, 8vw, 4.2rem); }
-.menu-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+.menu-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1.25rem; }
 .menu-game {
   display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
   color: var(--white); border: 3px solid rgba(255, 255, 255, 0.25);
@@ -223,7 +223,7 @@ a.btn { text-decoration: none; display: inline-block; }
 
 /* On a phone, the menu puts playing right there first. */
 @media (pointer: coarse) and (max-width: 900px) {
-  .game-menu { margin-top: 1.5rem; gap: 1.2rem; }
+  .setup.game-menu { margin-top: 1.5rem; gap: 1.2rem; }
   .menu-games { gap: 0.9rem; }
   .menu-tv { padding: 1.1rem 1rem 0.9rem; }
   .menu-here { background: var(--gold); color: #1a1a1a; border-top: 0; padding: 0.75rem 1rem; }
@@ -242,7 +242,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .phone-start-row legend, .phone-start-row > span { font-weight: 700; padding: 0 0 0.4rem; }
 .phone-start-row > span { padding: 0; }
 .phone-start-row > div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.phone-start-row > div .btn { flex: 1 1 auto; padding: 0.7rem 0.8rem; }
+.phone-start-row > div .btn { flex: 1 1 auto; min-width: 0; padding: 0.7rem 0.7rem; }
 .phone-start-row .btn.on { background: #fff; color: #1a1a1a; border-color: #fff; }
 .phone-start-row p { margin: 0; font-size: 0.95rem; opacity: 0.85; }
 .here .topbar { flex-wrap: nowrap; padding: 0.45rem 0.7rem; }
@@ -254,3 +254,28 @@ a.btn { text-decoration: none; display: inline-block; }
 .here .topbar.playing .topbar-title { display: none; }
 .here .topbar.playing .row { width: 100%; justify-content: flex-end; }
 .here .topbar.playing .row > a:first-child { margin-right: auto; }
+
+/* A game's own phone screen, shown right in the game's page */
+.app.here .phone { min-height: 0; flex: 1; padding-top: 0.8rem; }
+.app.here .phone-head { display: none; }
+.here-leave { position: fixed; z-index: 45; top: max(0.5rem, env(safe-area-inset-top)); left: 0.5rem; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: #fff; font: 700 1.1rem system-ui, sans-serif; cursor: pointer; }
+
+/* Games played solo on a phone (Jeopardy, Family Feud, Wavelength, Codenames) */
+.solo-stage { flex: 1; width: min(560px, 100%); margin: 0 auto; padding: 0.9rem 0.8rem 1.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.solo-stage.top { justify-content: flex-start; }
+.solo-score { font-family: Impact, 'Arial Narrow Bold', sans-serif; font-size: 3rem; line-height: 1.1; color: var(--gold); }
+.solo-score.low { color: #ff8f8f; }
+.solo-score small { font-size: 0.5em; opacity: 0.85; }
+.solo-sub { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.solo-form { width: 100%; display: flex; flex-direction: column; gap: 0.6rem; }
+.solo-form p { margin: 0; }
+.solo-form input { width: 100%; font-size: 1.3rem; padding: 0.8rem; text-align: center; }
+.solo-form > .btn, .solo-pair .btn { font-size: 1.15rem; padding: 0.85rem; }
+.solo-form > .btn.small { font-size: 1rem; padding: 0.6rem; }
+.solo-pair { display: flex; gap: 0.6rem; }
+.solo-pair .btn { flex: 1; }
+.solo-verdict { font-size: 1.7rem; font-weight: 800; }
+.solo-verdict.right { color: #7ff0a4; }
+.solo-verdict.wrong { color: #ff9a9a; }
+.solo-big { font-size: 1.3rem; padding: 0.9rem 2rem; }
+.fs-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; font-weight: 700; }

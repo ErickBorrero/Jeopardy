@@ -6,6 +6,8 @@ Red against Blue, or the whole family against the board.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
+**On a phone, without a TV:** `/?game=codenames&play=phone`, or **▶ Play on this phone** on the menu. The computer is your spymaster: find 9 agents in 7 turns. `solo-clues.json` is its clue book: for each clue, every word that goes with it. Boards are built from it (`solo.js`), so there's always a clean clue to give. When you add a word to `cards.json`, add it to the clues it fits too. The screen is `Solo.jsx`.
+
 Spymasters give one-word clues and their team finds its secret agents on a 5×5 board. After setup
 there's a **How to play** screen; the ❓ button (or **?**) brings the rules back any time.
 

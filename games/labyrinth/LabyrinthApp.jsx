@@ -17,10 +17,16 @@ import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
+import { winLine } from '../../shared/format.js';
 import { secs, useNow } from '../../shared/time.js';
+import HereBar from '../../shared/components/HereBar.jsx';
+import HerePhone from '../../shared/components/HerePhone.jsx';
+import PhoneStart from '../../shared/components/PhoneStart.jsx';
+import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import LabyrinthPhone from './Phone.jsx';
 import './labyrinth.css';
 
-const SAVE_KEY = 'labyrinth-save-v1';
+const SAVE_KEY = saveKey('labyrinth-save-v1');
 const SETTINGS_KEY = 'labyrinth-settings-v1';
 const READY_MS = 6000;
 const BOTS = ['🤖 Theo', '🤖 Ariadne', '🤖 Minnie', '🤖 Daedalus'];
@@ -323,7 +329,7 @@ export default function LabyrinthApp() {
 
   // Phones: every player is a "team" of one on the phones.
   useEffect(() => {
-    if (buzzersWanted()) startHost();
+    if (!HERE && buzzersWanted()) startHost();
   }, []);
   const view = publicView(game);
   const teams = game ? game.players.map((p, i) => ({ name: p.name, score: game.scores[i] })) : [];
@@ -377,7 +383,11 @@ export default function LabyrinthApp() {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = (players, settings) => commit(newGame(players, settings));
+  const start = (players, settings) => {
+    commit(newGame(players, settings));
+    // On a phone the rules only come up the first time.
+    if (HERE && !firstTime('labyrinth')) act('next');
+  };
   const leave = () => {
     if (!game || game.phase === 'over' || window.confirm('End this game and start over?')) commit(null);
   };
@@ -388,8 +398,9 @@ export default function LabyrinthApp() {
   const rules = game && howToSteps(game.settings);
 
   return (
-    <div className={`app lab-app ${racing ? 'racing' : ''}`}>
-      <header className="topbar">
+    <div className={`app lab-app ${racing ? 'racing' : ''} ${HERE ? 'here' : ''}`}>
+      {HERE && <HereBar title={config.title || 'LABYRINTH'} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game && game.phase !== 'intro' ? () => setHowTo(true) : null} onNew={leave} />}
+      {!HERE && <header className="topbar">
         <span className="topbar-title">{config.title || 'LABYRINTH'}</span>
         <div className="row">
           <a className="btn small" href="/">
@@ -417,11 +428,13 @@ export default function LabyrinthApp() {
             </button>
           )}
         </div>
-      </header>
+      </header>}
 
-      {!game && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
+      {!game && HERE && <LabyrinthPhoneStart onStart={start} />}
+      {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'intro' && <HowToPlay className="lab-howto" title="How to play Labyrinth" {...rules} startLabel="Start round 1" onStart={() => act('next')} />}
-      {racing && <Race game={game} live={live} walkers={walkers} goal={goal} camera={camera} shown={shown} act={act} />}
+      {racing && HERE && <HerePhone screen={LabyrinthPhone} onLeave={leave} />}
+      {racing && !HERE && <Race game={game} live={live} walkers={walkers} goal={goal} camera={camera} shown={shown} act={act} />}
       {game && ['round', 'over'].includes(game.phase) && <Results game={game} live={live} act={act} />}
 
       {howTo && rules && <HowToPlay className="lab-howto" title="How to play Labyrinth" {...rules} overlay onClose={() => setHowTo(false)} />}
@@ -440,19 +453,44 @@ export default function LabyrinthApp() {
   );
 }
 
+// Playing right on a phone: you against computer explorers.
+function LabyrinthPhoneStart({ onStart }) {
+  return (
+    <PhoneStart
+      game="labyrinth"
+      title="LABYRINTH"
+      blurb="Find your way through a 3D maze before the computer explorers do."
+      defaults={{ mode: 'center', bots: 2, size: 'small', style: 'switch', rounds: 3, easy: 'yes' }}
+      options={() => [
+        { key: 'mode', label: 'Race', choices: [['center', '🏆 To the center'], ['escape', '🚪 To get out']] },
+        { key: 'bots', label: 'Computer explorers', choices: [0, 1, 2, 3, 4].map((n) => [n, n || 'None']) },
+        { key: 'size', label: 'Size', choices: Object.entries(config.sizes).map(([k, v]) => [k, v.label.replace(/ \(.*/, '')]) },
+        { key: 'rounds', label: 'Rounds', choices: [1, 3, 5].map((n) => [n, n]) },
+        { key: 'easy', label: 'Help finding the way', choices: [['yes', 'A light over the goal'], ['no', 'None']] },
+        { key: 'style', label: 'World', choices: Object.entries(STYLES).map(([k, v]) => [k, k === 'switch' ? '🔀 A new one each round' : v]) },
+      ]}
+      onStart={(c) =>
+        onStart([{ name: 'You' }, ...BOTS.slice(0, c.bots).map((name) => ({ name, bot: true }))], {
+          ...baseSettings, mode: c.mode, size: c.size, style: c.style, rounds: c.rounds, beacon: c.easy === 'yes', crumbs: true, casual: true, time: 300,
+        })
+      }
+    />
+  );
+}
+
 function howToSteps(s) {
   const out = s.mode === 'escape';
   return {
     tagline: out ? 'Everyone starts in the middle. First one out wins!' : 'Everyone starts at the edge. First one to the center wins!',
     steps: [
-      { icon: '📱', title: 'Your phone is your eyes', text: 'You see the labyrinth from the inside. Nobody’s phone shows a map.' },
+      { icon: '📱', title: 'Your phone is your eyes', text: HERE ? 'You see the labyrinth from the inside, without a map.' : 'You see the labyrinth from the inside. Nobody’s phone shows a map.' },
       { icon: '🕹️', title: 'Walk and turn', text: 'Hold ▲ to walk. Tap ↰ or ↱ to turn, and ↶ to turn around. A turn button lights up when there’s a way through on that side.' },
       out
         ? { icon: '🚪', title: 'Find a way out', text: `There are 8 glowing doorways in the outer wall, and any of them will do.${s.beacon ? ' Each has a green light above it.' : ''}` }
         : { icon: '🏆', title: 'Find the golden cup', text: s.beacon ? 'A golden light shines above it. Look for it over the walls!' : 'It’s in the round middle of the labyrinth. Everyone’s walk is just as long.' },
-      { icon: '🌑', title: 'Watch out', text: 'The lights can go out, the walls can move, and now and then the map flashes up on the TV.' },
+      { icon: '🌑', title: 'Watch out', text: `The lights can go out, the walls can move, and now and then the map flashes up${HERE ? '' : ' on the TV'}.` },
       { icon: '⏱', title: 'Beat the clock', text: s.casual ? 'Everyone keeps the full time, even after the first player makes it. The sooner you finish, the more points.' : `When the first player makes it, everyone else has ${config.afterFirst} seconds left. The sooner you finish, the more points.` },
-      { icon: '📺', title: 'Watching?', text: 'The TV shows the race through the players’ eyes. The host picks whose.' },
+      ...(HERE ? [] : [{ icon: '📺', title: 'Watching?', text: 'The TV shows the race through the players’ eyes. The host picks whose.' }]),
     ],
     tips: [s.crumbs ? 'Dots on the ground show where you’ve already been.' : 'Remember your way: there are no tracks to follow back.', `${{ hedge: 'Flower', candy: 'Lollipop', switch: 'Flower, banner and lollipop' }[s.style] ?? 'Banner'} colors tell you which corner of the labyrinth you’re in.`],
   };
@@ -608,7 +646,7 @@ function Results({ game, live, act }) {
         <MapView maze={game.maze} style={game.style} mode={game.settings.mode} players={game.players} replay={replay} names={false} />
       </div>
       <div className="lab-results-side">
-        <h1>{over ? `${game.winners.map((i) => game.players[i].name).join(' & ')} ${game.winners.length > 1 ? 'win' : 'wins'}! 🏆` : `Round ${game.round}`}</h1>
+        <h1>{over ? `${winLine(game.winners.map((i) => game.players[i].name))} 🏆` : `Round ${game.round}`}</h1>
         <ol className="lab-table">
           {(over ? order : byRound).map((i, k) => (
             <li key={i} style={{ '--me': game.players[i].color }}>
@@ -622,7 +660,8 @@ function Results({ game, live, act }) {
           ))}
         </ol>
         <button className="btn primary lab-next" onClick={() => act('next')}>
-          {over ? 'Play again' : last ? 'Final results' : 'Next round'} (Enter)
+          {over ? 'Play again' : last ? 'Final results' : 'Next round'}
+          {!HERE && ' (Enter)'}
         </button>
       </div>
     </div>

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Stage } from './world.js';
 import { Walker } from './walker.js';
 import { COLORS, DX, DY, distances, finishView, goalCells, isOpen, nextStep } from './game.js';
-import { EVENTS, ordinal } from './parts.jsx';
+import { EVENTS, MapView, ordinal } from './parts.jsx';
+import { HERE } from '../../shared/play.js';
 import { secs, useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './labyrinth.css';
@@ -285,7 +286,12 @@ function Explorer({ x, me, color, players, send, live, clock, hintUntil, head })
         </span>
         {left != null && toStart <= 0 && <span className={`lab-chip ${left < 15000 ? 'low' : ''}`}>⏱ {secs(left)}</span>}
       </div>
-      {event && place < 0 && <div className={`lab-flash ${x.event.type}`}>{event.phone}</div>}
+      {HERE && x.event?.type === 'peek' && (
+        <div className="lab-here-map">
+          <MapView maze={x.maze} style={x.style} mode={x.mode} players={players} getLive={() => ctl.current?.walkers ?? []} />
+        </div>
+      )}
+      {event && place < 0 && <div className={`lab-flash ${x.event.type}`}>{HERE && x.event.type === 'peek' ? '🗺️ Look quick!' : event.phone}</div>}
       {!event && x.finish.length > 0 && place < 0 && <div className="lab-flash small">{players[x.finish[x.finish.length - 1]]?.name} made it! Hurry!</div>}
       {way != null && place < 0 && (
         <div className="lab-hint" style={{ transform: `translateX(-50%) rotate(${((way - ways.d + 4) % 4) * 90 - 90}deg)` }} aria-label="This way">
@@ -301,7 +307,7 @@ function Explorer({ x, me, color, players, send, live, clock, hintUntil, head })
       {place >= 0 ? (
         <div className="lab-done">
           <b>{place === 0 ? '🥇 You made it first!' : `You made it! ${ordinal(place + 1)} place`}</b>
-          <span>Watch the others on the TV 📺</span>
+          {!HERE && <span>Watch the others on the TV 📺</span>}
         </div>
       ) : (
         <div className="lab-pad">

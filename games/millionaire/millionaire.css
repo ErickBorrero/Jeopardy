@@ -249,3 +249,19 @@
 .mil-remote-restore { width: 100%; margin-top: 0.4rem; }
 .mil-remote-restore summary { cursor: pointer; opacity: 0.8; padding: 0.3rem 0; }
 .mil-remote-restore .mil-remote-grid { margin-top: 0.4rem; }
+
+/* ---- playing right on a phone: lifelines on top, the question, then the ladder below */
+@media (max-width: 720px) {
+  .here .mil-hot { flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.9rem; padding: 0.8rem 0.7rem 1.5rem; }
+  .here .mil-side { display: contents; }
+  .here .mil-lifelines { order: -1; gap: 0.8rem; }
+  .here .mil-lifeline { width: 5rem; height: 3.1rem; }
+  .here .mil-hot-main { flex: none; width: 100%; justify-content: flex-start; gap: 0.8rem; }
+  .here .mil-seat { font-size: 1.05rem; gap: 0.1rem 0.8rem; text-align: center; }
+  .here .mil-question { padding: 0.9rem 1.1rem; border-radius: 20px; font-size: 1.3rem; }
+  .here .mil-answers { grid-template-columns: 1fr; gap: 0.6rem; }
+  .here .mil-answer { min-height: 3.3rem; padding: 0.5rem 1.3rem; border-radius: 18px; font-size: 1.12rem; }
+  .here .mil-ladder { width: min(280px, 100%); margin-top: 0.6rem; }
+  .here .mil-bars { height: 110px; }
+  .here .mil-controls .btn.primary { font-size: 1.2rem; padding: 0.8rem 1.3rem; }
+}

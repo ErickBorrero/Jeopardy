@@ -17,9 +17,14 @@ import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
+import HereBar from '../../shared/components/HereBar.jsx';
+import HerePhone from '../../shared/components/HerePhone.jsx';
+import PhoneStart from '../../shared/components/PhoneStart.jsx';
+import { HERE, saveKey } from '../../shared/play.js';
+import ChainPhone from './Phone.jsx';
 import './chain.css';
 
-const SAVE_KEY = 'chain-save-v1';
+const SAVE_KEY = saveKey('chain-save-v1');
 const SETTINGS_KEY = 'chain-settings-v1';
 const norm = (s) => (s || '').trim().toLowerCase();
 
@@ -205,7 +210,7 @@ export default function ChainApp() {
 
   // Phones: every team (or player) is a "team" on the phones; they see the chains without the answers.
   useEffect(() => {
-    if (buzzersWanted()) startHost();
+    if (!HERE && buzzersWanted()) startHost();
   }, []);
   const view = publicView(game);
   const extraKey = JSON.stringify(view);
@@ -282,8 +287,17 @@ export default function ChainApp() {
   };
 
   return (
-    <div className="app cr-app">
-      <header className="topbar">
+    <div className={`app cr-app ${HERE ? 'here' : ''}`}>
+      {HERE && (
+        <HereBar title="CHAIN REACTION" playing={Boolean(game)} muted={muted} onMute={toggleMute} onNew={newGame}>
+          {game?.phase === 'race' && (
+            <button type="button" className="btn small" onClick={() => act('pause')}>
+              {game.race.pausedAt != null ? '▶ Resume' : '⏸ Pause'}
+            </button>
+          )}
+        </HereBar>
+      )}
+      {!HERE && <header className="topbar">
         <span className="topbar-title">CHAIN REACTION</span>
         <div className="row">
           <a className="btn small" href="/">
@@ -306,13 +320,15 @@ export default function ChainApp() {
             </button>
           )}
         </div>
-      </header>
+      </header>}
 
-      {!game && <ChainSetup onStart={start} onPhones={() => setShowPhones(true)} />}
+      {!game && HERE && <ChainPhoneStart onStart={start} />}
+      {!game && !HERE && <ChainSetup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game && !['over'].includes(game.phase) && game.mode !== 'solo' && <Scores game={game} />}
       {game?.phase === 'intro' && <RoundIntro game={game} act={act} />}
       {game?.phase === 'classic' && <ClassicBoard game={game} view={view} act={act} />}
-      {(game?.phase === 'race' || game?.phase === 'bonus') && <RaceBoard game={game} view={view} act={act} />}
+      {game?.phase === 'race' && HERE && <HerePhone screen={ChainPhone} />}
+      {(game?.phase === 'race' || game?.phase === 'bonus') && !HERE && <RaceBoard game={game} view={view} act={act} />}
       {game?.phase === 'roundOver' && <RoundOver game={game} view={view} act={act} />}
       {game?.phase === 'bonusPick' && <BonusPick game={game} act={act} />}
       {game?.phase === 'bonusOver' && <BonusOver game={game} view={view} act={act} />}
@@ -324,6 +340,25 @@ export default function ChainApp() {
         </PhonesPanel>
       )}
     </div>
+  );
+}
+
+// Playing right on a phone: solo, against the clock.
+function ChainPhoneStart({ onStart }) {
+  return (
+    <PhoneStart
+      game="chain"
+      title="CHAIN REACTION"
+      blurb="Every word links to the next: HOT → DOG → HOUSE. Fill in the chain before the clock runs out."
+      defaults={{ set: 'standard', length: 7, clock: 120, rounds: 3 }}
+      options={() => [
+        { key: 'set', label: 'Chains', choices: [['standard', 'Regular'], ['kids', 'Kids'], ['spanish', 'Español']] },
+        { key: 'length', label: 'Words in a chain', choices: [5, 6, 7, 8].map((n) => [n, n]) },
+        { key: 'clock', label: 'Clock', choices: [90, 120, 180, 300].map((n) => [n, secs(n * 1000)]) },
+        { key: 'rounds', label: 'Rounds', choices: [1, 3, 5].map((n) => [n, n]) },
+      ]}
+      onStart={(c) => onStart({ mode: 'solo', set: c.set, length: c.length, clock: c.clock, rounds: c.rounds, hintPenalty: 10, bonus: false, teams: [{ name: 'You', members: [] }] })}
+    />
   );
 }
 
@@ -694,7 +729,7 @@ function RoundIntro({ game, act }) {
       ) : (
         <p className="cr-rules">
           {game.mode === 'solo' ? 'Solve the chain' : 'Every team gets its own chain'} before the {secs(game.clock * 1000)} clock runs out. Type each
-          word on {game.mode === 'solo' ? 'your phone or this screen' : 'your team’s phones'}.
+          word{HERE ? '' : game.mode === 'solo' ? ' on your phone or this screen' : ' on your team’s phones'}.
           {game.mode === 'race' && <> First to finish wins {points(value * game.cfg.raceWinBonus)} bonus points.</>} After{' '}
           {game.cfg.hintAfterWrong} wrong guesses on a word you can buy a letter{game.hintPenalty ? ` for ${game.hintPenalty} seconds` : ''}.
         </p>
@@ -758,7 +793,7 @@ function RoundOver({ game, view, act }) {
             ? `On to round ${game.round + 1}`
             : game.bonus && game.mode !== 'classic'
               ? 'On to the bonus round'
-              : 'See the winner'}
+              : game.mode === 'solo' ? 'See your score' : 'See the winner'}
       </button>
     </main>
   );

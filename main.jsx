@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import PhoneEntry from './shared/phones/PhoneEntry.jsx';
 import GameMenu from './shared/components/GameMenu.jsx';
+import { HERE } from './shared/play.js';
 import './shared/styles.css';
 
 const root = createRoot(document.getElementById('root'));
@@ -12,6 +13,7 @@ const params = new URLSearchParams(window.location.search);
 // &host=wavelength (Wavelength), &host=codenames (Codenames),
 // &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo), &host=ladder (Word Ladder) or &host=1 (Family Feud).
 const room = params.get('room');
+// Right on a phone, without a TV: &play=phone (shared/play.js). Some games have their own screen for it (Solo.jsx).
 // Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo or ?game=ladder. Without it, the menu is shown.
 const which = params.get('game');
 
@@ -47,7 +49,7 @@ if (room !== null && params.get('host') === 'bingo') {
   root.render(<PhoneEntry code={room.trim().toUpperCase()} />);
 } else if (which === 'feud') {
   loading('Loading survey questions…');
-  Promise.all([import('./games/feud/FeudApp.jsx'), import('./games/feud/content.js')]).then(async ([app, content]) => {
+  Promise.all([HERE ? import('./games/feud/Solo.jsx') : import('./games/feud/FeudApp.jsx'), import('./games/feud/content.js')]).then(async ([app, content]) => {
     await content.loadFeud();
     const FeudApp = app.default;
     root.render(
@@ -80,7 +82,7 @@ if (room !== null && params.get('host') === 'bingo') {
   });
 } else if (which === 'wavelength') {
   loading('Loading cards…');
-  Promise.all([import('./games/wavelength/WavelengthApp.jsx'), import('./games/wavelength/content.js')]).then(async ([app, content]) => {
+  Promise.all([HERE ? import('./games/wavelength/Solo.jsx') : import('./games/wavelength/WavelengthApp.jsx'), import('./games/wavelength/content.js')]).then(async ([app, content]) => {
     await content.loadCards();
     const WavelengthApp = app.default;
     root.render(
@@ -91,7 +93,7 @@ if (room !== null && params.get('host') === 'bingo') {
   });
 } else if (which === 'codenames') {
   loading('Loading words…');
-  Promise.all([import('./games/codenames/CodenamesApp.jsx'), import('./games/codenames/content.js')]).then(async ([app, content]) => {
+  Promise.all([HERE ? import('./games/codenames/Solo.jsx') : import('./games/codenames/CodenamesApp.jsx'), import('./games/codenames/content.js')]).then(async ([app, content]) => {
     await content.loadWords();
     const CodenamesApp = app.default;
     root.render(
@@ -142,7 +144,7 @@ if (room !== null && params.get('host') === 'bingo') {
   });
 } else if (which === 'jeopardy') {
   loading('Loading questions…');
-  Promise.all([import('./games/jeopardy/JeopardyApp.jsx'), import('./games/jeopardy/content.js')]).then(async ([app, content]) => {
+  Promise.all([HERE ? import('./games/jeopardy/Solo.jsx') : import('./games/jeopardy/JeopardyApp.jsx'), import('./games/jeopardy/content.js')]).then(async ([app, content]) => {
     await content.loadContent();
     const JeopardyApp = app.default;
     root.render(

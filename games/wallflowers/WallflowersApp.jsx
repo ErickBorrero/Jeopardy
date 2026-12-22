@@ -11,7 +11,7 @@ import { roomAt } from './map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
-import { loop, play } from './sounds.js';
+import { loop, play as playSoundHere } from './sounds.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
@@ -19,10 +19,20 @@ import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
+import { winLine } from '../../shared/format.js';
 import { secs, useNow } from '../../shared/time.js';
+import HereBar from '../../shared/components/HereBar.jsx';
+import HerePhone from '../../shared/components/HerePhone.jsx';
+import PhoneStart from '../../shared/components/PhoneStart.jsx';
+import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import WallflowersPhone from './Phone.jsx';
 import './wallflowers.css';
 
-const SAVE_KEY = 'wallflowers-save-v1';
+const SAVE_KEY = saveKey('wallflowers-save-v1');
+// Right on a phone, the phone's own screen makes some of the sounds: don't play those twice.
+const play = (name, opt) => {
+  if (!HERE || !['spray', 'found'].includes(name)) playSoundHere(name, opt);
+};
 const SETTINGS_KEY = 'wallflowers-settings-v1';
 const BOTS = ['🤖 Fern', '🤖 Moss', '🤖 Clover', '🤖 Basil', '🤖 Juniper', '🤖 Sage'];
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -107,7 +117,8 @@ export default function WallflowersApp() {
 
   const startRound = useCallback(
     (g) => {
-      const next = G.nextRound(g);
+      // both: on a phone, taking turns hiding and seeking.
+      const next = G.nextRound(g.settings.both ? { ...g, sought: g.sought.map((n, i) => (i ? n : g.round % 2 ? -1000 : 1000)) } : g);
       const map = getMap(next.settings.map);
       live.current = next.players.map((_, i) => ({ ...startSpot(map, i), fix: (live.current[i]?.fix ?? 0) + 1, at: Date.now(), skin: null, tank: config.spray.tank, dareAt: 0 }));
       spots.current = {};
@@ -185,7 +196,7 @@ export default function WallflowersApp() {
       const a = live.current[i];
       const now = Date.now();
       whistles.current[i] = now + G.whistleGap(g, now);
-      play('whistle', { voice: i, volume: 0.35 });
+      if (!HERE || g.roles[0] !== 's') play('whistle', { voice: i, volume: 0.35 });
       tellAll({ k: 'ev', e: 'whistle', i, x: a.x, y: a.y, z: a.z });
       dirty.current = true;
       // Computer seekers prick up their ears.
@@ -377,7 +388,7 @@ export default function WallflowersApp() {
 
   // Phones: every player is a "team" of one on the phones.
   useEffect(() => {
-    if (buzzersWanted()) startHost();
+    if (!HERE && buzzersWanted()) startHost();
   }, []);
   const view = publicView(game);
   const teams = game ? game.players.map((p, i) => ({ name: p.name, score: game.scores[i] })) : [];
@@ -457,10 +468,16 @@ export default function WallflowersApp() {
     setMutedState(!muted);
   };
   const rules = game && howToSteps(game.settings);
+  const start = (players, settings, sought) => {
+    commit({ ...G.newGame(players, settings), ...(sought ? { sought } : {}) });
+    // On a phone the rules only come up the first time.
+    if (HERE && !firstTime('wallflowers')) act('next');
+  };
 
   return (
-    <div className={`app wf-app ${playing || game?.phase === 'round' ? 'full' : ''}`}>
-      <header className="topbar">
+    <div className={`app wf-app ${playing || game?.phase === 'round' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
+      {HERE && <HereBar title={config.title} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game && game.phase !== 'intro' ? () => setHowTo(true) : null} onNew={leave} />}
+      {!HERE && <header className="topbar">
         <span className="topbar-title">{config.title}</span>
         <div className="row">
           <a className="btn small" href="/">
@@ -493,11 +510,13 @@ export default function WallflowersApp() {
             </button>
           )}
         </div>
-      </header>
+      </header>}
 
-      {!game && <Setup onStart={(players, settings) => commit(G.newGame(players, settings))} onPhones={() => setShowPhones(true)} />}
+      {!game && HERE && <WallflowersPhoneStart onStart={start} />}
+      {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'intro' && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} startLabel="Start round 1" onStart={() => act('next')} />}
-      {game && (playing || game.phase === 'round') && <House game={game} live={live} spots={spots} fx={fx} stageRef={stageRef} camera={camera} camAt={camAt} act={act} />}
+      {playing && HERE && <HerePhone screen={WallflowersPhone} stageRef={stageRef} onLeave={leave} />}
+      {game && ((playing && !HERE) || game.phase === 'round') && <House game={game} live={live} spots={spots} fx={fx} stageRef={stageRef} camera={camera} camAt={camAt} act={act} />}
       {game?.phase === 'over' && <Over game={game} act={act} />}
 
       {howTo && rules && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} overlay onClose={() => setHowTo(false)} />}
@@ -516,6 +535,32 @@ export default function WallflowersApp() {
   );
 }
 
+// Playing right on a phone: you against the computer.
+function WallflowersPhoneStart({ onStart }) {
+  return (
+    <PhoneStart
+      game="wallflowers"
+      title="WALLFLOWERS"
+      blurb="Hide and seek with paint. Color yourself like the wallpaper, or go looking for the ones who did."
+      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, rounds: 1, helper: 'no' }}
+      options={(c) => [
+        { key: 'role', label: 'You', choices: [['h', '🌱 Hide'], ['s', '🔎 Seek'], ['both', '🔄 Take turns']] },
+        { key: 'bots', label: 'Computer players', choices: [2, 4, 6].map((n) => [n, n]) },
+        ...(Object.keys(MAPS).length > 1 ? [{ key: 'map', label: 'Where', choices: Object.entries(MAPS).map(([k, m]) => [k, m.name]) }] : []),
+        ...(c.role !== 's' ? [{ key: 'hide', label: 'Time to hide and paint', choices: [[60, '1:00'], [90, '1:30'], [180, '3:00']] }, { key: 'helper', label: 'Paint helper', choices: [['no', 'Off'], ['yes', '✨ A button that paints me']] }] : []),
+        { key: 'rounds', label: 'Rounds', choices: (c.role === 'both' ? [2, 4] : [1, 3]).map((n) => [n, n]) },
+      ]}
+      onStart={(c) => {
+        const players = [{ name: 'You', helper: c.helper === 'yes' }, ...BOTS.slice(0, c.bots).map((name) => ({ name, bot: true }))];
+        // Whoever has been a seeker the fewest times is next, so this decides when it's you.
+        const mine = { h: 1000, s: -1000, both: 0.6 }[c.role];
+        // When you seek, the computer doesn't need the whole time to hide.
+        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
+      }}
+    />
+  );
+}
+
 function howToSteps(s) {
   const [a, b] = (config.whistles[s.whistle] ?? config.whistles.normal).every;
   return {
@@ -524,15 +569,15 @@ function howToSteps(s) {
       { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run through the house and pick a spot. Hop on the furniture, too!` },
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
       { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Then hold still.' },
-      { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. It comes out of the seekers’ phones: listen for which side it’s on.` },
+      { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
       { icon: '💦', title: 'Seekers spray', text: `Look around, point and spray. The bottle holds ${config.spray.tank} and refills slowly, so don’t spray everything! Whoever gets sprayed is out and watches.` },
-      { icon: '🏆', title: 'Points', text: `Hiders: 1 for every ${config.points.every} seconds, ${config.points.survived} more if nobody finds you. Seekers: ${config.points.find} for each hider. Best disguise, by vote: ${config.points.disguise}.` },
+      { icon: '🏆', title: 'Points', text: `Hiders: 1 for every ${config.points.every} seconds, ${config.points.survived} more if nobody finds you. Seekers: ${config.points.find} for each hider.${HERE ? '' : ` Best disguise, by vote: ${config.points.disguise}.`}` },
     ],
     tips: [
       'Feeling brave? 😗 whistles early for an extra point.',
       `In the last ${config.lastWhistles.seconds} seconds everybody whistles a lot more.`,
-      s.cams ? 'The TV cuts between the seekers’ views and security cameras. Sharp eyes on the couch may spot somebody!' : 'The TV shows the hunt through the seekers’ eyes.',
-      'Only look at your own phone!',
+      ...(HERE ? [] : [s.cams ? 'The TV cuts between the seekers’ views and security cameras. Sharp eyes on the couch may spot somebody!' : 'The TV shows the hunt through the seekers’ eyes.',
+      'Only look at your own phone!']),
     ],
   };
 }
@@ -746,13 +791,14 @@ function Reveal({ game, spots, map, showing, act }) {
             </li>
           ))}
         </ol>
-        <p className="muted">Vote for the best disguise on your phone 🎨 (+{config.points.disguise})</p>
+        {!HERE && <p className="muted">Vote for the best disguise on your phone 🎨 (+{config.points.disguise})</p>}
         <div className="row">
           <button className="btn" onClick={() => act('cam', 1)}>
             Next spot ▶
           </button>
           <button className="btn primary" onClick={() => act('next')}>
-            {last ? 'Final results' : 'Next round'} (Enter)
+            {last ? 'Final results' : 'Next round'}
+            {!HERE && ' (Enter)'}
           </button>
         </div>
       </div>
@@ -766,7 +812,7 @@ function Over({ game, act }) {
     <div className="wf-over">
       <Celebration duration={12000} sound />
       <h1>
-        {game.winners.map((i) => game.players[i].name).join(' & ')} {game.winners.length > 1 ? 'win' : 'wins'}! 🏆
+        {winLine(game.winners.map((i) => game.players[i].name))} 🏆
       </h1>
       <ol className="wf-table">
         {order.map((i, k) => (
@@ -779,7 +825,7 @@ function Over({ game, act }) {
         ))}
       </ol>
       <button className="btn primary wf-next" onClick={() => act('next')}>
-        Play again (Enter)
+        Play again{!HERE && ' (Enter)'}
       </button>
     </div>
   );

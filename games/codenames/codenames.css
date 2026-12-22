@@ -214,3 +214,13 @@
 .cn-phone-big.blue { background: var(--cn-blue); border-color: var(--cn-blue); color: #fff; }
 .cn-end { font-size: 1rem; }
 .cn-small { margin: 0; font-size: 0.85rem; text-align: center; }
+
+/* ---- solo on a phone */
+.cn-app.here { --gold: var(--cn-gold); }
+.cn-solo { gap: 0.8rem; }
+.cn-solo-clue { width: 100%; min-height: 4.6rem; padding: 0.5rem 0.8rem; border-radius: 10px; background: var(--cn-panel); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; }
+.cn-solo-clue b { font-size: 1.7rem; }
+.cn-solo-clue em { font-style: normal; color: var(--cn-gold); margin-left: 0.3rem; }
+.cn-solo-clue small { font-size: 0.95rem; opacity: 0.85; }
+.cn-solo-log { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 0.25rem; text-align: left; font-size: 0.95rem; }
+.cn-solo-log b { color: var(--cn-gold); margin-right: 0.3rem; }

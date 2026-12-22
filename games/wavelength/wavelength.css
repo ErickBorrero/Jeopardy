@@ -140,3 +140,10 @@
 .wl-phone-clock.low { color: #ff5a5a; }
 .wl-slider { width: 100%; height: 2.4rem; accent-color: var(--wl-pink); padding: 0; border: none; background: transparent; }
 .wl-dial-num { font-family: Impact, sans-serif; font-size: 1.5rem; min-width: 2.5ch; text-align: center; }
+
+/* ---- solo on a phone */
+.wl-app.here { --gold: var(--wl-gold); }
+.wl-solo-clue small { display: block; font-size: 1rem; opacity: 0.85; }
+.wl-solo-clue b { font-size: clamp(1.7rem, 8vw, 2.4rem); color: var(--wl-gold); line-height: 1.2; }
+.wl-solo-dial { width: 100%; }
+.wl-solo-dial .wl-end { font-size: 1.15rem; }

@@ -340,7 +340,7 @@ export function syncGame(phase, teams, kind = 'jeopardy', extra = null, secrets 
   game = { phase, teams: names, kind, extra, secrets };
   if (changedTeams) {
     // A new game: forget which phone was on which team (phones re-join by name).
-    conns.forEach((c) => (c.team = c.role === 'host' ? null : assignedTeam(c.name)));
+    conns.forEach((c) => (c.team = c.role === 'host' ? null : c.here ? 0 : assignedTeam(c.name)));
     state = { ...state, buzz: idleBuzz, wager: null, final: null, poll: null };
     emit();
   }
@@ -435,6 +435,24 @@ export function closePoll() {
 }
 export function endPoll() {
   if (state.poll) setPoll(null);
+}
+
+// Playing right on a phone (shared/play.js): this page is the TV and the only phone at once. The game
+// sees one phone on its first player, and that phone's messages go straight to onMessage(msg).
+// Returns { send(msg), stop() }, like a phone's connection.
+export function playHere(onMessage) {
+  const conn = { open: true, send: (msg) => onMessage(structuredClone(msg)), close: () => {} };
+  conns.set('here', { conn, team: 0, name: 'You', id: 'here', here: true, seen: Infinity });
+  emit();
+  send(conns.get('here'));
+  return {
+    send: (msg) => handle('here', msg),
+    stop: () => {
+      if (conns.get('here')?.conn !== conn) return;
+      conns.delete('here');
+      emit();
+    },
+  };
 }
 
 export function setBuzzSound(play) {

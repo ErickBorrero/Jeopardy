@@ -42,9 +42,12 @@ import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
+import HereBar from '../../shared/components/HereBar.jsx';
+import PhoneStart from '../../shared/components/PhoneStart.jsx';
+import { HERE, saveKey } from '../../shared/play.js';
 import './millionaire.css';
 
-const SAVE_KEY = 'millionaire-save-v1';
+const SAVE_KEY = saveKey('millionaire-save-v1');
 const FF_SECONDS = config.fastestFingerSeconds ?? 20;
 const PHONE_SECONDS = config.phoneAFriendSeconds ?? 30;
 const norm = (s) => s.trim().toLowerCase();
@@ -230,10 +233,13 @@ export default function MillionaireApp() {
         if (h?.audience) return dispatch({ type: 'audienceHide' });
         if (h?.stage !== 'ask' || h.used.audience) return;
         dispatch({ type: 'audience' });
+        // Right on a phone there's nobody to vote: the studio audience answers at once.
+        if (HERE) return dispatch({ type: 'audienceShow', counts: [0, 0, 0, 0] });
         startPoll({ kind: 'vote', options: LETTERS, hidden: h.hidden, exclude: [h.player] });
         return;
       }
       if (action === 'audienceShow') return dispatch({ type: 'audienceShow', counts: voteCounts(pollRef.current) });
+      if (action === 'phone' && HERE) return act('aiFriend');
       if (action === 'phone') return dispatch({ type: 'phone', now: Date.now(), seconds: PHONE_SECONDS });
       if (action === 'aiFriend') return dispatch({ type: 'aiFriend', now: Date.now() });
       if (action === 'select') return dispatch({ type: 'select', i: Number(arg) });
@@ -250,8 +256,23 @@ export default function MillionaireApp() {
     setHistory([]);
     setGame(g);
   };
+  // Right on a phone: straight to the hot seat, and the answer comes by itself after a pause.
+  const startHere = (c) => {
+    start({ names: ['You'], ladder: c.ladder, sets: [c.set] });
+    act('seat', 0);
+  };
+  // A new question starts at the top of the screen.
+  useEffect(() => {
+    if (HERE) window.scrollTo(0, 0);
+  }, [game?.hot?.q.id]);
+  const locked = HERE && game?.hot?.stage === 'final';
+  useEffect(() => {
+    if (!locked) return undefined;
+    const t = setTimeout(() => act('reveal'), 1800);
+    return () => clearTimeout(t);
+  }, [locked, act]);
   const newGame = () => {
-    if (!game || game.phase === 'over' || window.confirm('End this game and start over? Everyone goes back to $0.')) {
+    if (!game || game.phase === 'over' || (HERE && turnOver(game.hot)) || window.confirm('End this game and start over? Everyone goes back to $0.')) {
       gameRef.current = null;
       setHistory([]);
       setGame(null);
@@ -267,7 +288,7 @@ export default function MillionaireApp() {
 
   // Phones: players are the "teams", their score is their total winnings.
   useEffect(() => {
-    if (buzzersWanted()) startHost();
+    if (!HERE && buzzersWanted()) startHost();
   }, []);
   const h = game?.hot;
   const extra = !game
@@ -387,8 +408,9 @@ export default function MillionaireApp() {
   };
 
   return (
-    <div className="app mil-app">
-      <header className="topbar">
+    <div className={`app mil-app ${HERE ? 'here' : ''}`}>
+      {HERE && <HereBar title="MILLIONAIRE" playing={Boolean(game)} muted={muted} onMute={toggleMute} onNew={newGame} />}
+      {!HERE && <header className="topbar">
         <span className="topbar-title">MILLIONAIRE</span>
         <div className="row">
           <a className="btn small" href="/">
@@ -411,12 +433,13 @@ export default function MillionaireApp() {
             </button>
           )}
         </div>
-      </header>
+      </header>}
 
-      {!game && <MilSetup onStart={start} onPhones={() => setShowPhones(true)} />}
+      {!game && HERE && <MilPhoneStart onStart={startHere} />}
+      {!game && !HERE && <MilSetup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'pick' && <PickScreen game={game} act={act} phones={buzz} />}
       {game?.phase === 'ff' && <FastestFinger game={game} act={act} buzz={buzz} />}
-      {game?.phase === 'hot' && <HotSeat game={game} act={act} buzz={buzz} />}
+      {game?.phase === 'hot' && <HotSeat game={game} act={act} buzz={buzz} onAgain={() => startHere({ ladder: game.ladder, set: setOf(game, 0) })} onNewGame={newGame} />}
       {game?.phase === 'over' && <Results game={game} act={act} onNewGame={newGame} />}
 
       {showPhones && (
@@ -425,6 +448,23 @@ export default function MillionaireApp() {
         </PhonesPanel>
       )}
     </div>
+  );
+}
+
+// Playing right on a phone: one player, straight into the hot seat.
+function MilPhoneStart({ onStart }) {
+  return (
+    <PhoneStart
+      game="millionaire"
+      title="WHO WANTS TO BE A MILLIONAIRE?"
+      blurb="Climb the money ladder. Three lifelines, one hot seat, and it’s all yours."
+      defaults={{ set: 'standard', ladder: 'classic' }}
+      options={() => [
+        { key: 'set', label: 'Questions', choices: Object.entries(SETS) },
+        { key: 'ladder', label: 'Game', choices: [['classic', '15 questions'], ['quick', '10 questions']] },
+      ]}
+      onStart={onStart}
+    />
   );
 }
 
@@ -870,7 +910,7 @@ function FastestFinger({ game, act, buzz }) {
 
 // ---------------------------------------------------------------- the hot seat
 
-function HotSeat({ game, act, buzz }) {
+function HotSeat({ game, act, buzz, onAgain, onNewGame }) {
   const h = game.hot;
   const ladder = ladderOf(game);
   const player = game.players[h.player];
@@ -891,23 +931,23 @@ function HotSeat({ game, act, buzz }) {
   if (h.stage === 'wrong')
     banner = (
       <div className="mil-banner wrong">
-        The answer was {LETTERS[h.q.correct]}. {player.name} leaves with {money(h.winnings)}
+        The answer was {LETTERS[h.q.correct]}. {HERE ? 'You leave' : `${player.name} leaves`} with {money(h.winnings)}
       </div>
     );
   if (h.stage === 'walked')
     banner = (
       <div className="mil-banner walked">
-        {player.name} walks away with {money(h.winnings)}
+        {HERE ? 'You walk' : `${player.name} walks`} away with {money(h.winnings)}
       </div>
     );
-  if (h.stage === 'won') banner = <div className="mil-banner won">🏆 {player.name} is a MILLIONAIRE! 🏆</div>;
+  if (h.stage === 'won') banner = <div className="mil-banner won">🏆 {HERE ? 'You’re' : `${player.name} is`} a MILLIONAIRE! 🏆</div>;
 
   return (
     <main className="mil-hot">
       {h.stage === 'won' && <Celebration duration={14000} sound />}
       <div className="mil-hot-main">
         <div className="mil-seat">
-          <span className="mil-seat-name">💺 {player.name}</span>
+          {!HERE && <span className="mil-seat-name">💺 {player.name}</span>}
           {game.players.some((_, i) => setOf(game, i) !== 'standard') && <span className="mil-ff-set">{SETS[setOf(game, h.player)]}</span>}
           <span>
             Question {h.step + 1} for <b>{money(playingFor(game))}</b>
@@ -939,7 +979,7 @@ function HotSeat({ game, act, buzz }) {
         {h.audience && h.audience.stage !== 'hidden' && <AudienceChart audience={h.audience} hidden={h.hidden} votes={votes} />}
         {h.phoneEnds && <PhoneTimer ends={h.phoneEnds} onDone={() => act('phoneEnd')} />}
         {h.friend && <AiFriend friend={h.friend} answers={h.q.answers} />}
-        {h.stage === 'ask' && !h.friend && (h.phoneEnds || !h.used.phone) && (
+        {!HERE && h.stage === 'ask' && !h.friend && (h.phoneEnds || !h.used.phone) && (
           <button className="btn mil-ai-btn" onClick={() => act('aiFriend')} title="No one to call? Ask the AI friend (I)">
             🤖 {h.phoneEnds ? 'No one to ask? Call the AI friend' : 'Phone the AI friend'} (I)
           </button>
@@ -949,7 +989,7 @@ function HotSeat({ game, act, buzz }) {
           {h.stage === 'ask' && (
             <>
               <button className="btn primary" disabled={h.selected == null} onClick={() => act('final')}>
-                {h.selected == null ? 'Pick an answer (A–D)' : `Final answer: ${LETTERS[h.selected]} (Enter)`}
+                {h.selected == null ? (HERE ? 'Tap your answer' : 'Pick an answer (A–D)') : `Final answer: ${LETTERS[h.selected]}${HERE ? '' : ' (Enter)'}`}
               </button>
               {h.step > 0 && (
                 <button className="btn" onClick={() => window.confirm(`Walk away with ${money(banked(game))}?`) && act('walk')}>
@@ -958,17 +998,28 @@ function HotSeat({ game, act, buzz }) {
               )}
             </>
           )}
-          {h.stage === 'final' && (
+          {h.stage === 'final' && !HERE && (
             <button className="btn primary" onClick={() => act('reveal')}>
               Reveal the answer (Enter)
             </button>
           )}
           {h.stage === 'right' && (
             <button className="btn primary" onClick={() => act('next')}>
-              Next question for {money(ladder.amounts[h.step + 1])} (Enter)
+              Next question for {money(ladder.amounts[h.step + 1])}
+              {!HERE && ' (Enter)'}
             </button>
           )}
-          {done && (
+          {done && HERE && (
+            <>
+              <button className="btn primary" onClick={onAgain}>
+                Play again
+              </button>
+              <button className="btn" onClick={onNewGame}>
+                Change questions
+              </button>
+            </>
+          )}
+          {done && !HERE && (
             <>
               <button className="btn primary" onClick={() => act('bank')}>
                 Next contestant (Enter)
@@ -1073,7 +1124,7 @@ function AudienceChart({ audience, hidden, votes }) {
         ))}
       </div>
       <div className="muted">
-        {audience.simulated ? 'Studio audience (no phone votes)' : `${audience.votes} vote${audience.votes === 1 ? '' : 's'}`}
+        {audience.simulated ? (HERE ? 'The studio audience' : 'Studio audience (no phone votes)') : `${audience.votes} vote${audience.votes === 1 ? '' : 's'}`}
       </div>
     </div>
   );

@@ -15,11 +15,18 @@ import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, normName, phoneNames } from '../../shared/components/TeamPicker.jsx';
+import HereBar from '../../shared/components/HereBar.jsx';
+import HerePhone from '../../shared/components/HerePhone.jsx';
+import PhoneStart from '../../shared/components/PhoneStart.jsx';
+import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { winLine } from '../../shared/format.js';
+import BingoPhone from './Phone.jsx';
 import './bingo.css';
 
-const SAVE_KEY = 'bingo-save-v1';
+const SAVE_KEY = saveKey('bingo-save-v1');
 const SETTINGS_KEY = 'bingo-settings-v1';
-const AUTO_KEY = 'bingo-auto-v1';
+const AUTO_KEY = saveKey('bingo-auto-v1');
+const BOTS = ['🤖 Bea', '🤖 Gus', '🤖 Olive', '🤖 Nico', '🤖 Iggy'];
 const CALL_GAP_MS = 700; // a double press doesn't call two
 
 // Test shortcuts: /?game=bingo&demo=howto | play | win | check | over (add &set=kids, christmas or disney).
@@ -37,7 +44,7 @@ function deal({ players, set, pattern, places, everyone, series }) {
     everyone: Boolean(everyone),
     series,
     order: shuffle(setOf(set).items.map((x) => x.id)),
-    players: players.map((p, i) => ({ name: p.name, phone: p.phone, help: p.help, ...(p.phone ? { number: numbers[i], cells: cardFor(set, numbers[i]) } : {}) })),
+    players: players.map((p, i) => ({ name: p.name, phone: p.phone, help: p.help, ...(p.bot ? { bot: true } : {}), ...(p.phone ? { number: numbers[i], cells: cardFor(set, numbers[i]) } : {}) })),
   });
 }
 
@@ -93,7 +100,7 @@ function soundsFor(prev, next) {
   if (next.winners.length > prev.winners.length) {
     playBingo('bingo');
     const w = next.winners[next.winners.length - 1];
-    return sayCall(`Bingo! ${w.name}!`, 1900);
+    return sayCall(HERE ? (w.player ? `${w.name.replace(/^\W+/, '')} got Bingo!` : 'Bingo! You did it!') : `Bingo! ${w.name}!`, 1900);
   }
   if (next.check && next.check !== prev.check && !next.check.line) return playBingo('notYet');
   if (next.phase === 'over' && prev.phase !== 'over') {
@@ -181,6 +188,13 @@ export default function BingoApp() {
     [dispatch, playAgain, setAuto]
   );
 
+  const startHere = (c) => {
+    setAuto({ on: true, secs: c.secs });
+    const bots = BOTS.slice(0, c.bots).map((name) => ({ name, phone: true, bot: true }));
+    put(deal({ players: [{ name: 'You', phone: true, help: c.help === 'yes' }, ...bots], set: c.set, pattern: c.pattern, places: Math.min(3, 1 + c.bots) }));
+    // On a phone the rules only come up the first time.
+    if (!firstTime('bingo')) act('enter');
+  };
   const newGame = () => {
     if (!game || ['over', 'howto'].includes(game.phase) || window.confirm('End this game and start over?')) {
       hush();
@@ -206,7 +220,7 @@ export default function BingoApp() {
 
   // Phones: each player is a "team" of one, and each phone only gets its own card.
   useEffect(() => {
-    if (buzzersWanted()) startHost();
+    if (!HERE && buzzersWanted()) startHost();
   }, []);
   const view = publicView(game);
   const teams = game ? game.players.map((p) => ({ name: p.name, score: game.series[p.name] ?? 0 })) : [];
@@ -224,6 +238,21 @@ export default function BingoApp() {
       }),
     [dispatch]
   );
+
+  // Right on a phone: the computer players mark their cards, and call BINGO, a moment after each ball.
+  useEffect(() => {
+    if (!HERE || game?.phase !== 'play') return;
+    // Each ball starts its own timers, so tapping through the balls quickly doesn't leave them behind.
+    const same = () => gameRef.current?.order === game.order;
+    game.players.forEach((p, i) => {
+      if (!p.bot || hasWon(game, i)) return;
+      const look = 900 + Math.random() * 1600;
+      const id = game.order[game.calls - 1];
+      const cell = id ? p.cells.indexOf(id) : -1;
+      if (cell >= 0) setTimeout(() => same() && dispatch({ type: 'mark', player: i, cell }), look);
+      setTimeout(() => same() && gameRef.current.phase === 'play' && dispatch({ type: 'claim', player: i }), look + 900 + Math.random() * 1800);
+    });
+  }, [game?.calls, game?.phase, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard shortcuts for the host.
   useEffect(() => {
@@ -264,8 +293,15 @@ export default function BingoApp() {
   const how = game && howTo({ ...game, paper: game.players.some((p) => !p.phone), help: game.players.some((p) => p.help) });
 
   return (
-    <div className="app bg-app" data-set={game?.set}>
-      <header className="topbar">
+    <div className={`app bg-app ${HERE ? 'here' : ''}`} data-set={game?.set}>
+      {HERE && (
+        <HereBar title={config.title} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game ? () => setRules(true) : null} onNew={newGame}>
+          <button type="button" className="btn small" onClick={toggleCalling} aria-pressed={calling} aria-label={calling ? 'Stop reading the calls out loud' : 'Read the calls out loud'}>
+            {calling ? '🗣' : '🤐'}
+          </button>
+        </HereBar>
+      )}
+      {!HERE && <header className="topbar">
         <span className="topbar-title">{config.title}</span>
         <div className="row">
           <a className="btn small" href="/">
@@ -296,11 +332,29 @@ export default function BingoApp() {
             </button>
           )}
         </div>
-      </header>
+      </header>}
 
-      {!game && <BingoSetup auto={auto} onAuto={setAuto} onStart={(opts) => put(deal(opts))} onPhones={() => setShowPhones(true)} />}
+      {!game && HERE && <BingoPhoneStart onStart={startHere} />}
+      {!game && !HERE && <BingoSetup auto={auto} onAuto={setAuto} onStart={(opts) => put(deal(opts))} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'howto' && <HowToPlay className="bg-howto" {...how} startLabel="Start calling" onStart={() => act('enter')} />}
-      {playing && <Board game={game} act={act} auto={auto} ticking={ticking} onAsk={() => setAsking(true)} />}
+      {playing && HERE && (
+        <>
+          <HerePhone screen={BingoPhone} />
+          <div className="bg-here">
+            <span>{game.players.map((p, i) => (p.bot ? `${p.name.split(' ')[1]} ${hasWon(game, i) ? '🏅' : view.players[i].toGo}` : null)).filter(Boolean).join(' · ')}</span>
+            {game.phase === 'win' ? (
+              <button className="btn primary" onClick={() => act('enter')}>
+                {moreToWin(game) ? 'Keep playing ▶' : 'See the cards ▶'}
+              </button>
+            ) : (
+              <button className="btn small" onClick={() => act('enter')}>
+                Next ball ▶
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {playing && !HERE && <Board game={game} act={act} auto={auto} ticking={ticking} onAsk={() => setAsking(true)} />}
       {game?.phase === 'over' && <Over game={game} onPlayAgain={playAgain} onNewGame={newGame} />}
 
       {playing && game.check && <Check game={game} act={act} />}
@@ -326,6 +380,26 @@ export default function BingoApp() {
 }
 
 const alreadyWon = (g, number) => g.winners.some((w) => w.number === number);
+// Playing right on a phone: your card against the computer's, with the balls called by themselves.
+function BingoPhoneStart({ onStart }) {
+  return (
+    <PhoneStart
+      game="bingo"
+      title="BINGO"
+      blurb="Your card against the computer’s. Spot your squares and be first to hit BINGO!"
+      defaults={{ set: 'classic', pattern: 'line', bots: 3, secs: 8, help: 'no' }}
+      options={() => [
+        { key: 'set', label: 'Cards', choices: Object.entries(SETS).map(([k, x]) => [k, `${x.icon} ${x.name}`]) },
+        { key: 'pattern', label: 'How to win', choices: Object.entries(PATTERNS).map(([k, p]) => [k, p.name]) },
+        { key: 'bots', label: 'Computer players', choices: [0, 1, 3, 5].map((n) => [n, n || 'None']) },
+        { key: 'secs', label: 'Calls', choices: [[12, 'Relaxed'], [8, 'Normal'], [6, 'Fast']] },
+        { key: 'help', label: 'Help', choices: [['no', 'Off'], ['yes', '✨ Light up my squares']] },
+      ]}
+      onStart={onStart}
+    />
+  );
+}
+
 function hostInfo(g) {
   if (!g) return {};
   return {
@@ -667,7 +741,7 @@ function Over({ game, onPlayAgain, onNewGame }) {
   return (
     <main className="bg-over">
       {game.winners.length > 0 && <Celebration duration={9000} sound />}
-      <h1 className="bg-win-name">{game.winners.length ? `${game.winners[0].name} wins!` : 'Nobody got it this time'}</h1>
+      <h1 className="bg-win-name">{game.winners.length ? winLine([game.winners[0].name]) : 'Nobody got it this time'}</h1>
       <div className="bg-podium">
         {game.winners.slice(0, 3).map((w) => (
           <div key={w.place} className={`p${w.place}`}>
@@ -693,7 +767,7 @@ function Over({ game, onPlayAgain, onNewGame }) {
           Play again with new cards
         </button>
         <button className="btn" onClick={onNewGame}>
-          Change cards or players
+          {HERE ? 'New game' : 'Change cards or players'}
         </button>
       </div>
     </main>
