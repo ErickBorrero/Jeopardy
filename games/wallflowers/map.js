@@ -7,9 +7,11 @@
 // Everything is in meters. x goes right, z goes down the floor plan, y is up.
 
 export const WALL = 0.16; // wall thickness
-export const RADIUS = 0.27; // how much room a character needs around it
-export const TALL = 0.95; // standing
-export const LOW = 0.56; // tucked into a ball
+export const SMALL = 0.8; // hiders are this much smaller than seekers
+export const RADIUS = 0.22; // how much room a character needs around it
+export const TALL = 0.95; // a seeker, standing
+export const SHORT = TALL * SMALL; // a hider, standing
+export const LOW = 0.56 * SMALL; // a hider tucked into a ball
 const STEP = 0.24; // small things you just walk up onto
 
 // Sides of a box, in this order everywhere.
@@ -268,11 +270,11 @@ export function wallNear(map, p, reach = 1.1) {
       [0, -1],
     ][i];
     // Both the chest and the feet have to touch the same flat thing.
-    const hits = [0.12, 0.5, 0.8].map((h) => rayBoxes(map.solid, [p.x, p.y + h, p.z], [d[0], 0, d[1]], reach));
+    const hits = [0.1, 0.4, 0.64].map((h) => rayBoxes(map.solid, [p.x, p.y + h, p.z], [d[0], 0, d[1]], reach));
     if (hits.some((h) => !h)) continue;
     const t = Math.min(...hits.map((h) => h.t));
     if (Math.max(...hits.map((h) => h.t)) - t > 0.05) continue;
-    if (!best || t < best.t) best = { t, x: p.x + d[0] * (t - 0.075), z: p.z + d[1] * (t - 0.075), yaw: Math.atan2(d[0], d[1]) };
+    if (!best || t < best.t) best = { t, x: p.x + d[0] * (t - 0.06), z: p.z + d[1] * (t - 0.06), yaw: Math.atan2(d[0], d[1]) };
   }
   return best;
 }

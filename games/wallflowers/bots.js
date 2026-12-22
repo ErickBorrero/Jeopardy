@@ -93,9 +93,9 @@ export function hidingSpot(map, taken = []) {
     // Room for the arms on both sides, or they'd poke through a doorway.
     const side = [Math.cos(w.yaw), -Math.sin(w.yaw)];
     const back = [Math.sin(w.yaw), 0, Math.cos(w.yaw)];
-    const flat = [-0.45, 0.45].every((s) => {
-      const hit = rayBoxes(map.solid, [w.x + side[0] * s - back[0] * 0.3, 0.6, w.z + side[1] * s - back[2] * 0.3], back, 0.6);
-      return hit && Math.abs(hit.t - 0.375) < 0.06;
+    const flat = [-0.36, 0.36].every((s) => {
+      const hit = rayBoxes(map.solid, [w.x + side[0] * s - back[0] * 0.3, 0.45, w.z + side[1] * s - back[2] * 0.3], back, 0.6);
+      return hit && Math.abs(hit.t - 0.36) < 0.06;
     });
     if (!flat) continue;
     const apart = Math.min(9, ...taken.map((t) => Math.hypot(t.x - w.x, t.z - w.z)));
@@ -145,7 +145,7 @@ function lookAround(map, a, hiders, mind, dt) {
     const off = Math.atan2(-dx, -dz) - a.yaw;
     if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.95) return;
     // Look at a spot just in front of the body, since a flat one is right up against its wall.
-    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + 0.5, b.z - Math.cos(b.yaw) * 0.15];
+    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + 0.4, b.z - Math.cos(b.yaw) * 0.15];
     if (!canSee(map, [a.x, a.y + 0.72, a.z], front)) return;
     const odd = b.mv ? 1.4 : painted ? NOTICE : 0.9;
     mind.doubt[i] = (mind.doubt[i] ?? 0) + odd * (1.15 - d / 6) * dt;
@@ -165,7 +165,7 @@ export function seekerStep(map, a, hiders, mind, now, dt, speed) {
   const seen = lookAround(map, a, hiders, mind, dt);
   if (seen >= 0) {
     const b = hiders.find((h) => h.i === seen).a;
-    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + 0.5, b.z - Math.cos(b.yaw) * 0.15];
+    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + 0.4, b.z - Math.cos(b.yaw) * 0.15];
     if (Math.hypot(b.x - a.x, b.z - a.z) < 2.6 && canSee(map, [a.x, a.y + 0.72, a.z], front)) {
       a.yaw = Math.atan2(a.x - b.x, a.z - b.z);
       a.path = null;

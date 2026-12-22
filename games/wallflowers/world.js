@@ -218,7 +218,7 @@ export class Stage {
     b.place(a);
     const back = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw));
     const down = new THREE.Vector3(0, -1, 0);
-    const eye = new THREE.Vector3(a.x, a.y + 0.9, a.z).addScaledVector(back, -3);
+    const eye = new THREE.Vector3(a.x, a.y + 0.72, a.z).addScaledVector(back, -3);
     const dir = new THREE.Vector3();
     b.blend((p) => {
       if (a.pose === 'wall') dir.copy(back);
@@ -289,7 +289,8 @@ export class Stage {
     }
   }
 
-  // view: { x, y, z, yaw, pitch, fov, hide: [players], tags: [players], shift: room left free on the right, 0 to 1 }
+  // view: { x, y, z, yaw, pitch, fov, hide: [players], tags: [players], 
+  //   shift, lift: move the picture left or up by this part of the screen, clear of a panel }
   draw(view) {
     const w = this.canvas.clientWidth || 1;
     const h = this.canvas.clientHeight || 1;
@@ -302,7 +303,7 @@ export class Stage {
     // fov is for the shorter side of a phone held upright, so nobody gets a keyhole view.
     const fov = view.fov ?? 62;
     c.fov = c.aspect < 1 ? Math.min(88, fov + (1 - c.aspect) * 30) : fov;
-    if (view.shift) c.setViewOffset(w, h, w * view.shift, 0, w, h);
+    if (view.shift || view.lift) c.setViewOffset(w, h, w * (view.shift ?? 0), h * (view.lift ?? 0), w, h);
     else c.clearViewOffset();
     c.updateProjectionMatrix();
     c.position.set(view.x, view.y, view.z);
@@ -311,7 +312,7 @@ export class Stage {
     view.hide?.forEach((i) => this.buds[i] && (this.buds[i].group.visible = false));
     this.tags.forEach((t, i) => {
       t.visible = Boolean(view.tags?.includes(i)) && this.buds[i].group.visible;
-      if (t.visible) t.position.copy(this.buds[i].group.position).y += 1.3;
+      if (t.visible) t.position.copy(this.buds[i].group.position).y += this.buds[i].seeker ? 1.3 : 1.05;
     });
     this.renderer.render(this.scene, c);
     this.buds.forEach((b, i) => (b.group.visible = was[i]));
@@ -347,7 +348,7 @@ function nameTag(name, color) {
 // Where to look at a hiding spot from: in front of it, somewhere with nothing in the way.
 export function viewOf(map, a, spin = 0, far = 2.6) {
   const cx = a.x;
-  const cy = a.y + (a.pose === 'rug' ? 0.1 : 0.45);
+  const cy = a.y + (a.pose === 'rug' ? 0.08 : 0.36);
   const cz = a.z;
   let best = null;
   for (let k = 0; k < 16; k++) {

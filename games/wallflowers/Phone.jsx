@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
 import { getMap } from './maps/index.js';
-import { LOW, TALL, ahead, fits, groundAt, rayBoxes, roomAt, walk, wallNear } from './map.js';
+import { LOW, SHORT, TALL, ahead, fits, groundAt, rayBoxes, roomAt, walk, wallNear } from './map.js';
 import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from './bud.js';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
@@ -15,7 +15,8 @@ import './wallflowers.css';
 
 const css = ([r, g, b]) => `rgb(${r},${g},${b})`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const BRUSHES = { S: 0.028, M: 0.06, L: 0.12 };
+const BRUSHES = { S: 0.02, M: 0.048, L: 0.096 };
+const ZOOM = { near: 0.6, start: 2, far: 4 };
 const shade = (c, k) => c.map((v) => Math.round(clamp(k > 0 ? v + (255 - v) * k : v * (1 + k), 0, 255)));
 
 // Hiders hold still for minutes without touching the screen: keep it from going dark (and dropping
@@ -135,7 +136,7 @@ function Play({ game, x, me, send, live }) {
   const [broken, setBroken] = useState(false);
   const [paint, setPaint] = useState(false);
   const [poses, setPoses] = useState(false);
-  const [tool, setTool] = useState('pick'); // pick | brush | part
+  const [tool, setTool] = useState('pick'); // move | pick | brush | part
   const [size, setSize] = useState('M');
   const [color, setColor] = useState(BLANK);
   const [recent, setRecent] = useState([]);
@@ -178,7 +179,7 @@ function Play({ game, x, me, send, live }) {
       drawn: [],
       skins: [],
       undo: [],
-      orbit: { yaw: 0, pitch: -0.15, dist: 1.7 },
+      orbit: { yaw: 0, pitch: -0.15, dist: ZOOM.start, x: 0, y: 0 },
       sentAt: 0,
       sentAs: '',
       rid: null,
@@ -262,7 +263,7 @@ function Play({ game, x, me, send, live }) {
         p.z += az * 0.25;
       }
       const tall = POSES[id].tall;
-      if (id !== 'wall' && id !== 'rug' && !fits(map, p.x, p.y, p.z, Math.min(tall, TALL), 0.2)) {
+      if (id !== 'wall' && id !== 'rug' && !fits(map, p.x, p.y, p.z, Math.min(tall, SHORT), 0.17)) {
         say('Not enough room for that here');
         if (p.pose !== 'wall') return;
         id = 'tuck';
@@ -283,8 +284,8 @@ function Play({ game, x, me, send, live }) {
       const { p } = c;
       if (!p) return;
       if (dy && p.pose === 'wall') {
-        const y = clamp(p.y + dy, groundAt(map, p.x, 0, p.z), map.height - 1.1);
-        const w = [0.12, 0.8].every((h) => rayBoxes(map.solid, [p.x, y + h, p.z], [Math.sin(p.yaw), 0, Math.cos(p.yaw)], 0.2));
+        const y = clamp(p.y + dy, groundAt(map, p.x, 0, p.z), map.height - 0.9);
+        const w = [0.1, 0.64].every((h) => rayBoxes(map.solid, [p.x, y + h, p.z], [Math.sin(p.yaw), 0, Math.cos(p.yaw)], 0.2));
         if (w) p.y = y;
         else say('Nothing to hold on to there');
       }
@@ -296,7 +297,25 @@ function Play({ game, x, me, send, live }) {
     // Point the painting camera at my front.
     c.frame = () => {
       const { p } = c;
-      if (p) c.orbit = { yaw: p.yaw + Math.PI, pitch: p.pose === 'rug' ? -1.1 : -0.12, dist: 1.7 };
+      if (p) c.orbit = { yaw: p.yaw + Math.PI, pitch: p.pose === 'rug' ? -1.1 : -0.12, dist: ZOOM.start, x: 0, y: 0 };
+    };
+    // Painting camera: turn around me, slide sideways, zoom. dx, dy: pixels.
+    c.turn = (dx, dy) => {
+      c.orbit.yaw -= dx * 0.009;
+      c.orbit.pitch = clamp(c.orbit.pitch - dy * 0.007, -1.45, 0.9);
+    };
+    c.slide = (dx, dy) => {
+      const k = (c.dist ?? c.orbit.dist) / (canvasRef.current?.clientHeight || 700);
+      c.orbit.x = clamp(c.orbit.x - dx * k, -1.2, 1.2);
+      c.orbit.y = clamp(c.orbit.y + dy * k, -0.6, 1.2);
+    };
+    c.zoom = (k) => (c.orbit.dist = clamp(c.orbit.dist * k, ZOOM.near, ZOOM.far));
+    // A second finger landed: the first one was never meant to paint.
+    c.dropStroke = () => {
+      const was = c.undo.pop();
+      if (!was) return;
+      stage.buds[me].image.data.set(was);
+      stage.buds[me].painted();
     };
     c.stroke = (nx, ny, first) => {
       const b = stage.buds[me];
@@ -396,7 +415,7 @@ function Play({ game, x, me, send, live }) {
         if (moving && p.pose !== 'stand' && p.pose !== 'tuck' && push > 0.35) c.setPose('stand');
         const free = p.pose === 'stand' || p.pose === 'tuck';
         const speed = p.pose === 'tuck' ? config.speed.tucked : r === 's' ? config.speed.seeker : config.speed.hider;
-        const tall = p.pose === 'tuck' ? LOW : TALL;
+        const tall = r === 's' ? TALL : p.pose === 'tuck' ? LOW : SHORT;
         if (free) {
           let vx = 0;
           let vz = 0;
@@ -437,7 +456,7 @@ function Play({ game, x, me, send, live }) {
         view = eyes({ ...p, yaw: c.yaw, pitch: c.pitch, bob: p.mv ? Math.sin(t / 95) * 0.018 : 0 });
         hide.push(me);
       } else {
-        const o = painting ? c.orbit : { yaw: c.yaw, pitch: c.pitch - 0.22, dist: 2.3 };
+        const o = painting ? c.orbit : { yaw: c.yaw, pitch: c.pitch - 0.22, dist: 2.1, x: 0, y: 0 };
         if (p.pose === 'wall') {
           // Nothing to see behind a wall: stay on this side of it.
           const front = p.yaw + Math.PI;
@@ -447,21 +466,24 @@ function Play({ game, x, me, send, live }) {
             if (!painting) c.yaw = o.yaw;
           }
         }
-        const low = p.pose === 'rug' ? 0.12 : p.pose === 'tuck' ? 0.35 : 0.5;
+        const low = p.pose === 'rug' ? 0.1 : p.pose === 'tuck' ? 0.28 : 0.4;
         const eye = [p.x, p.y + (painting ? low : low + 0.3), p.z];
         const [fx, fz] = ahead(o.yaw);
         const back = [-fx * Math.cos(o.pitch), -Math.sin(o.pitch), -fz * Math.cos(o.pitch)];
         // Flat against a wall, start from just in front of it.
         const [ax, az] = ahead(p.yaw);
         const off = p.pose === 'wall' ? 0.1 : 0;
-        const from = [eye[0] + ax * off, eye[1], eye[2] + az * off];
+        const from = [eye[0] + ax * off - fz * o.x, eye[1], eye[2] + az * off + fx * o.x];
+        from[1] = clamp(eye[1] + o.y, 0.06, map.height - 0.2);
         const hit = rayBoxes(map.solid, from, back, o.dist + 0.2);
         let d = Math.max(0.35, Math.min(o.dist, (hit?.t ?? Infinity) - 0.15));
         const y = from[1] + back[1] * d;
         if (y > map.height - 0.1) d *= (map.height - 0.1 - from[1]) / (y - from[1]);
         c.dist = c.dist == null || d < c.dist ? d : c.dist + (d - c.dist) * Math.min(1, dt * 5);
         view = { x: from[0] + back[0] * c.dist, y: Math.max(0.08, from[1] + back[1] * c.dist), z: from[2] + back[2] * c.dist, yaw: o.yaw, pitch: o.pitch, fov: painting ? 48 : 60 };
-        if (c.dist < 0.45 && !painting) hide.push(me);
+        // Keep me in the part of the screen the paint box doesn't cover.
+        if (painting) Object.assign(view, window.innerWidth > window.innerHeight ? { shift: 152 / window.innerWidth } : { lift: 0.12 });
+        if (c.dist < 0.4 && !painting) hide.push(me);
       }
       c.view = view;
 
@@ -558,26 +580,39 @@ function Play({ game, x, me, send, live }) {
     setColor(col);
     setRecent((old) => [col, ...old.filter((o) => css(o) !== css(col))].slice(0, 7));
   };
+  const hold = useRef(null);
+  const hideLoupe = () => loupeRef.current && (loupeRef.current.style.display = 'none');
+  // Painting with one finger: on my body it paints, anywhere else it turns the view. With 💧, a tap
+  // picks a color, holding still brings up the magnifier, and a drag turns the view.
+  // Two fingers always zoom and slide the view, whatever the tool.
   const onDown = (e) => {
     wakeSound();
     const c = ctl.current;
     if (!c) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    const t = { x: e.clientX, y: e.clientY, mode: 'look' };
+    const t = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mode: 'look' };
     if (paint && touches.current.size === 0) {
       if (tool === 'pick') {
-        t.mode = 'pick';
-        t.color = pickAt(e);
-      } else {
+        t.mode = 'tap';
+        const at = { clientX: e.clientX, clientY: e.clientY };
+        hold.current = setTimeout(() => {
+          if (t.mode !== 'tap') return;
+          t.mode = 'pick';
+          t.color = pickAt(at);
+          navigator.vibrate?.(10);
+        }, 230);
+      } else if (tool !== 'move') {
         const [nx, ny] = spot(e);
-        if (c.stroke(nx, ny, true)) t.mode = 'paint';
+        if (c.stroke(nx, ny, true)) Object.assign(t, { mode: 'paint', at: Date.now() });
       }
-    }
-    if (touches.current.size === 1 && paint) {
-      // A second finger: zoom
-      touches.current.forEach((o) => (o.mode = 'zoom'));
-      t.mode = 'zoom';
-      if (loupeRef.current) loupeRef.current.style.display = 'none';
+    } else if (paint) {
+      clearTimeout(hold.current);
+      hideLoupe();
+      touches.current.forEach((o) => {
+        if (o.mode === 'paint' && Date.now() - o.at < 350) c.dropStroke();
+        o.mode = 'two';
+      });
+      t.mode = 'two';
     }
     touches.current.set(e.pointerId, t);
   };
@@ -587,27 +622,36 @@ function Play({ game, x, me, send, live }) {
     if (!c || !t) return;
     const dx = e.clientX - t.x;
     const dy = e.clientY - t.y;
-    if (t.mode === 'zoom') {
-      const [a, b] = [...touches.current.values()];
+    if (t.mode === 'two') {
+      const [a, b] = [...touches.current.values()].filter((o) => o.mode === 'two');
       if (a && b) {
         const was = Math.hypot(a.x - b.x, a.y - b.y);
         t.x = e.clientX;
         t.y = e.clientY;
         const is = Math.hypot(a.x - b.x, a.y - b.y);
-        if (was > 0 && is > 0) c.orbit.dist = clamp((c.orbit.dist * was) / is, 0.7, 2.6);
+        if (was > 10 && is > 10) c.zoom(was / is);
+        c.slide(dx / 2, dy / 2);
+      } else {
+        // One of the two fingers lifted: the other one turns the view.
+        t.x = e.clientX;
+        t.y = e.clientY;
+        c.turn(dx, dy);
       }
       return;
     }
+    if (t.mode === 'tap') {
+      if (Math.hypot(e.clientX - t.sx, e.clientY - t.sy) < 9) return;
+      clearTimeout(hold.current);
+      t.mode = 'look';
+    }
     if (t.mode === 'pick') t.color = pickAt(e) ?? t.color;
     else if (t.mode === 'paint') {
-      const n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(dx, dy) / { S: 5, M: 9, L: 16 }[size])));
+      const n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(dx, dy) / { S: 4, M: 7, L: 13 }[size])));
       const [nx, ny] = spot(e);
       const b = canvasRef.current.getBoundingClientRect();
       if (tool === 'brush') for (let i = 1; i <= n; i++) c.stroke(nx - ((dx / b.width) * 2 * (n - i)) / n, ny + ((dy / b.height) * 2 * (n - i)) / n, false);
-    } else if (paint) {
-      c.orbit.yaw -= dx * 0.009;
-      c.orbit.pitch = clamp(c.orbit.pitch - dy * 0.007, -1.45, 0.5);
-    } else {
+    } else if (paint) c.turn(dx, dy);
+    else {
       c.yaw -= dx * 0.0065;
       c.pitch = clamp(c.pitch - dy * 0.0055, -1.2, 1.1);
     }
@@ -617,8 +661,10 @@ function Play({ game, x, me, send, live }) {
   const onUp = (e) => {
     const t = touches.current.get(e.pointerId);
     touches.current.delete(e.pointerId);
-    if (loupeRef.current) loupeRef.current.style.display = 'none';
-    if (t?.mode === 'pick' && t.color) {
+    clearTimeout(hold.current);
+    if (t?.mode === 'tap' && e.type === 'pointerup') t.color = pickAt(e);
+    hideLoupe();
+    if ((t?.mode === 'pick' || t?.mode === 'tap') && t.color) {
       useColor(t.color);
       setTool('brush');
       play('pick');
@@ -748,10 +794,23 @@ function Play({ game, x, me, send, live }) {
       )}
 
       {role === 'h' && paint && (
+        <div className="wf-zoom">
+          <button type="button" className="wf-round small" aria-label="Zoom in" onClick={() => ctl.current?.zoom(0.75)}>
+            ＋
+          </button>
+          <button type="button" className="wf-round small" aria-label="Zoom out" onClick={() => ctl.current?.zoom(1.33)}>
+            －
+          </button>
+          <button type="button" className="wf-round small" aria-label="Back to the front" onClick={() => ctl.current?.frame()}>
+            ⟲
+          </button>
+        </div>
+      )}
+      {role === 'h' && paint && (
         <div className="wf-paint">
           {!hiding && whistle != null && whistle <= 6 && <div className="wf-paint-warn">🎵 You whistle in {whistle}</div>}
           <div className="wf-tip">
-            {tool === 'pick' ? 'Touch any color in the room to pick it up' : tool === 'part' ? 'Tap a part of your body to color all of it' : 'Rub to paint. Drag beside your body to turn around.'}
+            {{ move: 'Drag to turn around. Two fingers zoom and slide.', pick: 'Tap a color in the room. Drag to look around.', part: 'Tap a part of your body to color all of it', brush: 'Rub to paint. Two fingers zoom and slide.' }[tool]}
           </div>
           <div className="wf-colors">
             <span className="wf-now" style={{ background: css(color) }} aria-label="Your color" />
@@ -776,6 +835,9 @@ function Play({ game, x, me, send, live }) {
             ))}
           </div>
           <div className="wf-tools">
+            <button type="button" className={tool === 'move' ? 'on' : ''} onClick={() => setTool('move')}>
+              ✋<em>Move</em>
+            </button>
             <button type="button" className={tool === 'pick' ? 'on' : ''} onClick={() => setTool('pick')}>
               💧<em>Pick</em>
             </button>

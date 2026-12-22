@@ -1,6 +1,7 @@
 // A Bud: the little plant bulb everyone plays as. A round body, two leaf paddles for arms, stubby
 // feet and a two-leaf sprout. Its whole skin is one 256 x 256 picture, blank until somebody paints it.
 import * as THREE from 'three';
+import { SMALL } from './map.js';
 
 export const SKIN = 256;
 export const BLANK = [248, 244, 234];
@@ -34,7 +35,7 @@ function shapes() {
   const curve = new THREE.SplineCurve(profile).getPoints(22);
   curve.forEach((p) => (p.x = Math.max(0.0005, p.x)));
   return {
-    body: new THREE.LatheGeometry(curve, 28, Math.PI), // the seam is at the back
+    body: new THREE.LatheGeometry(curve, 28), // the seam is at the back
     armL: ellipsoid(0.075, 0.2, 0.04).translate(0, -0.17, 0),
     armR: ellipsoid(0.075, 0.2, 0.04).translate(0, -0.17, 0),
     footL: ellipsoid(0.085, 0.075, 0.11).translate(0, 0.07, -0.02),
@@ -56,7 +57,6 @@ function getKit() {
   const part = new Int8Array(size).fill(-1);
   PARTS.forEach(({ id, area: [ax, ay, aw, ah] }, pi) => {
     const geo = geos[id];
-    geo.computeVertexNormals();
     const { position, normal, uv } = geo.attributes;
     // Fit the part's own 0–1 picture into its area (a pixel in from the edge).
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (ax + 1 + uv.getX(i) * (aw - 2)) / SKIN, (ay + 1 + uv.getY(i) * (ah - 2)) / SKIN);
@@ -181,12 +181,12 @@ export function unpackSkin(text, data) {
 
 // ---- poses. Each: the whole body's turn, squash and lift, then the arms, feet and sprout.
 export const POSES = {
-  stand: { name: 'Stand', icon: '🧍', arm: [0.35, 0], tall: 0.95 },
-  tuck: { name: 'Tuck', icon: '🥚', squash: [1.12, 0.62, 1.12], arm: [0.12, 0.5], tall: 0.56 },
-  wall: { name: 'On the wall', icon: '🖼️', squash: [1.1, 1, 0.24], arm: [1.0, 0], tall: 0.95, flat: true },
-  rug: { name: 'On the floor', icon: '🛏️', squash: [1.1, 1, 0.24], arm: [1.0, 0], tall: 0.12, lie: true },
-  tall: { name: 'Stretch', icon: '🌱', squash: [0.8, 1.2, 0.8], arm: [2.95, 0], tall: 1.3 },
-  star: { name: 'Star', icon: '⭐', squash: [1, 1, 0.8], arm: [1.75, 0], foot: 0.12, tall: 0.95 },
+  stand: { name: 'Stand', icon: '🧍', arm: [0.35, 0], tall: 0.95 * SMALL },
+  tuck: { name: 'Tuck', icon: '🥚', squash: [1.12, 0.62, 1.12], arm: [0.12, 0.5], tall: 0.56 * SMALL },
+  wall: { name: 'On the wall', icon: '🖼️', squash: [1.1, 1, 0.24], arm: [1.0, 0], tall: 0.95 * SMALL, flat: true },
+  rug: { name: 'On the floor', icon: '🛏️', squash: [1.1, 1, 0.24], arm: [1.0, 0], tall: 0.12 * SMALL, lie: true },
+  tall: { name: 'Stretch', icon: '🌱', squash: [0.8, 1.2, 0.8], arm: [2.95, 0], tall: 1.3 * SMALL },
+  star: { name: 'Star', icon: '⭐', squash: [1, 1, 0.8], arm: [1.75, 0], foot: 0.12, tall: 0.95 * SMALL },
 };
 
 const tmp = new THREE.Vector3();
@@ -264,6 +264,7 @@ export class Bud {
 
   setSeeker(on) {
     this.seeker = on;
+    this.group.scale.setScalar(on ? 1 : SMALL);
     this.gear.visible = on;
     this.leafL.visible = this.leafR.visible = !on;
   }

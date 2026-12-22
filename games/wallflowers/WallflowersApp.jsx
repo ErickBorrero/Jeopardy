@@ -163,7 +163,7 @@ export default function WallflowersApp() {
       const b = live.current[i];
       const close = b && Math.hypot(b.x - a.x, b.z - a.z) < config.spray.reach + 1.2;
       const next = close ? G.find(g, i, by) : null;
-      const [x, y, z] = next ? [b.x, b.y + 0.5, b.z] : at;
+      const [x, y, z] = next ? [b.x, b.y + 0.4, b.z] : at;
       const ev = { k: 'ev', e: 'splash', x, y, z, by, hit: next ? i : null };
       fx.current.push(ev);
       play('spray');
@@ -343,7 +343,7 @@ export default function WallflowersApp() {
         dirty.current = true;
         const hiders = g.phase === 'seek' && now - g.seekAt > 1500 ? G.hidersLeft(g).map((j) => ({ i: j, a: all[j], painted: Boolean(all[j].skin) })) : [];
         const got = seekerStep(map, a, hiders, mind, now, dt, config.speed.seeker);
-        if (got >= 0) spray(i, got, [all[got].x, all[got].y + 0.5, all[got].z]);
+        if (got >= 0) spray(i, got, [all[got].x, all[got].y + 0.4, all[got].z]);
       });
 
       if (g.phase === 'seek') {

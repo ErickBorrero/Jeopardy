@@ -34,8 +34,9 @@ Seekers 4 per hider. Best disguise 3.
 - Left thumb walks, dragging anywhere else looks around, ⤴ jumps (beds, tables and counters too).
 - 🤸 poses: stand, tuck (small enough to crawl under a table), on the wall, on the floor, stretch, star. On the wall, ▲ ▼ slide up
   and down; ↺ ↻ turn.
-- 🎨 paint: 💧 touch any color in the room to pick it up (the true color, without shadows), then rub it on. Thin,
-  Brush, Wide; Part colors one body part, All everything; 🌑 ☀️ make the color darker or lighter; Undo. Two fingers zoom.
+- 🎨 paint: 💧 tap any color in the room to pick it up (the true color, without shadows), then rub it on. Thin,
+  Brush, Wide; Part colors one body part, All everything; 🌑 ☀️ make the color darker or lighter; Undo.
+  Moving the camera while painting: two fingers zoom and slide, one finger beside your body (or anywhere with ✋ Move or 💧 Pick) turns around you, and ＋ － ⟲ zoom and go back to the front. With 💧, hold still for a magnifier.
 - **✨ Paint helper** (next to a name in setup) is for little ones: a button that paints them like whatever is behind them.
 - On a computer: arrow keys or WASD, space to jump, F to spray.
 
