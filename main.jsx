@@ -10,9 +10,9 @@ const params = new URLSearchParams(window.location.search);
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
 // The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction),
 // &host=wavelength (Wavelength), &host=codenames (Codenames),
-// &host=labyrinth (Labyrinth), &host=bingo (Bingo) or &host=1 (Family Feud).
+// &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo) or &host=1 (Family Feud).
 const room = params.get('room');
-// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth or ?game=bingo. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers or ?game=bingo. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
@@ -21,6 +21,8 @@ if (room !== null && params.get('host') === 'bingo') {
   import('./games/bingo/Remote.jsx').then(({ default: BingoRemote }) => root.render(<BingoRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'labyrinth') {
   import('./games/labyrinth/Remote.jsx').then(({ default: LabyrinthRemote }) => root.render(<LabyrinthRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'wallflowers') {
+  import('./games/wallflowers/Remote.jsx').then(({ default: WallflowersRemote }) => root.render(<WallflowersRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'codenames') {
   import('./games/codenames/Remote.jsx').then(({ default: CodenamesRemote }) => root.render(<CodenamesRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'wavelength') {
@@ -102,6 +104,15 @@ if (room !== null && params.get('host') === 'bingo') {
     root.render(
       <React.StrictMode>
         <LabyrinthApp />
+      </React.StrictMode>
+    )
+  );
+} else if (which === 'wallflowers') {
+  loading('Hanging the wallpaper…');
+  import('./games/wallflowers/WallflowersApp.jsx').then(({ default: WallflowersApp }) =>
+    root.render(
+      <React.StrictMode>
+        <WallflowersApp />
       </React.StrictMode>
     )
   );

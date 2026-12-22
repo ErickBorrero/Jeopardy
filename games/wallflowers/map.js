@@ -1,0 +1,280 @@
+// Building blocks for a place to hide in, and moving around inside it. No 3D engine in here, so the
+// TV, the phones and the computer players all agree on where the walls are.
+//
+// A map is { name, size: [w, d], height, parts, solid, rooms, cams, doors, spawn }.
+//   parts  what you see: boxes, cylinders and balls, each with a "look" { tex, color, fit }
+//   solid  what you bump into: [x0, y0, z0, x1, y1, z1]
+// Everything is in meters. x goes right, z goes down the floor plan, y is up.
+
+export const WALL = 0.16; // wall thickness
+export const RADIUS = 0.27; // how much room a character needs around it
+export const TALL = 0.95; // standing
+export const LOW = 0.56; // tucked into a ball
+const STEP = 0.24; // small things you just walk up onto
+
+// Sides of a box, in this order everywhere.
+export const SIDES = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+];
+
+const asLook = (l) => (typeof l === 'string' ? { tex: 'plain', color: l } : { tex: 'plain', color: '#ffffff', ...l });
+
+export function builder() {
+  const parts = [];
+  const solid = [];
+  // A box standing at height y, centered on x, z. opt: solid (bump into it?), sides { index: look }.
+  const box = (x, y, z, w, h, d, look, opt = {}) => {
+    const b = [x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2];
+    const looks = SIDES.map((_, i) => asLook(opt.sides?.[i] ?? look));
+    parts.push({ k: 'box', b, looks, skip: opt.skip ?? null });
+    if (opt.solid !== false) solid.push(b);
+  };
+  // A cylinder or cone (r at the bottom, r2 at the top).
+  const cyl = (x, y, z, r, h, look, opt = {}) => {
+    parts.push({ k: 'cyl', x, y, z, r, r2: opt.r2 ?? r, h, look: asLook(look), sides: opt.sides ?? 20 });
+    const s = Math.max(r, opt.r2 ?? r) * 0.86;
+    if (opt.solid !== false) solid.push([x - s, y, z - s, x + s, y + h, z + s]);
+  };
+  // A ball whose middle is at y. squash: its height compared to its width.
+  const ball = (x, y, z, r, look, opt = {}) => {
+    const sy = opt.squash ?? 1;
+    parts.push({ k: 'ball', x, y, z, r, sy, look: asLook(look) });
+    const s = r * 0.8;
+    if (opt.solid !== false) solid.push([x - s, y - r * sy, z - s, x + s, y + r * sy * 0.9, z + s]);
+  };
+  // Furniture that can face any way: dir 0 faces +z, 1 faces -x, 2 faces -z, 3 faces +x.
+  const facing = (x, z, dir) => {
+    const at = (lx, lz) => [[lx, lz], [-lz, lx], [-lx, -lz], [lz, -lx]][dir];
+    const front = [4, 1, 5, 0][dir];
+    return {
+      front,
+      back: [5, 0, 4, 1][dir],
+      box: (lx, y, lz, w, h, d, look, opt) => {
+        const [ax, az] = at(lx, lz);
+        box(x + ax, y, z + az, dir % 2 ? d : w, h, dir % 2 ? w : d, look, opt);
+      },
+      cyl: (lx, y, lz, r, h, look, opt) => {
+        const [ax, az] = at(lx, lz);
+        cyl(x + ax, y, z + az, r, h, look, opt);
+      },
+      ball: (lx, y, lz, r, look, opt) => {
+        const [ax, az] = at(lx, lz);
+        ball(x + ax, y, z + az, r, look, opt);
+      },
+    };
+  };
+  // A straight wall with openings. along: 'x' or 'z'. a and b: the looks of its two sides (toward
+  // smaller and larger numbers). gaps: [[from, to]] doorways, 2.1 m high.
+  const wall = (along, pos, from, to, H, a, b, gaps = [], trim = '#f7f1e3') => {
+    const DOOR = 2.1;
+    const put = (s, e, y, h) => {
+      if (e - s < 0.001) return;
+      const mid = (s + e) / 2;
+      const len = e - s;
+      const sides = along === 'x' ? { 5: a, 4: b, 0: trim, 1: trim, 3: trim } : { 1: a, 0: b, 4: trim, 5: trim, 3: trim };
+      if (along === 'x') box(mid, y, pos, len, h, WALL, '#fff', { sides });
+      else box(pos, y, mid, WALL, h, len, '#fff', { sides });
+      if (y > 0) return;
+      // Skirting boards
+      if (along === 'x') box(mid, 0, pos, len, 0.12, WALL + 0.04, trim, { solid: false });
+      else box(pos, 0, mid, WALL + 0.04, 0.12, len, trim, { solid: false });
+    };
+    let at = from;
+    gaps.forEach(([s, e]) => {
+      put(at, s, 0, H);
+      put(s, e, DOOR, H - DOOR);
+      // Door frame
+      [s - 0.05, e + 0.05].forEach((p) => (along === 'x' ? box(p, 0, pos, 0.1, DOOR + 0.05, WALL + 0.08, trim, { solid: false }) : box(pos, 0, p, WALL + 0.08, DOOR + 0.05, 0.1, trim, { solid: false })));
+      if (along === 'x') box((s + e) / 2, DOOR - 0.03, pos, e - s + 0.2, 0.1, WALL + 0.08, trim, { solid: false });
+      else box(pos, DOOR - 0.03, (s + e) / 2, WALL + 0.08, 0.1, e - s + 0.2, trim, { solid: false });
+      at = e;
+    });
+    put(at, to, 0, H);
+  };
+  return { parts, solid, box, cyl, ball, facing, wall };
+}
+
+// Where a point on side s of a box lands in its pattern (in repeats). scale: meters per repeat.
+export function boxUV(part, s, x, y, z, scale) {
+  const [x0, y0, z0, x1, y1, z1] = part.b;
+  const look = part.looks[s];
+  let u;
+  let v;
+  let w;
+  let h;
+  if (s < 2) [u, v, w, h] = [s === 0 ? z1 - z : z - z0, y - y0, z1 - z0, y1 - y0];
+  else if (s < 4) [u, v, w, h] = [x - x0, z1 - z, x1 - x0, z1 - z0];
+  else [u, v, w, h] = [s === 4 ? x - x0 : x1 - x, y - y0, x1 - x0, y1 - y0];
+  if (look.fit) {
+    const [ru, rv] = Array.isArray(look.fit) ? look.fit : [1, 1];
+    return [(u / w) * ru, (v / h) * rv];
+  }
+  // Walls and floors line up with the house, so a pattern carries on past a doorway.
+  if (look.world) {
+    if (s < 2) [u, v] = [s === 0 ? -z : z, y];
+    else if (s < 4) [u, v] = [x, -z];
+    else [u, v] = [s === 4 ? x : -x, y];
+  }
+  return [u / scale, v / scale];
+}
+
+// First thing a ray meets among boxes b = [x0,y0,z0,x1,y1,z1]: { t, i, side } or null.
+export function rayBoxes(boxes, o, d, far = Infinity) {
+  let best = null;
+  let max = far;
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    let near = -Infinity;
+    let out = Infinity;
+    let axis = 0;
+    let miss = false;
+    for (let a = 0; a < 3; a++) {
+      if (Math.abs(d[a]) < 1e-9) {
+        if (o[a] < b[a] || o[a] > b[a + 3]) {
+          miss = true;
+          break;
+        }
+        continue;
+      }
+      let t0 = (b[a] - o[a]) / d[a];
+      let t1 = (b[a + 3] - o[a]) / d[a];
+      if (t0 > t1) [t0, t1] = [t1, t0];
+      if (t0 > near) {
+        near = t0;
+        axis = a;
+      }
+      if (t1 < out) out = t1;
+    }
+    if (miss || near > out || near < 1e-6 || near >= max) continue;
+    max = near;
+    best = { t: near, i, side: axis * 2 + (d[axis] > 0 ? 1 : 0) };
+  }
+  return best;
+}
+
+export const canSee = (map, a, b) => {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const len = Math.hypot(...d) || 1;
+  return !rayBoxes(map.solid, a, d.map((v) => v / len), len - 0.12);
+};
+
+export const roomAt = (map, x, z) => map.rooms.find((r) => x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1) ?? null;
+
+// ---------------------------------------------------------------- moving around
+
+const overlaps = (b, x, z, r) => {
+  const dx = x - Math.max(b[0], Math.min(b[3], x));
+  const dz = z - Math.max(b[2], Math.min(b[5], z));
+  return dx * dx + dz * dz < r * r;
+};
+
+// Is there room for somebody this tall to be here?
+export const fits = (map, x, y, z, tall, r = RADIUS) => y + tall <= map.height && !map.solid.some((b) => b[1] < y + tall - 0.02 && b[4] > y + STEP && overlaps(b, x, z, r));
+
+export function groundAt(map, x, y, z) {
+  let g = 0;
+  for (const b of map.solid) if (b[4] > g && b[4] <= y + STEP && overlaps(b, x, z, RADIUS * 0.6)) g = b[4];
+  return g;
+}
+
+function pushOut(map, p, tall, R = RADIUS) {
+  for (let k = 0; k < 4; k++) {
+    let moved = false;
+    for (const b of map.solid) {
+      if (b[1] >= p.y + tall - 0.02 || b[4] <= p.y + STEP) continue;
+      const cx = Math.max(b[0], Math.min(b[3], p.x));
+      const cz = Math.max(b[2], Math.min(b[5], p.z));
+      const dx = p.x - cx;
+      const dz = p.z - cz;
+      const dist = Math.hypot(dx, dz);
+      if (dist >= R - 1e-6) continue;
+      moved = true;
+      if (dist > 1e-6) {
+        p.x = cx + (dx / dist) * R;
+        p.z = cz + (dz / dist) * R;
+      } else {
+        // Inside it: out by the nearest side.
+        const ways = [p.x - b[0], b[3] - p.x, p.z - b[2], b[5] - p.z];
+        const w = ways.indexOf(Math.min(...ways));
+        if (w === 0) p.x = b[0] - R;
+        else if (w === 1) p.x = b[3] + R;
+        else if (w === 2) p.z = b[2] - R;
+        else p.z = b[5] + R;
+      }
+    }
+    if (!moved) return true;
+  }
+  return fits(map, p.x, p.y, p.z, tall, R - 0.02);
+}
+
+// One moment of walking. p: { x, y, z, vy }, changed in place. vx, vz: meters per second.
+export function walk(map, p, vx, vz, dt, { tall = TALL, jump = false } = {}) {
+  const [W, D] = map.size;
+  let left = Math.min(dt, 0.25);
+  while (left > 0) {
+    const s = Math.min(left, 0.03); // small steps, so nobody runs through a wall
+    left -= s;
+    const was = [p.x, p.z];
+    p.x += vx * s;
+    p.z += vz * s;
+    if (!pushOut(map, p, tall)) {
+      // Wedged in a gap that's a bit too tight (dropped between two chairs): squeeze through it.
+      const wedged = !fits(map, was[0], p.y, was[1], tall, RADIUS - 0.02);
+      [p.x, p.z] = [was[0] + vx * s, was[1] + vz * s];
+      if (!wedged || !pushOut(map, p, tall, 0.14)) [p.x, p.z] = was;
+    }
+    p.x = Math.max(RADIUS, Math.min(W - RADIUS, p.x));
+    p.z = Math.max(RADIUS, Math.min(D - RADIUS, p.z));
+    const ground = groundAt(map, p.x, p.y, p.z);
+    if (jump && p.y <= ground + 0.02) {
+      p.vy = 5.5;
+      jump = false;
+    }
+    p.vy = (p.vy ?? 0) - 14 * s;
+    let y = p.y + p.vy * s;
+    if (p.vy > 0) {
+      // Bump your head
+      for (const b of map.solid) {
+        if (b[1] >= p.y + tall - 0.05 && y + tall > b[1] && overlaps(b, p.x, p.z, RADIUS * 0.8)) {
+          y = Math.min(y, b[1] - tall);
+          p.vy = 0;
+        }
+      }
+      y = Math.min(y, map.height - tall);
+    }
+    if (y <= ground) {
+      // Up a small step: quickly, not all at once.
+      y = p.y < ground ? Math.min(ground, p.y + 3 * s) : ground;
+      p.vy = 0;
+    }
+    p.y = y;
+  }
+  return p;
+}
+
+// Nearest flat side to press against (a wall, a cupboard…): { x, z, yaw } or null.
+export function wallNear(map, p, reach = 1.1) {
+  let best = null;
+  for (let i = 0; i < 4; i++) {
+    const d = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ][i];
+    // Both the chest and the feet have to touch the same flat thing.
+    const hits = [0.12, 0.5, 0.8].map((h) => rayBoxes(map.solid, [p.x, p.y + h, p.z], [d[0], 0, d[1]], reach));
+    if (hits.some((h) => !h)) continue;
+    const t = Math.min(...hits.map((h) => h.t));
+    if (Math.max(...hits.map((h) => h.t)) - t > 0.05) continue;
+    if (!best || t < best.t) best = { t, x: p.x + d[0] * (t - 0.075), z: p.z + d[1] * (t - 0.075), yaw: Math.atan2(d[0], d[1]) };
+  }
+  return best;
+}
+// yaw 0 looks toward -z, like the 3D engine's cameras.
+export const ahead = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];

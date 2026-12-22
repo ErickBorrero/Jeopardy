@@ -13,6 +13,7 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 | [Wavelength](games/wavelength/README.md) | `/?game=wavelength` | **Wavelength**, **Wavelength Scores** |
 | [Codenames](games/codenames/README.md) | `/?game=codenames` | **Codenames** |
 | [Labyrinth](games/labyrinth/README.md) | `/?game=labyrinth` | none |
+| [Wallflowers](games/wallflowers/README.md) | `/?game=wallflowers` | none |
 | [Bingo](games/bingo/README.md) | `/?game=bingo` | none |
 
 Without `?game=`, the site opens on a menu with all of them.

@@ -64,7 +64,7 @@ function emit(patch = {}) {
 
 // Is another phone on the same player? Only matters when every phone is one player; before the
 // game starts, it's two phones with the same name.
-const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo'];
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers'];
 function isShared(entry) {
   if (!SOLO_KINDS.includes(game.kind)) return false;
   const mine = game.teams.length ? entry.team : nameKey(entry.name);
@@ -456,6 +456,11 @@ export function onRemote(callback) {
 // phone and host remote without the rest of the game's state.
 export function sendLive(data) {
   conns.forEach((c) => c.conn.open && c.conn.send({ type: 'live', data }));
+}
+
+// The same, to one player's phone only (Wallflowers: a seeker must not get where the hiders are).
+export function sendLiveTo(team, data) {
+  conns.forEach((c) => c.role !== 'host' && c.team === team && c.conn.open && c.conn.send({ type: 'live', data }));
 }
 
 // ...and from players' phones: callback(team, action, arg). The game decides what each player may do.

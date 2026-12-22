@@ -1,0 +1,874 @@
+// A player's phone. Hiders see themselves from behind, paint their own skin and pose; seekers look
+// through their own eyes and spray. The phone moves right away and tells the TV where it is; the TV
+// decides what counts (who was found, whose whistle, when it's over).
+import { useEffect, useMemo, useRef, useState } from 'react';
+import config from './config.json';
+import { getMap } from './maps/index.js';
+import { LOW, TALL, ahead, fits, groundAt, rayBoxes, roomAt, walk, wallNear } from './map.js';
+import { Stage, lookFrom } from './world.js';
+import { BLANK, POSES } from './bud.js';
+import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
+import { play, wakeSound } from './sounds.js';
+import { secs, useNow } from '../../shared/time.js';
+import Celebration from '../../shared/components/Celebration.jsx';
+import './wallflowers.css';
+
+const css = ([r, g, b]) => `rgb(${r},${g},${b})`;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const BRUSHES = { S: 0.028, M: 0.06, L: 0.12 };
+const shade = (c, k) => c.map((v) => Math.round(clamp(k > 0 ? v + (255 - v) * k : v * (1 + k), 0, 255)));
+
+// Hiders hold still for minutes without touching the screen: keep it from going dark (and dropping
+// the connection).
+function useAwake() {
+  useEffect(() => {
+    let lock = null;
+    let off = false;
+    const ask = async () => {
+      try {
+        if (document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen');
+        if (off) lock?.release();
+      } catch {
+        /* not on this phone */
+      }
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => {
+      off = true;
+      document.removeEventListener('visibilitychange', ask);
+      lock?.release().catch(() => {});
+    };
+  }, []);
+}
+
+export default function WallflowersPhone({ game, send, live, onChangePlayer }) {
+  const x = game.extra ?? {};
+  const me = game.you;
+  const players = x.players ?? [];
+  const mine = players[me];
+  useAwake();
+  if (x.phase === 'hide' || x.phase === 'seek') return <Play key={me} game={game} x={x} me={me} send={send} live={live} />;
+
+  const wrap = (body) => (
+    <div className="phone wf-phone" style={{ '--me': mine?.color }}>
+      <div className="phone-head">
+        <span>
+          <i className="wf-dot" /> {mine?.name} · <b>{x.scores?.[me] ?? 0} pts</b>
+        </span>
+        <button className="btn small" onClick={onChangePlayer} aria-label="Change player">
+          👤
+        </button>
+      </div>
+      {body}
+    </div>
+  );
+  if (!x.phase || x.phase === 'intro') {
+    return wrap(
+      <>
+        <div className="wf-title">Get ready, {mine?.name}!</div>
+        <p className="phone-msg">The rules are on the TV.</p>
+        <div className="wf-how">
+          <p>
+            <b>Left thumb</b> walks
+          </p>
+          <p>
+            <b>Drag</b> anywhere else to look
+          </p>
+          <p>
+            <b>🎨</b> opens your paints: pick a color off the wall, then rub it on yourself
+          </p>
+          <p>
+            <b>💦</b> is for seekers: point and spray
+          </p>
+        </div>
+        <button className="btn" onClick={wakeSound}>
+          🔊 Tap here so your phone can whistle
+        </button>
+      </>
+    );
+  }
+  if (x.phase === 'over') {
+    const won = x.winners?.includes(me);
+    return wrap(
+      <>
+        {won && <Celebration duration={7000} fireworks={false} />}
+        <div className="wf-title big">{won ? 'You win! 🏆' : `${(x.winners ?? []).map((i) => players[i]?.name).join(' & ')} wins!`}</div>
+        <p className="phone-msg">You finished with {x.scores?.[me] ?? 0} points</p>
+      </>
+    );
+  }
+  // After a round: how it went, and the vote.
+  const hid = x.first?.[me] === 'h';
+  const found = x.found?.[me];
+  const others = players.map((_, i) => i).filter((i) => i !== me && x.first[i] === 'h');
+  const picked = x.votes?.[me];
+  return wrap(
+    <>
+      <div className="wf-title big">{hid ? (found ? `Found after ${lasted(found.at)}` : 'Never found! 🌿') : `You found ${Object.values(x.found).filter((f) => f.by === me).length}`}</div>
+      <p className="phone-msg">+{x.gained?.[me] ?? 0} points</p>
+      <p className="muted">Look at the TV to see where everybody was 📺</p>
+      {others.length > 0 && (
+        <div className="wf-vote">
+          <b>Best disguise?</b>
+          <span className="muted">The winner gets {config.points.disguise} points</span>
+          {others.map((i) => (
+            <button key={i} className={`btn ${picked === i ? 'primary' : ''}`} style={{ '--me': players[i].color }} onClick={() => send({ type: 'player', action: 'vote', arg: i })}>
+              <i className="wf-dot" /> {players[i].name} {picked === i && '✓'}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- in the house
+
+function Play({ game, x, me, send, live }) {
+  const canvasRef = useRef(null);
+  const loupeRef = useRef(null);
+  const ctl = useRef(null);
+  const role = x.roles[me];
+  const seeker = role === 's';
+  const map = getMap(x.map);
+  const [broken, setBroken] = useState(false);
+  const [paint, setPaint] = useState(false);
+  const [poses, setPoses] = useState(false);
+  const [tool, setTool] = useState('pick'); // pick | brush | part
+  const [size, setSize] = useState('M');
+  const [color, setColor] = useState(BLANK);
+  const [recent, setRecent] = useState([]);
+  const [pose, setPose] = useState('stand');
+  const [note, setNote] = useState(null);
+  const [heard, setHeard] = useState(null); // the last whistle: { at, from, near }
+  const [cam, setCam] = useState(0); // found: which camera to watch
+  const [tank, setTank] = useState(config.spray.tank);
+  const [danger, setDanger] = useState(false);
+  const skew = (game.got ?? Date.now()) - (game.now ?? Date.now());
+  const clock = useMemo(() => () => Date.now() - skew, [skew]);
+  const now = useNow(200, true, clock);
+  const latest = useRef({});
+  latest.current = { x, role, paint, tool, size, color, cam, send, map };
+
+  const say = (text) => setNote({ text, at: Date.now() });
+  useEffect(() => {
+    if (!note) return undefined;
+    const t = setTimeout(() => setNote(null), 2600);
+    return () => clearTimeout(t);
+  }, [note]);
+
+  useEffect(() => {
+    let stage;
+    try {
+      stage = new Stage(canvasRef.current, { phone: true });
+      stage.loadMap(map);
+    } catch {
+      setBroken(true);
+      return undefined;
+    }
+    const c = {
+      stage,
+      p: null, // where I am: { x, y, z, vy, yaw, pose, roll, mv, fix }
+      yaw: 0, // where I'm looking
+      pitch: 0,
+      joy: { x: 0, y: 0 },
+      jump: false,
+      far: [], // everyone else, as the TV last said
+      drawn: [],
+      skins: [],
+      undo: [],
+      orbit: { yaw: 0, pitch: -0.15, dist: 1.7 },
+      sentAt: 0,
+      sentAs: '',
+      rid: null,
+    };
+    ctl.current = c;
+    window.__wf = c; // for tests
+    const tell = (action, arg) => latest.current.send({ type: 'player', action, arg });
+
+    c.sendSkin = () => {
+      clearTimeout(c.skinTimer);
+      c.skinTimer = null;
+      if (stage.buds[me]) tell('skin', { r: c.rid, s: stage.buds[me].save() });
+    };
+    c.skinSoon = () => {
+      clearTimeout(c.skinTimer);
+      c.skinTimer = setTimeout(c.sendSkin, 700);
+    };
+
+    const hear = (msg) => {
+      if (!msg || msg.r !== latest.current.x.rid || c.rid !== msg.r) return;
+      if (msg.k === 'at') {
+        msg.p.forEach((raw, i) => {
+          const a = raw && unpack(raw);
+          if (i !== me) {
+            c.far[i] = a;
+            return;
+          }
+          if (!a) return;
+          if (!c.p || a.fix !== c.p.fix) {
+            // Placed by the TV: at the start, or when a move didn't count.
+            c.p = { ...a, vy: 0 };
+            c.yaw = a.yaw;
+            c.pitch = 0;
+            setPose(a.pose);
+          }
+        });
+        if (msg.w !== undefined) c.whistleIn = msg.w == null ? null : performance.now() + msg.w;
+        if (msg.t !== undefined) setTank(msg.t);
+      } else if (msg.k === 'skin') {
+        c.skins[msg.i] = msg.s;
+        stage.buds[msg.i]?.load(msg.s);
+      } else if (msg.k === 'ev') {
+        if (msg.e === 'whistle' && msg.i !== me) {
+          const v = c.view ?? { x: 0, z: 0, yaw: 0 };
+          const dx = msg.x - v.x;
+          const dz = msg.z - v.z;
+          const d = Math.hypot(dx, dz);
+          // 0 straight ahead, positive to the right
+          const from = Math.atan2(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw), -(dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)));
+          if (latest.current.role === 's') {
+            play('whistle', { volume: clamp(1.15 - d / 15, 0.08, 1), pan: Math.sin(from), voice: msg.i });
+            if (latest.current.x.arrows) setHeard({ at: Date.now(), from, near: d < 5 ? 2 : d < 11 ? 1 : 0 });
+          }
+        } else if (msg.e === 'splash') {
+          stage.splash(msg.x, msg.y, msg.z, msg.hit != null ? '#ffd23f' : '#7fd3ff', msg.hit != null ? 60 : 24);
+          if (msg.hit === me) {
+            navigator.vibrate?.([120, 60, 240]);
+            play('found');
+          } else if (msg.by === me && msg.hit != null) {
+            navigator.vibrate?.(80);
+            play('found');
+          }
+        }
+      }
+    };
+    live.hear = hear;
+
+    c.setPose = (id) => {
+      const { p } = c;
+      if (!p) return;
+      if (id === 'wall') {
+        const w = wallNear(map, p);
+        if (!w) {
+          say('Get closer to a flat wall or cupboard');
+          return;
+        }
+        Object.assign(p, { x: w.x, z: w.z, yaw: w.yaw, vy: 0 });
+      } else if (p.pose === 'wall') {
+        const [ax, az] = ahead(p.yaw);
+        p.x += ax * 0.25;
+        p.z += az * 0.25;
+      }
+      const tall = POSES[id].tall;
+      if (id !== 'wall' && id !== 'rug' && !fits(map, p.x, p.y, p.z, Math.min(tall, TALL), 0.2)) {
+        say('Not enough room for that here');
+        if (p.pose !== 'wall') return;
+        id = 'tuck';
+      }
+      p.pose = id;
+      p.roll = 0;
+      p.mv = 0;
+      setPose(id);
+      // Look at my front, not at the inside of the wall.
+      if (id === 'wall' || id === 'rug') {
+        c.yaw = p.yaw + Math.PI;
+        c.pitch = id === 'rug' ? -0.6 : 0;
+      }
+      if (latest.current.paint) c.frame();
+    };
+    // Slide a pose along: up and down the wall, or turn it.
+    c.nudge = (dy, turn) => {
+      const { p } = c;
+      if (!p) return;
+      if (dy && p.pose === 'wall') {
+        const y = clamp(p.y + dy, groundAt(map, p.x, 0, p.z), map.height - 1.1);
+        const w = [0.12, 0.8].every((h) => rayBoxes(map.solid, [p.x, y + h, p.z], [Math.sin(p.yaw), 0, Math.cos(p.yaw)], 0.2));
+        if (w) p.y = y;
+        else say('Nothing to hold on to there');
+      }
+      if (turn) {
+        if (p.pose === 'wall' || p.pose === 'rug') p.roll = Math.atan2(Math.sin(p.roll + turn), Math.cos(p.roll + turn));
+        else p.yaw += turn;
+      }
+    };
+    // Point the painting camera at my front.
+    c.frame = () => {
+      const { p } = c;
+      if (p) c.orbit = { yaw: p.yaw + Math.PI, pitch: p.pose === 'rug' ? -1.1 : -0.12, dist: 1.7 };
+    };
+    c.stroke = (nx, ny, first) => {
+      const b = stage.buds[me];
+      const { tool: t, size: s, color: col } = latest.current;
+      const hit = b.touch(stage.aim(nx, ny));
+      if (!hit) return false;
+      if (first) {
+        c.undo.push(b.image.data.slice());
+        if (c.undo.length > 15) c.undo.shift();
+      }
+      if (t === 'part') {
+        if (first) b.fill(col, hit.part);
+      } else b.dab(hit.point, hit.normal, BRUSHES[s], col);
+      c.skinSoon();
+      return true;
+    };
+    c.keep = () => {
+      c.undo.push(stage.buds[me].image.data.slice());
+      if (c.undo.length > 15) c.undo.shift();
+    };
+    c.fillAll = (col) => {
+      c.keep();
+      stage.buds[me].fill(col);
+      c.skinSoon();
+    };
+    c.undoLast = () => {
+      const was = c.undo.pop();
+      if (!was) return;
+      stage.buds[me].image.data.set(was);
+      stage.buds[me].painted();
+      c.skinSoon();
+    };
+    c.help = () => {
+      if (!c.p) return;
+      c.keep();
+      stage.blend(me, { ...c.p, moving: false }, 8);
+      c.skinSoon();
+    };
+    c.spray = () => {
+      const { x: g, role: r } = latest.current;
+      if (r !== 's') return;
+      const hiders = g.phase === 'seek' ? g.roles.map((q, i) => (q === 'h' ? i : -1)).filter((i) => i >= 0) : [];
+      // A little forgiving: five spots close to the middle of the screen
+      const spots = [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.04], [0, -0.04]];
+      let hit = null;
+      for (const [a, b] of spots) if (!hit) hit = stage.budUnder(a, b, config.spray.reach, hiders);
+      const ray = stage.aim(0, 0);
+      const wall = ray.intersectObjects(stage.house, false)[0];
+      const at = ray.ray.at(Math.min(hit?.distance ?? Infinity, wall?.distance ?? Infinity, config.spray.reach), ray.ray.origin.clone());
+      tell('spray', { r: c.rid, hit: hit?.i ?? null, at: [at.x, at.y, at.z].map((v) => Math.round(v * 100) / 100) });
+      play('spray');
+      navigator.vibrate?.(20);
+    };
+
+    let raf = 0;
+    let last = performance.now();
+    let warned = false;
+    const frame = (t) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.12, (t - last) / 1000);
+      last = t;
+      const { x: g, role: r, paint: painting, cam: watch } = latest.current;
+      if (c.rid !== g.rid) {
+        c.rid = g.rid;
+        c.p = null;
+        c.far = [];
+        c.drawn = [];
+        c.skins = [];
+        c.undo = [];
+        c.phase = null;
+        stage.setPlayers(g.players);
+        setPaint(false);
+        setPoses(false);
+        setPose('stand');
+        setTank(config.spray.tank);
+      }
+      if (c.phase !== g.phase) {
+        // Also after a refresh: ask for everybody's paint (a seeker only gets the hiders' once the hunt is on).
+        if (c.phase === 'hide' && r === 'h' && c.skinTimer) c.sendSkin();
+        c.phase = g.phase;
+        tell('sync', { r: c.rid });
+        if (g.phase === 'seek' && r === 's') play('go');
+      }
+      stage.buds.forEach((b, i) => {
+        const s = g.roles[i] === 's';
+        if (b.seeker !== s || !b.dressed) {
+          b.dressed = true;
+          b.setSeeker(s);
+          if (s) b.fill(hexRgb(g.players[i].color));
+        }
+      });
+
+      const { p, joy } = c;
+      if (p && r !== 'x') {
+        const push = Math.min(1, Math.hypot(joy.x, joy.y));
+        const moving = push > 0.12 && !painting;
+        if (moving && p.pose !== 'stand' && p.pose !== 'tuck' && push > 0.35) c.setPose('stand');
+        const free = p.pose === 'stand' || p.pose === 'tuck';
+        const speed = p.pose === 'tuck' ? config.speed.tucked : r === 's' ? config.speed.seeker : config.speed.hider;
+        const tall = p.pose === 'tuck' ? LOW : TALL;
+        if (free) {
+          let vx = 0;
+          let vz = 0;
+          if (moving) {
+            const [fx, fz] = ahead(c.yaw);
+            const side = r === 's' ? joy.x * 0.45 : joy.x;
+            vx = (fx * -joy.y + -fz * side) * speed;
+            vz = (fz * -joy.y + fx * side) * speed;
+            // One thumb is enough: pushing sideways turns you too.
+            c.yaw -= joy.x * dt * (r === 's' ? 1.9 : 1.1);
+            if (r !== 's' && Math.hypot(vx, vz) > 0.1) {
+              const want = Math.atan2(-vx, -vz);
+              p.yaw += Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)) * (1 - Math.exp(-dt * 12));
+            }
+          }
+          if (r === 's') p.yaw = c.yaw;
+          walk(map, p, vx, vz, dt, { tall, jump: c.jump && !painting });
+          p.mv = moving ? 1 : 0;
+        } else p.mv = 0;
+        c.jump = false;
+        p.pitch = r === 's' ? c.pitch : 0;
+      }
+
+      // Where the camera is
+      let view;
+      const hide = [];
+      const tags = r === 's' ? [] : g.players.map((_, i) => i).filter((i) => i !== me);
+      if (r === 'x') {
+        const seekers = g.roles.map((q, i) => (q === 's' ? i : -1)).filter((i) => i >= 0 && c.drawn[i]);
+        const n = watch % (seekers.length + map.cams.length);
+        if (n < seekers.length) {
+          const a = c.drawn[seekers[n]];
+          view = eyes(a);
+          hide.push(seekers[n]);
+        } else view = lookFrom(map.cams[n - seekers.length].at, map.cams[n - seekers.length].to);
+      } else if (!p) view = lookFrom(map.cams[0].at, map.cams[0].to);
+      else if (r === 's') {
+        view = eyes({ ...p, yaw: c.yaw, pitch: c.pitch, bob: p.mv ? Math.sin(t / 95) * 0.018 : 0 });
+        hide.push(me);
+      } else {
+        const o = painting ? c.orbit : { yaw: c.yaw, pitch: c.pitch - 0.22, dist: 2.3 };
+        if (p.pose === 'wall') {
+          // Nothing to see behind a wall: stay on this side of it.
+          const front = p.yaw + Math.PI;
+          const off = Math.atan2(Math.sin(o.yaw - front), Math.cos(o.yaw - front));
+          if (Math.abs(off) > 1.25) {
+            o.yaw = front + Math.sign(off) * 1.25;
+            if (!painting) c.yaw = o.yaw;
+          }
+        }
+        const low = p.pose === 'rug' ? 0.12 : p.pose === 'tuck' ? 0.35 : 0.5;
+        const eye = [p.x, p.y + (painting ? low : low + 0.3), p.z];
+        const [fx, fz] = ahead(o.yaw);
+        const back = [-fx * Math.cos(o.pitch), -Math.sin(o.pitch), -fz * Math.cos(o.pitch)];
+        // Flat against a wall, start from just in front of it.
+        const [ax, az] = ahead(p.yaw);
+        const off = p.pose === 'wall' ? 0.1 : 0;
+        const from = [eye[0] + ax * off, eye[1], eye[2] + az * off];
+        const hit = rayBoxes(map.solid, from, back, o.dist + 0.2);
+        let d = Math.max(0.35, Math.min(o.dist, (hit?.t ?? Infinity) - 0.15));
+        const y = from[1] + back[1] * d;
+        if (y > map.height - 0.1) d *= (map.height - 0.1 - from[1]) / (y - from[1]);
+        c.dist = c.dist == null || d < c.dist ? d : c.dist + (d - c.dist) * Math.min(1, dt * 5);
+        view = { x: from[0] + back[0] * c.dist, y: Math.max(0.08, from[1] + back[1] * c.dist), z: from[2] + back[2] * c.dist, yaw: o.yaw, pitch: o.pitch, fov: painting ? 48 : 60 };
+        if (c.dist < 0.45 && !painting) hide.push(me);
+      }
+      c.view = view;
+
+      for (let i = 0; i < g.players.length; i++) {
+        if (i === me && r !== 'x') c.drawn[i] = p && { ...p, moving: Boolean(p.mv) };
+        else c.drawn[i] = c.far[i] ? glide(c.drawn[i], c.far[i], dt) : null;
+      }
+      stage.tick(dt, c.drawn);
+      stage.draw({ ...view, hide, tags });
+
+      // Tell the TV, about ten times a second and only when something changed.
+      if (p && r !== 'x' && t - c.sentAt > 95) {
+        const msg = pack(p);
+        const key = msg.join();
+        if (key !== c.sentAs || t - c.sentAt > 1500) {
+          c.sentAs = key;
+          c.sentAt = t;
+          tell('at', { r: c.rid, p: msg });
+        }
+      }
+      // A seeker is close!
+      if (r === 'h' && g.phase === 'seek' && p) {
+        const close = g.roles.some((q, i) => q === 's' && c.far[i] && Math.hypot(c.far[i].x - p.x, c.far[i].z - p.z) < 4 && roomAt(map, c.far[i].x, c.far[i].z)?.id === roomAt(map, p.x, p.z)?.id);
+        if (close !== warned) {
+          warned = close;
+          setDanger(close);
+          if (close) navigator.vibrate?.(40);
+        }
+      } else if (warned) {
+        warned = false;
+        setDanger(false);
+      }
+    };
+    raf = requestAnimationFrame(frame);
+
+    const keys = {};
+    const steer = () => {
+      c.joy = { x: (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), y: (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) };
+    };
+    const down = (e) => {
+      const k = e.key.toLowerCase();
+      if (k === ' ') {
+        e.preventDefault();
+        c.jump = true;
+      } else if (k === 'f' && !e.repeat) c.spray();
+      else if (['w', 'a', 's', 'd'].includes(k) || k.startsWith('arrow')) {
+        keys[k] = true;
+        steer();
+      }
+    };
+    const up = (e) => {
+      const k = e.key.toLowerCase();
+      if (!keys[k]) return;
+      keys[k] = false;
+      steer();
+    };
+    const drop = () => {
+      Object.keys(keys).forEach((k) => (keys[k] = false));
+      c.joy = { x: 0, y: 0 };
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', drop);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (c.skinTimer) c.sendSkin();
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', drop);
+      if (live.hear === hear) live.hear = null;
+      stage.dispose();
+      ctl.current = null;
+    };
+  }, [me, live, map]);
+
+  // ---- fingers on the picture: look around, or paint
+  const touches = useRef(new Map());
+  const spot = (e) => {
+    const b = canvasRef.current.getBoundingClientRect();
+    return [((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2, e.clientX - b.left, e.clientY - b.top];
+  };
+  const pickAt = (e) => {
+    const [nx, ny, px, py] = spot(e);
+    const got = ctl.current?.stage.colorUnder(nx, ny);
+    const l = loupeRef.current;
+    if (!got || !l) return null;
+    l.style.display = 'block';
+    l.style.background = css(got);
+    l.style.left = `${px}px`;
+    l.style.top = `${py}px`;
+    return got;
+  };
+  const useColor = (col) => {
+    setColor(col);
+    setRecent((old) => [col, ...old.filter((o) => css(o) !== css(col))].slice(0, 7));
+  };
+  const onDown = (e) => {
+    wakeSound();
+    const c = ctl.current;
+    if (!c) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const t = { x: e.clientX, y: e.clientY, mode: 'look' };
+    if (paint && touches.current.size === 0) {
+      if (tool === 'pick') {
+        t.mode = 'pick';
+        t.color = pickAt(e);
+      } else {
+        const [nx, ny] = spot(e);
+        if (c.stroke(nx, ny, true)) t.mode = 'paint';
+      }
+    }
+    if (touches.current.size === 1 && paint) {
+      // A second finger: zoom
+      touches.current.forEach((o) => (o.mode = 'zoom'));
+      t.mode = 'zoom';
+      if (loupeRef.current) loupeRef.current.style.display = 'none';
+    }
+    touches.current.set(e.pointerId, t);
+  };
+  const onMove = (e) => {
+    const c = ctl.current;
+    const t = touches.current.get(e.pointerId);
+    if (!c || !t) return;
+    const dx = e.clientX - t.x;
+    const dy = e.clientY - t.y;
+    if (t.mode === 'zoom') {
+      const [a, b] = [...touches.current.values()];
+      if (a && b) {
+        const was = Math.hypot(a.x - b.x, a.y - b.y);
+        t.x = e.clientX;
+        t.y = e.clientY;
+        const is = Math.hypot(a.x - b.x, a.y - b.y);
+        if (was > 0 && is > 0) c.orbit.dist = clamp((c.orbit.dist * was) / is, 0.7, 2.6);
+      }
+      return;
+    }
+    if (t.mode === 'pick') t.color = pickAt(e) ?? t.color;
+    else if (t.mode === 'paint') {
+      const n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(dx, dy) / { S: 5, M: 9, L: 16 }[size])));
+      const [nx, ny] = spot(e);
+      const b = canvasRef.current.getBoundingClientRect();
+      if (tool === 'brush') for (let i = 1; i <= n; i++) c.stroke(nx - ((dx / b.width) * 2 * (n - i)) / n, ny + ((dy / b.height) * 2 * (n - i)) / n, false);
+    } else if (paint) {
+      c.orbit.yaw -= dx * 0.009;
+      c.orbit.pitch = clamp(c.orbit.pitch - dy * 0.007, -1.45, 0.5);
+    } else {
+      c.yaw -= dx * 0.0065;
+      c.pitch = clamp(c.pitch - dy * 0.0055, -1.2, 1.1);
+    }
+    t.x = e.clientX;
+    t.y = e.clientY;
+  };
+  const onUp = (e) => {
+    const t = touches.current.get(e.pointerId);
+    touches.current.delete(e.pointerId);
+    if (loupeRef.current) loupeRef.current.style.display = 'none';
+    if (t?.mode === 'pick' && t.color) {
+      useColor(t.color);
+      setTool('brush');
+      play('pick');
+      navigator.vibrate?.(15);
+    }
+  };
+
+  const openPaint = () => {
+    ctl.current?.frame();
+    setPoses(false);
+    setPaint(true);
+  };
+  const toStart = Math.max(0, (x.endsAt ?? 0) - now);
+  const hiding = x.phase === 'hide';
+  const left = x.roles.filter((r) => r === 'h').length;
+  const whistle = ctl.current?.whistleIn != null ? Math.max(0, Math.ceil((ctl.current.whistleIn - performance.now()) / 1000)) : null;
+  const ready = Boolean(x.ready?.[me]);
+  const here = ctl.current?.p ? roomAt(map, ctl.current.p.x, ctl.current.p.z)?.name : '';
+
+  if (broken) {
+    return (
+      <div className="phone wf-phone">
+        <p className="phone-msg">This phone can't draw 3D right now. Close other tabs or try another browser, then reload this page.</p>
+      </div>
+    );
+  }
+  const seekersN = x.roles.filter((r) => r === 's').length;
+  const nudge = (label, icon, dy, turn) => (
+    <button key={label} type="button" className="wf-round small" aria-label={label} onClick={() => ctl.current?.nudge(dy, turn)}>
+      {icon}
+    </button>
+  );
+  const turns = (
+    <>
+      {pose === 'wall' && [nudge('Up the wall', '▲', 0.12), nudge('Down the wall', '▼', -0.12)]}
+      {nudge('Turn left', '↺', 0, 0.2)}
+      {nudge('Turn right', '↻', 0, -0.2)}
+    </>
+  );
+  return (
+    <div className={`wf-play ${danger ? 'danger' : ''}`} style={{ '--me': x.players[me].color }}>
+      <canvas ref={canvasRef} className="wf-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+      <div ref={loupeRef} className="wf-loupe" />
+      <div className="wf-hud">
+        <span className="wf-chip">{role === 'x' ? '💦 Found' : seeker ? '🔎 Seeker' : '🌱 Hider'}</span>
+        <span className="wf-chip">{hiding ? (seeker ? 'Hunt in' : 'Hide!') : `${left} hidden`}</span>
+        <span className={`wf-chip ${toStart < 15000 ? 'low' : ''}`}>⏱ {secs(toStart)}</span>
+      </div>
+      {!paint && role !== 'x' && <div className="wf-room">{here}</div>}
+      {note && <div className="wf-note">{note.text}</div>}
+
+      {role === 'x' && (
+        <div className="wf-panel">
+          <b>You were found{x.found[me] ? ` by ${x.players[x.found[me].by].name}` : ''}!</b>
+          <span>Watch the rest of the hunt. No telling where anybody is! 🤫</span>
+          <button className="btn primary" onClick={() => setCam(cam + 1)}>
+            🎥 Next camera
+          </button>
+        </div>
+      )}
+
+      {seeker && (
+        <>
+          <i className="wf-cross" />
+          {heard && Date.now() - heard.at < 2200 && (
+            <div key={heard.at} className={`wf-heard n${heard.near}`} style={{ transform: `rotate(${heard.from}rad)` }}>
+              <i style={{ transform: `rotate(${-heard.from}rad)` }}>🎵</i>
+            </div>
+          )}
+          {hiding && <div className="wf-note still">Learn your way around! You won't see the hiders until the hunt starts.</div>}
+          <Stick ctl={ctl} />
+          <div className="wf-right">
+            <button type="button" className="wf-round" aria-label="Jump" onPointerDown={() => ctl.current && (ctl.current.jump = true)}>
+              ⤴
+            </button>
+            <button type="button" className="wf-round big spray" aria-label="Spray" disabled={tank < 1} onPointerDown={() => ctl.current?.spray()}>
+              💦
+              <em>{'●'.repeat(Math.max(0, Math.floor(tank))) + '○'.repeat(Math.max(0, config.spray.tank - Math.floor(tank)))}</em>
+            </button>
+          </div>
+        </>
+      )}
+
+      {role === 'h' && !paint && (
+        <>
+          {!hiding && whistle != null && <div className={`wf-whistle ${whistle <= 4 ? 'soon' : ''}`}>🎵 You whistle in {whistle}</div>}
+          <Stick ctl={ctl} />
+          {poses && (
+            <div className="wf-poses">
+              {Object.entries(POSES).map(([id, p]) => (
+                <button key={id} type="button" className={pose === id ? 'on' : ''} onClick={() => ctl.current?.setPose(id)}>
+                  <span>{p.icon}</span>
+                  {p.name}
+                </button>
+              ))}
+              {pose !== 'stand' && <div className="wf-nudge">{turns}</div>}
+            </div>
+          )}
+          {pose !== 'stand' && !poses && (
+            <div className="wf-nudge">
+              {turns}
+            </div>
+          )}
+          <div className="wf-right">
+            {hiding ? (
+              <button type="button" className={`wf-round ${ready ? 'on' : ''}`} aria-label="I'm hidden" onClick={() => send({ type: 'player', action: 'ready', arg: !ready })}>
+                {ready ? '✓' : '👍'}
+                <em>{ready ? 'Hidden' : 'Ready?'}</em>
+              </button>
+            ) : (
+              <button type="button" className="wf-round" aria-label="Whistle now for a point" disabled={(x.dares?.[me] ?? 0) >= config.dare.most} onClick={() => send({ type: 'player', action: 'dare' })}>
+                😗
+                <em>+{config.points.dare}</em>
+              </button>
+            )}
+            <button type="button" className="wf-round" aria-label="Jump" onPointerDown={() => ctl.current && (ctl.current.jump = true)}>
+              ⤴
+            </button>
+            <button type="button" className={`wf-round ${poses ? 'on' : ''}`} aria-label="Poses" onClick={() => setPoses(!poses)}>
+              🤸<em>Pose</em>
+            </button>
+            <button type="button" className="wf-round big paint" aria-label="Paint yourself" onClick={openPaint}>
+              🎨<em>Paint</em>
+            </button>
+          </div>
+        </>
+      )}
+
+      {role === 'h' && paint && (
+        <div className="wf-paint">
+          {!hiding && whistle != null && whistle <= 6 && <div className="wf-paint-warn">🎵 You whistle in {whistle}</div>}
+          <div className="wf-tip">
+            {tool === 'pick' ? 'Touch any color in the room to pick it up' : tool === 'part' ? 'Tap a part of your body to color all of it' : 'Rub to paint. Drag beside your body to turn around.'}
+          </div>
+          <div className="wf-colors">
+            <span className="wf-now" style={{ background: css(color) }} aria-label="Your color" />
+            <button type="button" aria-label="Darker" onClick={() => setColor(shade(color, -0.09))}>
+              🌑
+            </button>
+            <button type="button" aria-label="Lighter" onClick={() => setColor(shade(color, 0.13))}>
+              ☀️
+            </button>
+            {recent.map((r) => (
+              <button
+                key={css(r)}
+                type="button"
+                className="wf-swatch"
+                style={{ background: css(r) }}
+                aria-label="Use this color again"
+                onClick={() => {
+                  setColor(r);
+                  if (tool === 'pick') setTool('brush');
+                }}
+              />
+            ))}
+          </div>
+          <div className="wf-tools">
+            <button type="button" className={tool === 'pick' ? 'on' : ''} onClick={() => setTool('pick')}>
+              💧<em>Pick</em>
+            </button>
+            {Object.keys(BRUSHES).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={tool === 'brush' && size === k ? 'on' : ''}
+                onClick={() => {
+                  setTool('brush');
+                  setSize(k);
+                }}
+              >
+                <i style={{ width: `${{ S: 8, M: 15, L: 24 }[k]}px`, height: `${{ S: 8, M: 15, L: 24 }[k]}px`, background: css(color) }} />
+                <em>{{ S: 'Thin', M: 'Brush', L: 'Wide' }[k]}</em>
+              </button>
+            ))}
+            <button type="button" className={tool === 'part' ? 'on' : ''} onClick={() => setTool('part')}>
+              🦾<em>Part</em>
+            </button>
+            <button type="button" onClick={() => ctl.current?.fillAll(color)}>
+              🪣<em>All</em>
+            </button>
+            <button type="button" onClick={() => ctl.current?.undoLast()}>
+              ↩️<em>Undo</em>
+            </button>
+          </div>
+          <div className="wf-paint-end">
+            {x.players[me].helper && (
+              <button type="button" className="btn" onClick={() => ctl.current?.help()}>
+                ✨ Paint me!
+              </button>
+            )}
+            <button type="button" className="btn primary" onClick={() => setPaint(false)}>
+              Done painting
+            </button>
+          </div>
+        </div>
+      )}
+      {!hiding && x.seekAt && now - x.seekAt < 2500 && role !== 'x' && (
+        <div className="wf-big">
+          <b>{seeker ? 'Go find them!' : 'Hold still!'}</b>
+          <span>{seeker ? `${left} hiding in the house` : `${seekersN} ${seekersN === 1 ? 'seeker is' : 'seekers are'} coming`}</span>
+        </div>
+      )}
+      {hiding && x.startAt && now - x.startAt < 2800 && (
+        <div className="wf-big">
+          <b>{seeker ? 'You’re a seeker' : 'Go hide!'}</b>
+          <span>{seeker ? 'Look around while they paint' : 'Find a spot, strike a pose, paint yourself'}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// The walking stick: put a thumb anywhere in the corner and push.
+function Stick({ ctl }) {
+  const ref = useRef(null);
+  const knob = useRef(null);
+  const from = useRef(null);
+  const set = (dx, dy) => {
+    const R = 48;
+    const d = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, R / d);
+    if (knob.current) knob.current.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    if (ctl.current) ctl.current.joy = { x: (dx * k) / R, y: (dy * k) / R };
+  };
+  const end = () => {
+    from.current = null;
+    set(0, 0);
+  };
+  useEffect(() => () => ctl.current && (ctl.current.joy = { x: 0, y: 0 }), [ctl]);
+  return (
+    <div
+      ref={ref}
+      className="wf-stick"
+      role="application"
+      aria-label="Walk"
+      onPointerDown={(e) => {
+        wakeSound();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        const b = ref.current.getBoundingClientRect();
+        from.current = [b.left + b.width / 2, b.top + b.height / 2];
+        set(e.clientX - from.current[0], e.clientY - from.current[1]);
+      }}
+      onPointerMove={(e) => from.current && set(e.clientX - from.current[0], e.clientY - from.current[1])}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <i ref={knob} />
+    </div>
+  );
+}

@@ -172,6 +172,8 @@ a.btn { text-decoration: none; display: inline-block; }
 /* Labyrinth's own styles load with the game (it brings the 3D engine), so its menu card is here. */
 .menu-labyrinth { background: linear-gradient(135deg, #2f6b2a 0%, #1d4423 52%, #565a4c 100%); }
 .menu-labyrinth .menu-name { color: #ffe39a; }
+.menu-wallflowers { background: repeating-linear-gradient(90deg, #c4573f 0 26px, #a9452f 26px 52px); }
+.menu-wallflowers .menu-name { color: #ffe9d6; font-size: 1.95rem; letter-spacing: 0.02em; }
 
 /* The "Host remote" code in the phones panel */
 .host-remote-qr { width: 100%; text-align: center; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.6rem; }

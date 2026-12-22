@@ -1,0 +1,91 @@
+# Wallflowers
+
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a big 3D house. Hiders
+paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
+looking with a spray bottle.
+
+**Open it:** `/?game=wallflowers`
+
+Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
+
+Needs one phone per player (2 to 10 players; computer players can fill in). The game, its characters,
+house, pictures and sounds are our own, and everything is drawn in code, so there are no image files.
+
+## How a round goes
+
+1. **Hide** (1 to 3 minutes). Hiders run through the house, pick a spot, pose and paint. Seekers can walk
+   around the empty house meanwhile; their phones aren't told where the hiders are until the hunt starts.
+   When every hider taps 👍, the hunt starts early.
+2. **Hunt** (2 to 5 minutes). Seekers look through their own eyes and spray 💦. Five sprays in the bottle, one
+   back every 5 seconds. A sprayed hider is out and watches through the cameras.
+3. **Reveal.** The TV visits every hiding spot, and the phones vote for the best disguise.
+
+Seekers change every round. By default there are enough rounds for everybody to seek once.
+
+**Whistles:** each hider whistles on their own every 20 to 30 seconds (often / normal / rarely in setup), and every
+8 to 10 seconds at the end. It plays on the seekers' phones, louder when close and from the side it's on; an
+arrow can show the direction. A hider's phone counts down to the next one. 😗 whistles early for a point.
+
+**Points** (in `config.json`): hiders 1 per 15 seconds, 5 more if never found, 1 per early whistle (5 at most).
+Seekers 4 per hider. Best disguise 3.
+
+## On the phone
+
+- Left thumb walks, dragging anywhere else looks around, ⤴ jumps (beds, tables and counters too).
+- 🤸 poses: stand, tuck (small enough to crawl under a table), on the wall, on the floor, stretch, star. On the wall, ▲ ▼ slide up
+  and down; ↺ ↻ turn.
+- 🎨 paint: 💧 touch any color in the room to pick it up (the true color, without shadows), then rub it on. Thin,
+  Brush, Wide; Part colors one body part, All everything; 🌑 ☀️ make the color darker or lighter; Undo. Two fingers zoom.
+- **✨ Paint helper** (next to a name in setup) is for little ones: a button that paints them like whatever is behind them.
+- On a computer: arrow keys or WASD, space to jump, F to spray.
+
+## On the TV
+
+- During the hunt it switches between the seekers' views and security cameras. Those show the hiders as they
+  are, painted, and are never chosen by where somebody is hiding. While hiders paint, it only tours the empty house.
+- **Host remote** (📱 Phones → Host remote): switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
+- Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
+- Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over`.
+
+## Your own sounds
+
+Put mp3s in `public/sounds/wallflowers/` and list them in `config.json` under `"sounds"`. Empty (`""`) uses the
+built-in sound; the music slots are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and
+`musicVolume` sets how loud each song is (0 to 1).
+
+| Slot | When it plays | Where |
+| --- | --- | --- |
+| `intro` | music: setup and How to play | TV |
+| `hide` | music: while hiders paint | TV |
+| `hunt` | music: during the hunt (keep it soft, so whistles can be heard) | TV |
+| `reveal` | music: visiting the hiding spots | TV |
+| `count` | the last 5 seconds of hiding | TV |
+| `go` | a round starts, the hunt starts | TV, seekers' phones |
+| `ready` | a hider says they're hidden | TV |
+| `whistle` | a hider whistles | seekers' phones, softly on the TV |
+| `spray` | a seeker sprays | TV, that seeker's phone |
+| `found` | a hider is sprayed | TV, both phones |
+| `hurry` | 30 seconds left | TV |
+| `tick` | the last 10 seconds of the hunt | TV |
+| `hidersWin`, `seekersWin` | the end of a round | TV |
+| `pick` | a color is picked up | that phone |
+| `winner` | the final winner, along with the shared crowd cheer | TV |
+
+## Files in this folder
+
+| File | What it is |
+| --- | --- |
+| `WallflowersApp.jsx` | the TV screens and running the round |
+| `Phone.jsx` | the players' phones |
+| `Remote.jsx` | the host remote |
+| `game.js` | the rules (no screens) |
+| `maps/house.js` | the house: rooms, furniture, cameras |
+| `maps/index.js` | the list of places. Add another map here |
+| `map.js` | building blocks for maps, walls and walking |
+| `textures.js` | wallpapers, floors, pictures |
+| `world.js` | the 3D scene and picking colors |
+| `bud.js` | the characters: body, poses, paint |
+| `bots.js` | computer players |
+| `actor.js` | packing positions small for sending |
+| `sounds.js` | built-in sounds and playing your own files |
+| `config.json` | times, speeds, points, sounds |

@@ -7,6 +7,7 @@ const GAMES = [
   { id: 'wavelength', name: 'WAVELENGTH', blurb: 'All on one team: one clue, one dial. Can the family read each other’s minds?', className: 'menu-wavelength' },
   { id: 'codenames', name: 'CODENAMES', blurb: 'Spymasters give one-word clues: Red vs Blue, or the whole family against the board', className: 'menu-codenames' },
   { id: 'labyrinth', name: 'LABYRINTH', blurb: 'Your phone is your eyes: race through a 3D maze while everyone else watches', className: 'menu-labyrinth' },
+  { id: 'wallflowers', name: 'WALLFLOWERS', blurb: 'Hide and seek with paint: color yourself like the wallpaper and hope nobody looks twice', className: 'menu-wallflowers' },
   { id: 'bingo', name: 'BINGO', blurb: 'Numbers, pictures, Christmas or Disney: a card on every phone, or print them', className: 'menu-bingo' },
 ];
 

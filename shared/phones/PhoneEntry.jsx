@@ -11,12 +11,13 @@ import BingoPhone from '../../games/bingo/Phone.jsx';
 
 // Loaded only when it's played, because it brings the 3D engine along.
 const LabyrinthPhone = lazy(() => import('../../games/labyrinth/Phone.jsx'));
+const WallflowersPhone = lazy(() => import('../../games/wallflowers/Phone.jsx'));
 
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
 
 // Games where every phone is one player (not a member of a team).
-const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo'];
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers'];
 
 const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
@@ -435,6 +436,14 @@ function BuzzerPhone({ code }) {
     return solo(
       <Suspense fallback={<div className="phone"><p className="phone-msg">Building the labyrinth…</p></div>}>
         <LabyrinthPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
+      </Suspense>
+    );
+
+  // Wallflowers: each phone is one hider or seeker.
+  if (game.kind === 'wallflowers')
+    return solo(
+      <Suspense fallback={<div className="phone"><p className="phone-msg">Opening up the house…</p></div>}>
+        <WallflowersPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
       </Suspense>
     );
 
