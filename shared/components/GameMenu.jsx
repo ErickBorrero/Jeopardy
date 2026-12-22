@@ -1,4 +1,5 @@
-// First screen: pick tonight's game. Each game lives at /?game=<name>.
+// First screen: pick tonight's game. Each game lives at /?game=<name>, and the ones that can be played
+// right on a phone, without a TV, also at /?game=<name>&play=phone (`phone`: what that's like).
 const GAMES = [
   { id: 'jeopardy', name: 'JEOPARDY!', blurb: 'Pick a category, answer in the form of a question', className: 'menu-jeopardy' },
   { id: 'feud', name: 'FAMILY FEUD', blurb: 'Survey says! Two teams, face-offs and Fast Money', className: 'menu-feud' },
@@ -9,7 +10,7 @@ const GAMES = [
   { id: 'labyrinth', name: 'LABYRINTH', blurb: 'Your phone is your eyes: race through a 3D maze while everyone else watches', className: 'menu-labyrinth' },
   { id: 'wallflowers', name: 'WALLFLOWERS', blurb: 'Hide and seek with paint: color yourself like the wallpaper and hope nobody looks twice', className: 'menu-wallflowers' },
   { id: 'bingo', name: 'BINGO', blurb: 'Numbers, pictures, Christmas or Disney: a card on every phone, or print them', className: 'menu-bingo' },
-  { id: 'ladder', name: 'WORD LADDER', blurb: 'Change one letter at a time: turn COLD into WARM before the other team does', className: 'menu-ladder' },
+  { id: 'ladder', name: 'WORD LADDER', blurb: 'Change one letter at a time: turn COLD into WARM before the other team does', className: 'menu-ladder', phone: 'Solo, or pass the phone' },
 ];
 
 export default function GameMenu() {
@@ -18,14 +19,25 @@ export default function GameMenu() {
       <h1 className="logo">Family Game Night</h1>
       <div className="menu-games">
         {GAMES.map((g) => (
-          <a key={g.id} className={`menu-game ${g.className}`} href={`/?game=${g.id}`}>
-            <span className="menu-name">{g.name}</span>
-            <span className="menu-blurb">{g.blurb}</span>
-          </a>
+          <section key={g.id} className={`menu-game ${g.className}`}>
+            <a className="menu-tv" href={`/?game=${g.id}`} aria-label={`${g.name} on the TV`}>
+              <span className="menu-name">{g.name}</span>
+              <span className="menu-blurb">{g.blurb}</span>
+            </a>
+            {g.phone && (
+              <a className="menu-here" href={`/?game=${g.id}&play=phone`} aria-label={`Play ${g.name} on this phone. ${g.phone}`}>
+                <b>
+                  ▶ Play <span className="menu-here-phone">on this phone</span>
+                  <span className="menu-here-solo">solo</span>
+                </b>
+                <small>{g.phone}</small>
+              </a>
+            )}
+          </section>
         ))}
       </div>
       <a className="phone-link" href="/?room=">
-        On a phone? Join as a buzzer
+        On a phone? Join a game on the TV
       </a>
     </div>
   );

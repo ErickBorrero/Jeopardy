@@ -12,6 +12,8 @@ Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [ma
 - **Race**: every team gets the same two words and builds its own ladder on its phones. The first to finish gets the points. The TV shows how many letters each team has in place, but not its words. Every team needs a phone. A word that doesn't count locks the team for 1.5 seconds. A hint shows which letter to change and locks the team for 10 seconds.
 - **Solo**: 3, 5 or 10 ladders, no clock. Three stars for the shortest way, two for up to two steps more, one for getting there. A hint costs a star. Play on a phone or on the TV.
 
+**On a phone, without a TV:** `/?game=ladder&play=phone`, or **▶ Play on this phone** on the menu. Solo, or two players passing the phone.
+
 **Every step** changes exactly one letter, has to be a real word, and can't be a word already used in that ladder.
 
 **Points**: 100 for an easy ladder, 200 for a medium one, 300 for a hard one (`points` in `config.json`). The first team to reach the goal picked in setup (300 to 2,000) wins. "Start easy, get harder" plays two easy ladders, two medium ones, then hard ones; kid-friendly words stay on medium.

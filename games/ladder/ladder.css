@@ -175,6 +175,23 @@
 .ld-remote-side p { margin: 0.35rem 0; }
 .ld-remote-way { font-weight: 700; font-size: 1.1rem; color: var(--ld-warm); }
 
+/* ---- playing on a phone's own screen: the two words side by side, the letters underneath */
+@media (max-width: 720px) {
+  .ld-between { grid-template-columns: auto auto; justify-content: center; gap: 0.7rem 1.6rem; }
+  .ld-end { grid-row: 1; align-items: center; gap: 0.2rem; }
+  .ld-end small { font-size: 0.9rem; }
+  .ld-mid { grid-row: 2; grid-column: 1 / -1; border: 0; padding: 0; min-width: 0; width: calc(100vw - 1.4rem); }
+  .ld-stage { padding: 0.6rem 0.7rem 1.2rem; justify-content: flex-start; gap: 0.75rem; }
+  .ld-stage .ld-word.big, .ld-word.huge { --t: clamp(2.9rem, 15vw, 4.4rem); }
+  .ld-stage .ld-key { height: 3rem; flex-basis: 3rem; }
+  .ld-stage .ld-said { min-height: 1.4em; }
+  .ld-stage .ld-trail.small .ld-word { --t: 1.35rem; }
+  .ld-stage .ld-trail li + li::before { width: 0.6rem; height: 4px; margin: 0 0.15rem; }
+  .ld-stage .ld-trail li.by::after { width: calc(100% - 0.9rem); }
+  .ld-over { justify-content: center; }
+  .ld-panel { padding: 0.7rem 0.6rem 0.8rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ld-tile.new, .ld-pick.shake, .ld-said, .ld-countdown span, .ld-pick .ld-tile.ask { animation: none; }
 }

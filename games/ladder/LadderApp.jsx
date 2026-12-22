@@ -17,9 +17,11 @@ import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, normName, phoneNames,
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
+import PhoneStart from '../../shared/components/PhoneStart.jsx';
+import { HERE, firstTime, saveKey } from '../../shared/play.js';
 import './ladder.css';
 
-const SAVE_KEY = 'ladder-save-v1';
+const SAVE_KEY = saveKey('ladder-save-v1');
 const SETTINGS_KEY = 'ladder-settings-v1';
 const TEAM_SIZE = 2;
 
@@ -134,6 +136,8 @@ export default function LadderApp() {
     gameRef.current = g;
     setHistory([]);
     setGame(g);
+    // On a phone the rules only come up the first time.
+    if (HERE && !firstTime('ladder')) act('go');
   };
   const newGame = () => {
     if (!game || game.phase === 'over' || window.confirm('End this game and start over? Scores go back to 0.')) {
@@ -170,7 +174,7 @@ export default function LadderApp() {
 
   // Phones: everybody sees the ladder; in a race each team's own words only go to that team.
   useEffect(() => {
-    if (buzzersWanted()) startHost();
+    if (!HERE && buzzersWanted()) startHost();
   }, []);
   const view = publicView(game);
   const secrets = secretsFor(game);
@@ -226,27 +230,30 @@ export default function LadderApp() {
   };
 
   return (
-    <div className="app ld-app">
-      <header className="topbar">
+    <div className={`app ld-app ${HERE ? 'here' : ''}`}>
+      <header className={`topbar ${game ? 'playing' : ''}`}>
         <span className="topbar-title">WORD LADDER</span>
         <div className="row">
-          <a className="btn small" href="/">
-            🎮 Games
+          <a className="btn small" href="/" aria-label="All games">
+            🎮{!HERE && ' Games'}
           </a>
-          <button className="btn small" onClick={() => setShowPhones(true)}>
-            📱 Phones{buzz.status === 'off' ? '' : ` (${buzz.phones.filter((p) => p.name).length})`}
-          </button>
-          <button className="btn small" onClick={toggleMute} aria-pressed={muted}>
-            {muted ? '🔇 Sound off' : '🔊 Sound on'}
+          {!HERE && (
+            <button className="btn small" onClick={() => setShowPhones(true)}>
+              📱 Phones{buzz.status === 'off' ? '' : ` (${buzz.phones.filter((p) => p.name).length})`}
+            </button>
+          )}
+          <button className="btn small" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? 'Sound off' : 'Sound on'}>
+            {muted ? '🔇' : '🔊'}
+            {!HERE && (muted ? ' Sound off' : ' Sound on')}
           </button>
           {game && game.phase !== 'intro' && (
-            <button className="btn small" onClick={() => setHowTo(true)}>
-              ❓ How to play
+            <button className="btn small" onClick={() => setHowTo(true)} aria-label="How to play">
+              ❓{!HERE && ' How to play'}
             </button>
           )}
           {game && game.phase !== 'over' && (
-            <button className="btn small" onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)">
-              ↩ Undo
+            <button className="btn small" onClick={undo} disabled={!history.length} title="Undo (Ctrl+Z)" aria-label="Undo">
+              ↩{!HERE && ' Undo'}
             </button>
           )}
           {game && (
@@ -257,7 +264,8 @@ export default function LadderApp() {
         </div>
       </header>
 
-      {!game && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
+      {!game && HERE && <LadderPhoneStart onStart={start} />}
+      {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'intro' && <HowToPlay className="ld-howto" {...howToFor(game)} startLabel="Show the first two words" onStart={() => act('go')} />}
       {game && (playing(game) || game.phase === 'roundOver') && <Scores game={game} />}
       {game?.phase === 'turns' && <TurnsBoard game={game} view={view} act={act} />}
@@ -358,6 +366,36 @@ function loadSettings() {
   } catch {
     return DEFAULTS;
   }
+}
+
+// Playing right on a phone: solo, or two people passing it back and forth.
+function LadderPhoneStart({ onStart }) {
+  return (
+    <PhoneStart
+      game="ladder"
+      title="WORD LADDER"
+      blurb="Change one letter at a time to turn the first word into the last one."
+      defaults={{ mode: 'solo', set: 'adults', level: 'mixed', rounds: 5, goal: 500, one: '', two: '' }}
+      options={(c) => [
+        { key: 'mode', label: 'Who’s playing?', choices: [['solo', 'Just me'], ['turns', 'Two players']], note: c.mode === 'turns' ? 'Pass the phone back and forth. Land on the last word to score.' : 'Find the shortest way for three stars.' },
+        ...(c.mode === 'turns'
+          ? [
+              { key: 'one', label: 'First player', placeholder: 'Player 1' },
+              { key: 'two', label: 'Second player', placeholder: 'Player 2' },
+              { key: 'goal', label: 'First to', choices: [300, 500, 1000].map((n) => [n, points(n)]) },
+            ]
+          : [{ key: 'rounds', label: 'Ladders', choices: [3, 5, 10].map((n) => [n, n]) }]),
+        { key: 'set', label: 'Words', choices: [['adults', 'Regular'], ['kids', 'Kid-friendly']] },
+        { key: 'level', label: 'How hard', choices: [['mixed', 'Gets harder'], ['1', 'Easy'], ['2', 'Medium'], ['3', 'Hard']] },
+      ]}
+      onStart={(c) =>
+        onStart({
+          mode: c.mode, set: c.set, level: c.level, rounds: c.rounds, goal: c.goal, turnSecs: 0,
+          teams: c.mode === 'turns' ? [{ name: c.one.trim() || 'Player 1' }, { name: c.two.trim() || 'Player 2' }] : [{ name: 'You' }],
+        })
+      }
+    />
+  );
 }
 
 function Pick({ label, value, options, onChange }) {
@@ -800,7 +838,8 @@ function RoundOver({ game, view, act }) {
         </section>
       )}
       <button className="btn primary ld-big" onClick={() => act('go')}>
-        {done ? (game.mode === 'solo' ? 'See your stars' : 'See the winner') : 'Next two words'} (Enter)
+        {done ? (game.mode === 'solo' ? 'See your stars' : 'See the winner') : 'Next two words'}
+        {!HERE && ' (Enter)'}
       </button>
     </main>
   );
@@ -821,7 +860,7 @@ function Results({ game, act, onNewGame }) {
   return (
     <main className="ld-stage ld-over">
       {top > 0 && <Celebration duration={12000} sound />}
-      <h1 className="ld-title">{solo ? `${top / 100} star${top === 100 ? '' : 's'}, ${ranked[0].name}!` : top > 0 ? `${winners.join(' and ')} win${winners.length > 1 || winners[0].includes('&') ? '' : 's'}!` : 'Game over'}</h1>
+      <h1 className="ld-title">{solo ? `${top / 100} star${top === 100 ? '' : 's'}${HERE ? '' : `, ${ranked[0].name}`}!` : top > 0 ? `${winners.join(' and ')} win${winners.length > 1 || winners[0].includes('&') ? '' : 's'}!` : 'Game over'}</h1>
       {solo ? (
         <p className="ld-sub">Out of {game.round * 3} on {game.round} ladder{game.round === 1 ? '' : 's'}</p>
       ) : (

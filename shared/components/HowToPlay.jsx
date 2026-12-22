@@ -7,6 +7,7 @@
 //
 // className lets a game theme it (colors come from the game's own CSS variables).
 import { useEffect } from 'react';
+import { HERE } from '../play.js';
 
 export default function HowToPlay({ title, tagline, steps, tips = [], startLabel = 'Start the game', onStart, onClose, overlay = false, className = '', children }) {
   // Enter starts (full screen); Escape or Enter closes (overlay).
@@ -58,7 +59,8 @@ export default function HowToPlay({ title, tagline, steps, tips = [], startLabel
       ) : (
         onStart && (
           <button className="btn primary howto-go" onClick={onStart} autoFocus>
-            {startLabel} (Enter)
+            {startLabel}
+            {!HERE && ' (Enter)'}
           </button>
         )
       )}

@@ -159,11 +159,15 @@ a.btn { text-decoration: none; display: inline-block; }
 .game-menu .logo { font-size: clamp(2.4rem, 8vw, 4.2rem); }
 .menu-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
 .menu-game {
-  display: flex; flex-direction: column; gap: 0.6rem; padding: 2rem 1.25rem; border-radius: 14px;
-  text-decoration: none; color: var(--white); border: 3px solid rgba(255, 255, 255, 0.25);
+  display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+  color: var(--white); border: 3px solid rgba(255, 255, 255, 0.25);
   transition: transform 0.12s, border-color 0.12s;
 }
-.menu-game:hover, .menu-game:focus-visible { transform: translateY(-4px) scale(1.02); border-color: var(--gold); }
+.menu-tv { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; padding: 2rem 1.25rem; color: inherit; text-decoration: none; }
+.menu-here { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.7rem 1rem; color: #fff; text-decoration: none; background: rgba(0, 0, 0, 0.45); border-top: 1px solid rgba(255, 255, 255, 0.25); }
+.menu-here:hover, .menu-here:focus-visible { background: rgba(0, 0, 0, 0.7); }
+.menu-here-phone { display: none; }
+.menu-game:hover, .menu-game:focus-within { transform: translateY(-4px) scale(1.02); border-color: var(--gold); }
 .menu-name { font-family: Impact, 'Arial Narrow Bold', sans-serif; font-size: 2.4rem; letter-spacing: 0.06em; color: var(--gold); text-shadow: 3px 3px 0 #000; }
 .menu-blurb { opacity: 0.85; }
 .menu-jeopardy { background: linear-gradient(160deg, #1426d8, #060d6b); }
@@ -216,3 +220,37 @@ a.btn { text-decoration: none; display: inline-block; }
 .howto-tips { text-align: left; background: rgba(255, 204, 51, 0.1); border-left: 4px solid var(--gold); border-radius: 8px; padding: 0.6rem 1rem; font-size: clamp(0.9rem, 1.5vw, 1.1rem); }
 .howto-tips ul { margin: 0.3rem 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.2rem; }
 .howto-go { align-self: center; font-size: clamp(1.05rem, 1.8vw, 1.35rem); padding: 0.75rem 1.8rem; }
+
+/* On a phone, the menu puts playing right there first. */
+@media (pointer: coarse) and (max-width: 900px) {
+  .game-menu { margin-top: 1.5rem; gap: 1.2rem; }
+  .menu-games { gap: 0.9rem; }
+  .menu-tv { padding: 1.1rem 1rem 0.9rem; }
+  .menu-here { background: var(--gold); color: #1a1a1a; border-top: 0; padding: 0.75rem 1rem; }
+  .menu-here:hover, .menu-here:focus-visible { background: #ffdd66; }
+  .menu-here b { font-size: 1.15rem; }
+  .menu-here-phone { display: inline; }
+  .menu-here-solo { display: none; }
+}
+
+/* ---- Playing right on a phone (?play=phone): the start screen, and a slimmer top bar */
+.phone-start { flex: 1; width: min(460px, 100%); margin: 0 auto; padding: 1.4rem 1rem 2rem; display: flex; flex-direction: column; gap: 1rem; text-align: center; }
+.phone-start-title { margin: 0; font-family: Impact, 'Arial Narrow Bold', sans-serif; font-weight: 400; font-size: clamp(2.2rem, 12vw, 3.4rem); line-height: 1.05; letter-spacing: 0.04em; color: var(--gold); }
+.phone-start-blurb { margin: 0; font-size: 1.1rem; line-height: 1.4; }
+.phone-start-go { font-size: 1.5rem; padding: 1rem; }
+.phone-start-row { margin: 0; padding: 0; border: 0; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 0.4rem; }
+.phone-start-row legend, .phone-start-row > span { font-weight: 700; padding: 0 0 0.4rem; }
+.phone-start-row > span { padding: 0; }
+.phone-start-row > div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.phone-start-row > div .btn { flex: 1 1 auto; padding: 0.7rem 0.8rem; }
+.phone-start-row .btn.on { background: #fff; color: #1a1a1a; border-color: #fff; }
+.phone-start-row p { margin: 0; font-size: 0.95rem; opacity: 0.85; }
+.here .topbar { flex-wrap: nowrap; padding: 0.45rem 0.7rem; }
+.here .topbar-title { font-size: 1.05rem; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.here .topbar .row { flex-wrap: nowrap; gap: 0.35rem; }
+.here .topbar .btn { padding: 0.45rem 0.6rem; white-space: nowrap; }
+
+/* In a game the title makes room for the buttons. */
+.here .topbar.playing .topbar-title { display: none; }
+.here .topbar.playing .row { width: 100%; justify-content: flex-end; }
+.here .topbar.playing .row > a:first-child { margin-right: auto; }
