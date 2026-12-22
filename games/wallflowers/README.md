@@ -1,6 +1,6 @@
 # Wallflowers
 
-Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a big 3D house. Hiders
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house or museum. Hiders
 paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
 looking with a spray bottle.
 
@@ -9,12 +9,20 @@ looking with a spray bottle.
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
 Needs one phone per player (2 to 10 players; computer players can fill in). The game, its characters,
-house, pictures and sounds are our own, and everything is drawn in code, so there are no image files.
+places, artworks and sounds are our own, and everything is drawn in code, so there are no image files.
+
+## Places
+
+Pick one in setup, or **A different place every round**.
+
+- **The big house:** kitchen, study, bathroom, bedroom, hallway, living room, dining room, playroom.
+- **The art museum:** lobby, sculpture hall, modern art, pattern room, gift shop, art studio, portrait gallery, ancient world,
+  space room. The big canvases reach the floor, and a few empty plinths are waiting for a statue (a blank Bud is just the right white).
 
 ## How a round goes
 
-1. **Hide** (1 to 3 minutes). Hiders run through the house, pick a spot, pose and paint. Seekers can walk
-   around the empty house meanwhile; their phones aren't told where the hiders are until the hunt starts.
+1. **Hide** (1 to 3 minutes). Hiders run around, pick a spot, pose and paint. Seekers can walk
+   around the empty rooms meanwhile; their phones aren't told where the hiders are until the hunt starts.
    When every hider taps 👍, the hunt starts early.
 2. **Hunt** (2 to 5 minutes). Seekers look through their own eyes and spray 💦. Five sprays in the bottle, one
    back every 5 seconds. A sprayed hider is out and watches through the cameras.
@@ -43,10 +51,10 @@ Seekers 4 per hider. Best disguise 3.
 ## On the TV
 
 - During the hunt it switches between the seekers' views and security cameras. Those show the hiders as they
-  are, painted, and are never chosen by where somebody is hiding. While hiders paint, it only tours the empty house.
+  are, painted, and are never chosen by where somebody is hiding. While hiders paint, it only tours the empty rooms.
 - **Host remote** (📱 Phones → Host remote): switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
-- Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over`.
+- Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`).
 
 ## Your own sounds
 
@@ -81,6 +89,7 @@ built-in sound; the music slots are silent without a file. `"file.mp3#t=START,EN
 | `Remote.jsx` | the host remote |
 | `game.js` | the rules (no screens) |
 | `maps/house.js` | the house: rooms, furniture, cameras |
+| `maps/museum.js` | the museum: rooms, exhibits, cameras |
 | `maps/index.js` | the list of places. Add another map here |
 | `map.js` | building blocks for maps, walls and walking |
 | `textures.js` | wallpapers, floors, pictures |

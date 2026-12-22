@@ -442,7 +442,7 @@ function BuzzerPhone({ code }) {
   // Wallflowers: each phone is one hider or seeker.
   if (game.kind === 'wallflowers')
     return solo(
-      <Suspense fallback={<div className="phone"><p className="phone-msg">Opening up the house…</p></div>}>
+      <Suspense fallback={<div className="phone"><p className="phone-msg">Opening the doors…</p></div>}>
         <WallflowersPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
       </Suspense>
     );

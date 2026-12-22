@@ -1,4 +1,4 @@
-// Computer players: finding their way through the house, picking somewhere to hide, and looking for people.
+// Computer players: finding their way through the map, picking somewhere to hide, and looking for people.
 import { RADIUS, TALL, canSee, fits, rayBoxes, roomAt, wallNear } from './map.js';
 
 const CELL = 0.3;
@@ -89,7 +89,7 @@ export function hidingSpot(map, taken = []) {
   for (let k = 0; k < 60; k++) {
     const [x, z] = randomSpot(map);
     const w = wallNear(map, { x, y: 0, z }, 0.7);
-    if (!w || roomAt(map, w.x, w.z)?.id === 'hall') continue;
+    if (!w || roomAt(map, w.x, w.z)?.busy) continue;
     // Room for the arms on both sides, or they'd poke through a doorway.
     const side = [Math.cos(w.yaw), -Math.sin(w.yaw)];
     const back = [Math.sin(w.yaw), 0, Math.cos(w.yaw)];
@@ -189,7 +189,7 @@ export function seekerStep(map, a, hiders, mind, now, dt, speed) {
   // Look around for a bit, then on: a couple of stops in each room.
   mind.pause = now + rand(1500, 3500);
   mind.spin = Math.random() < 0.5 ? 1 : -1;
-  if (!mind.tour?.length) mind.tour = map.rooms.map((r) => r.id).filter((id) => id !== 'hall').sort(() => Math.random() - 0.5);
+  if (!mind.tour?.length) mind.tour = map.rooms.filter((r) => !r.busy).map((r) => r.id).sort(() => Math.random() - 0.5);
   mind.stops = (mind.stops ?? 0) + 1;
   const room = mind.stops % 2 ? mind.tour.pop() : roomAt(map, a.x, a.z)?.id;
   a.path = route(map, a.x, a.z, ...randomSpot(map, room));

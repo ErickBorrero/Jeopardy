@@ -4,7 +4,7 @@
 const N = 256;
 
 // Meters per repeat (patterns marked "fit" in the map stretch over the whole side instead).
-export const SCALE = { plain: 1, gingham: 0.8, checker: 1.2, stripes: 0.8, wide: 1.2, dots: 0.9, leaves: 1.5, brick: 1, tiles: 0.7, smalltiles: 0.7, boards: 1.6, wood: 1.2, zigzag: 1.1, hills: 2.8, foam: 1.6, wicker: 0.4, bush: 0.5, curtain: 0.6, runner: 1 };
+export const SCALE = { plain: 1, gingham: 0.8, checker: 1.2, stripes: 0.8, wide: 1.2, dots: 0.9, leaves: 1.5, brick: 1, tiles: 0.7, smalltiles: 0.7, boards: 1.6, wood: 1.2, zigzag: 1.1, hills: 2.8, foam: 1.6, wicker: 0.4, bush: 0.5, curtain: 0.6, runner: 1, marble: 1.6, terrazzo: 1.6, parquet: 1.2, damask: 1.2, waves: 1.6, sandstone: 1.4, sand: 1.4, stars: 2.4, splatter: 2.4, grid: 1.2 };
 
 function mulberry(a) {
   return () => {
@@ -290,6 +290,222 @@ const DRAW = {
     poly(g, '#2c2450', [[0, 256], [0, 200], [80, 150], [150, 210], [256, 170], [256, 256]]);
   },
 };
+// ---- the museum: floors, walls and a collection of our own
+const bud = (g, x, y, s, skin, dark) => {
+  disc(g, skin, x, y, 44 * s, 60 * s);
+  disc(g, skin, x - 16 * s, y - 70 * s, 11 * s, 24 * s, -0.6);
+  disc(g, skin, x + 16 * s, y - 70 * s, 11 * s, 24 * s, 0.6);
+  disc(g, dark, x - 14 * s, y - 14 * s, 4 * s, 6 * s);
+  disc(g, dark, x + 14 * s, y - 14 * s, 4 * s, 6 * s);
+};
+const blob = (g, c, x, y, r, seed) => {
+  const rnd = mulberry(seed);
+  for (let i = 0; i < 7; i++) disc(g, c, x + Math.cos(i * 0.9) * r * 0.5, y + Math.sin(i * 0.9) * r * 0.5, r * (0.45 + rnd() * 0.35));
+};
+Object.assign(DRAW, {
+  marble: (g) => {
+    fill(g, '#f1eee8');
+    fill(g, '#5d6b7a', 0, 0, 128, 128);
+    fill(g, '#5d6b7a', 128, 128, 128, 128);
+    [[128, 0, '#dcd6cc'], [0, 128, '#dcd6cc'], [0, 0, '#728193'], [128, 128, '#728193']].forEach(([x, y, c]) => poly(g, c, [[x + 18, y], [x + 40, y], [x + 104, y + 128], [x + 88, y + 128]]));
+  },
+  terrazzo: (g) => {
+    fill(g, '#efe6d8');
+    const r = mulberry(31);
+    const c = ['#d9694a', '#2fa39c', '#f2b134', '#5d6b7a', '#e9a5b0'];
+    for (let i = 0; i < 34; i++) {
+      const [x, y, a, k] = [r() * N, r() * N, r() * 6, 9 + r() * 9];
+      wrap(g, () => poly(g, c[i % 5], [0, 2, 4].map((t) => [x + Math.cos(a + t) * k, y + Math.sin(a + t) * k])));
+    }
+  },
+  parquet: (g) => {
+    fill(g, '#ffffff');
+    [[0, 0, 0], [128, 0, 1], [0, 128, 1], [128, 128, 0]].forEach(([x, y, t]) => {
+      for (let i = 0; i < 4; i++) {
+        const v = ['#ffffff', '#dedede', '#efefef', '#cfcfcf'][i];
+        if (t) fill(g, v, x + i * 32, y, 31, 127);
+        else fill(g, v, x, y + i * 32, 127, 31);
+      }
+    });
+  },
+  damask: (g) => {
+    fill(g, '#8c2434');
+    [[64, 64], [192, 192]].forEach(([x, y]) => {
+      disc(g, '#a93a48', x, y, 26, 50);
+      disc(g, '#a93a48', x - 34, y + 22, 13, 30, 0.9);
+      disc(g, '#a93a48', x + 34, y + 22, 13, 30, -0.9);
+      disc(g, '#8c2434', x, y, 11, 26);
+    });
+  },
+  waves: (g) => {
+    fill(g, '#fdf6e8');
+    for (let k = -1; k < 5; k++) {
+      const pts = [];
+      for (let x = 0; x <= N; x += 8) pts.push([x, k * 64 + Math.sin((x / N) * Math.PI * 2) * 26]);
+      poly(g, k % 2 ? '#23395b' : '#e4573d', [...pts, ...pts.slice().reverse().map(([x, y]) => [x, y + 32])]);
+    }
+  },
+  grid: (g) => {
+    ['#2f8f8b', '#ffd23f', '#ff8c6b', '#fff6e0'].forEach((c, i) => fill(g, c, (i % 2) * 128, Math.floor(i / 2) * 128, 128, 128));
+    [[64, 64, '#fff6e0'], [192, 64, '#e4573d'], [64, 192, '#23395b'], [192, 192, '#2f8f8b']].forEach(([x, y, c]) => disc(g, c, x, y, 40));
+  },
+  sandstone: (g) => {
+    fill(g, '#b98f56');
+    const c = ['#e3bf83', '#d9b274', '#e8c78f'];
+    for (let row = 0; row < 4; row++) for (let k = 0; k < 3; k++) fill(g, c[(row * 2 + k) % 3], ((k * 128 + (row % 2) * 64) % 384) - 128 * (row % 2 && k === 2 ? 2 : 0) + 3, row * 64 + 3, 122, 58);
+    fill(g, c[1], 0, 67, 61, 58);
+    fill(g, c[1], 195, 67, 61, 58);
+    fill(g, c[2], 0, 195, 61, 58);
+    fill(g, c[2], 195, 195, 61, 58);
+  },
+  sand: (g) => {
+    fill(g, '#ecd3a0');
+    for (let i = 0; i < 4; i++) {
+      const pts = [];
+      for (let x = 0; x <= N; x += 8) pts.push([x, i * 64 + 20 + Math.sin((x / N) * Math.PI * 4) * 7]);
+      poly(g, '#dcbd83', [...pts, ...pts.slice().reverse().map(([x, y]) => [x, y + 16])]);
+    }
+  },
+  stars: (g) => {
+    fill(g, '#1f2a55');
+    const r = mulberry(77);
+    [[60, 190, '#33458a', 50], [196, 70, '#33458a', 40]].forEach(([x, y, c, s]) => disc(g, c, x, y, s, s * 0.6, 0.5));
+    for (let i = 0; i < 20; i++) {
+      const [x, y, s] = [12 + r() * 232, 12 + r() * 232, 3 + r() * 5];
+      poly(g, i % 4 ? '#fff6e0' : '#ffd23f', [[x, y - s * 1.7], [x + s * 0.6, y], [x, y + s * 1.7], [x - s * 0.6, y]]);
+      poly(g, i % 4 ? '#fff6e0' : '#ffd23f', [[x - s * 1.7, y], [x, y - s * 0.6], [x + s * 1.7, y], [x, y + s * 0.6]]);
+    }
+  },
+  splatter: (g) => {
+    fill(g, '#fdfaf2');
+    const r = mulberry(52);
+    const c = ['#e4573d', '#3f8fd2', '#ffd23f', '#5bb450', '#8e5bc2', '#ff8fa3'];
+    for (let i = 0; i < 11; i++) {
+      const [x, y, s] = [r() * N, r() * N, 13 + r() * 15];
+      const dots = [0, 1, 2, 3, 4].map(() => [r() * 6.3, 1.3 + r() * 0.9, 3 + r() * 5]);
+      wrap(g, () => {
+        disc(g, c[i % 6], x, y, s, s * 0.85, i);
+        dots.forEach(([a, d, q]) => disc(g, c[i % 6], x + Math.cos(a) * s * d, y + Math.sin(a) * s * d, q));
+      });
+    }
+  },
+  // Carved signs we made up: a sprout, an eye, waves, a sun, a ladder
+  glyphs: (g) => {
+    fill(g, '#e3bf83');
+    [0, 128].forEach((y) => fill(g, '#b98f56', 0, y, N, 6));
+    const k = '#7a4f2a';
+    disc(g, k, 44, 44, 12, 26, -0.6);
+    disc(g, k, 72, 44, 12, 26, 0.6);
+    fill(g, k, 54, 58, 9, 50);
+    disc(g, '#2f8f8b', 192, 66, 46, 24);
+    disc(g, '#e3bf83', 192, 66, 24, 18);
+    disc(g, k, 192, 66, 11);
+    [160, 190, 220].forEach((y) => poly(g, '#2f6b8f', [[14, y], [36, y - 14], [58, y], [80, y - 14], [104, y], [104, y + 10], [80, y - 4], [58, y + 10], [36, y - 4], [14, y + 10]]));
+    disc(g, '#c4573f', 176, 192, 24);
+    fill(g, k, 216, 146, 7, 96);
+    fill(g, k, 240, 146, 7, 96);
+    [158, 182, 206, 230].forEach((y) => fill(g, k, 216, y, 30, 7));
+  },
+  pot: (g) => {
+    fill(g, '#c4623f');
+    fill(g, '#2b2622', 0, 40, N, 14);
+    fill(g, '#2b2622', 0, 196, N, 14);
+    fill(g, '#ecd3a0', 0, 62, N, 126);
+    for (let i = 0; i < 8; i++) poly(g, i % 2 ? '#2b2622' : '#c4623f', [[i * 32, 188], [i * 32 + 16, 66], [i * 32 + 32, 188]]);
+  },
+  // Big paintings that hang down to the floor
+  big1: (g) => {
+    fill(g, '#ffe9d6');
+    blob(g, '#e4573d', 84, 84, 74, 3);
+    blob(g, '#23395b', 186, 172, 78, 8);
+    blob(g, '#ffd23f', 66, 206, 44, 5);
+    blob(g, '#2fa39c', 204, 50, 40, 12);
+  },
+  big2: (g) => {
+    fill(g, '#23395b');
+    ['#e4573d', '#f2b134', '#fff6e0', '#2fa39c', '#ff8fa3', '#23395b'].forEach((c, i) => disc(g, c, 128, 256, 216 - i * 33));
+  },
+  big3: (g) => {
+    fill(g, '#2fa39c');
+    [['#ffd23f', 20], ['#fff6e0', 84], ['#e4573d', 148], ['#23395b', 212]].forEach(([c, x]) => poly(g, c, [[x, 0], [x + 34, 0], [x - 40, 256], [x - 74, 256]]));
+    poly(g, '#23395b', [[238, 0], [256, 0], [256, 60]]);
+  },
+  big4: (g) => {
+    fill(g, '#ff8fa3');
+    fill(g, '#fff6e0', 28, 28, 200, 200);
+    fill(g, '#8e5bc2', 56, 56, 144, 144);
+    disc(g, '#ffd23f', 128, 128, 58);
+    disc(g, '#e4573d', 128, 128, 30);
+  },
+  big5: (g) => {
+    fill(g, '#f7efe0');
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      const c = ['#3f8fd2', '#e4573d', '#ffd23f', '#5bb450'][(x + y * 3) % 4];
+      if ((x + y) % 2) disc(g, c, 32 + x * 64, 32 + y * 64, 26);
+      else fill(g, c, 8 + x * 64, 8 + y * 64, 48, 48);
+    }
+  },
+  // The Buds' family portraits and landscapes
+  portrait1: (g) => {
+    fill(g, '#3c4a3a');
+    disc(g, '#56684f', 128, 120, 104, 112);
+    poly(g, '#8c2f39', [[30, 256], [90, 176], [166, 176], [226, 256]]);
+    bud(g, 128, 142, 1, '#f2e2c4', '#2b2622');
+    fill(g, '#c9a227', 104, 186, 48, 9);
+  },
+  portrait2: (g) => {
+    fill(g, '#4a3042');
+    disc(g, '#6d4760', 128, 120, 104, 112);
+    poly(g, '#2f6b8f', [[40, 256], [94, 178], [162, 178], [216, 256]]);
+    bud(g, 128, 148, 0.95, '#e7b48f', '#2b2622');
+    disc(g, '#e9c46a', 128, 84, 62, 13);
+    disc(g, '#e9c46a', 128, 74, 30, 20);
+  },
+  portrait3: (g) => {
+    fill(g, '#2f4560');
+    bud(g, 82, 146, 0.8, '#a9cf9a', '#22301f');
+    bud(g, 174, 146, 0.8, '#f0b7c3', '#3a2228');
+    bud(g, 128, 194, 0.6, '#ffe9a8', '#3a3222');
+  },
+  land1: (g) => {
+    fill(g, '#ffb37a');
+    fill(g, '#ffd59a', 0, 90, N, 60);
+    disc(g, '#fff0c2', 176, 112, 30);
+    poly(g, '#8a5a78', [[0, 160], [70, 96], [140, 160]]);
+    poly(g, '#a56f86', [[90, 166], [190, 118], [256, 160], [256, 170]]);
+    fill(g, '#5c7a4a', 0, 156, N, 100);
+    poly(g, '#ecd3a0', [[110, 256], [132, 158], [142, 158], [190, 256]]);
+  },
+  land2: (g) => {
+    fill(g, '#bfe3ea');
+    cloud(g, 70, 56, 1.1);
+    [120, 150, 182, 216].forEach((y, i) => fill(g, ['#5aa9d6', '#3f8fbc', '#2f7aa6', '#24668f'][i], 0, y, N, 44));
+    poly(g, '#c4573f', [[128, 86], [214, 86], [196, 124], [146, 124]]);
+    fill(g, '#fff6e0', 160, 34, 6, 54);
+    poly(g, '#ffd23f', [[170, 36], [170, 80], [206, 80]]);
+  },
+  cards: (g) => {
+    fill(g, '#f7efe0');
+    const c = ['#e4573d', '#2fa39c', '#f2b134', '#8e5bc2', '#3f8fd2', '#ff8fa3'];
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
+      fill(g, c[(x * 2 + y * 5) % 6], 8 + x * 62, 10 + y * 82, 54, 66);
+      disc(g, '#fff6e0', 35 + x * 62, 43 + y * 82, 15);
+    }
+  },
+  planet1: (g) => {
+    ['#f2b134', '#e08a35', '#ffd98a', '#d9694a', '#f2b134', '#ffd98a', '#e08a35', '#f2b134'].forEach((c, i) => fill(g, c, 0, i * 32, N, 32));
+  },
+  planet2: (g) => {
+    fill(g, '#8e5bc2');
+    [[50, 90, 24], [130, 150, 34], [210, 80, 20], [190, 190, 16], [90, 200, 14]].forEach(([x, y, r]) => disc(g, '#6b3f9c', x, y, r));
+  },
+  banner: (g) => {
+    fill(g, '#e4573d');
+    fill(g, '#ffd23f', 0, 0, N, 26);
+    fill(g, '#ffd23f', 0, 230, N, 26);
+    bud(g, 128, 146, 1, '#fff6e0', '#2b2622');
+  },
+});
 // Six-sided blocks with one simple shape each.
 [
   (g) => disc(g, '#fff6e0', 128, 128, 66),
@@ -306,8 +522,6 @@ const DRAW = {
     shape(g);
   };
 });
-
-export const names = Object.keys(DRAW);
 
 const done = new Map();
 // { canvas, data }: the drawing and its pixels.

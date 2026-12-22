@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
-import { MAPS, getMap } from './maps/index.js';
+import { MAPS, getMap, placeFor } from './maps/index.js';
 import { roomAt } from './map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
@@ -28,15 +28,16 @@ const BOTS = ['🤖 Fern', '🤖 Moss', '🤖 Clover', '🤖 Basil', '🤖 Junip
 const rand = (a, b) => a + Math.random() * (b - a);
 const medal = (k) => ['🥇', '🥈', '🥉'][k] ?? `${k + 1}.`;
 
-// Test screens: /?game=wallflowers&demo=hide | seek | round | over (computer players only, never saved).
+// Test screens: /?game=wallflowers&demo=hide | seek | round | over (computer players only, never saved). Add &map=museum.
 const DEMO = new URLSearchParams(window.location.search).get('demo');
+const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
 
 const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', arrows: true, cams: true };
 
 function publicView(g) {
   if (!g) return null;
   const { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, settings } = g;
-  return { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, map: settings.map, arrows: settings.arrows };
+  return { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, map: g.place, arrows: settings.arrows };
 }
 
 function startSpot(map, k) {
@@ -45,7 +46,7 @@ function startSpot(map, k) {
 
 function loadSaved() {
   if (DEMO) {
-    const g = G.newGame(BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60 });
+    const g = G.newGame(BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60, map: DEMO_MAP });
     return { game: g, live: [], spots: {} };
   }
   try {
@@ -107,8 +108,8 @@ export default function WallflowersApp() {
 
   const startRound = useCallback(
     (g) => {
-      const next = G.nextRound(g);
-      const map = getMap(next.settings.map);
+      const next = { ...G.nextRound(g), place: placeFor(g.settings.map, g.place) };
+      const map = getMap(next.place);
       live.current = next.players.map((_, i) => ({ ...startSpot(map, i), fix: (live.current[i]?.fix ?? 0) + 1, at: Date.now(), skin: null, tank: config.spray.tank, dareAt: 0 }));
       spots.current = {};
       whistles.current = {};
@@ -126,7 +127,7 @@ export default function WallflowersApp() {
     const g = gameRef.current;
     const now = Date.now();
     const next = G.startSeek(g, now);
-    const map = getMap(g.settings.map);
+    const map = getMap(g.place);
     let k = 0;
     live.current.forEach((a, i) => {
       if (g.roles[i] === 's') Object.assign(a, startSpot(map, k++), { fix: a.fix + 1, tank: config.spray.tank, path: null });
@@ -212,7 +213,7 @@ export default function WallflowersApp() {
             play('winner');
             commit(G.finish(done));
           } else startRound(done);
-        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought });
+        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, place: g.place });
       } else if (action === 'camera') {
         if (arg === 'auto' || arg === 'cams' || (Number.isInteger(arg) && g.roles[arg] === 's')) setCamera(arg);
       } else if (action === 'cam') setCamAt((n) => n + (arg === -1 ? -1 : 1));
@@ -253,7 +254,7 @@ export default function WallflowersApp() {
         if (action === 'at') {
           const to = unpack(arg.p);
           if (!to || g.roles[i] === 'x' || to.fix !== a.fix) return;
-          const map = getMap(g.settings.map);
+          const map = getMap(g.place);
           const far = Math.hypot(to.x - a.x, to.z - a.z);
           const out = to.x < 0 || to.z < 0 || to.x > map.size[0] || to.z > map.size[1] || to.y < -0.1 || to.y > map.height;
           dirty.current = true;
@@ -292,7 +293,7 @@ export default function WallflowersApp() {
       const dt = Math.min(0.5, (now - before) / 1000);
       before = now;
       if (!g || !['hide', 'seek'].includes(g.phase)) return;
-      const map = getMap(g.settings.map);
+      const map = getMap(g.place);
       const all = live.current;
 
       const s = Math.ceil((g.endsAt - now) / 1000);
@@ -428,7 +429,7 @@ export default function WallflowersApp() {
       const g = gameRef.current;
       if (!st?.buds.length) return;
       clearInterval(t);
-      const map = getMap(g.settings.map);
+      const map = getMap(g.place);
       const taken = [];
       G.hidersLeft(g).forEach((i) => {
         const spot = hidingSpot(map, taken);
@@ -521,7 +522,7 @@ function howToSteps(s) {
   return {
     tagline: 'Hide and seek with paint. Blend in, hold still, and hope nobody looks twice!',
     steps: [
-      { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run through the house and pick a spot. Hop on the furniture, too!` },
+      { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run around ${s.map === 'switch' ? 'the place' : getMap(s.map).where} and pick a spot. Hop up on things, too!` },
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
       { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Then hold still.' },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. It comes out of the seekers’ phones: listen for which side it’s on.` },
@@ -573,7 +574,7 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
       const dt = Math.min(0.25, (t - last) / 1000);
       last = t;
       const { game: g, camera: want, camAt: n } = latest.current;
-      const map = getMap(g.settings.map);
+      const map = getMap(g.place);
       stage.loadMap(map);
       if (rid !== g.rid) {
         rid = g.rid;
@@ -623,7 +624,7 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
           cut = 0;
         }
         if (g.phase === 'hide') {
-          // A tour of the empty house, so nobody's spot is given away.
+          // A tour of the empty rooms, so nobody's spot is given away.
           if (t > cut) {
             shot = { kind: 'cam', i: (((turn++ + n) % cams) + cams) % cams };
             cut = t + 6000;
@@ -671,7 +672,7 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
     };
   }, [fx, live, spots, stageRef]);
 
-  const map = getMap(game.settings.map);
+  const map = getMap(game.place);
   const left = Math.max(0, game.endsAt - now);
   const hidden = G.hidersLeft(game);
   const hiders = game.first.map((r, i) => (r === 'h' ? i : -1)).filter((i) => i >= 0);
@@ -814,7 +815,7 @@ function Setup({ onStart, onPhones }) {
   const computer = bots.slice(0, G.MAX_PLAYERS - phones.length);
   const total = phones.length + computer.length;
   const options = {
-    map: Object.entries(MAPS).map(([k, m]) => [k, m.name]),
+    map: [...Object.entries(MAPS).map(([k, m]) => [k, m.name]), ['switch', 'A different place every round']],
     seekers: [['auto', `Automatic (${G.autoSeekers(Math.max(2, total))} for ${Math.max(2, total)} players)`], [1, '1'], [2, '2'], [3, '3']],
     rounds: [['all', 'Until everyone has been a seeker'], [1, '1'], [2, '2'], [3, '3'], [5, '5']],
     hide: config.hideOptions.map((n) => [n, secs(n * 1000) + (n < 60 ? ' seconds' : ' minutes')]),

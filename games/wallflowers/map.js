@@ -4,6 +4,8 @@
 // A map is { name, size: [w, d], height, parts, solid, rooms, cams, doors, spawn }.
 //   parts  what you see: boxes, cylinders and balls, each with a "look" { tex, color, fit }
 //   solid  what you bump into: [x0, y0, z0, x1, y1, z1]
+//   rooms  { id, name, x0, x1, z0, z1, busy }. busy: everybody walks through it, so computer players don't hide there
+//   where  how to say it in a sentence ("the house")
 // Everything is in meters. x goes right, z goes down the floor plan, y is up.
 
 export const WALL = 0.16; // wall thickness
@@ -71,9 +73,8 @@ export function builder() {
     };
   };
   // A straight wall with openings. along: 'x' or 'z'. a and b: the looks of its two sides (toward
-  // smaller and larger numbers). gaps: [[from, to]] doorways, 2.1 m high.
+  // smaller and larger numbers). gaps: [[from, to, height]] doorways, 2.1 m high unless they say otherwise.
   const wall = (along, pos, from, to, H, a, b, gaps = [], trim = '#f7f1e3') => {
-    const DOOR = 2.1;
     const put = (s, e, y, h) => {
       if (e - s < 0.001) return;
       const mid = (s + e) / 2;
@@ -87,7 +88,7 @@ export function builder() {
       else box(pos, 0, mid, WALL + 0.04, 0.12, len, trim, { solid: false });
     };
     let at = from;
-    gaps.forEach(([s, e]) => {
+    gaps.forEach(([s, e, DOOR = 2.1]) => {
       put(at, s, 0, H);
       put(s, e, DOOR, H - DOOR);
       // Door frame

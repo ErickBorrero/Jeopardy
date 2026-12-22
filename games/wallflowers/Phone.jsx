@@ -297,7 +297,23 @@ function Play({ game, x, me, send, live }) {
     // Point the painting camera at my front.
     c.frame = () => {
       const { p } = c;
-      if (p) c.orbit = { yaw: p.yaw + Math.PI, pitch: p.pose === 'rug' ? -1.1 : -0.12, dist: ZOOM.start, x: 0, y: 0 };
+      if (!p) return;
+      const pitch = p.pose === 'rug' ? -1.1 : -0.12;
+      // From the front if there's room to stand back, or else from the most open side.
+      let best = null;
+      for (let k = 0; k < 15; k++) {
+        const off = ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 8;
+        if (p.pose === 'wall' && Math.abs(off) > 1.2) break;
+        const yaw = p.yaw + Math.PI + off;
+        const [fx, fz] = ahead(yaw);
+        const [ax, az] = ahead(p.yaw);
+        const out = p.pose === 'wall' ? 0.1 : 0;
+        const hit = rayBoxes(map.solid, [p.x + ax * out, p.y + 0.4, p.z + az * out], [-fx * Math.cos(pitch), -Math.sin(pitch), -fz * Math.cos(pitch)], ZOOM.start + 0.2);
+        const room = hit ? hit.t : ZOOM.start + 0.2;
+        if (!best || room > best.room + 0.3) best = { yaw, room };
+      }
+      c.orbit = { yaw: best.yaw, pitch, dist: ZOOM.start, x: 0, y: 0 };
+      c.dist = null;
     };
     // Painting camera: turn around me, slide sideways, zoom. dx, dy: pixels.
     c.turn = (dx, dy) => {
@@ -880,7 +896,7 @@ function Play({ game, x, me, send, live }) {
       {!hiding && x.seekAt && now - x.seekAt < 2500 && role !== 'x' && (
         <div className="wf-big">
           <b>{seeker ? 'Go find them!' : 'Hold still!'}</b>
-          <span>{seeker ? `${left} hiding in the house` : `${seekersN} ${seekersN === 1 ? 'seeker is' : 'seekers are'} coming`}</span>
+          <span>{seeker ? `${left} hiding in ${map.where}` : `${seekersN} ${seekersN === 1 ? 'seeker is' : 'seekers are'} coming`}</span>
         </div>
       )}
       {hiding && x.startAt && now - x.startAt < 2800 && (

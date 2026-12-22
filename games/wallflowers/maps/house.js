@@ -363,11 +363,12 @@ export default function house() {
 
   return {
     id: 'house',
+    where: 'the house',
     size: [26, 18],
     height: H,
     parts: m.parts,
     solid: m.solid,
-    rooms: ROOMS.map(({ id, name, x0, x1, z0, z1 }) => ({ id, name, x0, x1, z0, z1 })),
+    rooms: ROOMS.map(({ id, name, x0, x1, z0, z1 }) => ({ id, name, x0, x1, z0, z1, busy: id === 'hall' })),
     doors,
     // Everybody starts by the front door.
     spawn: { x: 2.2, z: 8.5, yaw: -Math.PI / 2 },
