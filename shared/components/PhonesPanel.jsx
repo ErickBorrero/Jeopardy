@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { joinUrls } from '../phones/peer.js';
-import { startHost, stopHost, useBuzzHost } from '../phones/host.js';
+import LangToggle from './LangToggle.jsx';
+import { speaksSpanish, startHost, stopHost, useBuzzHost } from '../phones/host.js';
 
 export default function PhonesPanel({ teams, onClose, children }) {
   const host = useBuzzHost();
@@ -25,6 +26,8 @@ export default function PhonesPanel({ teams, onClose, children }) {
       .join(', ');
   // Phones still picking a team, and phones that haven't typed a name yet (they don't count as players).
   const unassigned = host.phones.filter((p) => p.team == null && p.name).length;
+  // Everyone who joined, once each: for the 🌐 language buttons.
+  const players = speaksSpanish() ? [...new Map(host.phones.filter((p) => p.name).map((p) => [p.name.trim().toLowerCase(), p.name.trim()])).values()] : [];
   const nameless = host.phones.filter((p) => p.team == null && !p.name).length;
 
   return (
@@ -93,6 +96,17 @@ export default function PhonesPanel({ teams, onClose, children }) {
                   </div>
                 )}
               </div>
+              {players.length > 0 && (
+                <div className="phone-counts">
+                  <p className="muted">🌐 Tap to put a player's phone in Spanish. The TV stays in English.</p>
+                  {players.map((n) => (
+                    <div key={n} className="phone-count">
+                      <span>{n}</span>
+                      <LangToggle name={n} />
+                    </div>
+                  ))}
+                </div>
+              )}
               {children}
             </>
           )}

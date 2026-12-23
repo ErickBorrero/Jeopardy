@@ -1,7 +1,7 @@
-Question,A,B,C,D,Correct,Level,Set
-What color do you get when you mix blue and yellow?,Purple,Green,Orange,Brown,B,1,
-How many legs does a spider have?,6,10,8,12,C,2,
-What is the capital of Australia?,Sydney,Melbourne,Brisbane,Canberra,D,7,
-Who was Roman emperor when Mount Vesuvius erupted in AD 79?,Titus,Nero,Vespasian,Domitian,A,15,
-What color is the sky on a clear day?,Green,Blue,Red,Purple,B,1,Kids
-"Put these planets in order, closest to the Sun first",Mercury,Venus,Earth,Mars,,FF,
+Question,A,B,C,D,Correct,Level,Set,Question (Spanish),A (Spanish),B (Spanish),C (Spanish),D (Spanish)
+What color do you get when you mix blue and yellow?,Purple,Green,Orange,Brown,B,1,,¿Qué color obtienes si mezclas azul y amarillo?,Morado,Verde,Anaranjado,Café
+How many legs does a spider have?,6,10,8,12,C,2,,¿Cuántas patas tiene una araña?,,,,
+What is the capital of Australia?,Sydney,Melbourne,Brisbane,Canberra,D,7,,¿Cuál es la capital de Australia?,Sídney,,,
+Who was Roman emperor when Mount Vesuvius erupted in AD 79?,Titus,Nero,Vespasian,Domitian,A,15,,¿Quién era emperador de Roma cuando hizo erupción el Vesubio en el año 79?,Tito,Nerón,Vespasiano,Domiciano
+What color is the sky on a clear day?,Green,Blue,Red,Purple,B,1,Kids,¿De qué color es el cielo en un día despejado?,Verde,Azul,Rojo,Morado
+"Put these planets in order, closest to the Sun first",Mercury,Venus,Earth,Mars,,FF,,Ordena estos planetas desde el más cercano al Sol,Mercurio,,La Tierra,Marte

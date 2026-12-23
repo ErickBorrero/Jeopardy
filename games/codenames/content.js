@@ -6,9 +6,11 @@
 //   Word: the word on the card (for picture cards: the picture's name, shown small under it).
 //   Set: blank for the regular words, "Kids" for easy words, "Pictures" for picture cards,
 //        "Spanish" (or "Español") for the Spanish set.
+//   Spanish: the word in Spanish, for players whose phone is in Spanish (optional; blank: the built-in one).
 //   Picture: an emoji (picture cards only; a row with a picture goes in the picture set).
 import cnConfig from './config.json';
 import bundled from './cards.json';
+import bundledEs from './es.json'; // { English word: Spanish }, for players whose phone is in Spanish
 import { SETS, SIZE } from './game.js';
 import sharedConfig from '../../shared/config.json';
 import { fetchCsv, spreadsheetId, tabCsvUrl } from '../../shared/sheet.js';
@@ -28,7 +30,7 @@ export function setFor(text, picture = '') {
   return 'standard';
 }
 
-const card = (set, word, emoji = '', prefix = '') => ({ id: `${prefix}${set}:${emoji}${word}`, word, ...(emoji ? { emoji } : {}), set });
+const card = (set, word, emoji = '', prefix = '', es = '') => ({ id: `${prefix}${set}:${emoji}${word}`, word, ...(emoji ? { emoji } : {}), ...(set !== 'spanish' && (es || bundledEs[word]) ? { es: es || bundledEs[word] } : {}), set });
 
 function fromBundled(data) {
   const out = emptyPools();
@@ -60,7 +62,7 @@ export function fromRows(table) {
     const id = `${set}:${word.toLowerCase()}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    out[set].push(card(set, word, set === 'pictures' ? pic : '', 'sheet-'));
+    out[set].push(card(set, word, set === 'pictures' ? pic : '', 'sheet-', get(row, 'spanish')));
   }
   if (!Object.values(out).some((list) => list.length)) throw new Error('No words were found in the sheet.');
   return out;
@@ -120,7 +122,7 @@ export function pickBoard(set, rand = Math.random) {
   } catch {
     /* storage unavailable */
   }
-  return board.map((c) => ({ word: c.word, ...(c.emoji ? { emoji: c.emoji } : {}) }));
+  return board.map((c) => ({ word: c.word, ...(c.emoji ? { emoji: c.emoji } : {}), ...(c.es ? { es: c.es } : {}) }));
 }
 
 // ---- co-op: the family's best game (most turns to spare), per turn limit ----

@@ -55,6 +55,16 @@ If the sheet or a tab can't be loaded, that game uses the built-in questions in 
 
 The columns for each tab are in each game's README.
 
+## Spanish on a player's phone
+
+In **Jeopardy, Family Feud, Millionaire and Codenames**, any player's phone can be in Spanish while the TV stays in English. That phone shows the questions, answers or cards in Spanish, and its buttons too. Everyone else's phone stays in English.
+
+- Turn it on with **🌐** on the phone itself, or next to the player's name on the TV (setup screen, or the 📱 panel at any time). The TV remembers it by name.
+- A Spanish phone never shows more than the TV does: answers appear only once they're up on the TV.
+- The host remote shows the Spanish answer under the English one in Jeopardy and Family Feud.
+- The translations are in the Google Sheet, in their own columns with **(Spanish)** in the name. They're only for the phones. An empty cell uses the built-in translation if there is one, otherwise the English.
+- The code: `shared/phones/spanish.jsx` (words and shared screens), `langs.js` (which games have it), `shared/components/LangToggle.jsx` (the button on the TV).
+
 ## Phones and the host remote
 
 - **Players** scan the QR code in the 📱 panel on the TV (or open `/?room=CODE`) and type their name. There's no app to install.
@@ -93,6 +103,7 @@ shared/                 what the games have in common
   phones/               connecting phones to the TV
     host.js             the TV's side
     PhoneEntry.jsx      what a player's phone opens: joining, the Jeopardy / Feud buzzer, or the game's own phone screen
+    spanish.jsx         Spanish for the phones
     useHostRemote.js    the host remote's side
 public/sounds/<game>/   sound files
 ```

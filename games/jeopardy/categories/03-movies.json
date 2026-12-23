@@ -1,10 +1,11 @@
 {
   "name": "At the Movies",
+  "nameEs": "En el cine",
   "clues": [
-    { "clue": "In this 1997 film, Jack and Rose meet aboard an ill-fated ocean liner.", "answer": "What is Titanic?" },
-    { "clue": "Mark Hamill played this farm boy turned Jedi in Star Wars.", "answer": "Who is Luke Skywalker?" },
-    { "clue": "This director made Jaws, E.T., and Jurassic Park.", "answer": "Who is Steven Spielberg?" },
-    { "clue": "\"Life is like a box of chocolates\" is a line from this 1994 film.", "answer": "What is Forrest Gump?" },
-    { "clue": "In the book they were silver, but in the 1939 film Dorothy's magic shoes were this color.", "answer": "What is ruby red?" }
+    { "clue": "In this 1997 film, Jack and Rose meet aboard an ill-fated ocean liner.", "answer": "What is Titanic?", "es": {"clue": "En esta película de 1997, Jack y Rose se conocen en un transatlántico condenado a hundirse.", "answer": "¿Qué es Titanic?"}},
+    { "clue": "Mark Hamill played this farm boy turned Jedi in Star Wars.", "answer": "Who is Luke Skywalker?", "es": {"clue": "Mark Hamill fue este granjero que se convirtió en Jedi en Star Wars.", "answer": "¿Quién es Luke Skywalker?"}},
+    { "clue": "This director made Jaws, E.T., and Jurassic Park.", "answer": "Who is Steven Spielberg?", "es": {"clue": "Este director hizo Tiburón, E.T. y Jurassic Park.", "answer": "¿Quién es Steven Spielberg?"}},
+    { "clue": "\"Life is like a box of chocolates\" is a line from this 1994 film.", "answer": "What is Forrest Gump?", "es": {"clue": "\"La vida es como una caja de chocolates\" es una frase de esta película de 1994.", "answer": "¿Qué es Forrest Gump?"}},
+    { "clue": "In the book they were silver, but in the 1939 film Dorothy's magic shoes were this color.", "answer": "What is ruby red?", "es": {"clue": "En el libro eran plateados, pero en la película de 1939 los zapatos mágicos de Dorothy eran de este color.", "answer": "¿Qué es rojo rubí?"}}
   ]
 }

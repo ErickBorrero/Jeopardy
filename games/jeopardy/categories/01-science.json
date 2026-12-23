@@ -1,10 +1,11 @@
 {
   "name": "Science",
+  "nameEs": "Ciencia",
   "clues": [
-    { "clue": "This planet, fourth from the Sun, is nicknamed the Red Planet.", "answer": "What is Mars?" },
-    { "clue": "This gas makes up about 78% of Earth's atmosphere.", "answer": "What is nitrogen?" },
-    { "clue": "This cell structure is known as the powerhouse of the cell.", "answer": "What are the mitochondria?" },
-    { "clue": "The SI unit of force is named for this English scientist.", "answer": "Who is Isaac Newton? (the newton)" },
-    { "clue": "This element has atomic number 79 and the symbol Au.", "answer": "What is gold?", "dailyDouble": true }
+    { "clue": "This planet, fourth from the Sun, is nicknamed the Red Planet.", "answer": "What is Mars?", "es": {"clue": "Este planeta, el cuarto desde el Sol, es conocido como el planeta rojo.", "answer": "¿Qué es Marte?"}},
+    { "clue": "This gas makes up about 78% of Earth's atmosphere.", "answer": "What is nitrogen?", "es": {"clue": "Este gas forma cerca del 78% de la atmósfera de la Tierra.", "answer": "¿Qué es el nitrógeno?"}},
+    { "clue": "This cell structure is known as the powerhouse of the cell.", "answer": "What are the mitochondria?", "es": {"clue": "Esta estructura se conoce como la central de energía de la célula.", "answer": "¿Qué son las mitocondrias?"}},
+    { "clue": "The SI unit of force is named for this English scientist.", "answer": "Who is Isaac Newton? (the newton)", "es": {"clue": "La unidad de fuerza del Sistema Internacional lleva el nombre de este científico inglés.", "answer": "¿Quién es Isaac Newton? (el newton)"}},
+    { "clue": "This element has atomic number 79 and the symbol Au.", "answer": "What is gold?", "dailyDouble": true, "es": {"clue": "Este elemento tiene número atómico 79 y el símbolo Au.", "answer": "¿Qué es el oro?"}}
   ]
 }

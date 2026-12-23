@@ -59,7 +59,10 @@ export default function HostRemote({ code }) {
                     disabled={r.points != null || info.step !== 'reveal'}
                     onClick={() => press('fastScore', { i, points: a.points })}
                   >
-                    <span>{a.text}</span>
+                    <span>
+                      {a.text}
+                      {a.es && <small className="remote-es">{a.es}</small>}
+                    </span>
                     <b>{a.points}</b>
                   </button>
                 </li>
@@ -94,7 +97,10 @@ export default function HostRemote({ code }) {
             <ol className="remote-answers">
               {info.answers.map((a, i) => (
                 <li key={i} className="remote-answer static">
-                  <span>{a.text}</span>
+                  <span>
+                      {a.text}
+                      {a.es && <small className="remote-es">{a.es}</small>}
+                    </span>
                   <b>{a.points}</b>
                 </li>
               ))}
@@ -151,6 +157,7 @@ export default function HostRemote({ code }) {
             <button className={`remote-answer ${a.revealed ? 'revealed' : ''}`} disabled={a.revealed} onClick={() => press('reveal', i)}>
               <span>
                 {i + 1}. {a.text}
+                {a.es && <small className="remote-es">{a.es}</small>}
               </span>
               <b>{a.points}</b>
             </button>

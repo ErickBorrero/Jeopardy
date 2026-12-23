@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LangToggle from '../../shared/components/LangToggle.jsx';
 import { config, categories, source, boards, currentBoard, loadBoard } from './content.js';
 import { playIntro } from './sounds.js';
 import { removePhone, startHost, useBuzzHost } from '../../shared/phones/host.js';
@@ -155,6 +156,7 @@ export default function Setup({ onStart, onPhones }) {
       {shownPhones.map((n) => (
         <div className="team-row phone-row" key={`phone-${n}`}>
           <span className="phone-player">📱 {n}</span>
+          <LangToggle name={n} />
           <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
             ✕
           </button>

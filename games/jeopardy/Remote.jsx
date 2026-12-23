@@ -136,6 +136,7 @@ function ClueView({ clue, teams, buzz, press }) {
       <div className="rj-clue">{clue.text}</div>
       <div className="rj-answer-label">Answer {clue.revealed ? '(showing on TV)' : '(only on your phone)'}</div>
       <div className="answer rj-answer">{clue.answer}</div>
+      {clue.es?.answer && <div className="rj-es">🌐 {clue.es.answer}</div>}
 
       {clue.stage === 'clue' && (
         <div className="rj-buttons">
@@ -181,6 +182,7 @@ function FinalView({ final, teams }) {
       <div className="rj-clue">{final.clue}</div>
       <div className="rj-answer-label">Correct answer (only on your phone)</div>
       <div className="answer rj-answer">{final.answer}</div>
+      {final.answerEs && <div className="rj-es">🌐 {final.answerEs}</div>}
       {Object.keys(answers).length > 0 && (
         <div className="rj-box">
           <div className="muted">Answers from the phones</div>

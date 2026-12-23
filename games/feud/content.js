@@ -3,6 +3,8 @@
 //
 // Sheet columns (header names are not case-sensitive, order doesn't matter):
 //   Question | Round | Answer 1 | Points 1 | Answer 2 | Points 2 | … up to Answer 8 / Points 8
+// For players whose phone is in Spanish (optional; a blank cell shows the English there):
+//   Question (Spanish) | Answer 1 (Spanish) | … up to Answer 8 (Spanish)
 // Leave Round blank for a normal round, or write "Fast Money" for a Fast Money question.
 import feudConfig from './config.json';
 import bundled from './questions.json';
@@ -18,6 +20,10 @@ export let source = { kind: 'files' }; // { kind: 'sheet' | 'files', error?: str
 
 const MAX_ANSWERS = 8;
 
+// The built-in questions in Spanish, for sheet rows whose Spanish cells are empty.
+const known = new Map([...bundled.rounds, ...bundled.fastMoney].map((q) => [q.question.toLowerCase(), q]));
+const builtInEs = (q, text) => q?.answers.find((a) => a.text.toLowerCase() === text.toLowerCase())?.es;
+
 export function fromRows(table) {
   const [header, ...body] = table;
   const key = (h) => String(h).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -30,15 +36,18 @@ export function fromRows(table) {
     const question = get(row, 'question');
     if (!question) continue;
     const answers = [];
+    const built = known.get(question.toLowerCase());
     for (let i = 1; i <= MAX_ANSWERS; i++) {
       const text = get(row, `answer${i}`);
       const points = Number(get(row, `points${i}`).replace(/[^\d.-]/g, ''));
-      if (text) answers.push({ text, points: Number.isFinite(points) ? Math.round(points) : 0 });
+      const es = get(row, `answer${i}spanish`) || builtInEs(built, text);
+      if (text) answers.push({ text, ...(es ? { es } : {}), points: Number.isFinite(points) ? Math.round(points) : 0 });
     }
     if (!answers.length) continue;
     answers.sort((a, b) => b.points - a.points);
     const fast = /fast/i.test(get(row, 'round'));
-    (fast ? out.fastMoney : out.rounds).push({ question, answers });
+    const es = get(row, 'questionspanish') || built?.es;
+    (fast ? out.fastMoney : out.rounds).push({ question, ...(es ? { es } : {}), answers });
   }
   if (!out.rounds.length) throw new Error('No Feud questions were found in the sheet.');
   return out;

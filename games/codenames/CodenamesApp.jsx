@@ -11,6 +11,7 @@ import { CLUE_TEXT, ClueForm, TEAM_CLASS, clueText, howToSteps, teamName } from 
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
+import LangToggle from '../../shared/components/LangToggle.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -464,6 +465,7 @@ function CodenamesSetup({ onStart, onPhones }) {
     return (
       <div className={`team-row cn-player-row ${coop ? '' : `cn-on-${TEAM_CLASS[p.team]}`}`} key={key}>
         {editor ?? <span className="phone-player">📱 {p.name}</span>}
+        {p.phone && <LangToggle name={p.name} />}
         {!coop && (
           <>
             <button type="button" className={`btn small cn-team-btn ${TEAM_CLASS[p.team]}`} onClick={() => setTeamOf({ ...teamOf, [norm(p.name)]: 1 - p.team })} title="Switch team">

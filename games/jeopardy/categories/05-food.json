@@ -1,10 +1,11 @@
 {
   "name": "Food & Drink",
+  "nameEs": "Comida y bebida",
   "clues": [
-    { "clue": "This Italian dish is flattened dough topped with tomato sauce and cheese.", "answer": "What is pizza?" },
-    { "clue": "This Japanese dish features vinegared rice, often topped with raw fish.", "answer": "What is sushi?" },
-    { "clue": "Guacamole is mainly made from this fruit.", "answer": "What is an avocado?" },
-    { "clue": "The world's most expensive spice by weight comes from the stigmas of this flower.", "answer": "What is the crocus (saffron)?" },
-    { "clue": "The Scoville scale measures the heat of these.", "answer": "What are chili peppers?" }
+    { "clue": "This Italian dish is flattened dough topped with tomato sauce and cheese.", "answer": "What is pizza?", "es": {"clue": "Este plato italiano es una masa aplanada con salsa de tomate y queso.", "answer": "¿Qué es la pizza?"}},
+    { "clue": "This Japanese dish features vinegared rice, often topped with raw fish.", "answer": "What is sushi?", "es": {"clue": "Este plato japonés lleva arroz con vinagre, muchas veces con pescado crudo.", "answer": "¿Qué es el sushi?"}},
+    { "clue": "Guacamole is mainly made from this fruit.", "answer": "What is an avocado?", "es": {"clue": "El guacamole se hace principalmente con esta fruta.", "answer": "¿Qué es el aguacate?"}},
+    { "clue": "The world's most expensive spice by weight comes from the stigmas of this flower.", "answer": "What is the crocus (saffron)?", "es": {"clue": "La especia más cara del mundo por peso viene de los estigmas de esta flor.", "answer": "¿Qué es el crocus (azafrán)?"}},
+    { "clue": "The Scoville scale measures the heat of these.", "answer": "What are chili peppers?", "es": {"clue": "La escala Scoville mide el picante de estos.", "answer": "¿Qué son los chiles?"}}
   ]
 }

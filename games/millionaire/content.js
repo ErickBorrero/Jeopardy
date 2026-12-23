@@ -8,9 +8,13 @@
 //            with its 4 items in A–D in the CORRECT order (the game shuffles them).
 //   Set:     leave blank for the regular (adult) questions, or write Kids, Toddler, Spanish or Bible.
 //            Fastest Finger rows use the Set column too, so each set has its own.
+// For players whose phone is in Spanish (optional; a blank cell uses the built-in Spanish, or shows the English):
+//   Question (Spanish) | A (Spanish) | B (Spanish) | C (Spanish) | D (Spanish)
 // The answers are shuffled every time a question is played, so it doesn't matter which letter the right one is in.
 import milConfig from './config.json';
 import bundled from './questions.json';
+// The same questions in Spanish, for players whose phone is in Spanish: { English question: [Spanish, { answer: respuesta }] }
+import bundledEs from './es.json';
 import sharedConfig from '../../shared/config.json';
 import { fetchCsv, spreadsheetId, tabCsvUrl } from '../../shared/sheet.js';
 import { SETS } from './game.js';
@@ -45,19 +49,27 @@ export let source = { kind: 'files' }; // { kind: 'sheet' | 'files', error?: str
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
+// A question in Spanish, answers in the same order: { question, answers }, or null when there's no translation.
+// own: what the sheet says, [question, A, B, C, D] (blank: not filled in).
+function spanishOf(question, answers, own = []) {
+  const [q, map = {}] = bundledEs[question] ?? [];
+  if (!q && !own.some(Boolean)) return null;
+  return { question: own[0] || q || question, answers: answers.map((a, i) => own[i + 1] || map[a] || a) };
+}
+
 function fromBundled(data) {
   const out = { ...emptySets(), fastest: emptySets() };
   for (const set of SET_KEYS) {
     for (const [level, list] of Object.entries(data[set] ?? {})) {
       for (const [question, right, ...wrong] of list) {
-        out[set].push({ id: `${set}:${question}`, level: Number(level), question, answers: [right, ...wrong], correct: 0, shuffle: true });
+        out[set].push({ id: `${set}:${question}`, level: Number(level), question, answers: [right, ...wrong], es: spanishOf(question, [right, ...wrong]), correct: 0, shuffle: true });
       }
     }
   }
   // fastest: { set: [...] } (an older file has one list, for everyone).
   const ff = Array.isArray(data.fastest) ? { standard: data.fastest } : data.fastest ?? {};
   for (const set of SET_KEYS) {
-    out.fastest[set] = (ff[set] ?? []).map(([prompt, ...items]) => ({ id: set === 'standard' ? `ff:${prompt}` : `ff-${set}:${prompt}`, prompt, items }));
+    out.fastest[set] = (ff[set] ?? []).map(([prompt, ...items]) => ({ id: set === 'standard' ? `ff:${prompt}` : `ff-${set}:${prompt}`, prompt, items, es: spanishOf(prompt, items) }));
   }
   return out;
 }
@@ -74,10 +86,11 @@ export function fromRows(table) {
     const question = get(row, 'question');
     const answers = LETTERS.map((l) => get(row, l.toLowerCase()));
     if (!question || answers.some((a) => !a)) continue;
+    const es = spanishOf(question, answers, ['questionspanish', ...LETTERS.map((l) => `${l.toLowerCase()}spanish`)].map((k) => get(row, k)));
     const level = get(row, 'level');
     const set = setFromCell(get(row, 'set'));
     if (/^ff|fast/i.test(level)) {
-      out.fastest[set].push({ id: set === 'standard' ? `sheet-ff:${question}` : `sheet-ff-${set}:${question}`, prompt: question, items: answers });
+      out.fastest[set].push({ id: set === 'standard' ? `sheet-ff:${question}` : `sheet-ff-${set}:${question}`, prompt: question, items: answers, es });
       continue;
     }
     const said = get(row, 'correct');
@@ -90,6 +103,7 @@ export function fromRows(table) {
       level: Number.isFinite(n) ? Math.max(1, Math.min(15, n)) : 1,
       question,
       answers,
+      es,
       correct,
       shuffle: true,
     });
@@ -164,13 +178,14 @@ export function pickQuestion(set, level, avoid = []) {
     candidates = pool.filter((q) => Math.abs(q.level - level) === d);
   }
   const q = pickFresh(candidates);
-  if (!q.shuffle) return { id: q.id, level: q.level, question: q.question, answers: q.answers, correct: q.correct };
+  if (!q.shuffle) return { id: q.id, level: q.level, question: q.question, answers: q.answers, es: q.es ?? null, correct: q.correct };
   const order = shuffle([0, 1, 2, 3]);
   return {
     id: q.id,
     level: q.level,
     question: q.question,
     answers: order.map((i) => q.answers[i]),
+    es: q.es ? { question: q.es.question, answers: order.map((i) => q.es.answers[i]) } : null,
     correct: order.indexOf(q.correct),
   };
 }
@@ -185,6 +200,7 @@ export function pickFastest(set = 'standard') {
     id: q.id,
     prompt: q.prompt,
     items: shown.map((i) => q.items[i]),
+    es: q.es ? { prompt: q.es.question, options: shown.map((i) => q.es.answers[i]) } : null,
     order: [0, 1, 2, 3].map((k) => shown.indexOf(k)),
   };
 }

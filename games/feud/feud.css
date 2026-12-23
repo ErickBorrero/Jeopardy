@@ -200,3 +200,6 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
 .fs-fast li > div { display: flex; justify-content: space-between; gap: 0.6rem; font-weight: 800; font-size: 1.2rem; }
 .fs-fast b { color: var(--feud-gold); }
 .fs-fast small { opacity: 0.85; font-size: 0.9rem; }
+
+/* The same answer in Spanish, for a player who answers in Spanish (host remote) */
+.remote-es { display: block; text-align: left; font-weight: 500; opacity: 0.75; }

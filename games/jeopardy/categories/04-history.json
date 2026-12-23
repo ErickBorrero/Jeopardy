@@ -1,10 +1,11 @@
 {
   "name": "History",
+  "nameEs": "Historia",
   "clues": [
-    { "clue": "He was the first President of the United States.", "answer": "Who is George Washington?" },
-    { "clue": "Built for Pharaoh Khufu, this is the only one of the Seven Wonders of the Ancient World still standing.", "answer": "What is the Great Pyramid of Giza?" },
-    { "clue": "The Berlin Wall fell in this year.", "answer": "What is 1989?" },
-    { "clue": "His 1492 voyage across the Atlantic was funded by the Spanish crown.", "answer": "Who is Christopher Columbus?" },
-    { "clue": "Sealed by King John in 1215, this charter limited the power of English monarchs.", "answer": "What is the Magna Carta?" }
+    { "clue": "He was the first President of the United States.", "answer": "Who is George Washington?", "es": {"clue": "Fue el primer presidente de los Estados Unidos.", "answer": "¿Quién es George Washington?"}},
+    { "clue": "Built for Pharaoh Khufu, this is the only one of the Seven Wonders of the Ancient World still standing.", "answer": "What is the Great Pyramid of Giza?", "es": {"clue": "Construida para el faraón Keops, es la única de las Siete Maravillas del Mundo Antiguo que sigue en pie.", "answer": "¿Qué es la Gran Pirámide de Guiza?"}},
+    { "clue": "The Berlin Wall fell in this year.", "answer": "What is 1989?", "es": {"clue": "El Muro de Berlín cayó en este año.", "answer": "¿Qué es 1989?"}},
+    { "clue": "His 1492 voyage across the Atlantic was funded by the Spanish crown.", "answer": "Who is Christopher Columbus?", "es": {"clue": "Su viaje de 1492 por el Atlántico fue pagado por la corona española.", "answer": "¿Quién es Cristóbal Colón?"}},
+    { "clue": "Sealed by King John in 1215, this charter limited the power of English monarchs.", "answer": "What is the Magna Carta?", "es": {"clue": "Sellada por el rey Juan en 1215, esta carta limitó el poder de los reyes ingleses.", "answer": "¿Qué es la Carta Magna?"}}
   ]
 }

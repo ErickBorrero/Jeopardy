@@ -53,6 +53,9 @@ To use your own, add a tab named **Millionaire** to the Google Sheet. `sheet-sta
 4 items in A–D in the right order (the game shuffles them). **Set** is blank for regular questions, or `Kids`, `Toddler`, `Spanish` or `Bible`. Anything the tab doesn't have
 (say, no Kids or FF rows) comes from the built-in questions.
 
+For players whose phone is in Spanish (🌐), add **Question (Spanish)** and **A (Spanish)** to **D (Spanish)**, in the same order as A–D. The TV doesn't use them. An empty cell uses the built-in
+translation (`es.json`), otherwise the English. Players on the `Spanish` set get the whole phone in Spanish without turning anything on.
+
 **Sounds:** each one has a built-in version, except the music. To use your own files, put them in `public/sounds/millionaire/` and fill in the names in
 `config.json` -> `"sounds"`, e.g. `"correct": "/sounds/millionaire/millionaire-correct.mp3"`. Empty names use the built-in sound.
 Music that loops: `intro` (setup and between players), `think` (while a question is up), `thinkHard` (questions at level 11+; falls back to `think`), `thinkMillion` (the million-dollar question),
@@ -73,6 +76,7 @@ Only one sound file plays at a time: a new sound cuts off the last one, and the 
 | `sounds.js` | built-in sounds and playing your own files |
 | `millionaire.css` | styles |
 | `config.json` | settings and sounds |
+| `es.json` | the questions of the other sets in Spanish, for phones in Spanish |
 | `questions.json` | the built-in questions for every set |
 | `sheet-starter.csv` | the built-in content, ready to import into the Google Sheet |
 

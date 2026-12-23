@@ -43,6 +43,17 @@ function loadSaved() {
 const phonePhase = (g) =>
   !g ? null : g.phase === 'round' ? (g.stage === 'ready' ? 'faceoffReady' : g.stage === 'faceoff' ? 'faceoff' : 'feud') : g.phase;
 
+// For the phones in Spanish: the question once it's on the TV, and only the answers that are up.
+function spanishFor(g) {
+  if (g?.phase === 'round' && g.stage !== 'ready')
+    return { question: g.q.es || g.q.question, answers: g.q.answers.map((a, i) => (g.revealed[i] ? { text: a.es || a.text, points: a.points } : null)) };
+  if (g?.phase === 'fast') {
+    const { player, step, idx, questions } = g.fast;
+    return { fast: { player, idx, count: FAST_COUNT, question: step === 'answering' ? questions[idx].es || questions[idx].question : null } };
+  }
+  return null;
+}
+
 // The face-off players: for each team, the players on its phones (named ones, in the order the
 // host put them on the team) and who's up. By default each team takes turns, one per round.
 export function faceoffPlayers(g, phones) {
@@ -151,7 +162,7 @@ export default function FeudApp() {
   const phase = phonePhase(game);
   // Face-off: only the two players who are up can buzz (and their phones say so).
   const facing = faceoffPlayers(game, buzz.phones);
-  const buzzersKey = ['ready', 'faceoff'].includes(game?.stage) ? JSON.stringify(facing?.map((f) => f.up)) : 'null';
+  const buzzersKey = ['ready', 'faceoff'].includes(game?.stage) ? JSON.stringify(facing?.map((f) => f.up) ?? null) : 'null';
   useEffect(() => {
     const ups = JSON.parse(buzzersKey);
     const map = {};
@@ -161,8 +172,8 @@ export default function FeudApp() {
   useEffect(() => {
     // Phones the host put on a team land there (even after a refresh).
     setPhoneTeams(phoneTeamsOf(game?.teams));
-    syncGame(phase, game?.teams ?? [], 'feud');
-  }, [phase, game?.teams]);
+    syncGame(phase, game?.teams ?? [], 'feud', spanishFor(game));
+  }, [phase, game]);
   // A fresh buzz for every face-off; no buzzing outside it.
   useEffect(() => {
     resetBuzz();

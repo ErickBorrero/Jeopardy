@@ -60,6 +60,7 @@ The picker needs the normal share link ("Anyone with the link can view") in `she
 | Daily Double | no | `TRUE`, `yes` or `x` to make the clue a Daily Double (a checkbox works too). |
 | Image | no | Image URL or a file in `public/`. |
 | Round | no | `Final` marks the Final Jeopardy row (its Category is the Final category). |
+| Category (Spanish), Clue (Spanish), Answer (Spanish) | no | The same in Spanish, only for players whose phone is in Spanish (🌐). An empty cell shows the English. |
 
 Within a category, list the clues from cheapest to most expensive. Blank rows are skipped. Without a `Final` row, Final Jeopardy is skipped.
 

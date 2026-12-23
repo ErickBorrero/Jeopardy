@@ -30,7 +30,11 @@ export default function FinalJeopardy({ teams, onFinish }) {
   const allAnswersIn = teams.every((_, i) => answerIn(i));
 
   useEffect(() => {
-    if (ready) startFinal(finalClue.category, teams.map((_, i) => maxWager(i)));
+    if (ready) startFinal(finalClue.category, teams.map((_, i) => maxWager(i)), {
+        category: finalClue.es?.category || finalClue.category,
+        clue: finalClue.es?.clue || finalClue.clue,
+        answer: finalClue.es?.answer || finalClue.answer,
+      });
     return endFinal;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);

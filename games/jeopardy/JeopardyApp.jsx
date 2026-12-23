@@ -26,6 +26,20 @@ function loadSaved() {
   }
 }
 
+// For the phones in Spanish: the categories, and the open clue. The answer only once the TV shows it, and
+// a Daily Double's clue only after the wager. Anything without a translation stays in English.
+function spanishFor(game, clue) {
+  return {
+    board: categories.map((c, i) => ({ name: c.es || c.name, en: c.name, left: c.clues.filter((_, r) => !game.used[`${i}-${r}`]).length })),
+    clue: clue && {
+      category: clue.es.category || clue.category,
+      value: clue.isDouble && clue.stage === 'clue' ? clue.wager : clue.value,
+      text: clue.stage === 'clue' ? clue.es.text || clue.text : null,
+      answer: clue.revealed ? clue.es.answer || clue.answer : null,
+    },
+  };
+}
+
 export default function JeopardyApp() {
   const [game, setGame] = useState(loadSaved);
   const [entered, setEntered] = useState(Boolean(game)); // splash is skipped when resuming a saved game
@@ -48,8 +62,8 @@ export default function JeopardyApp() {
   useEffect(() => {
     // Teams: phones the host put on a team land there (even after a refresh).
     setPhoneTeams(game?.teamMode ? phoneTeamsOf(game.teams) : null);
-    syncGame(game?.phase ?? null, game?.teams ?? [], 'jeopardy', { earlyLock });
-  }, [game?.phase, game?.teams, earlyLock]);
+    syncGame(game?.phase ?? null, game?.teams ?? [], 'jeopardy', { earlyLock, ...(game?.phase === 'board' ? spanishFor(game, remoteClue) : {}) });
+  }, [game?.phase, game?.teams, game?.used, earlyLock, remoteClue]);
 
   useEffect(() => {
     if (game) localStorage.setItem(SAVE_KEY, JSON.stringify(game));
@@ -121,7 +135,7 @@ export default function JeopardyApp() {
       clue: game?.phase === 'board' ? remoteClue : null,
       final:
         game?.phase === 'final' && finalClue
-          ? { category: finalClue.category, clue: finalClue.clue, answer: finalClue.answer, answers: finalAnswers ?? {} }
+          ? { category: finalClue.category, clue: finalClue.clue, answer: finalClue.answer, answerEs: finalClue.es?.answer, answers: finalAnswers ?? {} }
           : null,
     });
   }, [game, remoteClue, finalAnswers]);

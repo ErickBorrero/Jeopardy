@@ -28,6 +28,8 @@ there's a **How to play** screen; the ❓ button (or **?**) brings the rules bac
   `Spanish`, and `Picture`: an emoji, for picture cards), or from `cards.json`. A set
   needs at least 25 rows in the sheet, otherwise its built-in words are used.
   `sheet-starter.csv` has every built-in word.
+- A player's phone can be in Spanish (🌐) with the English cards: same cards, same places, with the English word
+  small underneath. The Spanish comes from the tab's `Spanish` column, or from `es.json` when it's empty.
 - Optional timer for each clue and each round of guessing. Every sound has a built-in version; put your own mp3s
   in `public/sounds/codenames/` and list them in `config.json`.
 - Host keys: **Enter** next step · click a card twice to turn it over · **E** end the turn · **P** show
@@ -45,6 +47,7 @@ there's a **How to play** screen; the ❓ button (or **?**) brings the rules bac
 | `game.js` | the rules (no screens) |
 | `content.js` | loads the words |
 | `sounds.js` | built-in sounds and playing your own files |
+| `es.json` | the English words in Spanish, for phones in Spanish |
 | `codenames.css` | styles |
 | `config.json` | settings and sounds |
 | `cards.json` | the built-in words and pictures |

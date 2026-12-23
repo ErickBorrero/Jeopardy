@@ -41,15 +41,26 @@ function fromFiles() {
     .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
     .map(([path, mod]) => {
       const data = mod.default ?? mod;
-      return { id: path, name: data.name ?? 'Untitled', clues: withValues(data.clues ?? []) };
+      return { id: path, name: data.name ?? 'Untitled', ...(data.nameEs ? { es: data.nameEs } : {}), clues: withValues(data.clues ?? []) };
     });
 }
+
+// The built-in clues in Spanish, by their English text: for sheet rows whose Spanish cells are empty.
+const plain = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const known = new Map();
+Object.values(modules).forEach((mod) => {
+  const data = mod.default ?? mod;
+  (data.clues ?? []).forEach((c) => c.es && known.set(plain(c.clue), { category: data.nameEs, ...c.es }));
+});
+if (bundledFinal.es) known.set(plain(bundledFinal.clue), bundledFinal.es);
 
 const truthy = (v) => /^(true|yes|y|x|1|✓|✔)$/i.test(String(v ?? '').trim());
 
 // Turns sheet rows into { categories, final }.
 // Columns (header names are not case-sensitive, order doesn't matter):
 //   Category | Clue | Answer | Value | Daily Double | Image | Round
+// For players whose phone is in Spanish (optional; a blank cell shows the English there):
+//   Category (Spanish) | Clue (Spanish) | Answer (Spanish)
 // Clues are listed in tier order within each category. Categories appear on
 // the board in the order they first show up in the sheet. A row with
 // Round = "Final" is the Final Jeopardy clue.
@@ -69,6 +80,7 @@ export function fromRows(table) {
   }
 
   const byName = new Map();
+  const catEs = new Map();
   let final = null;
 
   for (const row of body) {
@@ -76,14 +88,17 @@ export function fromRows(table) {
     const clue = get(row, 'clue');
     const answer = get(row, 'answer');
     if (!category && !clue && !answer) continue; // blank row
+    const built = known.get(plain(clue)) ?? {};
+    const es = { category: get(row, 'categoryspanish') || built.category, clue: get(row, 'cluespanish') || built.clue, answer: get(row, 'answerspanish') || built.answer };
 
     if (/^final/i.test(get(row, 'round'))) {
-      final = { category, clue, answer };
+      final = { category, clue, answer, ...(es.category || es.clue || es.answer ? { es } : {}) };
       continue;
     }
     if (!category) continue;
 
-    const item = { clue, answer };
+    const item = { clue, answer, ...(es.clue || es.answer ? { es: { clue: es.clue, answer: es.answer } } : {}) };
+    if (es.category && !catEs.has(category)) catEs.set(category, es.category);
     const value = Number(get(row, 'value').replace(/[$,\s]/g, ''));
     if (get(row, 'value') && Number.isFinite(value)) item.value = value;
     if (truthy(get(row, 'dailydouble', 'dd', 'double'))) item.dailyDouble = true;
@@ -99,6 +114,7 @@ export function fromRows(table) {
   const cats = [...byName.entries()].map(([name, clues], i) => ({
     id: `sheet-${i}`,
     name,
+    ...(catEs.has(name) ? { es: catEs.get(name) } : {}),
     clues: withValues(clues),
   }));
   return { categories: cats, final };

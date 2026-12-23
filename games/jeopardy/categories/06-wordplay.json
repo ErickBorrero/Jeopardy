@@ -1,10 +1,11 @@
 {
   "name": "Word Nerds",
+  "nameEs": "Amantes de las palabras",
   "clues": [
-    { "clue": "A word that reads the same forwards and backwards, like \"level\".", "answer": "What is a palindrome?" },
-    { "clue": "This word describes a word with the opposite meaning of another.", "answer": "What is an antonym?" },
-    { "clue": "This figure of speech names a thing by imitating its sound, like \"buzz\" or \"sizzle\".", "answer": "What is onomatopoeia?" },
-    { "clue": "A group of crows is called this ominous word.", "answer": "What is a murder?" },
-    { "clue": "Ironically, this is the name for the fear of long words.", "answer": "What is hippopotomonstrosesquippedaliophobia?" }
+    { "clue": "A word that reads the same forwards and backwards, like \"level\".", "answer": "What is a palindrome?", "es": {"clue": "Una palabra que se lee igual al derecho y al revés, como \"reconocer\" (en inglés, \"level\").", "answer": "¿Qué es un palíndromo?"}},
+    { "clue": "This word describes a word with the opposite meaning of another.", "answer": "What is an antonym?", "es": {"clue": "Así se llama a una palabra que significa lo contrario de otra.", "answer": "¿Qué es un antónimo?"}},
+    { "clue": "This figure of speech names a thing by imitating its sound, like \"buzz\" or \"sizzle\".", "answer": "What is onomatopoeia?", "es": {"clue": "Esta figura nombra una cosa imitando su sonido, como \"zumbido\" o \"tictac\" (en inglés, \"buzz\").", "answer": "¿Qué es una onomatopeya?"}},
+    { "clue": "A group of crows is called this ominous word.", "answer": "What is a murder?", "es": {"clue": "En inglés, a un grupo de cuervos se le llama con esta palabra siniestra.", "answer": "¿Qué es \"a murder\" (un asesinato)?"}},
+    { "clue": "Ironically, this is the name for the fear of long words.", "answer": "What is hippopotomonstrosesquippedaliophobia?", "es": {"clue": "Irónicamente, así se llama el miedo a las palabras largas.", "answer": "¿Qué es hipopotomonstrosesquipedaliofobia?"}}
   ]
 }

@@ -1,5 +1,10 @@
 {
   "category": "World Capitals",
   "clue": "In 1960 this city became the capital of Brazil, replacing Rio de Janeiro.",
-  "answer": "What is Brasília?"
+  "answer": "What is Brasília?",
+  "es": {
+    "category": "Capitales del mundo",
+    "clue": "En 1960 esta ciudad se convirtió en la capital de Brasil, en lugar de Río de Janeiro.",
+    "answer": "¿Qué es Brasilia?"
+  }
 }

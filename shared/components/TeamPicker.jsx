@@ -3,6 +3,7 @@
 // Millionaire. Phones left off a team pick one on their phone when the game starts.
 
 import { useEffect } from 'react';
+import LangToggle from './LangToggle.jsx';
 import { restoreAllPhones, restorePhone, useBuzzHost } from '../phones/host.js';
 
 export const normName = (s) => (s || '').trim().toLowerCase();
@@ -99,9 +100,12 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
             {phones
               .filter((m) => teamOf(assign, m, count) === i)
               .map((m) => (
-                <button type="button" key={m} className="team-chip" title="Take off this team" onClick={() => putOn(m, null)}>
-                  📱 {m} ✕
-                </button>
+                <span key={m} className="team-chip-row">
+                  <button type="button" className="team-chip" title="Take off this team" onClick={() => putOn(m, null)}>
+                    📱 {m} ✕
+                  </button>
+                  <LangToggle name={m} />
+                </span>
               ))}
             {!phones.some((m) => teamOf(assign, m, count) === i) && <span className="muted">No phones on this team yet</span>}
           </div>
@@ -126,6 +130,7 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
             <div className="team-row phone-row" key={m}>
               <span className="phone-player">{m}</span>
               <span className="team-put">
+                <LangToggle name={m} />
                 {teamNames.map((_, i) => (
                   <button type="button" key={i} className="btn small" onClick={() => putOn(m, i)}>
                     → {label(i)}

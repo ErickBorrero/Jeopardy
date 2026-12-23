@@ -1,10 +1,13 @@
 // What each player's phone shows during Codenames.
 // Spymasters: the secret key (nobody else's phone gets it) and, on their turn, the clue form.
 // Guessers on the team whose turn it is: tap a card to point at it (everyone sees), then turn it over.
-// Everyone else: the board and what's happening. With the Spanish words, the phones are in Spanish.
+// Everyone else: the board and what's happening.
+// With the Spanish words, the phones are in Spanish. With any others, a player can put just their own phone
+// in Spanish: the same cards in the same places, with the English word small underneath.
 import { useMemo } from 'react';
 import Grid from './Grid.jsx';
 import { CLUE_TEXT, ClueForm, TEAM_CLASS, clueText } from './parts.jsx';
+import { spanishWords } from './game.js';
 import { useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './codenames.css';
@@ -52,10 +55,10 @@ const TEXT = {
     otherThinking: (team) => `El jefe de espías del equipo ${team} está pensando…`,
     shh: '¡Shh! No ayudes con la cara 😶',
     guessing: (team) => `El equipo ${team} está adivinando…`,
-    tapToPoint: 'Toca una carta para señalarla. ¡Habladlo!',
+    tapToPoint: 'Toca una carta para señalarla. ¡Platíquenlo!',
     turnOver: (w) => `Voltear ${w}`,
     endTurn: '✋ Ya está: terminar el turno',
-    left: (n) => (n == null ? 'Adivinad todas las que queráis' : `Quedan ${n} intento${n === 1 ? '' : 's'}`),
+    left: (n) => (n == null ? 'Adivinen todas las que quieran' : `Quedan ${n} intento${n === 1 ? '' : 's'}`),
     agentsLeft: (n) => `Quedan ${n}`,
     turn: (n, of) => `Turno ${n}${of ? ` de ${of}` : ''}`,
     timeUp: '⏱ ¡Se acabó el tiempo!',
@@ -68,10 +71,11 @@ const TEXT = {
   },
 };
 
-export default function CodenamesPhone({ game, send, onChangePlayer }) {
-  const x = game.extra ?? {};
+export default function CodenamesPhone({ game, send, onChangePlayer, es = false, langButton = null }) {
+  const raw = game.extra ?? {};
+  const x = es && raw.board ? { ...raw, board: raw.board.map((c) => (c.es ? { ...c, word: c.es, sub: c.word } : c)) } : raw;
   const me = game.you;
-  const lang = x.set === 'spanish' ? 'es' : 'en';
+  const lang = x.set === 'spanish' || es ? 'es' : 'en';
   const t = TEXT[lang];
   const ct = CLUE_TEXT[lang];
   const coop = x.mode === 'coop';
@@ -97,9 +101,12 @@ export default function CodenamesPhone({ game, send, onChangePlayer }) {
       <span>
         {mine?.name ?? game.teams[me]?.name} · <b>{teamLabel(myTeam)}</b>
       </span>
-      <button className="btn small" onClick={onChangePlayer} aria-label="Change player">
-        👤
-      </button>
+      <span className="phone-head-buttons">
+        {x.set !== 'spanish' && langButton}
+        <button className="btn small" onClick={onChangePlayer} aria-label={lang === "es" ? "Cambiar jugador" : "Change player"}>
+          👤
+        </button>
+      </span>
     </div>
   );
   const score = x.left ? (
@@ -156,7 +163,7 @@ export default function CodenamesPhone({ game, send, onChangePlayer }) {
   const spyName = players[spyNow]?.name ?? '';
   const problem = (w) => {
     const n = String(w).trim().toLowerCase();
-    const hit = (x.board ?? []).some((c, i) => !x.revealed?.[i] && (c.word.toLowerCase() === n || c.label?.toLowerCase() === n));
+    const hit = (x.board ?? []).some((c, i) => !x.revealed?.[i] && (c.word.toLowerCase() === n || c.label?.toLowerCase() === n || c.sub?.toLowerCase() === n || (es && spanishWords(c).includes(n))));
     return hit ? ct.onBoard : null;
   };
   const clueBar = x.phase === 'guess' && (

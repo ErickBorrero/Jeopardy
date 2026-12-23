@@ -40,6 +40,7 @@ import {
 } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
+import LangToggle from '../../shared/components/LangToggle.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import HereBar from '../../shared/components/HereBar.jsx';
@@ -216,7 +217,7 @@ export default function MillionaireApp() {
         g.players.forEach((_, i) => {
           const set = setOf(g, i);
           const q = qs[set];
-          if (q) byTeam[i] = { options: q.items, prompt: q.prompt, lang: set === 'spanish' ? 'es' : null };
+          if (q) byTeam[i] = { options: q.items, prompt: q.prompt, es: q.es, lang: set === 'spanish' ? 'es' : null };
         });
         startPoll({ kind: 'order', options: first.items, prompt: first.prompt, byTeam });
         return;
@@ -291,7 +292,7 @@ export default function MillionaireApp() {
     if (!HERE && buzzersWanted()) startHost();
   }, []);
   const h = game?.hot;
-  const extra = !game
+  let extra = !game
     ? null
     : game.phase === 'hot'
       ? {
@@ -300,6 +301,7 @@ export default function MillionaireApp() {
           playingFor: playingFor(game),
           question: h.q.question,
           answers: h.q.answers,
+          es: h.q.es ?? null,
           hidden: h.hidden,
           stage: h.stage,
           selected: h.selected,
@@ -312,6 +314,9 @@ export default function MillionaireApp() {
           ? { last: { ...game.last, name: game.players[game.last.player]?.name } }
           : null;
   if (extra && game.teams) extra.teams = true;
+  // Players on the Spanish questions: their phones are all in Spanish.
+  const spanish = game?.players.map((_, i) => i).filter((i) => setOf(game, i) === 'spanish') ?? [];
+  if (spanish.length) extra = { ...extra, spanish };
   const extraKey = JSON.stringify(extra);
   const teams = game?.players.map((p) => ({ name: p.name, score: p.total })) ?? [];
   const teamsKey = JSON.stringify(teams);
@@ -642,6 +647,7 @@ function MilSetup({ onStart, onPhones }) {
           {phonePlayers.map((n) => (
             <div className="team-row phone-row" key={`phone-${n}`}>
               <span className="phone-player">📱 {n}</span>
+              <LangToggle name={n} />
               <SetPicker value={setForName(n)} onChange={(s) => pickSetForName(n, s)} who={n} />
               <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
                 ✕

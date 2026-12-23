@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { Peer, STALE_MS, loadRelay, newRoomCode, peerIdFor } from './peer.js';
 import { playSound } from '../sounds.js';
+import { SPANISH_KINDS } from './langs.js';
 
 const CODE_KEY = 'jeopardy-room';
 const ON_KEY = 'jeopardy-buzzers-on';
@@ -32,6 +33,23 @@ let game = { phase: null, teams: [], kind: 'jeopardy', extra: null, secrets: nul
 // Host remote (a phone that runs the game, e.g. Family Feud): what it should show,
 // and who wants to hear about the buttons it presses.
 let hostInfo = null;
+// Which language each player's phone is in: { lowercased name: 'en' | 'es' }. Remembered on this computer.
+const LANG_KEY = 'phone-langs';
+let langs = {};
+try {
+  langs = JSON.parse(localStorage.getItem(LANG_KEY)) ?? {};
+} catch {
+  /* storage unavailable */
+}
+const langFor = (entry) => langs[nameKey(entry.name)] ?? entry.lang ?? 'en';
+function saveLang(name, lang) {
+  langs = { ...langs, [nameKey(name)]: lang };
+  try {
+    localStorage.setItem(LANG_KEY, JSON.stringify(langs));
+  } catch {
+    /* storage unavailable */
+  }
+}
 const remoteListeners = new Set();
 // Players' phones can send game actions too (e.g. Millionaire's contestant picking an answer).
 const playerListeners = new Set();
@@ -56,7 +74,7 @@ function emit(patch = {}) {
   state = {
     ...state,
     ...patch,
-    phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name })),
+    phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name, lang: langFor(c) })),
     remotes: [...conns.values()].filter((c) => c.role === 'host').length,
   };
   listeners.forEach((l) => l());
@@ -89,6 +107,12 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
     max: state.final.maxes[entry.team] ?? 0,
     wager: state.final.wagers[entry.team] ?? null,
     answer: state.final.answers[entry.team] ?? null,
+    // In Spanish: the clue once it's up on the TV, and its answer at the end.
+    es: state.final.es && {
+      category: state.final.es.category,
+      clue: state.final.stage === 'wager' ? null : state.final.es.clue,
+      solution: state.final.stage === 'done' ? state.final.es.answer : null,
+    },
   },
   poll: state.poll && {
     id: state.poll.id,
@@ -96,6 +120,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
     options: pollFor(state.poll, entry.team).options,
     prompt: pollFor(state.poll, entry.team).prompt,
     lang: pollFor(state.poll, entry.team).lang ?? null,
+    es: pollFor(state.poll, entry.team).es ?? null,
     hidden: state.poll.hidden,
     open: state.poll.open,
     excluded: state.poll.exclude.includes(entry.team),
@@ -105,6 +130,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
   secret: entry.team != null ? game.secrets?.[entry.team] ?? null : null,
   you: entry.team,
   me: entry.name,
+  lang: langFor(entry),
   shared: isShared(entry),
   buzzers: buzzerNames,
 });
@@ -198,8 +224,15 @@ function handle(id, msg) {
     // back: somebody opened the page or typed their name just now, so a removed player is back on
     // purpose. (A phone that only lost its connection for a moment stays removed.)
     if (msg.back) restorePhone(entry.name);
+    // A phone that was in Spanish somewhere else, unless this TV already knows better.
+    if (msg.lang === 'es' && entry.name && langs[nameKey(entry.name)] == null) saveLang(entry.name, 'es');
     emit();
     broadcast(); // everyone: another phone may be on this player now, or no longer
+  } else if (msg.type === 'lang') {
+    entry.lang = msg.lang === 'es' ? 'es' : 'en';
+    if (entry.name) saveLang(entry.name, entry.lang);
+    emit();
+    broadcast();
   } else if (msg.type === 'buzz') {
     const t = entry.team;
     const b = state.buzz;
@@ -334,6 +367,16 @@ export function restoreAllPhones() {
   if (state.removed.length) emit({ removed: [] });
 }
 
+// A player's phone language, by name (the 🌐 buttons on the TV).
+export const langOfPhone = (name) => langs[nameKey(name)] ?? 'en';
+export function setPhoneLang(name, lang) {
+  saveLang(name, lang === 'es' ? 'es' : 'en');
+  emit();
+  broadcast();
+}
+// Does the game on this TV have Spanish for the phones?
+export const speaksSpanish = () => SPANISH_KINDS.includes(game.kind);
+
 // Called by App whenever the game changes, so phones see the teams and scores.
 export function syncGame(phase, teams, kind = 'jeopardy', extra = null, secrets = null) {
   const names = teams.map((t) => ({ name: t.name, score: t.score }));
@@ -403,8 +446,9 @@ function setFinal(final) {
   emit({ final });
   broadcast();
 }
-export function startFinal(category, maxes) {
-  setFinal({ stage: 'wager', category, maxes, wagers: {}, answers: {} });
+// es: the same in Spanish, { category, clue, answer }, for the phones that want it.
+export function startFinal(category, maxes, es = null) {
+  setFinal({ stage: 'wager', category, es, maxes, wagers: {}, answers: {} });
 }
 export function setFinalStage(stage) {
   if (state.final) setFinal({ ...state.final, stage });

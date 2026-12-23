@@ -584,79 +584,79 @@
   },
   "spanish": {
     "1": [
-      ["¿De qué color es el cielo en un día despejado?", "Azul", "Verde", "Rojo", "Amarillo"],
-      ["¿Cuántos días tiene una semana?", "7", "5", "6", "10"],
-      ["¿Qué animal dice \"miau\"?", "El gato", "El perro", "La vaca", "El pato"]
+      ["Completa el refrán: \"En casa de herrero, ___\"", "cuchillo de palo", "clavo de plata", "puerta de acero", "martillo de oro"],
+      ["¿Cuál de estos países de Sudamérica no tiene salida al mar?", "Paraguay", "Venezuela", "Ecuador", "Uruguay"],
+      ["¿Quién era el papá de la Chilindrina en \"El Chavo del 8\"?", "Don Ramón", "El profesor Jirafales", "Jaimito el cartero", "El señor Barriga"]
     ],
     "2": [
-      ["¿Cuántos meses tiene un año?", "12", "10", "11", "13"],
-      ["¿Qué fruta es amarilla y alargada?", "El plátano", "La manzana", "La uva", "La fresa"],
-      ["¿Cuál es la estación más fría del año?", "El invierno", "El verano", "La primavera", "El otoño"]
+      ["¿Cuál de estos animales lleva las cinco vocales en su nombre?", "Murciélago", "Puercoespín", "Orangután", "Zarigüeya"],
+      ["¿Qué especia le da a la paella su color amarillo?", "El azafrán", "El comino", "La canela", "El orégano"],
+      ["¿A qué cantante mexicano llamaban \"El Divo de Juárez\"?", "Juan Gabriel", "José José", "Marco Antonio Solís", "Vicente Fernández"]
     ],
     "3": [
-      ["¿Cuántas patas tiene una araña?", "8", "6", "4", "10"],
-      ["¿En qué país están las pirámides de Giza?", "Egipto", "México", "Perú", "Grecia"],
-      ["¿Qué planeta es conocido como el planeta rojo?", "Marte", "Venus", "Júpiter", "Saturno"]
+      ["¿Qué se conmemora en México el 5 de mayo?", "La batalla de Puebla", "El Día de la Bandera", "La Independencia", "La Revolución"],
+      ["¿Cómo se llamaba el caballo de Don Quijote?", "Rocinante", "Platero", "Bucéfalo", "Babieca"],
+      ["¿Qué hierba es la base del chimichurri argentino?", "El perejil", "La albahaca", "La menta", "El cilantro"]
     ],
     "4": [
-      ["¿Cuál es la capital de España?", "Madrid", "Barcelona", "Sevilla", "Valencia"],
-      ["¿Cuántos lados tiene un triángulo?", "3", "4", "5", "6"],
-      ["¿Qué instrumento tiene teclas blancas y negras?", "El piano", "La guitarra", "El violín", "La trompeta"]
+      ["¿Qué país ganó el primer Mundial de fútbol, en 1930?", "Uruguay", "Italia", "Argentina", "Brasil"],
+      ["¿Qué isla comparten Haití y la República Dominicana?", "La Española", "Jamaica", "Martinica", "La Tortuga"],
+      ["¿Qué personaje de historieta creó el argentino Quino?", "Mafalda", "Patoruzú", "Condorito", "Mortadelo"]
     ],
     "5": [
-      ["¿Cuál es el océano más grande del mundo?", "El Pacífico", "El Atlántico", "El Índico", "El Ártico"],
-      ["¿Cuál es la capital de México?", "Ciudad de México", "Guadalajara", "Monterrey", "Cancún"],
-      ["¿Qué gas necesitamos respirar para vivir?", "Oxígeno", "Hidrógeno", "Helio", "Dióxido de carbono"]
+      ["¿De qué idioma vienen las palabras \"azúcar\", \"aceite\" y \"almohada\"?", "Del árabe", "Del griego", "Del hebreo", "Del latín"],
+      ["¿En qué pueblo ficticio ocurre \"Cien años de soledad\"?", "Macondo", "Santa María", "Aracataca", "Comala"],
+      ["¿Cuál era el verdadero nombre de Cantinflas?", "Mario Moreno", "Adalberto Martínez", "Germán Valdés", "Mario Kreutzberger"]
     ],
     "6": [
-      ["¿Quién escribió \"Don Quijote de la Mancha\"?", "Miguel de Cervantes", "Gabriel García Márquez", "Pablo Neruda", "Lope de Vega"],
-      ["¿Cuál es el animal terrestre más rápido?", "El guepardo", "El león", "El caballo", "La gacela"],
-      ["¿En qué continente está Argentina?", "América del Sur", "África", "Europa", "Asia"]
+      ["¿En qué país de África es oficial el español?", "Guinea Ecuatorial", "Mozambique", "Marruecos", "Angola"],
+      ["¿Quién compuso la salsa \"Pedro Navaja\"?", "Rubén Blades", "Óscar D'León", "Willie Colón", "Héctor Lavoe"],
+      ["¿Qué órgano produce la bilis?", "El hígado", "El bazo", "El páncreas", "La vesícula biliar"]
     ],
     "7": [
-      ["¿Cuántos jugadores tiene un equipo de fútbol en la cancha?", "11", "9", "10", "12"],
-      ["¿Cuál es el río más largo de América del Sur?", "El Amazonas", "El Orinoco", "El Paraná", "El Magdalena"],
-      ["¿Qué idioma se habla en Brasil?", "Portugués", "Español", "Francés", "Italiano"]
+      ["Según la Real Academia Española, ¿cuántas letras tiene el abecedario?", "27", "28", "26", "29"],
+      ["¿Cuál es el país más pequeño de América Central?", "El Salvador", "Belice", "Costa Rica", "Panamá"],
+      ["¿Qué portero hizo la famosa atajada del \"escorpión\" en Wembley?", "René Higuita", "Jorge Campos", "Óscar Córdoba", "José Luis Chilavert"]
     ],
     "8": [
-      ["¿Quién pintó \"La noche estrellada\"?", "Vincent van Gogh", "Pablo Picasso", "Claude Monet", "Salvador Dalí"],
-      ["¿Cuál es el planeta más grande del sistema solar?", "Júpiter", "Saturno", "Neptuno", "La Tierra"],
-      ["¿Cuál es la capital de Colombia?", "Bogotá", "Medellín", "Cali", "Cartagena"]
+      ["¿Cómo se llamaban las cuerdas con nudos que usaban los incas para llevar cuentas?", "Quipus", "Tambos", "Chasquis", "Ayllus"],
+      ["¿Quién compuso la canción \"Gracias a la vida\"?", "Violeta Parra", "Chavela Vargas", "Mercedes Sosa", "Víctor Jara"],
+      ["¿De qué país son los \"catrachos\"?", "Honduras", "El Salvador", "Guatemala", "Nicaragua"]
     ],
     "9": [
-      ["¿En qué año llegó Cristóbal Colón a América?", "1492", "1500", "1453", "1519"],
-      ["¿Cuál es la fórmula química del agua?", "H₂O", "CO₂", "O₂", "NaCl"],
-      ["¿Qué escritor colombiano ganó el Premio Nobel de Literatura en 1982?", "Gabriel García Márquez", "Jorge Luis Borges", "Mario Vargas Llosa", "Octavio Paz"]
+      ["¿Por cuál de estos países NO pasa la línea ecuatorial?", "Perú", "Colombia", "Kenia", "Brasil"],
+      ["¿Cuál de estas palabras está bien escrita?", "Idiosincrasia", "Ideosincracia", "Ideosincrasia", "Idiosincracia"],
+      ["¿Qué beisbolista fue el primer latinoamericano en el Salón de la Fama de Cooperstown?", "Roberto Clemente", "Luis Aparicio", "Orlando Cepeda", "Juan Marichal"]
     ],
     "10": [
-      ["¿Cuál es el país más grande de América del Sur?", "Brasil", "Argentina", "Perú", "Colombia"],
-      ["¿Cuántos huesos tiene el cuerpo humano adulto?", "206", "186", "226", "306"],
-      ["¿Qué civilización construyó Machu Picchu?", "Los incas", "Los mayas", "Los aztecas", "Los olmecas"]
+      ["¿Quién fue la primera persona de América Latina en ganar el Nobel de Literatura?", "Gabriela Mistral", "Pablo Neruda", "Miguel Ángel Asturias", "Octavio Paz"],
+      ["¿Qué animal aparece en el escudo de Perú?", "La vicuña", "El cóndor", "La alpaca", "La llama"],
+      ["¿Qué artista diseñó el logotipo de los dulces Chupa Chups?", "Salvador Dalí", "Pablo Picasso", "Joan Miró", "Andy Warhol"]
     ],
     "11": [
-      ["¿Cuál es la capital de Australia?", "Canberra", "Sídney", "Melbourne", "Perth"],
-      ["¿Quién pintó \"Las meninas\"?", "Diego Velázquez", "Francisco de Goya", "El Greco", "Joan Miró"],
-      ["¿Cuál es el metal más abundante en la corteza terrestre?", "El aluminio", "El hierro", "El cobre", "El oro"]
+      ["¿Quién compuso el bolero \"Bésame mucho\"?", "Consuelo Velázquez", "Agustín Lara", "María Grever", "Armando Manzanero"],
+      ["¿Qué tratado puso fin a la guerra entre México y Estados Unidos en 1848?", "Guadalupe Hidalgo", "La Mesilla", "Velasco", "Córdoba"],
+      ["¿Qué latinoamericano fue campeón mundial de ajedrez de 1921 a 1927?", "José Raúl Capablanca", "Carlos Torre", "Miguel Najdorf", "Óscar Panno"]
     ],
     "12": [
-      ["¿En qué país está casi todo el desierto de Atacama?", "Chile", "Perú", "Bolivia", "Argentina"],
-      ["¿Cuál es el hueso más largo del cuerpo humano?", "El fémur", "La tibia", "El húmero", "El radio"],
-      ["¿Qué científica ganó Premios Nobel en dos ciencias distintas?", "Marie Curie", "Rosalind Franklin", "Ada Lovelace", "Jane Goodall"]
+      ["¿En qué país nació la cantante Chavela Vargas?", "Costa Rica", "España", "México", "Cuba"],
+      ["¿Cuál de estas capitales está más al sur?", "Montevideo", "Buenos Aires", "Santiago de Chile", "Asunción"],
+      ["¿Qué novelista, autor de \"Doña Bárbara\", fue presidente de Venezuela?", "Rómulo Gallegos", "Andrés Eloy Blanco", "Arturo Uslar Pietri", "Miguel Otero Silva"]
     ],
     "13": [
-      ["¿Cuál es la capital de Canadá?", "Ottawa", "Toronto", "Montreal", "Vancouver"],
-      ["¿Qué lago comparten Perú y Bolivia?", "El Titicaca", "El Maracaibo", "El Nicaragua", "El Chapala"],
-      ["¿En qué año cayó el Muro de Berlín?", "1989", "1991", "1985", "1979"]
+      ["¿Quién fue la primera mujer elegida presidenta en un país de América Latina?", "Violeta Chamorro", "Michelle Bachelet", "Mireya Moscoso", "Isabel Perón"],
+      ["¿La cima de qué montaña es el punto más alejado del centro de la Tierra?", "El Chimborazo", "El Kilimanjaro", "El Aconcagua", "El Everest"],
+      ["¿Quién fue el primer actor latino en ganar un Óscar?", "José Ferrer", "Anthony Quinn", "César Romero", "Ricardo Montalbán"]
     ],
     "14": [
-      ["¿Qué elemento químico tiene el símbolo \"Au\"?", "El oro", "La plata", "El aluminio", "El argón"],
-      ["¿Qué poeta chileno escribió \"Veinte poemas de amor y una canción desesperada\"?", "Pablo Neruda", "Gabriela Mistral", "Octavio Paz", "Rubén Darío"],
-      ["¿Cuántos corazones tiene un pulpo?", "3", "1", "2", "4"]
+      ["¿Qué nave completó la primera vuelta al mundo, en 1522?", "La Victoria", "La San Antonio", "La Trinidad", "La Concepción"],
+      ["¿Qué ciudad fue la capital de España entre 1601 y 1606?", "Valladolid", "Toledo", "Burgos", "Sevilla"],
+      ["¿Quién inventó el autogiro, antecesor del helicóptero?", "Juan de la Cierva", "Leonardo Torres Quevedo", "Narcís Monturiol", "Isaac Peral"]
     ],
     "15": [
-      ["¿Cuál es la montaña más alta de América?", "El Aconcagua", "El Chimborazo", "El Denali", "El Pico de Orizaba"],
-      ["¿Qué país tiene más hablantes nativos de español?", "México", "España", "Colombia", "Estados Unidos"],
-      ["¿Qué planeta gira casi tumbado de lado?", "Urano", "Neptuno", "Saturno", "Venus"]
+      ["¿Qué elemento químico descubrió Andrés Manuel del Río en México en 1801?", "El vanadio", "El wolframio", "El galio", "El platino"],
+      ["¿Quién fue presidente de México por menos de una hora, en 1913?", "Pedro Lascuráin", "Eulalio Gutiérrez", "Francisco León de la Barra", "Victoriano Huerta"],
+      ["¿Quién fue el primer español en ganar un Premio Nobel, en 1904?", "José Echegaray", "Santiago Ramón y Cajal", "Jacinto Benavente", "Juan Ramón Jiménez"]
     ]
   },
   "bible": {
@@ -775,11 +775,11 @@
       ["Put these in order, fewest legs to most legs", "Snake 🐍", "Bird 🐦", "Dog 🐶", "Spider 🕷️"]
     ],
     "spanish": [
-      ["Ordena estos animales del más pequeño al más grande", "Hormiga", "Ratón", "Perro", "Caballo"],
-      ["Ordena estos números de menor a mayor", "Diez", "Veinte", "Cincuenta", "Cien"],
-      ["Ordena estos meses, empezando por el primero del año", "Enero", "Abril", "Julio", "Octubre"],
-      ["Ordena estos planetas, del más cercano al Sol al más lejano", "Mercurio", "Venus", "Tierra", "Marte"],
-      ["Ordena los días de la semana, empezando por el lunes", "Lunes", "Martes", "Miércoles", "Jueves"]
+      ["Ordena estos hechos, del más antiguo al más reciente", "Colón llega a América", "México se independiza", "Abre el Canal de Panamá", "El hombre llega a la Luna"],
+      ["Ordena estos países de norte a sur", "Guatemala", "Panamá", "Ecuador", "Uruguay"],
+      ["Ordena estos países del más grande al más pequeño", "Argentina", "México", "España", "Cuba"],
+      ["¿Quién nació primero? Ordénalos del más antiguo al más reciente", "Miguel de Cervantes", "Simón Bolívar", "Frida Kahlo", "Shakira"],
+      ["Ordena estas palabras como salen en el diccionario", "Nuez", "Ñame", "Oliva", "Papaya"]
     ],
     "bible": [
       ["Put these books in the order they appear in the Bible", "Genesis", "Exodus", "Leviticus", "Numbers"],

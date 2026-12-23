@@ -1,5 +1,5 @@
 // The 5×5 board, shared by the TV, the phones and the host remote.
-//   board:   [{ word, emoji? }]
+//   board:   [{ word, emoji?, sub? }]   sub: a small second line (the English word on a phone in Spanish)
 //   shown:   the key for turned-over cards (null for face-down ones; everything at the end)
 //   secret:  the whole key, for a spymaster (tints the face-down cards)
 //   points:  [{ index, name, mine }] who is pointing where
@@ -49,6 +49,7 @@ export default function Grid({ board, shown, secret, points = [], selected = nul
             <span className="cn-word" style={fit(c.word, c.emoji ? 11 : up ? (roomy ? 15 : 9) : roomy ? 21 : 15)}>
               {c.word}
             </span>
+            {c.sub && !up && <span className="cn-sub">{c.sub}</span>}
             {up && <span className="cn-cover-icon">{KEY_ICONS[up]}</span>}
             {ghost === 'a' && !up && <span className="cn-spy-icon">💀</span>}
             {here.length > 0 && (

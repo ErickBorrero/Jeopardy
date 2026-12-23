@@ -142,6 +142,7 @@ export default function ClueModal({ category, clue, isDouble, teams, active, max
       value: clue.value,
       text: clue.clue,
       answer: clue.answer,
+      es: { category: category.es, text: clue.es?.clue, answer: clue.es?.answer },
       isDouble,
       team: active,
       stage,

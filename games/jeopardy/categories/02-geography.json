@@ -1,10 +1,11 @@
 {
   "name": "World Geography",
+  "nameEs": "Geografía mundial",
   "clues": [
-    { "clue": "Flowing north through Egypt, this is the longest river in Africa.", "answer": "What is the Nile?" },
-    { "clue": "Canberra, not Sydney, is the capital of this country.", "answer": "What is Australia?" },
-    { "clue": "This mountain range runs through Russia and traditionally separates Europe from Asia.", "answer": "What are the Ural Mountains?" },
-    { "clue": "Located in Siberia, this is the deepest lake in the world.", "answer": "What is Lake Baikal?" },
-    { "clue": "This landlocked kingdom is completely surrounded by South Africa.", "answer": "What is Lesotho?" }
+    { "clue": "Flowing north through Egypt, this is the longest river in Africa.", "answer": "What is the Nile?", "es": {"clue": "Fluye hacia el norte por Egipto y es el río más largo de África.", "answer": "¿Qué es el Nilo?"}},
+    { "clue": "Canberra, not Sydney, is the capital of this country.", "answer": "What is Australia?", "es": {"clue": "Canberra, y no Sídney, es la capital de este país.", "answer": "¿Qué es Australia?"}},
+    { "clue": "This mountain range runs through Russia and traditionally separates Europe from Asia.", "answer": "What are the Ural Mountains?", "es": {"clue": "Esta cordillera cruza Rusia y separa tradicionalmente Europa de Asia.", "answer": "¿Qué son los montes Urales?"}},
+    { "clue": "Located in Siberia, this is the deepest lake in the world.", "answer": "What is Lake Baikal?", "es": {"clue": "Está en Siberia y es el lago más profundo del mundo.", "answer": "¿Qué es el lago Baikal?"}},
+    { "clue": "This landlocked kingdom is completely surrounded by South Africa.", "answer": "What is Lesotho?", "es": {"clue": "Este reino sin salida al mar está completamente rodeado por Sudáfrica.", "answer": "¿Qué es Lesoto?"}}
   ]
 }

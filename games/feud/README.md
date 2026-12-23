@@ -40,6 +40,9 @@ To use your own, add a tab named **Feud** to the Google Sheet. Import `sheet-sta
 
 Leave **Round** blank for a normal round, or write `Fast Money` for a Fast Money question. When the sheet has a Feud tab, it's used instead of the built-in questions.
 
+For players whose phone is in Spanish (🌐), add **Question (Spanish)** and **Answer 1 (Spanish)** to **Answer 8 (Spanish)**. The TV doesn't use them; an empty cell shows the English.
+The phone shows the question once it's on the TV, and only the answers that are up. In Fast Money the question is behind a button, so Player 2 doesn't see it early.
+
 **Sounds:** each one has a built-in version. To use your own files, put them in `public/sounds/feud/` and list them in `config.json`, for example
 `"sounds": { "ding": "/sounds/feud/feud-ding.mp3", "strike": "/sounds/feud/feud-strike.mp3" }`.
 Sound names: `intro` (loops on the setup screen), `roundMusic` (quiet background music during each round; empty uses the intro song, `"off"` turns it off; `roundMusicVolume` sets how loud, 0–1, default 0.2), `buzz` (a phone buzzes in during the face-off; without it, the shared buzz sound is used), `ding` (answer revealed), `strike` (the big X), `roundWin`, `youSaid` (a Fast Money answer is shown, before its points), `duplicate` (Fast Money "Duplicate!" button), `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.

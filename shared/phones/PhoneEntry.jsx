@@ -2,6 +2,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Peer, hasRelay, keepAlive, loadRelay, peerIdFor } from './peer.js';
 import { fmt } from '../format.js';
+import { FeudEs, JeopardyEs, LangButton, PHONE_TEXT, SPANISH_KINDS } from './spanish.jsx';
 import Celebration from '../components/Celebration.jsx';
 import MillionairePhone from '../../games/millionaire/Phone.jsx';
 import ChainPhone from '../../games/chain/Phone.jsx';
@@ -25,6 +26,7 @@ const isSolo = (game) => SOLO_KINDS.includes(game.kind) && !game.extra?.teams;
 
 const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
+const LANG_KEY = 'phone-lang'; // this phone's own choice, for the next TV it joins
 const PENALTY_MS = 750;
 
 // Opened without a code (e.g. from the "join from a phone" link): ask for it.
@@ -92,7 +94,7 @@ function BuzzerPhone({ code }) {
   const send = (msg) => connRef.current?.open && connRef.current.send(msg);
   const sendJoin = (conn, msg) => {
     if (!conn?.open) return;
-    conn.send({ type: 'join', ...msg, back: backRef.current });
+    conn.send({ type: 'join', ...msg, back: backRef.current, lang: localStorage.getItem(LANG_KEY) });
     backRef.current = false;
   };
 
@@ -138,6 +140,22 @@ function BuzzerPhone({ code }) {
     send({ type: 'wager', amount: n });
     setWagerSent(true);
   };
+
+  // In Spanish? The TV keeps each player's language; before it has our name, this phone's last choice counts.
+  const [ownLang, setOwnLang] = useState(() => localStorage.getItem(LANG_KEY) || 'en');
+  const lang = game?.me ? game.lang : ownLang;
+  // Millionaire: whoever plays the Spanish questions gets the whole phone in Spanish.
+  const spanishSet = Boolean(game?.extra?.spanish?.includes(game.you));
+  const es = spanishSet || (lang === 'es' && (!game || SPANISH_KINDS.includes(game.kind)));
+  const t = PHONE_TEXT[es ? 'es' : 'en'];
+  const saveLang = (l) => {
+    localStorage.setItem(LANG_KEY, l);
+    setOwnLang(l);
+  };
+  // The TV changed it for us.
+  useEffect(() => {
+    if (game?.me && game.lang && game.lang !== ownLang) saveLang(game.lang);
+  }, [game?.me, game?.lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // This browser opened the game in another tab (or reconnected there): this tab stands aside
   // until "Use this tab" is pressed. reclaim (re)starts the connection.
@@ -299,18 +317,20 @@ function BuzzerPhone({ code }) {
     );
   }
 
+  const langButton = game && !spanishSet && SPANISH_KINDS.includes(game.kind) ? <LangButton es={es} send={send} onChange={saveLang} /> : null;
+
   if (status !== 'connected' || !game) {
     return (
       <div className="phone">
-        <div className="phone-code">Game {code}</div>
+        <div className="phone-code">{t.game} {code}</div>
         <p className="phone-msg">
           {status === 'missing'
-            ? "Can't find this game yet. Make sure buzzers are turned on on the TV."
+            ? t.missing
             : status === 'offline'
-              ? "Can't connect. Check this phone's Wi-Fi or internet."
+              ? t.offline
               : attempts > 1
-                ? `Still trying to reach the TV (try ${attempts})…`
-                : 'Connecting…'}
+                ? t.trying(attempts)
+                : t.connecting}
         </p>
         {status === 'connecting' && attempts > 3 && !hasRelay() && (
           <p className="muted">
@@ -325,31 +345,33 @@ function BuzzerPhone({ code }) {
     if (!registered) {
       return (
         <form className="phone" onSubmit={register}>
-          <h1 className="phone-title">Who's playing?</h1>
+          <h1 className="phone-title">{t.who}</h1>
           <input
             className="name-input"
             value={player}
             maxLength={20}
-            placeholder="Your name"
-            aria-label="Your name"
+            placeholder={t.name}
+            aria-label={t.name}
             autoComplete="off"
             onChange={(e) => setPlayer(e.target.value)}
             autoFocus
           />
           <button className="btn primary phone-team" type="submit" disabled={!player.trim()}>
-            Join the game
+            {t.join}
           </button>
+          {langButton}
         </form>
       );
     }
     return (
       <div className="phone">
-        <h1 className="phone-title">You're in, {player.trim()}!</h1>
-        <p className="phone-msg">Look for your name on the TV. Waiting for the game to start…</p>
-        {game.shared && <p className="notice">Another phone is also called {player.trim()}. One of you should pick a different name.</p>}
+        <h1 className="phone-title">{t.youreIn(player.trim())}</h1>
+        <p className="phone-msg">{t.waitStart}</p>
+        {game.shared && <p className="notice">{t.sameName(player.trim())}</p>}
         <button className="btn small" onClick={() => setRegistered(false)}>
-          Change name
+          {t.changeName}
         </button>
+        {langButton}
       </div>
     );
   }
@@ -358,34 +380,35 @@ function BuzzerPhone({ code }) {
     const named = player.trim().length > 0;
     return (
       <div className="phone">
-        <h1 className="phone-title">{isSolo(game) ? 'Which player are you?' : 'Pick your team'}</h1>
+        <h1 className="phone-title">{isSolo(game) ? t.whichPlayer : t.pickTeam}</h1>
         <input
           className="name-input"
           value={player}
           maxLength={20}
-          placeholder="Your name"
-          aria-label="Your name"
+          placeholder={t.name}
+          aria-label={t.name}
           autoComplete="off"
           onChange={(e) => setPlayer(e.target.value)}
         />
         <p className="phone-msg">
-          {isSolo(game) ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
+          {isSolo(game) ? (named ? t.tapName : t.typeTapName) : named ? t.nowTeam : t.typeTeam}
         </p>
         <div className="phone-teams">
-          {game.teams.map((t, i) => (
+          {game.teams.map((team, i) => (
             <button
               key={i}
               className="btn phone-team"
               disabled={!named}
               onClick={() => {
                 setRegistered(true);
-                joinTeam(i, t.name);
+                joinTeam(i, team.name);
               }}
             >
-              {t.name}
+              {team.name}
             </button>
           ))}
         </div>
+        {langButton}
       </div>
     );
   }
@@ -402,9 +425,12 @@ function BuzzerPhone({ code }) {
         {player.trim() && player.trim().toLowerCase() !== me.name.trim().toLowerCase() && <>{player.trim()} · </>}
         {me.name} · <strong>{money(me.score)}</strong>
       </span>
-      <button className="btn small" onClick={() => joinTeam(null, '')}>
-        Change team
-      </button>
+      <span className="phone-head-buttons">
+        {langButton}
+        <button className="btn small" onClick={() => joinTeam(null, '')}>
+          {es ? t.changeTeam : 'Change team'}
+        </button>
+      </span>
     </div>
   );
   // Two phones on one player: they'd share a card, a spymaster's key, a pair of legs…
@@ -424,7 +450,7 @@ function BuzzerPhone({ code }) {
     );
 
   // Who Wants to Be a Millionaire has its own phone screens (the winner screen below is shared).
-  if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} />;
+  if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} es={es} />;
   // Chain Reaction too.
   if (game.kind === 'chain' && game.phase !== 'over') return <ChainPhone game={game} send={send} head={head} />;
   // And Word Ladder.
@@ -432,7 +458,7 @@ function BuzzerPhone({ code }) {
   // Wavelength: everyone is on one family team, and each phone is one player (game over included).
   if (game.kind === 'wavelength') return solo(<WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
   // Codenames: each phone is one player too (Red / Blue is part of the game, not the phone's team).
-  if (game.kind === 'codenames') return solo(<CodenamesPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
+  if (game.kind === 'codenames') return solo(<CodenamesPhone game={game} send={send} es={es} langButton={langButton} onChangePlayer={() => joinTeam(null, '')} />);
 
   // Bingo: each phone is one player's card.
   if (game.kind === 'bingo') return solo(<BingoPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
@@ -475,12 +501,13 @@ function BuzzerPhone({ code }) {
       >
         {head}
         <div className="daily-double phone-dd">DAILY DOUBLE!</div>
+        {es && game.extra?.clue && <JeopardyEs clue={game.extra.clue} />}
         {wagerSent ? (
-          <p className="phone-msg">Wager sent! Look at the TV.</p>
+          <p className="phone-msg">{t.wagerSent}</p>
         ) : (
           <>
             <p className="phone-msg">
-              How much will you wager?
+              {t.howMuch}
               <br />
               <span className="muted">
                 {fmt(w.min)} – {fmt(w.max)}
@@ -499,10 +526,10 @@ function BuzzerPhone({ code }) {
             />
             <div className="row">
               <button className="btn primary" type="submit" disabled={!valid}>
-                Lock in wager
+                {t.lockWager}
               </button>
               <button className="btn" type="button" onClick={() => sendWager(w.max)}>
-                True Daily Double ({fmt(w.max)})
+                {t.trueDD} ({fmt(w.max)})
               </button>
             </div>
           </>
@@ -520,11 +547,11 @@ function BuzzerPhone({ code }) {
       const valid = finalWager !== '' && Number.isInteger(n) && n >= 0 && n <= f.max;
       body =
         f.max === 0 ? (
-          <p className="phone-msg">You have {fmt(me.score)}, so you can't wager. You can still answer the clue!</p>
+          <p className="phone-msg">{t.cantWager(fmt(me.score))}</p>
         ) : f.wager != null ? (
           <>
-            <p className="phone-msg">Wager locked in: {fmt(f.wager)}</p>
-            <p className="muted">Wait for the clue on the TV</p>
+            <p className="phone-msg">{t.lockedWager(fmt(f.wager))}</p>
+            <p className="muted">{t.waitClue}</p>
           </>
         ) : (
           <form
@@ -535,9 +562,9 @@ function BuzzerPhone({ code }) {
             }}
           >
             <p className="phone-msg">
-              How much will you wager?
+              {t.howMuch}
               <br />
-              <span className="muted">$0 – {fmt(f.max)} (kept secret until everyone's in)</span>
+              <span className="muted">$0 – {fmt(f.max)} {t.secret}</span>
             </p>
             <input
               className="wager-input"
@@ -551,10 +578,10 @@ function BuzzerPhone({ code }) {
             />
             <div className="row">
               <button className="btn primary" type="submit" disabled={!valid}>
-                Lock in wager
+                {t.lockWager}
               </button>
               <button className="btn" type="button" onClick={() => send({ type: 'finalWager', amount: f.max })}>
-                All in ({fmt(f.max)})
+                {t.allIn} ({fmt(f.max)})
               </button>
             </div>
           </form>
@@ -570,35 +597,35 @@ function BuzzerPhone({ code }) {
             setEditingAnswer(false);
           }}
         >
-          <p className="phone-msg">Type your answer</p>
+          <p className="phone-msg">{t.typeAnswer}</p>
           <textarea
             className="answer-input"
             value={finalAnswer}
             maxLength={120}
             rows={3}
-            placeholder="What is…"
+            placeholder={t.whatIs}
             onChange={(e) => setFinalAnswer(e.target.value)}
             autoFocus
           />
           <button className="btn primary" type="submit" disabled={!finalAnswer.trim()}>
-            Submit answer
+            {t.submit}
           </button>
         </form>
       );
     } else if (f.stage === 'answer') {
       body = (
         <>
-          <p className="phone-msg">Answer sent ✓</p>
+          <p className="phone-msg">{t.answerSent}</p>
           <div className="phone-answer">{f.answer}</div>
           <button className="btn small" onClick={() => setEditingAnswer(true)}>
-            Change answer
+            {t.changeAnswer}
           </button>
         </>
       );
     } else {
       body = (
         <>
-          <p className="phone-msg">Answers are in! Look at the TV 📺</p>
+          <p className="phone-msg">{t.answersIn}</p>
           {f.answer && <div className="phone-answer">{f.answer}</div>}
         </>
       );
@@ -607,7 +634,13 @@ function BuzzerPhone({ code }) {
       <div className="phone">
         {head}
         <div className="daily-double phone-dd">FINAL JEOPARDY!</div>
-        <div className="phone-code">{f.category}</div>
+        <div className="phone-code">{es ? f.es?.category ?? f.category : f.category}</div>
+        {es && f.es?.clue && (
+          <div className="phone-es">
+            <p className="phone-es-q">{f.es.clue}</p>
+            {f.es.solution && <p className="phone-es-a">{f.es.solution}</p>}
+          </div>
+        )}
         {body}
       </div>
     );
@@ -615,17 +648,16 @@ function BuzzerPhone({ code }) {
 
   // Game over: celebrate on the winners' phones.
   if (game.phase === 'over') {
-    const top = Math.max(...game.teams.map((t) => t.score));
+    const top = Math.max(...game.teams.map((x) => x.score));
     const won = me.score === top;
-    const place = game.teams.filter((t) => t.score > me.score).length + 1;
-    const suffix = ['th', 'st', 'nd', 'rd'][place % 100 > 10 && place % 100 < 14 ? 0 : place % 10 < 4 ? place % 10 : 0];
+    const place = game.teams.filter((x) => x.score > me.score).length + 1;
     return (
       <div className="phone">
         {won && <Celebration duration={10000} />}
         {head}
-        <div className={`buzzer ${won ? 'won' : 'lost'} static`}>{won ? 'YOU WON!' : 'Game over'}</div>
+        <div className={`buzzer ${won ? 'won' : 'lost'} static`}>{won ? t.youWon : t.gameOver}</div>
         <p className="phone-msg">
-          {won ? `🎉 Champion with ${money(me.score)}!` : `${place}${suffix} place with ${money(me.score)}`}
+          {won ? t.champion(money(me.score)) : t.place(place, money(me.score))}
         </p>
       </div>
     );
@@ -637,58 +669,87 @@ function BuzzerPhone({ code }) {
   const notUp = upName != null && !amUp;
 
   let look = 'wait';
-  let label = 'Get ready';
-  let sub = earlyLock ? 'Wait for BUZZ! Tapping early locks you out for a moment.' : 'Wait for BUZZ!';
+  let label = t.getReady;
+  let sub = earlyLock ? t.waitLock : t.wait;
   if (w) {
-    label = 'Daily Double';
-    sub = `${game.teams[w.team]?.name} is wagering`;
+    label = t.dd;
+    sub = t.isWagering(game.teams[w.team]?.name);
   } else if (game.phase === 'final') {
-    sub = 'Final Jeopardy: no buzzing';
+    sub = t.finalNoBuzz;
   } else if (feud && game.phase === 'faceoffReady') {
     // Face-off coming up: the two players go to the front; the question is still hidden.
-    const ups = game.teams.map((t, i) => game.buzzers?.[i] ?? t.name);
-    label = 'Face-off!';
-    sub = amUp ? "You're up! Get to the front. Buzz the moment the question appears." : `${ups[0]} vs ${ups[1]}`;
+    const ups = game.teams.map((x, i) => game.buzzers?.[i] ?? x.name);
+    label = t.faceoff;
+    sub = amUp ? t.youreUp : `${ups[0]} vs ${ups[1]}`;
     if (amUp) look = 'up';
   } else if (feud && game.phase === 'faceoff' && notUp) {
-    label = 'Watch the TV';
-    sub = `${game.buzzers[game.you]} is facing off for your team`;
+    label = t.watchTv;
+    sub = t.facingOff(game.buzzers[game.you]);
   } else if (feud && game.phase !== 'faceoff') {
-    label = 'Watch the TV';
-    sub = game.phase === 'fast' ? 'Fast Money: no buzzing' : 'Buzzing opens for the face-off';
+    label = t.watchTv;
+    sub = game.phase === 'fast' ? t.fastNoBuzz : t.buzzOpens;
   } else if (game.phase === 'over') {
-    label = 'Game over';
+    label = t.gameOver;
     sub = '';
   } else if (b.winner === game.you) {
     look = 'won';
-    label = "YOU'RE IN!";
-    sub = 'Answer now!';
+    label = t.in;
+    sub = t.answerNow;
   } else if (b.winner != null) {
     look = 'lost';
-    label = 'Too slow';
+    label = t.tooSlow;
     const team = game.teams[b.winner]?.name;
-    sub = `${b.winnerName ? `${b.winnerName} (${team})` : team} buzzed in`;
+    sub = t.buzzedIn(b.winnerName ? `${b.winnerName} (${team})` : team);
   } else if (b.lockedOut.includes(game.you)) {
     look = 'out';
-    label = 'Locked out';
-    sub = 'Your team already answered';
+    label = t.lockedOut;
+    sub = t.alreadyAnswered;
   } else if (b.open) {
     look = 'open';
-    label = 'BUZZ!';
+    label = t.buzz;
     sub = '';
   }
 
+  // In Spanish: the question goes along with the buzzer.
+  const x = game.extra ?? {};
+  const spanish = !es ? null : feud ? x.fast ? <FastEs key={x.fast.player} fast={x.fast} /> : <FeudEs question={x.question} answers={x.answers} /> : <JeopardyEs board={x.board} clue={x.clue} />;
   return (
-    <div className="phone">
+    <div className={`phone ${spanish ? 'with-es' : ''}`}>
       {head}
+      {spanish}
       <button
         className={`buzzer ${locked ? 'penalty' : look}`}
         onPointerDown={buzz}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {locked ? 'Too early! 🔒' : label}
+        {locked ? t.tooEarly : label}
       </button>
-      <p className="phone-msg">{locked ? 'Locked for a moment. Wait for BUZZ!' : sub}</p>
+      <p className="phone-msg">{locked ? t.lockedMoment : sub}</p>
+    </div>
+  );
+}
+
+// Fast Money: Player 2 waits in another room with their phone, so the questions only show when the player
+// who's answering asks for them.
+function FastEs({ fast }) {
+  const [open, setOpen] = useState(false);
+  if (!fast.question) return null;
+  if (!open)
+    return (
+      <div className="phone-es">
+        <p>¿Estás respondiendo tú? Puedes ver las preguntas en español.</p>
+        <p className="muted">Si eres el otro jugador, ¡no mires!</p>
+        <button className="btn primary" onClick={() => setOpen(true)}>
+          Soy yo: ver las preguntas
+        </button>
+      </div>
+    );
+  return (
+    <div className="phone-es">
+      <div className="phone-es-cat">
+        Pregunta {fast.idx + 1} de {fast.count}
+      </div>
+      <p className="phone-es-q">{fast.question}</p>
     </div>
   );
 }

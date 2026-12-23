@@ -2,1289 +2,1600 @@
  "rounds": [
   {
    "question": "Name something people do right before going to bed",
+   "es": "Di algo que la gente hace justo antes de acostarse",
    "answers": [
     {
      "text": "Brush teeth",
+     "es": "Cepillarse los dientes",
      "points": 38
     },
     {
      "text": "Check phone",
+     "es": "Revisar el teléfono",
      "points": 22
     },
     {
      "text": "Read",
+     "es": "Leer",
      "points": 12
     },
     {
      "text": "Use the bathroom",
+     "es": "Ir al baño",
      "points": 9
     },
     {
      "text": "Watch TV",
+     "es": "Ver la tele",
      "points": 7
     },
     {
      "text": "Set an alarm",
+     "es": "Poner la alarma",
      "points": 5
     },
     {
      "text": "Pray",
+     "es": "Rezar",
      "points": 3
     }
    ]
   },
   {
    "question": "Name a food that's messy to eat",
+   "es": "Di una comida con la que uno se ensucia",
    "answers": [
     {
      "text": "Ribs",
+     "es": "Costillas",
      "points": 30
     },
     {
      "text": "Spaghetti",
+     "es": "Espagueti",
      "points": 24
     },
     {
      "text": "Tacos",
+     "es": "Tacos",
      "points": 15
     },
     {
      "text": "Wings",
+     "es": "Alitas",
      "points": 12
     },
     {
      "text": "Burgers",
+     "es": "Hamburguesas",
      "points": 8
     },
     {
      "text": "Corn on the cob",
+     "es": "Elote (mazorca)",
      "points": 5
     }
    ]
   },
   {
    "question": "Name something you'd find in a junk drawer",
+   "es": "Di algo que encontrarías en el cajón de los cachivaches",
    "answers": [
     {
      "text": "Batteries",
+     "es": "Pilas",
      "points": 26
     },
     {
      "text": "Rubber bands",
+     "es": "Ligas (gomitas)",
      "points": 18
     },
     {
      "text": "Pens",
+     "es": "Bolígrafos",
      "points": 16
     },
     {
      "text": "Tape",
+     "es": "Cinta adhesiva",
      "points": 12
     },
     {
      "text": "Keys",
+     "es": "Llaves",
      "points": 10
     },
     {
      "text": "Scissors",
+     "es": "Tijeras",
      "points": 8
     },
     {
      "text": "Takeout menus",
+     "es": "Menús para llevar",
      "points": 4
     }
    ]
   },
   {
    "question": "Name a reason you might be late for work",
+   "es": "Di una razón para llegar tarde al trabajo",
    "answers": [
     {
      "text": "Traffic",
+     "es": "El tráfico",
      "points": 40
     },
     {
      "text": "Overslept",
+     "es": "Me quedé dormido",
      "points": 30
     },
     {
      "text": "Car trouble",
+     "es": "Problemas con el auto",
      "points": 12
     },
     {
      "text": "Kids",
+     "es": "Los niños",
      "points": 8
     },
     {
      "text": "Weather",
+     "es": "El clima",
      "points": 5
     }
    ]
   },
   {
    "question": "Name something people are afraid of",
+   "es": "Di algo que le da miedo a la gente",
    "answers": [
     {
      "text": "Spiders",
+     "es": "Arañas",
      "points": 32
     },
     {
      "text": "Snakes",
+     "es": "Serpientes",
      "points": 22
     },
     {
      "text": "Heights",
+     "es": "Las alturas",
      "points": 18
     },
     {
      "text": "Clowns",
+     "es": "Payasos",
      "points": 10
     },
     {
      "text": "The dark",
+     "es": "La oscuridad",
      "points": 8
     },
     {
      "text": "Dying",
+     "es": "Morir",
      "points": 4
     }
    ]
   },
   {
    "question": "Name an animal you'd see on a farm",
+   "es": "Di un animal que verías en una granja",
    "answers": [
     {
      "text": "Cow",
+     "es": "Vaca",
      "points": 36
     },
     {
      "text": "Pig",
+     "es": "Cerdo",
      "points": 22
     },
     {
      "text": "Horse",
+     "es": "Caballo",
      "points": 16
     },
     {
      "text": "Chicken",
+     "es": "Gallina",
      "points": 12
     },
     {
      "text": "Sheep",
+     "es": "Oveja",
      "points": 7
     },
     {
      "text": "Goat",
+     "es": "Cabra",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something you take on a beach vacation",
+   "es": "Di algo que llevas de vacaciones a la playa",
    "answers": [
     {
      "text": "Sunscreen",
+     "es": "Protector solar",
      "points": 34
     },
     {
      "text": "Towel",
+     "es": "Toalla",
      "points": 24
     },
     {
      "text": "Swimsuit",
+     "es": "Traje de baño",
      "points": 18
     },
     {
      "text": "Sunglasses",
+     "es": "Lentes de sol",
      "points": 10
     },
     {
      "text": "Umbrella",
+     "es": "Sombrilla",
      "points": 6
     },
     {
      "text": "Cooler",
+     "es": "Hielera",
      "points": 4
     }
    ]
   },
   {
    "question": "Name a word that comes after \"birthday\"",
+   "es": "Di una palabra que va con \"de cumpleaños\"",
    "answers": [
     {
      "text": "Cake",
+     "es": "Pastel",
      "points": 42
     },
     {
      "text": "Party",
+     "es": "Fiesta",
      "points": 30
     },
     {
      "text": "Present",
+     "es": "Regalo",
      "points": 12
     },
     {
      "text": "Card",
+     "es": "Tarjeta",
      "points": 8
     },
     {
      "text": "Suit",
+     "es": "Traje (\"birthday suit\": desnudo)",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something that has a lot of buttons",
+   "es": "Di algo que tiene muchos botones",
    "answers": [
     {
      "text": "Remote",
+     "es": "Control remoto",
      "points": 40
     },
     {
      "text": "Keyboard",
+     "es": "Teclado",
      "points": 22
     },
     {
      "text": "Phone",
+     "es": "Teléfono",
      "points": 12
     },
     {
      "text": "Shirt",
+     "es": "Camisa",
      "points": 10
     },
     {
      "text": "Calculator",
+     "es": "Calculadora",
      "points": 8
     },
     {
      "text": "Elevator",
+     "es": "Ascensor",
      "points": 4
     }
    ]
   },
   {
    "question": "Name a place where you have to be quiet",
+   "es": "Di un lugar donde hay que estar callado",
    "answers": [
     {
      "text": "Library",
+     "es": "Biblioteca",
      "points": 55
     },
     {
      "text": "Church",
+     "es": "Iglesia",
      "points": 18
     },
     {
      "text": "Hospital",
+     "es": "Hospital",
      "points": 10
     },
     {
      "text": "Movie theater",
+     "es": "Cine",
      "points": 8
     },
     {
      "text": "Test room",
+     "es": "Salón de examen",
      "points": 5
     }
    ]
   },
   {
    "question": "Name something parents always tell their kids to do",
+   "es": "Di algo que los padres siempre les dicen a sus hijos que hagan",
    "answers": [
     {
      "text": "Clean your room",
+     "es": "Limpia tu cuarto",
      "points": 34
     },
     {
      "text": "Do your homework",
+     "es": "Haz la tarea",
      "points": 22
     },
     {
      "text": "Eat your vegetables",
+     "es": "Cómete las verduras",
      "points": 14
     },
     {
      "text": "Go to bed",
+     "es": "Vete a dormir",
      "points": 12
     },
     {
      "text": "Brush your teeth",
+     "es": "Cepíllate los dientes",
      "points": 8
     },
     {
      "text": "Say please and thank you",
+     "es": "Di por favor y gracias",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a pizza topping",
+   "es": "Di un ingrediente para la pizza",
    "answers": [
     {
      "text": "Pepperoni",
+     "es": "Pepperoni",
      "points": 45
     },
     {
      "text": "Sausage",
+     "es": "Salchicha",
      "points": 15
     },
     {
      "text": "Mushrooms",
+     "es": "Champiñones",
      "points": 12
     },
     {
      "text": "Extra cheese",
+     "es": "Queso extra",
      "points": 9
     },
     {
      "text": "Onions",
+     "es": "Cebolla",
      "points": 6
     },
     {
      "text": "Peppers",
+     "es": "Pimientos",
      "points": 5
     },
     {
      "text": "Pineapple",
+     "es": "Piña",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something people lose all the time",
+   "es": "Di algo que la gente pierde a cada rato",
    "answers": [
     {
      "text": "Keys",
+     "es": "Llaves",
      "points": 48
     },
     {
      "text": "Phone",
+     "es": "Teléfono",
      "points": 20
     },
     {
      "text": "Glasses",
+     "es": "Lentes",
      "points": 10
     },
     {
      "text": "TV remote",
+     "es": "Control de la tele",
      "points": 9
     },
     {
      "text": "Wallet",
+     "es": "Billetera",
      "points": 7
     },
     {
      "text": "Socks",
+     "es": "Calcetines",
      "points": 3
     }
    ]
   },
   {
    "question": "Name a sport played with a ball",
+   "es": "Di un deporte que se juega con pelota",
    "answers": [
     {
      "text": "Basketball",
+     "es": "Baloncesto",
      "points": 30
     },
     {
      "text": "Football",
+     "es": "Fútbol americano",
      "points": 26
     },
     {
      "text": "Baseball",
+     "es": "Béisbol",
      "points": 18
     },
     {
      "text": "Soccer",
+     "es": "Fútbol (soccer)",
      "points": 14
     },
     {
      "text": "Tennis",
+     "es": "Tenis",
      "points": 6
     },
     {
      "text": "Golf",
+     "es": "Golf",
      "points": 3
     }
    ]
   },
   {
    "question": "Name something you see at a wedding",
+   "es": "Di algo que ves en una boda",
    "answers": [
     {
      "text": "Bride",
+     "es": "La novia",
      "points": 30
     },
     {
      "text": "Cake",
+     "es": "Pastel",
      "points": 22
     },
     {
      "text": "Flowers",
+     "es": "Flores",
      "points": 16
     },
     {
      "text": "Rings",
+     "es": "Anillos",
      "points": 12
     },
     {
      "text": "Dress",
+     "es": "El vestido",
      "points": 8
     },
     {
      "text": "Officiant",
+     "es": "Quien los casa",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a job where you wear a uniform",
+   "es": "Di un trabajo en el que se usa uniforme",
    "answers": [
     {
      "text": "Police officer",
+     "es": "Policía",
      "points": 34
     },
     {
      "text": "Nurse or doctor",
+     "es": "Enfermero o médico",
      "points": 22
     },
     {
      "text": "Firefighter",
+     "es": "Bombero",
      "points": 16
     },
     {
      "text": "Military",
+     "es": "Militar",
      "points": 12
     },
     {
      "text": "Mail carrier",
+     "es": "Cartero",
      "points": 6
     },
     {
      "text": "Chef",
+     "es": "Chef",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something that gets really hot",
+   "es": "Di algo que se pone muy caliente",
    "answers": [
     {
      "text": "Stove",
+     "es": "La estufa",
      "points": 34
     },
     {
      "text": "Oven",
+     "es": "El horno",
      "points": 20
     },
     {
      "text": "The sun",
+     "es": "El sol",
      "points": 16
     },
     {
      "text": "Coffee",
+     "es": "El café",
      "points": 10
     },
     {
      "text": "Car seat",
+     "es": "El asiento del auto",
      "points": 8
     },
     {
      "text": "Iron",
+     "es": "La plancha",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a superhero",
+   "es": "Di un superhéroe",
    "answers": [
     {
      "text": "Superman",
+     "es": "Superman",
      "points": 40
     },
     {
      "text": "Batman",
+     "es": "Batman",
      "points": 26
     },
     {
      "text": "Spider-Man",
+     "es": "Spider-Man (Hombre Araña)",
      "points": 18
     },
     {
      "text": "Wonder Woman",
+     "es": "La Mujer Maravilla",
      "points": 8
     },
     {
      "text": "Hulk",
+     "es": "Hulk",
      "points": 5
     }
    ]
   },
   {
    "question": "Name something you do at a sleepover",
+   "es": "Di algo que se hace en una pijamada",
    "answers": [
     {
      "text": "Watch movies",
+     "es": "Ver películas",
      "points": 32
     },
     {
      "text": "Gossip",
+     "es": "Chismear",
      "points": 18
     },
     {
      "text": "Eat snacks",
+     "es": "Comer botanas",
      "points": 16
     },
     {
      "text": "Play games",
+     "es": "Jugar",
      "points": 14
     },
     {
      "text": "Pillow fight",
+     "es": "Guerra de almohadas",
      "points": 10
     },
     {
      "text": "Stay up late",
+     "es": "Quedarse despiertos hasta tarde",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a fruit that's yellow",
+   "es": "Di una fruta amarilla",
    "answers": [
     {
      "text": "Banana",
+     "es": "Banana (plátano)",
      "points": 66
     },
     {
      "text": "Lemon",
+     "es": "Limón amarillo",
      "points": 20
     },
     {
      "text": "Pineapple",
+     "es": "Piña",
      "points": 6
     },
     {
      "text": "Mango",
+     "es": "Mango",
      "points": 4
     },
     {
      "text": "Star fruit",
+     "es": "Carambola",
      "points": 2
     }
    ]
   },
   {
    "question": "Name something you might forget to pack for a trip",
+   "es": "Di algo que se te podría olvidar empacar para un viaje",
    "answers": [
     {
      "text": "Toothbrush",
+     "es": "Cepillo de dientes",
      "points": 38
     },
     {
      "text": "Phone charger",
+     "es": "Cargador del teléfono",
      "points": 26
     },
     {
      "text": "Underwear",
+     "es": "Ropa interior",
      "points": 14
     },
     {
      "text": "Socks",
+     "es": "Calcetines",
      "points": 8
     },
     {
      "text": "Medicine",
+     "es": "Medicinas",
      "points": 6
     },
     {
      "text": "Deodorant",
+     "es": "Desodorante",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something people do while driving",
+   "es": "Di algo que la gente hace mientras maneja",
    "answers": [
     {
      "text": "Sing",
+     "es": "Cantar",
      "points": 30
     },
     {
      "text": "Talk on the phone",
+     "es": "Hablar por teléfono",
      "points": 22
     },
     {
      "text": "Eat",
+     "es": "Comer",
      "points": 18
     },
     {
      "text": "Listen to music",
+     "es": "Escuchar música",
      "points": 12
     },
     {
      "text": "Text",
+     "es": "Mandar mensajes",
      "points": 8
     },
     {
      "text": "Put on makeup",
+     "es": "Maquillarse",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a room in a house",
+   "es": "Di un cuarto de la casa",
    "answers": [
     {
      "text": "Kitchen",
+     "es": "Cocina",
      "points": 34
     },
     {
      "text": "Bedroom",
+     "es": "Dormitorio",
      "points": 26
     },
     {
      "text": "Bathroom",
+     "es": "Baño",
      "points": 18
     },
     {
      "text": "Living room",
+     "es": "Sala",
      "points": 14
     },
     {
      "text": "Dining room",
+     "es": "Comedor",
      "points": 4
     },
     {
      "text": "Basement",
+     "es": "Sótano",
      "points": 2
     }
    ]
   },
   {
    "question": "Name something kids collect",
+   "es": "Di algo que coleccionan los niños",
    "answers": [
     {
      "text": "Trading cards",
+     "es": "Tarjetas coleccionables",
      "points": 32
     },
     {
      "text": "Stamps",
+     "es": "Estampillas",
      "points": 16
     },
     {
      "text": "Rocks",
+     "es": "Piedras",
      "points": 14
     },
     {
      "text": "Toys",
+     "es": "Juguetes",
      "points": 12
     },
     {
      "text": "Stickers",
+     "es": "Calcomanías",
      "points": 10
     },
     {
      "text": "Coins",
+     "es": "Monedas",
      "points": 9
     }
    ]
   },
   {
    "question": "Name something that has wheels",
+   "es": "Di algo que tiene ruedas",
    "answers": [
     {
      "text": "Car",
+     "es": "Auto",
      "points": 50
     },
     {
      "text": "Bike",
+     "es": "Bicicleta",
      "points": 22
     },
     {
      "text": "Skateboard",
+     "es": "Patineta",
      "points": 8
     },
     {
      "text": "Wagon",
+     "es": "Vagoncito (carrito)",
      "points": 6
     },
     {
      "text": "Bus",
+     "es": "Autobús",
      "points": 5
     },
     {
      "text": "Shopping cart",
+     "es": "Carrito de compras",
      "points": 4
     }
    ]
   },
   {
    "question": "Name a reason people go to the mall",
+   "es": "Di una razón para ir al centro comercial",
    "answers": [
     {
      "text": "Clothes shopping",
+     "es": "Comprar ropa",
      "points": 52
     },
     {
      "text": "Food court",
+     "es": "El área de comidas",
      "points": 16
     },
     {
      "text": "Walk around",
+     "es": "Dar una vuelta",
      "points": 10
     },
     {
      "text": "Movies",
+     "es": "El cine",
      "points": 8
     },
     {
      "text": "Meet friends",
+     "es": "Ver a los amigos",
      "points": 6
     },
     {
      "text": "Returns",
+     "es": "Devolver algo",
      "points": 3
     }
    ]
   },
   {
    "question": "Name something associated with Halloween",
+   "es": "Di algo relacionado con Halloween",
    "answers": [
     {
      "text": "Candy",
+     "es": "Dulces",
      "points": 36
     },
     {
      "text": "Costumes",
+     "es": "Disfraces",
      "points": 24
     },
     {
      "text": "Pumpkins",
+     "es": "Calabazas",
      "points": 18
     },
     {
      "text": "Ghosts",
+     "es": "Fantasmas",
      "points": 8
     },
     {
      "text": "Witches",
+     "es": "Brujas",
      "points": 6
     },
     {
      "text": "Trick-or-treating",
+     "es": "Pedir dulces (truco o trato)",
      "points": 5
     }
    ]
   },
   {
    "question": "Name something you put on a hot dog",
+   "es": "Di algo que le pones a un hot dog",
    "answers": [
     {
      "text": "Mustard",
+     "es": "Mostaza",
      "points": 40
     },
     {
      "text": "Ketchup",
+     "es": "Kétchup",
      "points": 32
     },
     {
      "text": "Relish",
+     "es": "Pepinillos picados (relish)",
      "points": 12
     },
     {
      "text": "Onions",
+     "es": "Cebolla",
      "points": 8
     },
     {
      "text": "Chili",
+     "es": "Chili",
      "points": 4
     },
     {
      "text": "Sauerkraut",
+     "es": "Chucrut",
      "points": 2
     }
    ]
   },
   {
    "question": "Name something that's sticky",
+   "es": "Di algo pegajoso",
    "answers": [
     {
      "text": "Glue",
+     "es": "Pegamento",
      "points": 34
     },
     {
      "text": "Tape",
+     "es": "Cinta adhesiva",
      "points": 22
     },
     {
      "text": "Honey",
+     "es": "Miel",
      "points": 16
     },
     {
      "text": "Gum",
+     "es": "Chicle",
      "points": 14
     },
     {
      "text": "Candy",
+     "es": "Dulces",
      "points": 6
     },
     {
      "text": "Syrup",
+     "es": "Jarabe (sirope)",
      "points": 5
     }
    ]
   },
   {
    "question": "Name an animal that lives in the ocean",
+   "es": "Di un animal que vive en el océano",
    "answers": [
     {
      "text": "Shark",
+     "es": "Tiburón",
      "points": 34
     },
     {
      "text": "Whale",
+     "es": "Ballena",
      "points": 26
     },
     {
      "text": "Dolphin",
+     "es": "Delfín",
      "points": 22
     },
     {
      "text": "Octopus",
+     "es": "Pulpo",
      "points": 8
     },
     {
      "text": "Jellyfish",
+     "es": "Medusa",
      "points": 4
     },
     {
      "text": "Sea turtle",
+     "es": "Tortuga marina",
      "points": 3
     }
    ]
   },
   {
    "question": "Name something you'd find in a doctor's office",
+   "es": "Di algo que encontrarías en el consultorio del médico",
    "answers": [
     {
      "text": "Stethoscope",
+     "es": "Estetoscopio",
      "points": 28
     },
     {
      "text": "Magazines",
+     "es": "Revistas",
      "points": 22
     },
     {
      "text": "Exam table",
+     "es": "Camilla",
      "points": 14
     },
     {
      "text": "Thermometer",
+     "es": "Termómetro",
      "points": 12
     },
     {
      "text": "Scale",
+     "es": "Báscula",
      "points": 10
     },
     {
      "text": "Tongue depressors",
+     "es": "Paletas para la lengua (abatelenguas)",
      "points": 8
     }
    ]
   },
   {
    "question": "Name a breakfast food",
+   "es": "Di una comida del desayuno",
    "answers": [
     {
      "text": "Eggs",
+     "es": "Huevos",
      "points": 32
     },
     {
      "text": "Pancakes",
+     "es": "Panqueques",
      "points": 22
     },
     {
      "text": "Bacon",
+     "es": "Tocino",
      "points": 16
     },
     {
      "text": "Cereal",
+     "es": "Cereal",
      "points": 12
     },
     {
      "text": "Waffles",
+     "es": "Waffles",
      "points": 8
     },
     {
      "text": "Toast",
+     "es": "Pan tostado",
      "points": 6
     }
    ]
   },
   {
    "question": "Name something people do when they can't sleep",
+   "es": "Di algo que la gente hace cuando no puede dormir",
    "answers": [
     {
      "text": "Watch TV",
+     "es": "Ver la tele",
      "points": 28
     },
     {
      "text": "Count sheep",
+     "es": "Contar ovejas",
      "points": 20
     },
     {
      "text": "Read",
+     "es": "Leer",
      "points": 16
     },
     {
      "text": "Look at their phone",
+     "es": "Mirar el teléfono",
      "points": 14
     },
     {
      "text": "Drink warm milk",
+     "es": "Tomar leche tibia",
      "points": 10
     },
     {
      "text": "Take a sleeping pill",
+     "es": "Tomarse una pastilla para dormir",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a color of the rainbow",
+   "es": "Di un color del arcoíris",
    "answers": [
     {
      "text": "Red",
+     "es": "Rojo",
      "points": 30
     },
     {
      "text": "Blue",
+     "es": "Azul",
      "points": 20
     },
     {
      "text": "Yellow",
+     "es": "Amarillo",
      "points": 16
     },
     {
      "text": "Green",
+     "es": "Verde",
      "points": 14
     },
     {
      "text": "Purple",
+     "es": "Morado",
      "points": 8
     },
     {
      "text": "Orange",
+     "es": "Anaranjado",
      "points": 6
     },
     {
      "text": "Indigo",
+     "es": "Índigo (añil)",
      "points": 2
     }
    ]
   },
   {
    "question": "Name something associated with winter",
+   "es": "Di algo relacionado con el invierno",
    "answers": [
     {
      "text": "Snow",
+     "es": "Nieve",
      "points": 52
     },
     {
      "text": "Christmas",
+     "es": "Navidad",
      "points": 14
     },
     {
      "text": "Cold",
+     "es": "Frío",
      "points": 12
     },
     {
      "text": "Snowman",
+     "es": "Muñeco de nieve",
      "points": 8
     },
     {
      "text": "Hot chocolate",
+     "es": "Chocolate caliente",
      "points": 6
     },
     {
      "text": "Sledding",
+     "es": "Tirarse en trineo",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something you might do on a first date",
+   "es": "Di algo que podrías hacer en una primera cita",
    "answers": [
     {
      "text": "Dinner",
+     "es": "Cenar",
      "points": 50
     },
     {
      "text": "Movie",
+     "es": "Ir al cine",
      "points": 28
     },
     {
      "text": "Coffee",
+     "es": "Tomar un café",
      "points": 8
     },
     {
      "text": "Walk in the park",
+     "es": "Pasear por el parque",
      "points": 6
     },
     {
      "text": "Bowling",
+     "es": "Ir a los bolos (boliche)",
      "points": 4
     }
    ]
   },
   {
    "question": "Name a household chore people hate",
+   "es": "Di un quehacer de la casa que la gente odia",
    "answers": [
     {
      "text": "Dishes",
+     "es": "Lavar los platos",
      "points": 34
     },
     {
      "text": "Laundry",
+     "es": "Lavar la ropa",
      "points": 22
     },
     {
      "text": "Cleaning the bathroom",
+     "es": "Limpiar el baño",
      "points": 18
     },
     {
      "text": "Vacuuming",
+     "es": "Pasar la aspiradora",
      "points": 12
     },
     {
      "text": "Taking out the trash",
+     "es": "Sacar la basura",
      "points": 8
     },
     {
      "text": "Mopping",
+     "es": "Trapear",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something that makes a loud noise",
+   "es": "Di algo que hace mucho ruido",
    "answers": [
     {
      "text": "Siren",
+     "es": "Una sirena",
      "points": 22
     },
     {
      "text": "Thunder",
+     "es": "Un trueno",
      "points": 20
     },
     {
      "text": "Fireworks",
+     "es": "Fuegos artificiales",
      "points": 16
     },
     {
      "text": "Crying baby",
+     "es": "Un bebé llorando",
      "points": 14
     },
     {
      "text": "Alarm clock",
+     "es": "El despertador",
      "points": 12
     },
     {
      "text": "Barking dog",
+     "es": "Un perro ladrando",
      "points": 8
     }
    ]
   },
   {
    "question": "Name something you need to make a sandwich",
+   "es": "Di algo que necesitas para hacer un sándwich",
    "answers": [
     {
      "text": "Bread",
+     "es": "Pan",
      "points": 60
     },
     {
      "text": "Meat",
+     "es": "Carne",
      "points": 14
     },
     {
      "text": "Cheese",
+     "es": "Queso",
      "points": 10
     },
     {
      "text": "Mayo",
+     "es": "Mayonesa",
      "points": 8
     },
     {
      "text": "Knife",
+     "es": "Cuchillo",
      "points": 4
     }
    ]
   },
   {
    "question": "Name an excuse for not doing homework",
+   "es": "Di una excusa para no hacer la tarea",
    "answers": [
     {
      "text": "The dog ate it",
+     "es": "Se la comió el perro",
      "points": 46
     },
     {
      "text": "Forgot",
+     "es": "Se me olvidó",
      "points": 20
     },
     {
      "text": "Too busy",
+     "es": "Estaba muy ocupado",
      "points": 12
     },
     {
      "text": "Left it at school",
+     "es": "La dejé en la escuela",
      "points": 10
     },
     {
      "text": "Was sick",
+     "es": "Estaba enfermo",
      "points": 6
     },
     {
      "text": "Didn't understand it",
+     "es": "No la entendí",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something grandparents always seem to have",
+   "es": "Di algo que los abuelos parecen tener siempre",
    "answers": [
     {
      "text": "Candy",
+     "es": "Dulces",
      "points": 30
     },
     {
      "text": "Wrinkles",
+     "es": "Arrugas",
      "points": 18
     },
     {
      "text": "Glasses",
+     "es": "Lentes",
      "points": 16
     },
     {
      "text": "Stories",
+     "es": "Historias",
      "points": 14
     },
     {
      "text": "Old photos",
+     "es": "Fotos viejas",
      "points": 10
     },
     {
      "text": "Cookies",
+     "es": "Galletas",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a board game",
+   "es": "Di un juego de mesa",
    "answers": [
     {
      "text": "Monopoly",
+     "es": "Monopoly (Monopolio)",
      "points": 44
     },
     {
      "text": "Scrabble",
+     "es": "Scrabble",
      "points": 18
     },
     {
      "text": "Chess",
+     "es": "Ajedrez",
      "points": 12
     },
     {
      "text": "Clue",
+     "es": "Clue",
      "points": 10
     },
     {
      "text": "Sorry",
+     "es": "Sorry",
      "points": 6
     },
     {
      "text": "Candy Land",
+     "es": "Candy Land",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something that has stripes",
+   "es": "Di algo que tiene rayas",
    "answers": [
     {
      "text": "Zebra",
+     "es": "Cebra",
      "points": 52
     },
     {
      "text": "Tiger",
+     "es": "Tigre",
      "points": 18
     },
     {
      "text": "Flag",
+     "es": "Bandera",
      "points": 12
     },
     {
      "text": "Shirt",
+     "es": "Camisa",
      "points": 8
     },
     {
      "text": "Candy cane",
+     "es": "Bastón de caramelo",
      "points": 6
     }
    ]
   },
   {
    "question": "Name something people bring to a picnic",
+   "es": "Di algo que la gente lleva a un picnic",
    "answers": [
     {
      "text": "Sandwiches",
+     "es": "Sándwiches",
      "points": 30
     },
     {
      "text": "Blanket",
+     "es": "Manta",
      "points": 24
     },
     {
      "text": "Basket",
+     "es": "Canasta",
      "points": 14
     },
     {
      "text": "Drinks",
+     "es": "Bebidas",
      "points": 12
     },
     {
      "text": "Chips",
+     "es": "Papitas",
      "points": 10
     },
     {
      "text": "Fruit",
+     "es": "Fruta",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a place people go on vacation",
+   "es": "Di un lugar adonde la gente va de vacaciones",
    "answers": [
     {
      "text": "Beach",
+     "es": "La playa",
      "points": 36
     },
     {
      "text": "Theme park",
+     "es": "Un parque de diversiones",
      "points": 22
     },
     {
      "text": "Mountains",
+     "es": "Las montañas",
      "points": 12
     },
     {
      "text": "Las Vegas",
+     "es": "Las Vegas",
      "points": 10
     },
     {
      "text": "Hawaii",
+     "es": "Hawái",
      "points": 8
     },
     {
      "text": "Cruise",
+     "es": "Un crucero",
      "points": 6
     }
    ]
@@ -1293,661 +1604,820 @@
  "fastMoney": [
   {
    "question": "Name something you put in coffee",
+   "es": "Di algo que le pones al café",
    "answers": [
     {
      "text": "Sugar",
+     "es": "Azúcar",
      "points": 40
     },
     {
      "text": "Cream",
+     "es": "Crema",
      "points": 32
     },
     {
      "text": "Milk",
+     "es": "Leche",
      "points": 14
     },
     {
      "text": "Creamer",
+     "es": "Crema en polvo o de sabores",
      "points": 6
     },
     {
      "text": "Whiskey",
+     "es": "Whisky",
      "points": 3
     }
    ]
   },
   {
    "question": "Name a pet that lives in a cage",
+   "es": "Di una mascota que vive en una jaula",
    "answers": [
     {
      "text": "Bird",
+     "es": "Pájaro",
      "points": 38
     },
     {
      "text": "Hamster",
+     "es": "Hámster",
      "points": 30
     },
     {
      "text": "Guinea pig",
+     "es": "Cobayo (cuyo)",
      "points": 12
     },
     {
      "text": "Rabbit",
+     "es": "Conejo",
      "points": 10
     },
     {
      "text": "Mouse",
+     "es": "Ratón",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a number people think is lucky",
+   "es": "Di un número que la gente cree que da suerte",
    "answers": [
     {
      "text": "Seven",
+     "es": "Siete",
      "points": 62
     },
     {
      "text": "Three",
+     "es": "Tres",
      "points": 12
     },
     {
      "text": "Thirteen",
+     "es": "Trece",
      "points": 8
     },
     {
      "text": "Eight",
+     "es": "Ocho",
      "points": 6
     },
     {
      "text": "Twenty-one",
+     "es": "Veintiuno",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something that's always cold",
+   "es": "Di algo que siempre está frío",
    "answers": [
     {
      "text": "Ice",
+     "es": "Hielo",
      "points": 40
     },
     {
      "text": "Freezer",
+     "es": "Congelador",
      "points": 22
     },
     {
      "text": "Refrigerator",
+     "es": "Refrigerador",
      "points": 12
     },
     {
      "text": "Snow",
+     "es": "Nieve",
      "points": 10
     },
     {
      "text": "Antarctica",
+     "es": "La Antártida",
      "points": 8
     }
    ]
   },
   {
    "question": "Name a vegetable kids hate",
+   "es": "Di una verdura que los niños odian",
    "answers": [
     {
      "text": "Broccoli",
+     "es": "Brócoli",
      "points": 46
     },
     {
      "text": "Brussels sprouts",
+     "es": "Coles de Bruselas",
      "points": 20
     },
     {
      "text": "Spinach",
+     "es": "Espinaca",
      "points": 12
     },
     {
      "text": "Peas",
+     "es": "Guisantes (chícharos)",
      "points": 10
     },
     {
      "text": "Carrots",
+     "es": "Zanahorias",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something you do at a red light",
+   "es": "Di algo que haces en un semáforo en rojo",
    "answers": [
     {
      "text": "Wait",
+     "es": "Esperar",
      "points": 34
     },
     {
      "text": "Check your phone",
+     "es": "Revisar el teléfono",
      "points": 24
     },
     {
      "text": "Change the radio",
+     "es": "Cambiar la radio",
      "points": 14
     },
     {
      "text": "Sing",
+     "es": "Cantar",
      "points": 8
     },
     {
      "text": "Put on makeup",
+     "es": "Maquillarse",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a breed of dog",
+   "es": "Di una raza de perro",
    "answers": [
     {
      "text": "Labrador",
+     "es": "Labrador",
      "points": 30
     },
     {
      "text": "German shepherd",
+     "es": "Pastor alemán",
      "points": 18
     },
     {
      "text": "Poodle",
+     "es": "Caniche (poodle)",
      "points": 14
     },
     {
      "text": "Golden retriever",
+     "es": "Golden retriever",
      "points": 12
     },
     {
      "text": "Chihuahua",
+     "es": "Chihuahua",
      "points": 10
     },
     {
      "text": "Bulldog",
+     "es": "Bulldog",
      "points": 8
     }
    ]
   },
   {
    "question": "Name something you see in the sky",
+   "es": "Di algo que ves en el cielo",
    "answers": [
     {
      "text": "Clouds",
+     "es": "Nubes",
      "points": 34
     },
     {
      "text": "Sun",
+     "es": "El sol",
      "points": 26
     },
     {
      "text": "Birds",
+     "es": "Pájaros",
      "points": 14
     },
     {
      "text": "Stars",
+     "es": "Estrellas",
      "points": 10
     },
     {
      "text": "Airplane",
+     "es": "Un avión",
      "points": 8
     },
     {
      "text": "Moon",
+     "es": "La luna",
      "points": 6
     }
    ]
   },
   {
    "question": "Name something you'd find in a purse",
+   "es": "Di algo que encontrarías en un bolso de mujer",
    "answers": [
     {
      "text": "Wallet",
+     "es": "Billetera",
      "points": 30
     },
     {
      "text": "Makeup",
+     "es": "Maquillaje",
      "points": 24
     },
     {
      "text": "Keys",
+     "es": "Llaves",
      "points": 18
     },
     {
      "text": "Phone",
+     "es": "Teléfono",
      "points": 10
     },
     {
      "text": "Gum",
+     "es": "Chicle",
      "points": 8
     },
     {
      "text": "Tissues",
+     "es": "Pañuelos",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a drink served at a birthday party",
+   "es": "Di una bebida que se sirve en una fiesta de cumpleaños",
    "answers": [
     {
      "text": "Soda",
+     "es": "Refresco",
      "points": 40
     },
     {
      "text": "Punch",
+     "es": "Ponche",
      "points": 26
     },
     {
      "text": "Juice",
+     "es": "Jugo",
      "points": 14
     },
     {
      "text": "Water",
+     "es": "Agua",
      "points": 8
     },
     {
      "text": "Beer",
+     "es": "Cerveza",
      "points": 6
     }
    ]
   },
   {
    "question": "Name an animal with a long neck",
+   "es": "Di un animal de cuello largo",
    "answers": [
     {
      "text": "Giraffe",
+     "es": "Jirafa",
      "points": 70
     },
     {
      "text": "Swan",
+     "es": "Cisne",
      "points": 10
     },
     {
      "text": "Ostrich",
+     "es": "Avestruz",
      "points": 8
     },
     {
      "text": "Llama",
+     "es": "Llama",
      "points": 6
     },
     {
      "text": "Goose",
+     "es": "Ganso",
      "points": 3
     }
    ]
   },
   {
    "question": "Name a reason people wake up in the middle of the night",
+   "es": "Di una razón por la que la gente se despierta a medianoche",
    "answers": [
     {
      "text": "Bathroom",
+     "es": "Ir al baño",
      "points": 50
     },
     {
      "text": "Noise",
+     "es": "Un ruido",
      "points": 16
     },
     {
      "text": "Baby crying",
+     "es": "El bebé llora",
      "points": 12
     },
     {
      "text": "Bad dream",
+     "es": "Una pesadilla",
      "points": 10
     },
     {
      "text": "Thirsty",
+     "es": "Tener sed",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a game played at kids' parties",
+   "es": "Di un juego de las fiestas infantiles",
    "answers": [
     {
      "text": "Musical chairs",
+     "es": "Las sillas musicales",
      "points": 30
     },
     {
      "text": "Pin the tail on the donkey",
+     "es": "Ponerle la cola al burro",
      "points": 26
     },
     {
      "text": "Tag",
+     "es": "La traes (las atrapadas)",
      "points": 12
     },
     {
      "text": "Hide and seek",
+     "es": "Las escondidas",
      "points": 10
     },
     {
      "text": "Duck duck goose",
+     "es": "Pato, pato, ganso",
      "points": 8
     },
     {
      "text": "Piñata",
+     "es": "La piñata",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a sound a car makes",
+   "es": "Di un sonido que hace un auto",
    "answers": [
     {
      "text": "Honk",
+     "es": "Bocinazo",
      "points": 44
     },
     {
      "text": "Vroom",
+     "es": "Brum (el motor)",
      "points": 26
     },
     {
      "text": "Screech",
+     "es": "Chirrido (rechinar de llantas)",
      "points": 12
     },
     {
      "text": "Beep",
+     "es": "Bip",
      "points": 8
     },
     {
      "text": "Rattle",
+     "es": "Traqueteo",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something you can't live without",
+   "es": "Di algo sin lo que no puedes vivir",
    "answers": [
     {
      "text": "Phone",
+     "es": "El teléfono",
      "points": 34
     },
     {
      "text": "Water",
+     "es": "Agua",
      "points": 22
     },
     {
      "text": "Food",
+     "es": "Comida",
      "points": 16
     },
     {
      "text": "Family",
+     "es": "La familia",
      "points": 12
     },
     {
      "text": "Coffee",
+     "es": "El café",
      "points": 8
     },
     {
      "text": "Air",
+     "es": "El aire",
      "points": 6
     }
    ]
   },
   {
    "question": "Name something people do on New Year's Eve",
+   "es": "Di algo que la gente hace en Nochevieja (Año Nuevo)",
    "answers": [
     {
      "text": "Party",
+     "es": "Ir de fiesta",
      "points": 30
     },
     {
      "text": "Kiss",
+     "es": "Besarse",
      "points": 24
     },
     {
      "text": "Drink",
+     "es": "Beber",
      "points": 18
     },
     {
      "text": "Watch the ball drop",
+     "es": "Ver caer la bola",
      "points": 14
     },
     {
      "text": "Fireworks",
+     "es": "Fuegos artificiales",
      "points": 8
     },
     {
      "text": "Make resolutions",
+     "es": "Hacer propósitos",
      "points": 4
     }
    ]
   },
   {
    "question": "Name a flavor of ice cream",
+   "es": "Di un sabor de helado",
    "answers": [
     {
      "text": "Chocolate",
+     "es": "Chocolate",
      "points": 38
     },
     {
      "text": "Vanilla",
+     "es": "Vainilla",
      "points": 30
     },
     {
      "text": "Strawberry",
+     "es": "Fresa",
      "points": 14
     },
     {
      "text": "Cookies and cream",
+     "es": "Galletas con crema",
      "points": 8
     },
     {
      "text": "Mint chip",
+     "es": "Menta con chocolate",
      "points": 6
     }
    ]
   },
   {
    "question": "Name something you wear on your head",
+   "es": "Di algo que te pones en la cabeza",
    "answers": [
     {
      "text": "Hat",
+     "es": "Sombrero",
      "points": 54
     },
     {
      "text": "Baseball cap",
+     "es": "Gorra",
      "points": 14
     },
     {
      "text": "Helmet",
+     "es": "Casco",
      "points": 12
     },
     {
      "text": "Headband",
+     "es": "Diadema",
      "points": 8
     },
     {
      "text": "Crown",
+     "es": "Corona",
      "points": 4
     },
     {
      "text": "Sunglasses",
+     "es": "Lentes de sol",
      "points": 3
     }
    ]
   },
   {
    "question": "Name something that comes in pairs",
+   "es": "Di algo que viene en pares",
    "answers": [
     {
      "text": "Shoes",
+     "es": "Zapatos",
      "points": 42
     },
     {
      "text": "Socks",
+     "es": "Calcetines",
      "points": 30
     },
     {
      "text": "Earrings",
+     "es": "Aretes",
      "points": 10
     },
     {
      "text": "Twins",
+     "es": "Gemelos",
      "points": 6
     },
     {
      "text": "Gloves",
+     "es": "Guantes",
      "points": 6
     }
    ]
   },
   {
    "question": "Name a reason to call 911",
+   "es": "Di una razón para llamar al 911",
    "answers": [
     {
      "text": "Fire",
+     "es": "Un incendio",
      "points": 34
     },
     {
      "text": "Car accident",
+     "es": "Un accidente de auto",
      "points": 26
     },
     {
      "text": "Heart attack",
+     "es": "Un ataque al corazón",
      "points": 16
     },
     {
      "text": "Robbery",
+     "es": "Un robo",
      "points": 12
     },
     {
      "text": "Someone is hurt",
+     "es": "Alguien está herido",
      "points": 8
     }
    ]
   },
   {
    "question": "Name something people do at the gym",
+   "es": "Di algo que la gente hace en el gimnasio",
    "answers": [
     {
      "text": "Lift weights",
+     "es": "Levantar pesas",
      "points": 38
     },
     {
      "text": "Run on the treadmill",
+     "es": "Correr en la caminadora",
      "points": 24
     },
     {
      "text": "Stretch",
+     "es": "Estirarse",
      "points": 10
     },
     {
      "text": "Swim",
+     "es": "Nadar",
      "points": 8
     },
     {
      "text": "Yoga",
+     "es": "Yoga",
      "points": 6
     },
     {
      "text": "Shower",
+     "es": "Ducharse",
      "points": 4
     }
    ]
   },
   {
    "question": "Name a holiday people decorate for",
+   "es": "Di una fiesta para la que la gente decora",
    "answers": [
     {
      "text": "Christmas",
+     "es": "Navidad",
      "points": 62
     },
     {
      "text": "Halloween",
+     "es": "Halloween",
      "points": 20
     },
     {
      "text": "Easter",
+     "es": "Pascua",
      "points": 8
     },
     {
      "text": "Fourth of July",
+     "es": "Cuatro de julio",
      "points": 4
     },
     {
      "text": "Thanksgiving",
+     "es": "Acción de Gracias",
      "points": 4
     }
    ]
   },
   {
    "question": "Name something you find at the bottom of a backpack",
+   "es": "Di algo que encuentras en el fondo de una mochila",
    "answers": [
     {
      "text": "Crumbs",
+     "es": "Migajas",
      "points": 22
     },
     {
      "text": "Pencils",
+     "es": "Lápices",
      "points": 20
     },
     {
      "text": "Old papers",
+     "es": "Papeles viejos",
      "points": 18
     },
     {
      "text": "Wrappers",
+     "es": "Envolturas",
      "points": 14
     },
     {
      "text": "Coins",
+     "es": "Monedas",
      "points": 10
     },
     {
      "text": "Snacks",
+     "es": "Botanas",
      "points": 8
     }
    ]
   },
   {
    "question": "Name an animal that hops",
+   "es": "Di un animal que salta",
    "answers": [
     {
      "text": "Kangaroo",
+     "es": "Canguro",
      "points": 50
     },
     {
      "text": "Rabbit",
+     "es": "Conejo",
      "points": 32
     },
     {
      "text": "Frog",
+     "es": "Rana",
      "points": 12
     },
     {
      "text": "Grasshopper",
+     "es": "Saltamontes",
      "points": 3
     }
    ]
   },
   {
    "question": "Name something made of glass",
+   "es": "Di algo hecho de vidrio",
    "answers": [
     {
      "text": "Window",
+     "es": "Ventana",
      "points": 38
     },
     {
      "text": "Cups",
+     "es": "Vasos",
      "points": 22
     },
     {
      "text": "Mirror",
+     "es": "Espejo",
      "points": 16
     },
     {
      "text": "Bottle",
+     "es": "Botella",
      "points": 10
     },
     {
      "text": "Eyeglasses",
+     "es": "Lentes",
      "points": 8
     },
     {
      "text": "Vase",
+     "es": "Florero",
      "points": 4
     }
    ]

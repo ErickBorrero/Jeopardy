@@ -79,6 +79,9 @@ export function canGuess(g, player) {
   return g.mode === 'coop' || g.players[player].team === g.turn;
 }
 
+// A card's Spanish words ("Bate / Murciélago" is two), for players whose phone is in Spanish.
+export const spanishWords = (c) => (c.es ? c.es.split('/').map(norm) : []);
+
 // A clue that's one of the face-down words on the board isn't allowed.
 export function clueProblem(g, word) {
   const w = norm(word);

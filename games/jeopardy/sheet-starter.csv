@@ -1,32 +1,32 @@
-Category,Clue,Answer,Value,Daily Double,Image,Round
-Science,"This planet, fourth from the Sun, is nicknamed the Red Planet.",What is Mars?,,,,
-Science,This gas makes up about 78% of Earth's atmosphere.,What is nitrogen?,,,,
-Science,This cell structure is known as the powerhouse of the cell.,What are the mitochondria?,,,,
-Science,The SI unit of force is named for this English scientist.,Who is Isaac Newton? (the newton),,,,
-Science,This element has atomic number 79 and the symbol Au.,What is gold?,,TRUE,,
-World Geography,"Flowing north through Egypt, this is the longest river in Africa.",What is the Nile?,,,,
-World Geography,"Canberra, not Sydney, is the capital of this country.",What is Australia?,,,,
-World Geography,This mountain range runs through Russia and traditionally separates Europe from Asia.,What are the Ural Mountains?,,,,
-World Geography,"Located in Siberia, this is the deepest lake in the world.",What is Lake Baikal?,,,,
-World Geography,This landlocked kingdom is completely surrounded by South Africa.,What is Lesotho?,,,,
-At the Movies,"In this 1997 film, Jack and Rose meet aboard an ill-fated ocean liner.",What is Titanic?,,,,
-At the Movies,Mark Hamill played this farm boy turned Jedi in Star Wars.,Who is Luke Skywalker?,,,,
-At the Movies,"This director made Jaws, E.T., and Jurassic Park.",Who is Steven Spielberg?,,,,
-At the Movies,"""Life is like a box of chocolates"" is a line from this 1994 film.",What is Forrest Gump?,,,,
-At the Movies,"In the book they were silver, but in the 1939 film Dorothy's magic shoes were this color.",What is ruby red?,,,,
-History,He was the first President of the United States.,Who is George Washington?,,,,
-History,"Built for Pharaoh Khufu, this is the only one of the Seven Wonders of the Ancient World still standing.",What is the Great Pyramid of Giza?,,,,
-History,The Berlin Wall fell in this year.,What is 1989?,,,,
-History,His 1492 voyage across the Atlantic was funded by the Spanish crown.,Who is Christopher Columbus?,,,,
-History,"Sealed by King John in 1215, this charter limited the power of English monarchs.",What is the Magna Carta?,,,,
-Food & Drink,This Italian dish is flattened dough topped with tomato sauce and cheese.,What is pizza?,,,,
-Food & Drink,"This Japanese dish features vinegared rice, often topped with raw fish.",What is sushi?,,,,
-Food & Drink,Guacamole is mainly made from this fruit.,What is an avocado?,,,,
-Food & Drink,The world's most expensive spice by weight comes from the stigmas of this flower.,What is the crocus (saffron)?,,,,
-Food & Drink,The Scoville scale measures the heat of these.,What are chili peppers?,,,,
-Word Nerds,"A word that reads the same forwards and backwards, like ""level"".",What is a palindrome?,,,,
-Word Nerds,This word describes a word with the opposite meaning of another.,What is an antonym?,,,,
-Word Nerds,"This figure of speech names a thing by imitating its sound, like ""buzz"" or ""sizzle"".",What is onomatopoeia?,,,,
-Word Nerds,A group of crows is called this ominous word.,What is a murder?,,,,
-Word Nerds,"Ironically, this is the name for the fear of long words.",What is hippopotomonstrosesquippedaliophobia?,,,,
-World Capitals,"In 1960 this city became the capital of Brazil, replacing Rio de Janeiro.",What is Brasília?,,,,Final
+Category,Clue,Answer,Value,Daily Double,Image,Round,Category (Spanish),Clue (Spanish),Answer (Spanish)
+Science,"This planet, fourth from the Sun, is nicknamed the Red Planet.",What is Mars?,,,,,Ciencia,"Este planeta, el cuarto desde el Sol, es conocido como el planeta rojo.",¿Qué es Marte?
+Science,This gas makes up about 78% of Earth's atmosphere.,What is nitrogen?,,,,,Ciencia,Este gas forma cerca del 78% de la atmósfera de la Tierra.,¿Qué es el nitrógeno?
+Science,This cell structure is known as the powerhouse of the cell.,What are the mitochondria?,,,,,Ciencia,Esta estructura se conoce como la central de energía de la célula.,¿Qué son las mitocondrias?
+Science,The SI unit of force is named for this English scientist.,Who is Isaac Newton? (the newton),,,,,Ciencia,La unidad de fuerza del Sistema Internacional lleva el nombre de este científico inglés.,¿Quién es Isaac Newton? (el newton)
+Science,This element has atomic number 79 and the symbol Au.,What is gold?,,TRUE,,,Ciencia,Este elemento tiene número atómico 79 y el símbolo Au.,¿Qué es el oro?
+World Geography,"Flowing north through Egypt, this is the longest river in Africa.",What is the Nile?,,,,,Geografía mundial,Fluye hacia el norte por Egipto y es el río más largo de África.,¿Qué es el Nilo?
+World Geography,"Canberra, not Sydney, is the capital of this country.",What is Australia?,,,,,Geografía mundial,"Canberra, y no Sídney, es la capital de este país.",¿Qué es Australia?
+World Geography,This mountain range runs through Russia and traditionally separates Europe from Asia.,What are the Ural Mountains?,,,,,Geografía mundial,Esta cordillera cruza Rusia y separa tradicionalmente Europa de Asia.,¿Qué son los montes Urales?
+World Geography,"Located in Siberia, this is the deepest lake in the world.",What is Lake Baikal?,,,,,Geografía mundial,Está en Siberia y es el lago más profundo del mundo.,¿Qué es el lago Baikal?
+World Geography,This landlocked kingdom is completely surrounded by South Africa.,What is Lesotho?,,,,,Geografía mundial,Este reino sin salida al mar está completamente rodeado por Sudáfrica.,¿Qué es Lesoto?
+At the Movies,"In this 1997 film, Jack and Rose meet aboard an ill-fated ocean liner.",What is Titanic?,,,,,En el cine,"En esta película de 1997, Jack y Rose se conocen en un transatlántico condenado a hundirse.",¿Qué es Titanic?
+At the Movies,Mark Hamill played this farm boy turned Jedi in Star Wars.,Who is Luke Skywalker?,,,,,En el cine,Mark Hamill fue este granjero que se convirtió en Jedi en Star Wars.,¿Quién es Luke Skywalker?
+At the Movies,"This director made Jaws, E.T., and Jurassic Park.",Who is Steven Spielberg?,,,,,En el cine,"Este director hizo Tiburón, E.T. y Jurassic Park.",¿Quién es Steven Spielberg?
+At the Movies,"""Life is like a box of chocolates"" is a line from this 1994 film.",What is Forrest Gump?,,,,,En el cine,"""La vida es como una caja de chocolates"" es una frase de esta película de 1994.",¿Qué es Forrest Gump?
+At the Movies,"In the book they were silver, but in the 1939 film Dorothy's magic shoes were this color.",What is ruby red?,,,,,En el cine,"En el libro eran plateados, pero en la película de 1939 los zapatos mágicos de Dorothy eran de este color.",¿Qué es rojo rubí?
+History,He was the first President of the United States.,Who is George Washington?,,,,,Historia,Fue el primer presidente de los Estados Unidos.,¿Quién es George Washington?
+History,"Built for Pharaoh Khufu, this is the only one of the Seven Wonders of the Ancient World still standing.",What is the Great Pyramid of Giza?,,,,,Historia,"Construida para el faraón Keops, es la única de las Siete Maravillas del Mundo Antiguo que sigue en pie.",¿Qué es la Gran Pirámide de Guiza?
+History,The Berlin Wall fell in this year.,What is 1989?,,,,,Historia,El Muro de Berlín cayó en este año.,¿Qué es 1989?
+History,His 1492 voyage across the Atlantic was funded by the Spanish crown.,Who is Christopher Columbus?,,,,,Historia,Su viaje de 1492 por el Atlántico fue pagado por la corona española.,¿Quién es Cristóbal Colón?
+History,"Sealed by King John in 1215, this charter limited the power of English monarchs.",What is the Magna Carta?,,,,,Historia,"Sellada por el rey Juan en 1215, esta carta limitó el poder de los reyes ingleses.",¿Qué es la Carta Magna?
+Food & Drink,This Italian dish is flattened dough topped with tomato sauce and cheese.,What is pizza?,,,,,Comida y bebida,Este plato italiano es una masa aplanada con salsa de tomate y queso.,¿Qué es la pizza?
+Food & Drink,"This Japanese dish features vinegared rice, often topped with raw fish.",What is sushi?,,,,,Comida y bebida,"Este plato japonés lleva arroz con vinagre, muchas veces con pescado crudo.",¿Qué es el sushi?
+Food & Drink,Guacamole is mainly made from this fruit.,What is an avocado?,,,,,Comida y bebida,El guacamole se hace principalmente con esta fruta.,¿Qué es el aguacate?
+Food & Drink,The world's most expensive spice by weight comes from the stigmas of this flower.,What is the crocus (saffron)?,,,,,Comida y bebida,La especia más cara del mundo por peso viene de los estigmas de esta flor.,¿Qué es el crocus (azafrán)?
+Food & Drink,The Scoville scale measures the heat of these.,What are chili peppers?,,,,,Comida y bebida,La escala Scoville mide el picante de estos.,¿Qué son los chiles?
+Word Nerds,"A word that reads the same forwards and backwards, like ""level"".",What is a palindrome?,,,,,Amantes de las palabras,"Una palabra que se lee igual al derecho y al revés, como ""reconocer"" (en inglés, ""level"").",¿Qué es un palíndromo?
+Word Nerds,This word describes a word with the opposite meaning of another.,What is an antonym?,,,,,Amantes de las palabras,Así se llama a una palabra que significa lo contrario de otra.,¿Qué es un antónimo?
+Word Nerds,"This figure of speech names a thing by imitating its sound, like ""buzz"" or ""sizzle"".",What is onomatopoeia?,,,,,Amantes de las palabras,"Esta figura nombra una cosa imitando su sonido, como ""zumbido"" o ""tictac"" (en inglés, ""buzz"").",¿Qué es una onomatopeya?
+Word Nerds,A group of crows is called this ominous word.,What is a murder?,,,,,Amantes de las palabras,"En inglés, a un grupo de cuervos se le llama con esta palabra siniestra.","¿Qué es ""a murder"" (un asesinato)?"
+Word Nerds,"Ironically, this is the name for the fear of long words.",What is hippopotomonstrosesquippedaliophobia?,,,,,Amantes de las palabras,"Irónicamente, así se llama el miedo a las palabras largas.",¿Qué es hipopotomonstrosesquipedaliofobia?
+World Capitals,"In 1960 this city became the capital of Brazil, replacing Rio de Janeiro.",What is Brasília?,,,,Final,Capitales del mundo,"En 1960 esta ciudad se convirtió en la capital de Brasil, en lugar de Río de Janeiro.",¿Qué es Brasilia?
