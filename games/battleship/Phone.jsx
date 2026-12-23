@@ -1,0 +1,418 @@
+// A player's phone: hide your ships, aim, fire, and watch what comes back, all in 3D.
+// The TV only sends a phone its own side's ships (game.secret).
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { POWERS, SHIPS, area, cellName, goodGuesses, isKids, randomFleet, shipCells, validFleet } from './game.js';
+import useStage from './useStage.js';
+import { FleetIcons, News, accuracy } from './parts.jsx';
+import { HERE } from '../../shared/play.js';
+import { secs, useNow } from '../../shared/time.js';
+import Celebration from '../../shared/components/Celebration.jsx';
+import './battleship.css';
+
+const buzzPhone = (ms) => navigator.vibrate?.(ms);
+
+export default function BattleshipPhone({ game, send, onChangePlayer, onAgain, onNew }) {
+  const x = game.extra;
+  const mine = game.secret;
+  const me = game.you;
+  if (!x?.phase || x.phase === 'howto' || !x.sides?.[me] || !mine)
+    return (
+      <div className="phone bs-phone">
+        <div className="phone-head">
+          <span>{game.teams[me]?.name}</span>
+          <button className="btn small" onClick={onChangePlayer} aria-label="Change player">
+            👤
+          </button>
+        </div>
+        <h1 className="phone-title">Get ready, captain!</h1>
+        <p className="phone-msg">{x?.sides?.[me]?.bot ? 'The computer is playing this fleet. Tap 👤 to pick another one.' : 'The rules are on the TV.'}</p>
+      </div>
+    );
+  return <Captain key={`${x.id}-${me}`} x={x} mine={mine} me={me} name={game.me} skew={(game.got ?? Date.now()) - (game.now ?? Date.now())} send={send} onChangePlayer={onChangePlayer} onAgain={onAgain} onNew={onNew} />;
+}
+
+function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew }) {
+  const tell = (action, arg) => send({ type: 'player', action, arg: { ...arg, by: name } });
+  const side = x.sides[me];
+  const { phase, n } = x;
+  const kids = isKids(x);
+  const foes = x.sides.map((_, i) => i).filter((i) => i !== me);
+  const standing = foes.filter((i) => x.sides[i].out == null);
+
+  // ---- hiding the ships
+  const [ships, setShips] = useState(mine.ships);
+  const [held, setHeld] = useState(null); // { i, dx, dy, moved, from }
+  const [picked, setPicked] = useState(null);
+  const heldRef = useRef(null);
+  heldRef.current = held;
+  const mineKey = JSON.stringify(mine.ships);
+  // A teammate moved something, or the TV has the last word.
+  useEffect(() => {
+    if (!heldRef.current) setShips(JSON.parse(mineKey));
+  }, [mineKey]);
+  const placing = phase === 'place' && !side.ready;
+  const clash = placing && !validFleet(ships, x.fleet, n);
+
+  // ---- aiming
+  const [target, setTarget] = useState(standing[0] ?? foes[0]);
+  const [aim, setAim] = useState(null); // { cell }
+  const [kind, setKind] = useState('shot');
+  const [dir, setDir] = useState('col');
+  const [fired, setFired] = useState(null); // the round we fired in, until the TV says so too
+  const inTeam = x.teams && side.members.length > 1;
+  const upNext = x.firing.includes(me) && x.waiting.includes(me) && fired !== x.round;
+  const shooter = side.shooter;
+  const isShooter = !x.teams || !shooter || shooter.trim().toLowerCase() === (name || '').trim().toLowerCase();
+  const myTurn = phase === 'aim' && upNext && isShooter && side.out == null;
+  const pointing = phase === 'aim' && inTeam && !isShooter && upNext;
+  useEffect(() => {
+    if (x.sides[target]?.out != null && standing.length) setTarget(standing[0]);
+  }, [x.round]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setAim(null);
+    setKind('shot');
+  }, [x.round, phase === 'aim']); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (myTurn) buzzPhone([60, 50, 60]);
+  }, [myTurn]);
+
+  // ---- which ocean is on the screen: the one that matters right now, unless another one is tapped
+  const [tab, setTab] = useState(null);
+  useEffect(() => setTab(null), [phase, x.round]);
+  const volley = x.volley;
+  const atMe = volley?.shots.find((s) => s.to === me && s.kind !== 'radar');
+  const byMe = volley?.shots.find((s) => s.from === me);
+  const watching = byMe && !(atMe && phase === 'land' && !byMe) ? byMe.to : atMe ? me : volley?.shots[0]?.to;
+  const shown = tab ?? (phase === 'place' ? me : phase === 'over' ? (x.winners.find((i) => i !== me) ?? target) : volley && ['fly', 'land'].includes(phase) ? watching ?? me : myTurn || pointing || (x.settings.turns === 'all' && side.out == null) ? target : side.out != null ? target : me);
+  useEffect(() => {
+    if (phase === 'land' && atMe?.cells?.some(([, h]) => h)) buzzPhone([120, 60, 220]);
+  }, [phase, volley?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const choose = (i) => {
+    setTab(i);
+    if (i !== me && x.sides[i].out == null) {
+      setTarget(i);
+      if (i !== target) setAim(null);
+    }
+  };
+
+  // ---- the 3D view
+  const canvasRef = useRef(null);
+  const topRef = useRef(null);
+  const panelRef = useRef(null);
+  const drawn = useRef(null);
+  const canAim = (myTurn || pointing) && shown === target && shown !== me;
+  const foe = x.sides[target];
+  const open = (c) => (kind === 'radar' ? true : area(n, kind, c, dir).some((k) => foe.shots[k] === '.'));
+  const good = kids && canAim ? goodGuesses(foe, n) : [];
+  const points = Object.entries(mine.points ?? {}).filter(([who]) => who !== name);
+  const now = { x, me, ships, held, picked, placing, clash, shown, aim, kind, dir, canAim, target, good, points, mine, tilt: phase === 'place' || canAim || phase === 'over' ? 66 : 52 };
+  const latest = useRef(now);
+  latest.current = now;
+
+  const { stageRef, broken } = useStage(canvasRef, {
+    phone: true,
+    each: (stage) => {
+      const c = latest.current;
+      const prev = drawn.current;
+      if (!prev || stage.id !== c.x.id || prev.x !== c.x || prev.ships !== c.ships || prev.held !== c.held) {
+        stage.lifted = c.held ? c.ships[c.held.i].type : null;
+        stage.sync(c.x, { me: c.me, own: c.placing ? c.ships : c.mine.ships });
+      }
+      if (prev !== c) {
+        const spots = c.placing && c.picked != null ? shipCells(c.ships[c.picked], c.x.n) : [];
+        stage.mark({
+          aim: c.canAim && c.aim ? { to: c.target, cell: c.aim.cell, kind: c.kind, dir: c.dir, color: c.kind === 'radar' ? '#7dffa8' : '#ffe14d' } : c.mine.order ? { ...c.mine.order, color: '#ff6a4d' } : null,
+          points: [...c.points.map(([, p]) => p), ...spots.map((cell) => ({ to: c.me, cell, color: c.clash ? '#ff4d3d' : '#7dffa8' }))],
+          hints: c.good.length ? { to: c.target, cells: c.good } : null,
+          scans: c.mine.scans,
+        });
+        drawn.current = c;
+      }
+      // Keep clear of the buttons: under the ocean when the phone is upright, beside it when it's on its side.
+      const box = canvasRef.current?.getBoundingClientRect();
+      const p = panelRef.current?.getBoundingClientRect();
+      const t = topRef.current?.getBoundingClientRect();
+      if (!box?.width || !p) return;
+      const beside = p.width < box.width * 0.6;
+      const round = (v) => Math.round(Math.max(0, v) * 50) / 50;
+      stage.look({ kind: 'board', board: c.shown, tilt: c.tilt, speed: 4, pad: { top: round((t.bottom - box.top) / box.height) + 0.01, bottom: beside ? 0.02 : round((box.bottom - p.top) / box.height) + 0.01, left: 0.01, right: beside ? round((box.right - p.left) / box.width) + 0.01 : 0.01 } });
+    },
+  });
+
+  // ---- fingers
+  const at = (e, slack) => stageRef.current?.pick(e.clientX, e.clientY, latest.current.shown, slack);
+  const aimAt = (e) => {
+    const p = at(e);
+    if (!p) return;
+    if (aim?.cell !== p.cell) buzzPhone(8);
+    setAim({ cell: p.cell });
+  };
+  const down = (e) => {
+    if (e.button) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (canAim) return aimAt(e);
+    if (!placing || shown !== me) return;
+    const p = at(e, 1);
+    if (!p) return;
+    // The ship under the finger, or the closest one a square away.
+    let best = null;
+    ships.forEach((s, i) =>
+      shipCells(s, n).forEach((c, k) => {
+        const d = Math.hypot((c % n) - p.x, Math.floor(c / n) - p.y);
+        if (d < 1.5 && (!best || d < best.d)) best = { i, k, d };
+      })
+    );
+    if (!best) return setPicked(null);
+    const s = ships[best.i];
+    setPicked(best.i);
+    setHeld({ i: best.i, k: best.k, dx: p.x - s.x, dy: p.y - s.y, moved: false, from: ships });
+    buzzPhone(15);
+  };
+  const move = (e) => {
+    if (canAim && e.buttons) return aimAt(e);
+    if (!held) return;
+    const p = at(e, 3);
+    if (!p) return;
+    const s = ships[held.i];
+    const { len } = SHIPS[s.type];
+    const clamp = (v, max) => Math.max(0, Math.min(max, v));
+    const to = { ...s, x: clamp(p.x - held.dx, s.v ? n - 1 : n - len), y: clamp(p.y - held.dy, s.v ? n - len : n - 1) };
+    if (to.x === s.x && to.y === s.y) return;
+    setHeld({ ...held, moved: true });
+    setShips(ships.map((o, i) => (i === held.i ? to : o)));
+    buzzPhone(8);
+  };
+  const turned = (list, i, k = 0) => {
+    // Turn it where it was touched; if that doesn't fit, the closest place where it does.
+    const s = list[i];
+    const { len } = SHIPS[s.type];
+    const px = s.v ? s.x : s.x + k;
+    const py = s.v ? s.y + k : s.y;
+    const v = !s.v;
+    const spots = [];
+    for (let y = 0; y < n; y++) for (let a = 0; a < n; a++) spots.push({ ...s, v, x: a, y });
+    const want = { x: v ? px : px - k, y: v ? py - k : py };
+    return spots
+      .filter((o) => o.x + (v ? 1 : len) <= n && o.y + (v ? len : 1) <= n)
+      .sort((a, b) => Math.hypot(a.x - want.x, a.y - want.y) - Math.hypot(b.x - want.x, b.y - want.y))
+      .map((o) => list.map((q, j) => (j === i ? o : q)))
+      .find((l) => validFleet(l, x.fleet, n));
+  };
+  const commit = (list) => {
+    setShips(list);
+    tell('place', { ships: list });
+  };
+  const up = () => {
+    if (!held) return;
+    setHeld(null);
+    if (!held.moved) {
+      const next = turned(ships, held.i, held.k);
+      if (next) commit(next);
+      else buzzPhone([40, 40, 40]);
+    } else if (validFleet(ships, x.fleet, n)) commit(ships);
+    else {
+      setShips(held.from); // on top of another ship: back where it was
+      buzzPhone([40, 40, 40]);
+    }
+  };
+
+  const fire = () => {
+    if (!myTurn || !aim || !open(aim.cell)) return;
+    tell('order', { to: target, kind, cell: aim.cell, dir });
+    setFired(x.round);
+    buzzPhone([30, 30, 90]);
+  };
+  // The TV didn't take it (somebody's ship had just gone down): let them try again.
+  useEffect(() => {
+    if (fired == null || fired !== x.round || mine.order || phase !== 'aim') return undefined;
+    const id = setTimeout(() => setFired(null), 2500);
+    return () => clearTimeout(id);
+  }, [fired, x.round, mine.order, phase]);
+  const point = () => aim && tell('point', { to: target, cell: aim.cell });
+
+  // ---- words
+  const clock = useMemo(() => () => Date.now() - skew, [skew]);
+  const ticking = useNow(200, Boolean(x.endsAt), clock);
+  const left = x.endsAt && phase === 'aim' ? Math.max(0, x.endsAt - ticking) : null;
+  const waitNames = x.waiting.filter((i) => i !== me).map((i) => x.sides[i].name).join(', ');
+  const won = phase === 'over' && x.winners.includes(me);
+
+  const powers = Object.entries(side.powers).filter(([, k]) => k > 0);
+  const panel = () => {
+    if (phase === 'over')
+      return (
+        <>
+          {won && <Celebration duration={7000} fireworks={false} />}
+          <div className="bs-say big">{won ? (x.winners.length > 1 ? 'It’s a draw!' : 'You rule the sea! 🏆') : x.winners.length ? `${x.winners.map((i) => x.sides[i].name).join(' & ')} won` : 'Battle over'}</div>
+          <p className="bs-note">{accuracy(side)}. Every ship is showing now: tap an ocean to look around.</p>
+          {onAgain && (
+            <div className="bs-row">
+              <button className="btn primary bs-fire" onClick={onAgain}>
+                Play again
+              </button>
+              <button className="btn" onClick={onNew}>
+                New game
+              </button>
+            </div>
+          )}
+        </>
+      );
+    if (phase === 'place')
+      return side.ready ? (
+        <>
+          <div className="bs-say">Your fleet is hidden ✅</div>
+          <p className="bs-note">Waiting for {waitNames || 'the others'}…</p>
+          <button className="btn" onClick={() => tell('ready', { on: false })}>
+            Wait, let me change it
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="bs-note">
+            <b>Drag</b> a ship to move it. <b>Tap</b> it to turn it.{inTeam && ' Your teammates can move them too.'}
+          </p>
+          <div className="bs-row">
+            <button className="btn" onClick={() => { setPicked(null); commit(randomFleet(x.fleet, n)); }}>
+              🔀 Shuffle
+            </button>
+            <button className="btn primary bs-fire" disabled={clash || Boolean(held)} onClick={() => tell('ready', { on: true, ships })}>
+              Ready!
+            </button>
+          </div>
+        </>
+      );
+    if (['fly', 'land'].includes(phase))
+      return (
+        <>
+          {phase === 'fly' && <div className="bs-say">{byMe ? { shot: 'Missile away!', bomb: 'Big bomb away!', torpedo: 'Torpedo running…', radar: 'Scanning…' }[byMe.kind] : atMe ? '⚠️ Incoming!' : 'Shots fired!'}</div>}
+          <News view={x} me={me} className="on-phone" />
+          {phase === 'land' && byMe?.kind === 'radar' && <RadarResult scan={mine.scans[mine.scans.length - 1]} />}
+        </>
+      );
+    if (side.out != null)
+      return (
+        <>
+          <div className="bs-say">Your fleet is gone ☠️</div>
+          <p className="bs-note">Keep watching: tap an ocean to see how it’s going.</p>
+        </>
+      );
+    if (myTurn || pointing) {
+      if (shown === me)
+        return (
+          <>
+            <div className="bs-say">This is your own fleet</div>
+            <button className="btn primary bs-fire" onClick={() => choose(target)}>
+              🎯 Back to aiming
+            </button>
+          </>
+        );
+      const ok = aim && open(aim.cell);
+      return (
+        <>
+          {myTurn && powers.length > 0 && (
+            <div className="bs-powers" role="group" aria-label="What to fire">
+              <button className={`btn ${kind === 'shot' ? 'on' : ''}`} aria-pressed={kind === 'shot'} onClick={() => setKind('shot')}>
+                <i>🚀</i>Missile
+              </button>
+              {powers.map(([k, count]) => (
+                <button key={k} className={`btn ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                  <i>{POWERS[k].icon}</i>
+                  {POWERS[k].name}
+                  {count > 1 && ` ×${count}`}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="bs-note">
+            {pointing ? `${shooter} is aiming. Tap a square to show them where!` : kind !== 'shot' ? POWERS[kind].text : aim ? (ok ? '' : 'Somebody already fired there.') : `Your turn! Tap a square in ${foe.name}’s ocean.`}
+            {!pointing && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
+          </p>
+          <div className="bs-row">
+            {myTurn && kind === 'torpedo' && (
+              <button className="btn" onClick={() => setDir(dir === 'col' ? 'row' : 'col')}>
+                {dir === 'col' ? '↕ Column' : '↔ Row'}
+              </button>
+            )}
+            {pointing ? (
+              <button className="btn primary bs-fire" disabled={!aim} onClick={point}>
+                👉 Point at {aim ? cellName(x, aim.cell) : '…'}
+              </button>
+            ) : (
+              <button className="btn bs-fire go" disabled={!ok} onClick={fire}>
+                {kind === 'radar' ? 'SCAN' : 'FIRE'} {aim && <b>{cellName(x, aim.cell)}</b>}
+              </button>
+            )}
+          </div>
+        </>
+      );
+    }
+    return (
+      <>
+        <div className="bs-say">{mine.order || fired === x.round ? 'Locked on! 🎯' : x.settings.turns === 'all' ? 'Take aim' : `${x.teams ? x.sides[x.turn].shooter ?? x.sides[x.turn].name : x.sides[x.turn].name} is taking aim…`}</div>
+        <p className="bs-note">{mine.order || fired === x.round ? (waitNames ? `Waiting for ${waitNames}` : '') : shown === me ? 'Hold your breath.' : ''}</p>
+      </>
+    );
+  };
+
+  if (broken)
+    return (
+      <div className="phone bs-phone">
+        <p className="phone-msg">This phone can't draw 3D right now. Close other tabs or try another browser, then reload this page.</p>
+      </div>
+    );
+  return (
+    <div className="bs-play" data-phase={phase} data-turn={myTurn ? '1' : '0'} data-shown={shown} style={{ '--me': side.color }}>
+      <canvas ref={canvasRef} className="bs-canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} />
+      <div className="bs-top" ref={topRef}>
+        {!HERE && (
+          <div className="bs-line">
+            <span className="bs-chip">
+              <i className="bs-dot" /> {inTeam ? `${name} · ` : ''}
+              {side.name}
+            </span>
+            <button className="btn small" onClick={onChangePlayer} aria-label="Change player">
+              👤
+            </button>
+          </div>
+        )}
+        {phase !== 'place' && (
+          <div className={`bs-tabs ${foes.length > 2 ? 'many' : ''}`} role="tablist">
+            {foes.map((i) => (
+              <button key={i} role="tab" aria-selected={shown === i} className={shown === i ? 'on' : ''} style={{ '--me': x.sides[i].color }} onClick={() => choose(i)}>
+                <b>
+                  {foes.length > 2 ? x.sides[i].name.replace(/^🤖 /, '') : x.sides[i].name}
+                  {x.sides[i].out != null && ' ☠️'}
+                </b>
+                {foes.length < 3 && <FleetIcons ships={x.sides[i].ships} />}
+              </button>
+            ))}
+            <button role="tab" aria-selected={shown === me} className={shown === me ? 'on' : ''} style={{ '--me': side.color }} onClick={() => choose(me)}>
+              <b>My fleet</b>
+              {foes.length < 3 && <FleetIcons ships={side.ships} />}
+            </button>
+          </div>
+        )}
+        {foes.length > 2 && phase !== 'place' && (
+          <div className="bs-left">
+            <FleetIcons ships={x.sides[shown].ships} />
+          </div>
+        )}
+        {left != null && upNext && <div className={`bs-clock ${left < 6000 ? 'low' : ''}`}>⏱ {secs(left)}</div>}
+      </div>
+      <div className="bs-panel" ref={panelRef}>
+        {panel()}
+      </div>
+    </div>
+  );
+}
+
+function RadarResult({ scan }) {
+  if (!scan) return null;
+  return (
+    <p className="bs-radar">
+      {scan.cells ? (scan.count ? 'Ships are hiding in the pink squares!' : 'Nothing here but fish.') : scan.count ? `${scan.count} ship square${scan.count === 1 ? '' : 's'} in there!` : 'Nothing but water in there.'}
+      {!HERE && <small>Only you can see this</small>}
+    </p>
+  );
+}

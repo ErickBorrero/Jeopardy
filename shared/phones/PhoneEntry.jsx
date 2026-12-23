@@ -13,12 +13,15 @@ import LadderPhone from '../../games/ladder/Phone.jsx';
 // Loaded only when it's played, because it brings the 3D engine along.
 const LabyrinthPhone = lazy(() => import('../../games/labyrinth/Phone.jsx'));
 const WallflowersPhone = lazy(() => import('../../games/wallflowers/Phone.jsx'));
+const BattleshipPhone = lazy(() => import('../../games/battleship/Phone.jsx'));
 
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
 
-// Games where every phone is one player (not a member of a team).
-const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers'];
+// Games where every phone is one player (not a member of a team). extra.teams: this time they are on
+// teams after all (Battleship's Two teams).
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship'];
+const isSolo = (game) => SOLO_KINDS.includes(game.kind) && !game.extra?.teams;
 
 const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
@@ -213,7 +216,7 @@ function BuzzerPhone({ code }) {
             // When each phone is one player, our own name comes first: a name picked in an earlier
             // game would put two phones on one player (and one's Bingo taps on the other's card).
             const at = (n) => msg.teams.findIndex((t) => t.name.trim().toLowerCase() === n.toLowerCase());
-            const own = SOLO_KINDS.includes(msg.kind) ? at(name) : -1;
+            const own = isSolo(msg) ? at(name) : -1;
             const i = own >= 0 ? own : at(wantTeam.current ?? name);
             if (i >= 0) sendJoin(conn, { team: i, name });
             // No team by that name: the TV may have put us on a team itself (Millionaire's Teams).
@@ -355,7 +358,7 @@ function BuzzerPhone({ code }) {
     const named = player.trim().length > 0;
     return (
       <div className="phone">
-        <h1 className="phone-title">{SOLO_KINDS.includes(game.kind) ? 'Which player are you?' : 'Pick your team'}</h1>
+        <h1 className="phone-title">{isSolo(game) ? 'Which player are you?' : 'Pick your team'}</h1>
         <input
           className="name-input"
           value={player}
@@ -366,7 +369,7 @@ function BuzzerPhone({ code }) {
           onChange={(e) => setPlayer(e.target.value)}
         />
         <p className="phone-msg">
-          {SOLO_KINDS.includes(game.kind) ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
+          {isSolo(game) ? (named ? 'Now tap your name' : 'Type your name, then tap your name below') : named ? 'Now pick your team' : 'Type your name, then pick your team'}
         </p>
         <div className="phone-teams">
           {game.teams.map((t, i) => (
@@ -447,6 +450,14 @@ function BuzzerPhone({ code }) {
     return solo(
       <Suspense fallback={<div className="phone"><p className="phone-msg">Opening up the house…</p></div>}>
         <WallflowersPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
+      </Suspense>
+    );
+
+  // Battleship: each phone is one captain, or one of a team's.
+  if (game.kind === 'battleship')
+    return solo(
+      <Suspense fallback={<div className="phone"><p className="phone-msg">Setting sail…</p></div>}>
+        <BattleshipPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />
       </Suspense>
     );
 

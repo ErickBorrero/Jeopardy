@@ -1,0 +1,372 @@
+// The rules of Battleship: no screens, no 3D. The TV keeps the whole game; publicView() is what
+// everyone may know, and secretFor() is what only one side's phones get (their ships and radar).
+//
+// phase:  howto → place (everyone hides their ships) → aim → fly → land → aim … → over
+// A "volley" is everything in the air at once: one shot when sides take turns, or one from every
+// side when everyone fires together.
+import config from './config.json' with { type: 'json' };
+
+export const MAX_SIDES = 6;
+export const COLORS = ['#4da3ff', '#ff5a4d', '#ffc53d', '#4fd67a', '#c78bff', '#ff9a3d'];
+
+export const SHIPS = {
+  carrier: { name: 'Aircraft Carrier', len: 5 },
+  battleship: { name: 'Battleship', len: 4 },
+  destroyer: { name: 'Destroyer', len: 3 },
+  submarine: { name: 'Submarine', len: 3 },
+  patrol: { name: 'Patrol Boat', len: 2 },
+};
+
+export const POWERS = {
+  radar: { icon: '📡', name: 'Radar', text: 'Scan a 3 by 3 area. Only your phone gets the result.' },
+  bomb: { icon: '💣', name: 'Big bomb', text: 'Hits a square and the four around it.' },
+  torpedo: { icon: '🐟', name: 'Torpedo', text: 'Runs down a whole row or column until it hits a ship.' },
+};
+
+// Kids get pictures along the edges instead of letters and numbers.
+export const KID_COLS = ['🐙', '🐬', '🐢', '🦀', '🐠', '🐳', '🦈', '🐧', '🦞', '🐡'];
+export const KID_ROWS = ['⭐', '🌙', '☀️', '🌈', '⚓', '🌴', '🔥', '🍕', '🎈', '🍎'];
+export const colName = (kids, x) => (kids ? KID_COLS[x] : 'ABCDEFGHIJKLMNOP'[x]);
+export const rowName = (kids, y) => (kids ? KID_ROWS[y] : String(y + 1));
+export const cellName = (g, c) => `${colName(isKids(g), c % g.n)}${isKids(g) ? ' ' : ''}${rowName(isKids(g), Math.floor(c / g.n))}`;
+export const isKids = (g) => g.settings.level === 'kids';
+
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// ---------------------------------------------------------------- the ocean
+
+export const shipCells = (s, n) => Array.from({ length: SHIPS[s.type].len }, (_, i) => (s.v ? (s.y + i) * n + s.x : s.y * n + s.x + i));
+const inside = (s, n) => s.x >= 0 && s.y >= 0 && s.x + (s.v ? 1 : SHIPS[s.type].len) <= n && s.y + (s.v ? SHIPS[s.type].len : 1) <= n;
+
+// Is this a fair way to hide the fleet: every ship once, inside the ocean, none on top of another?
+export function validFleet(ships, fleet, n) {
+  if (!Array.isArray(ships) || ships.length !== fleet.length) return false;
+  const used = new Set();
+  return ships.every((s, i) => {
+    if (!s || s.type !== fleet[i] || !Number.isInteger(s.x) || !Number.isInteger(s.y) || !inside(s, n)) return false;
+    return shipCells(s, n).every((c) => !used.has(c) && used.add(c));
+  });
+}
+
+export function randomFleet(fleet, n) {
+  for (;;) {
+    const used = new Set();
+    const ships = [];
+    for (const type of fleet) {
+      for (let tries = 0; tries < 200; tries++) {
+        const v = Math.random() < 0.5;
+        const { len } = SHIPS[type];
+        const s = { type, v, x: Math.floor(Math.random() * (v ? n : n - len + 1)), y: Math.floor(Math.random() * (v ? n - len + 1 : n)) };
+        const cells = shipCells(s, n);
+        if (cells.some((c) => used.has(c))) continue;
+        cells.forEach((c) => used.add(c));
+        ships.push(s);
+        break;
+      }
+    }
+    if (ships.length === fleet.length) return ships;
+  }
+}
+
+// How big is the ocean? With more people it grows, so nobody is found in the first few rounds.
+export function oceanFor(settings, sides) {
+  const sizes = config.sizes[settings.level] ?? config.sizes.regular;
+  if (sizes[settings.size]) return settings.size;
+  const people = sides.reduce((n, s) => n + Math.max(1, s.members?.length ?? 1), 0);
+  if (sides.length >= 5) return 'huge';
+  return sides.length > 2 || people > 2 ? 'large' : 'duel';
+}
+export const fleetFor = (settings, ocean) => (settings.level === 'kids' ? (ocean === 'duel' ? config.fleets.kids : config.fleets.kidsLarge) : config.fleets.regular);
+
+// What each order would touch: squares of the ocean, in the order they're reached.
+export function area(n, kind, cell, dir = 'col') {
+  const x = cell % n;
+  const y = Math.floor(cell / n);
+  const at = (list) => list.filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n).map(([a, b]) => b * n + a);
+  if (kind === 'bomb') return at([[x, y], [x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]]);
+  if (kind === 'radar') return at([-1, 0, 1].flatMap((b) => [-1, 0, 1].map((a) => [x + a, y + b])));
+  // Torpedoes come from the near edge (columns) or the left edge (rows).
+  if (kind === 'torpedo') return Array.from({ length: n }, (_, i) => (dir === 'row' ? y * n + i : (n - 1 - i) * n + x));
+  return [cell];
+}
+
+const setAt = (str, c, ch) => str.slice(0, c) + ch + str.slice(c + 1);
+export const isSunk = (side, ship, n) => shipCells(ship, n).every((c) => side.shots[c] === 'h');
+export const afloat = (side, n) => side.ships.filter((s) => !isSunk(side, s, n));
+export const isOut = (side) => side.out != null;
+export const alive = (g) => g.sides.map((_, i) => i).filter((i) => !isOut(g.sides[i]));
+
+// ---------------------------------------------------------------- starting a game
+
+// sides: [{ name, members?: [names], bot?: true }]
+export function startGame({ sides, settings, series = {}, sea = 0 }) {
+  const ocean = oceanFor(settings, sides);
+  const n = (config.sizes[settings.level] ?? config.sizes.regular)[ocean];
+  const fleet = fleetFor(settings, ocean);
+  return {
+    v: 1,
+    id: Math.random().toString(36).slice(2, 9),
+    phase: 'howto',
+    settings,
+    n,
+    fleet,
+    sea,
+    series: Object.fromEntries(sides.map((s) => [s.name, series[s.name] ?? 0])),
+    sides: sides.map((s, i) => ({
+      name: s.name,
+      members: s.members ?? [],
+      ...(s.bot ? { bot: true } : {}),
+      color: COLORS[i % COLORS.length],
+      ships: randomFleet(fleet, n),
+      ready: Boolean(s.bot),
+      shots: '.'.repeat(n * n),
+      powers: settings.powers ? { ...config.powers } : {},
+      fired: 0,
+      hits: 0,
+      scans: [],
+      out: null,
+    })),
+    turn: Math.floor(Math.random() * sides.length),
+    round: 0,
+    orders: {},
+    points: {},
+    volley: null,
+    endsAt: null,
+    winners: null,
+  };
+}
+
+export const playAgain = (g) => startGame({ sides: g.sides, settings: g.settings, series: g.series, sea: g.sea + 1 });
+
+// Who has to fire before this volley goes off?
+export const firing = (g) => (g.settings.turns === 'all' ? alive(g) : [g.turn]);
+export const waitingFor = (g) => (g.phase === 'aim' ? firing(g).filter((i) => !g.orders[i]) : g.phase === 'place' ? g.sides.map((_, i) => i).filter((i) => !g.sides[i].ready) : []);
+
+// On a team, everyone fires in turn. online: the names of the phones that are connected (someone
+// who has left is skipped). null: anyone on the side may fire.
+export function shooterOf(side, online = null) {
+  const here = online ? side.members.filter((m) => online.includes(m.trim().toLowerCase())) : side.members;
+  if (here.length < 2) return here[0] ?? null;
+  for (let k = 0; k < side.members.length; k++) {
+    const m = side.members[(side.fired + k) % side.members.length];
+    if (here.includes(m)) return m;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- orders and what they do
+
+export function validOrder(g, from, o) {
+  const me = g.sides[from];
+  const target = g.sides[o?.to];
+  if (g.phase !== 'aim' || !me || !target || o.to === from || isOut(target) || !firing(g).includes(from) || g.orders[from]) return false;
+  if (!Number.isInteger(o.cell) || o.cell < 0 || o.cell >= g.n * g.n) return false;
+  if (o.kind !== 'shot' && !(me.powers[o.kind] > 0)) return false;
+  return o.kind === 'radar' || area(g.n, o.kind, o.cell, o.dir).some((c) => target.shots[c] === '.');
+}
+
+// Everything in the air, worked out: which squares each one touches and what's there.
+function resolve(g) {
+  const shots = {};
+  const board = (i) => (shots[i] ??= g.sides[i].shots);
+  return Object.entries(g.orders).map(([from, o]) => {
+    const target = g.sides[o.to];
+    const ships = new Set(target.ships.flatMap((s) => shipCells(s, g.n)));
+    const out = { from: Number(from), to: o.to, kind: o.kind, cell: o.cell, dir: o.dir, by: o.by ?? null, cells: [], sunk: [] };
+    const cells = area(g.n, o.kind, o.cell, o.dir);
+    if (o.kind === 'radar') {
+      const seen = cells.filter((c) => ships.has(c) && board(o.to)[c] === '.');
+      return { ...out, scan: { count: seen.length, cells: seen } };
+    }
+    for (const c of cells) {
+      // Two players firing at the same square both get the credit, but a spot that was already hit doesn't count.
+      if (g.sides[o.to].shots[c] !== '.') continue;
+      const hit = ships.has(c);
+      out.cells.push([c, hit ? 1 : 0]);
+      const was = board(o.to);
+      shots[o.to] = setAt(was, c, hit ? 'h' : 'm');
+      if (o.kind === 'torpedo' && hit) break;
+    }
+    out.sunk = target.ships.filter((s) => shipCells(s, g.n).every((c) => board(o.to)[c] === 'h') && shipCells(s, g.n).some((c) => out.cells.some(([k]) => k === c)) && !isSunk(target, s, g.n));
+    return out;
+  });
+}
+
+function launch(g) {
+  return { ...g, phase: 'fly', endsAt: null, volley: { id: `${g.round}-${Object.keys(g.orders).join('')}`, shots: resolve(g) } };
+}
+
+function land(g) {
+  const sides = g.sides.map((s) => ({ ...s, powers: { ...s.powers } }));
+  for (const s of g.volley.shots) {
+    const me = sides[s.from];
+    me.fired++;
+    if (s.kind !== 'shot') me.powers[s.kind]--;
+    if (s.kind === 'radar') {
+      me.scans = [...me.scans, { to: s.to, cell: s.cell, count: s.scan.count, ...(isKids(g) ? { cells: s.scan.cells } : {}) }];
+      continue;
+    }
+    for (const [c, hit] of s.cells) {
+      sides[s.to].shots = setAt(sides[s.to].shots, c, hit ? 'h' : 'm');
+      if (hit) me.hits++;
+    }
+  }
+  const lost = sides.map((_, i) => i).filter((i) => !isOut(sides[i]) && !afloat(sides[i], g.n).length);
+  lost.forEach((i) => (sides[i].out = g.round));
+  return { ...g, sides, phase: 'land', orders: {}, points: {}, volley: { ...g.volley, lost } };
+}
+
+// The volley has been watched: on to the next one, or the end.
+function carryOn(g, now) {
+  const left = alive(g);
+  if (left.length <= 1) {
+    // Everybody left went down in the same volley: they share it.
+    const winners = left.length ? left : g.volley.lost;
+    const series = { ...g.series };
+    winners.forEach((i) => (series[g.sides[i].name] = (series[g.sides[i].name] ?? 0) + 1));
+    return { ...g, phase: 'over', winners, series, endsAt: null };
+  }
+  let { turn } = g;
+  if (g.settings.turns !== 'all') do turn = (turn + 1) % g.sides.length; while (isOut(g.sides[turn]));
+  return aim({ ...g, turn, round: g.round + 1 }, now);
+}
+const aim = (g, now) => ({ ...g, phase: 'aim', orders: {}, points: {}, volley: null, endsAt: g.settings.time ? now + g.settings.time * 1000 : null });
+
+export function reduce(g, a) {
+  const now = a.now ?? Date.now();
+  switch (a.type) {
+    case 'begin':
+      if (g.phase !== 'howto') return g;
+      // Only computer captains: their ships are hidden already.
+      return g.sides.every((s) => s.ready) ? aim({ ...g, round: 1 }, now) : { ...g, phase: 'place' };
+    case 'place': {
+      const s = g.sides[a.side];
+      if (g.phase !== 'place' || !s || s.ready || !validFleet(a.ships, g.fleet, g.n)) return g;
+      const ships = a.ships.map(({ type, x, y, v }) => ({ type, x, y, v: Boolean(v) }));
+      return { ...g, sides: g.sides.map((p, i) => (i === a.side ? { ...p, ships } : p)) };
+    }
+    case 'ready': {
+      if (g.phase !== 'place' || !g.sides[a.side] || g.sides[a.side].ready === (a.on !== false)) return g;
+      const sides = g.sides.map((p, i) => (i === a.side ? { ...p, ready: a.on !== false } : p));
+      return sides.every((s) => s.ready) ? aim({ ...g, sides, round: 1 }, now) : { ...g, sides };
+    }
+    case 'point': {
+      // A teammate pointing at a square, for whoever is firing.
+      if (g.phase !== 'aim' || !g.sides[a.side] || typeof a.name !== 'string' || !Number.isInteger(a.cell) || a.to === a.side || !g.sides[a.to]) return g;
+      return { ...g, points: { ...g.points, [a.side]: { ...g.points[a.side], [a.name.slice(0, 20)]: { to: a.to, cell: a.cell } } } };
+    }
+    case 'order': {
+      const o = { to: a.to, kind: a.kind ?? 'shot', cell: a.cell, dir: a.dir === 'row' ? 'row' : 'col', by: a.by ?? null };
+      if (!validOrder(g, a.side, o)) return g;
+      const next = { ...g, orders: { ...g.orders, [a.side]: o } };
+      return firing(next).every((i) => next.orders[i]) ? launch(next) : next;
+    }
+    case 'auto': {
+      // Fire a random shot for everyone who hasn't (time's up, or the host is done waiting).
+      if (g.phase === 'place') return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => reduce(s, { type: 'ready', side, now }), g);
+      return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => {
+        const to = pick(alive(s).filter((i) => i !== side));
+        const cells = [...s.sides[to].shots].map((x, c) => (x === '.' ? c : -1)).filter((c) => c >= 0);
+        return reduce(s, { type: 'order', side, to, cell: pick(cells), now });
+      }, g);
+    }
+    case 'land':
+      return g.phase === 'fly' ? land(g) : g;
+    case 'next':
+      return g.phase === 'land' ? carryOn(g, now) : g;
+    case 'end': {
+      if (['howto', 'over'].includes(g.phase)) return g;
+      // Stopped early: whoever has lost the fewest ship squares.
+      const left = g.sides.map((s) => (isOut(s) ? -1 : s.ships.flatMap((x) => shipCells(x, g.n)).filter((c) => s.shots[c] !== 'h').length));
+      const best = Math.max(...left);
+      const winners = g.round > 1 ? left.map((v, i) => (v === best ? i : -1)).filter((i) => i >= 0) : [];
+      const series = { ...g.series };
+      if (winners.length === 1) series[g.sides[winners[0]].name]++;
+      return { ...g, phase: 'over', winners, series, orders: {}, volley: null, endsAt: null, early: true };
+    }
+    default:
+      return g;
+  }
+}
+
+// ---------------------------------------------------------------- how long things take (the TV and the phones agree)
+
+const onlyRadar = (volley) => volley.shots.every((s) => s.kind === 'radar');
+export const flyMs = (volley) => (onlyRadar(volley) ? 0.7 : config.flySeconds) * 1000;
+// When each shot of a landed volley hits, in ms after the first: one after the other, and a
+// torpedo still has to run down its line.
+export const leadMs = (volley, k) => k * 420 + (volley.shots[k].kind === 'torpedo' ? 250 + (volley.shots[k].cells?.length ?? 0) * 110 : 0);
+export function showMs(volley) {
+  const t = config.showSeconds;
+  return Math.max(...volley.shots.map((s, k) => leadMs(volley, k) + 1000 * (s.kind === 'radar' ? t.radar : s.sunk.length ? t.sunk : s.cells.some(([, hit]) => hit) ? t.hit : t.miss)));
+}
+
+// ---------------------------------------------------------------- who may know what
+
+export function publicView(g, online = null) {
+  if (!g) return null;
+  const over = g.phase === 'over';
+  return {
+    id: g.id,
+    phase: g.phase,
+    settings: g.settings,
+    teams: g.settings.who === 'teams', // phones are members of a side, not a player each
+    n: g.n,
+    fleet: g.fleet,
+    sea: g.sea,
+    flight: g.volley ? flyMs(g.volley) / 1000 : null,
+    round: g.round,
+    turn: g.turn,
+    endsAt: g.endsAt,
+    early: Boolean(g.early),
+    winners: g.winners,
+    series: g.series,
+    firing: g.phase === 'aim' ? firing(g) : [],
+    waiting: waitingFor(g),
+    sides: g.sides.map((s) => ({
+      name: s.name,
+      members: s.members,
+      bot: Boolean(s.bot),
+      color: s.color,
+      ready: s.ready,
+      shots: s.shots,
+      powers: s.powers,
+      fired: s.fired,
+      hits: s.hits,
+      out: s.out,
+      shooter: shooterOf(s, online),
+      // Ships still hiding are only given by type; where they are shows once they're sunk (or it's over).
+      ships: s.ships.map((x) => ({ type: x.type, sunk: isSunk(s, x, g.n), ...(over || isSunk(s, x, g.n) ? { x: x.x, y: x.y, v: x.v } : {}) })),
+    })),
+    // While it's in the air nobody gets to know how it ends, and a radar's result is never shown.
+    volley: g.volley && {
+      id: g.volley.id,
+      lost: g.phase === 'land' ? g.volley.lost : [],
+      shots: g.volley.shots.map(({ from, to, kind, cell, dir, by, cells, sunk }) => ({ from, to, kind, cell, dir, by, ...(g.phase === 'land' ? { cells, sunk } : {}) })),
+    },
+  };
+}
+
+export function secretFor(g, i) {
+  const s = g.sides[i];
+  return s && { ships: s.ships, scans: s.scans, points: g.points[i] ?? {}, order: g.orders[i] ?? null };
+}
+
+// Squares worth trying next to a hit that isn't a sunk ship yet (they glow for kids). side: from publicView().
+export function goodGuesses(side, n) {
+  const sunk = new Set(side.ships.filter((s) => s.sunk).flatMap((s) => shipCells(s, n)));
+  const open = [...side.shots].map((x, c) => (x === 'h' && !sunk.has(c) ? c : -1)).filter((c) => c >= 0);
+  const isOpen = (c) => open.includes(c);
+  const out = new Set();
+  for (const c of open) {
+    const x = c % n;
+    const across = [x > 0 ? c - 1 : -1, x < n - 1 ? c + 1 : -1];
+    const down = [c - n, c + n < n * n ? c + n : -1];
+    // Two hits in a line: only that line is worth following.
+    const lines = across.some(isOpen) ? [across] : down.some(isOpen) ? [down] : [across, down];
+    lines.flat().forEach((k) => k >= 0 && side.shots[k] === '.' && out.add(k));
+  }
+  // The line can turn out to be two ships side by side: then look all around again.
+  if (!out.size) for (const c of open) [c % n > 0 ? c - 1 : -1, c % n < n - 1 ? c + 1 : -1, c - n, c + n < n * n ? c + n : -1].forEach((k) => k >= 0 && side.shots[k] === '.' && out.add(k));
+  return [...out];
+}

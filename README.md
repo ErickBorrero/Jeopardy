@@ -16,6 +16,7 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 | [Wallflowers](games/wallflowers/README.md) | `/?game=wallflowers` | none |
 | [Bingo](games/bingo/README.md) | `/?game=bingo` | none |
 | [Word Ladder](games/ladder/README.md) | `/?game=ladder` | **Word Ladder** |
+| [Battleship](games/battleship/README.md) | `/?game=battleship` | none |
 
 Without `?game=`, the site opens on a menu with all of them.
 
@@ -109,5 +110,5 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
 7. Add it to the table at the top of this page.
 8. Let it be played solo, right on a phone (`HERE` from `shared/play.js` is true). Give its menu card a `phone` line, show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then one of:
    - the TV screen, if it fits a phone (Word Ladder, Millionaire)
-   - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Bingo, Chain Reaction)
+   - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Bingo, Chain Reaction, Battleship)
    - a separate `Solo.jsx` built with `SoloGame.jsx`, when playing alone needs its own rules (Jeopardy, Family Feud, Wavelength, Codenames)

@@ -1,0 +1,104 @@
+// Pieces the TV, the phones and the host remote share.
+import { useEffect, useRef, useState } from 'react';
+import { POWERS, SHIPS, cellName, isKids, leadMs } from './game.js';
+import { HERE } from '../../shared/play.js';
+
+// Side views of the ships, for the "what's still afloat" lists. 20 wide per square.
+const SHAPES = {
+  carrier: 'M1 11h98l-7 9H8zM52 11V5h3V1h2v4h9v6z',
+  battleship: 'M1 12h13V9h9v3h8V8h6V3h4v5h3V1h7v7h5v4h5V9h9v3h9l-5 8H6z',
+  destroyer: 'M1 12h12V9h8V6h5V1h2v5h6l3 6h22l-6 8H5z',
+  submarine: 'M3 15q3-4 12-4h12V5h2V2h1v3h6v6h15q8 1 8 5t-8 4H12q-7 0-9-5z',
+  patrol: 'M1 13h9V9h5V4h1v5h5l3 4h15l-5 7H4z',
+};
+export function ShipIcon({ type, sunk = false, title }) {
+  const w = SHIPS[type].len * 20;
+  return (
+    <svg className={`bs-ship ${sunk ? 'sunk' : ''}`} viewBox={`0 0 ${w} 22`} style={{ '--len': SHIPS[type].len }} role="img" aria-label={title ?? `${SHIPS[type].name}${sunk ? ', sunk' : ''}`}>
+      <path d={SHAPES[type]} />
+      {sunk && <path className="x" d={`M4 3L${w - 4} 20M4 20L${w - 4} 3`} />}
+    </svg>
+  );
+}
+export const FleetIcons = ({ ships }) => (
+  <span className="bs-fleet">
+    {ships.map((s) => (
+      <ShipIcon key={s.type} type={s.type} sunk={s.sunk} />
+    ))}
+  </span>
+);
+
+const You = (n) => n === 'You';
+const poss = (n) => (You(n) ? 'your' : `${n}’s`);
+const them = (n) => (You(n) ? 'you' : n);
+const start = (s) => s[0].toUpperCase() + s.slice(1);
+
+// What a landed shot did, in words. me: whose phone it's on (null: the TV).
+export function describe(view, shot, me = null) {
+  const name = (i) => (i === me ? 'You' : view.sides[i].name);
+  const who = view.teams && shot.by ? shot.by : name(shot.from);
+  const target = name(shot.to);
+  const hits = shot.cells?.filter(([, h]) => h).length ?? 0;
+  if (shot.kind === 'radar') return { tone: 'scan', text: `📡 ${who} scanned ${poss(target)} ocean` };
+  if (shot.sunk?.length) return { tone: 'sunk', text: `💥 ${who} sank ${poss(target)} ${shot.sunk.map((s) => SHIPS[s.type].name).join(' and ')}!` };
+  const at = cellName(view, shot.kind === 'torpedo' && hits ? shot.cells[shot.cells.length - 1][0] : shot.cell);
+  if (hits > 1) return { tone: 'hit', text: `🔥 ${who} hit ${them(target)} ${hits} times!` };
+  if (hits) return { tone: 'hit', text: `🔥 Hit! ${who} got ${them(target)} at ${at}` };
+  return { tone: 'miss', text: shot.kind === 'torpedo' ? `💦 ${start(poss(who))} torpedo found nothing` : `💦 ${who} missed${shot.kind === 'bomb' ? ' with the big bomb' : ''} at ${at}` };
+}
+
+// The news of a volley, one line at a time as each shot lands.
+export function News({ view, me = null, className = '' }) {
+  const { volley } = view;
+  const [shown, setShown] = useState(0);
+  const id = view.phase === 'land' ? volley?.id : null;
+  const latest = useRef(volley);
+  latest.current = volley;
+  useEffect(() => {
+    setShown(0);
+    if (!id) return undefined;
+    const timers = latest.current.shots.map((_, k) => setTimeout(() => setShown(k + 1), leadMs(latest.current, k) + 60));
+    return () => timers.forEach(clearTimeout);
+  }, [id]);
+  if (!id) return null;
+  return (
+    <div className={`bs-news ${className}`} role="status">
+      {volley.shots.slice(0, shown).map((s, k) => {
+        // With many fleets, a phone only gets the news that matters to its player. The TV has the rest.
+        if (me != null && volley.shots.length > 2 && s.from !== me && s.to !== me && !s.sunk.length) return null;
+        const d = describe(view, s, me);
+        return (
+          <p key={k} className={d.tone}>
+            {d.text}
+          </p>
+        );
+      })}
+      {shown === volley.shots.length && volley.lost.map((i) => (
+        <p key={`x${i}`} className="lost">
+          ☠️ {i === me ? 'Your' : `${view.sides[i].name}’s`} whole fleet is gone!
+        </p>
+      ))}
+    </div>
+  );
+}
+
+export function howTo(view) {
+  const { settings: s } = view;
+  const kids = isKids(view);
+  const all = s.turns === 'all';
+  return {
+    title: 'How to play Battleship',
+    tagline: 'Find their ships before they find yours!',
+    steps: [
+      { icon: '🫣', title: 'Hide your ships', text: `${HERE ? 'Drag' : 'On your phone, drag'} a ship to move it and tap it to turn it. Or press Shuffle.${HERE ? '' : ' Don’t let anyone see your phone!'}` },
+      { icon: '🎯', title: 'Take aim', text: `Tap a square ${s.who === 'ffa' ? 'in anyone’s ocean' : 'in the other ocean'}${kids ? ' (find it by its pictures)' : ''}, then press FIRE. ${all ? 'Everybody aims at the same time, and all the missiles fly together.' : 'You get one shot, then it’s the other side’s turn.'}` },
+      { icon: '🔥', title: 'Hit or miss?', text: 'Fire means you hit something: try the squares next to it. A white buoy means only water.' },
+      { icon: '🚢', title: 'Sink them all', text: `A ship goes down when every one of its squares is hit. ${s.who === 'ffa' ? 'The last fleet afloat wins!' : 'Sink the whole fleet to win!'}` },
+      ...(s.who === 'teams' ? [{ icon: '👥', title: 'One fleet per team', text: 'Teammates take turns firing. Not your turn? Tap a square to show your teammate where you’d aim.' }] : []),
+      ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${Object.values(POWERS).map((p) => `${p.icon} ${p.name}: ${p.text}`).join(' ')}` }] : []),
+    ],
+    tips: [kids ? 'After a hit, the squares worth trying next glow gold.' : 'Ships can touch each other, so two hits side by side may be two ships.', ...(HERE ? [] : ['The TV never shows where a ship is hiding, so everyone can watch it.'])],
+  };
+}
+
+export const accuracy = (s) => (s.fired ? `${s.hits} hit${s.hits === 1 ? '' : 's'} in ${s.fired} shot${s.fired === 1 ? '' : 's'}` : 'Never fired');

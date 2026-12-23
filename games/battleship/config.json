@@ -1,0 +1,36 @@
+{
+	"title": "BATTLESHIP",
+	"sizes": {
+		"regular": { "duel": 10, "large": 12, "huge": 13 },
+		"kids": { "duel": 6, "large": 8, "huge": 9 }
+	},
+	"fleets": {
+		"regular": ["carrier", "battleship", "destroyer", "submarine", "patrol"],
+		"kids": ["destroyer", "submarine", "patrol"],
+		"kidsLarge": ["battleship", "destroyer", "submarine", "patrol"]
+	},
+	"powers": { "radar": 2, "bomb": 1, "torpedo": 1 },
+	"timeOptions": [0, 20, 30, 45, 60],
+	"flySeconds": 2.1,
+	"showSeconds": { "miss": 1.7, "hit": 2.3, "sunk": 4.6, "radar": 2.4 },
+	"musicVolume": { "intro": 0.6, "placeMusic": 0.4, "battle": 0.3 },
+	"sounds": {
+		"intro": "",
+		"placeMusic": "",
+		"battle": "",
+		"battleStations": "",
+		"fleetReady": "",
+		"turn": "",
+		"launch": "",
+		"splash": "",
+		"explosion": "",
+		"sunk": "",
+		"bomb": "",
+		"torpedo": "",
+		"radar": "",
+		"tick": "",
+		"timeUp": "",
+		"fleetLost": "",
+		"winner": ""
+	}
+}
