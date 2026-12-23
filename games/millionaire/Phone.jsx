@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import './millionaire.css';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const TEXT = {
+export const TEXT = {
   en: {
     locked: '⚡ Locked in!',
     watch: 'Watch the TV for the right order',

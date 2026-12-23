@@ -33,9 +33,39 @@ Open the URL Vite prints (usually http://localhost:5173). Run `npm install` agai
 
 Phones can join while you test locally: they need to be on the same Wi-Fi, and the QR code on the TV uses this computer's network address.
 
+## Checks before every deploy
+
+One command, one answer: a green **PASS** or a red **FAIL. DO NOT DEPLOY** with the name of each check that failed.
+
+```
+npm test               # the games (about 15 seconds)
+npm run check:sheet    # the real Google Sheet, read exactly like the games read it
+```
+
+They can't be forgotten:
+
+- **`git push`** runs both first and stops if one fails (`.githooks/pre-push`, turned on by `npm install`).
+- **Netlify** runs both before it builds (`npm run build`). If one fails, the site isn't updated and the live version stays as it is. A question the games would skip in the sheet stops the deploy too, with its tab and row number.
+- If the sheet can't be reached from this computer, the answer is a yellow **NOT CHECKED**, which isn't a pass. On Netlify, not reaching it is a failure.
+
+What they check (`tests/`):
+
+| File | What must always be true |
+| --- | --- |
+| `feud-fast-money.test.jsx` | Going to Fast Money from any point of a round works (it crashed the TV during a face-off) |
+| `sheet.test.js`, `live/sheet.test.js`, `sheet-rules.js` | The games use every row of the sheet (Google left out number answers and Fastest Finger rows, and the game skipped them silently) |
+| `spanish-phones.test.jsx` | A Spanish phone is all in Spanish, answers in the same order as in English, and no phone is sent an answer before the TV shows it |
+| `spanish-text.test.js` | Every built-in question, card and phone button has its Spanish |
+| `phones.test.jsx` | A removed player can come back; the TV remembers each player's language |
+| `battleship.test.js` | Battles start and end, also with only computer captains |
+| `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone |
+
+**Every bug that gets fixed gets a check here, in the same change.** Put the bug back for a moment and see the check fail before trusting it.
+They run in a pretend browser: 3D speed, sound and real phones still need a try on the real thing.
+
 ## Hosting on Netlify
 
-`netlify.toml` already has the settings. In Netlify, choose **Add new site → Import an existing project → GitHub** and pick this repo. Netlify reads the build command (`npm run build`) and publish folder (`dist`) from the file.
+`netlify.toml` already has the settings. In Netlify, choose **Add new site → Import an existing project → GitHub** and pick this repo. Netlify reads the build command (`npm run build`) and publish folder (`dist`) from the file. The build runs all the checks first (see above).
 
 After that, every push to `main` redeploys the site, and each deploy uses Netlify credits. Finish and test a change locally before pushing it.
 
@@ -106,6 +136,7 @@ shared/                 what the games have in common
     spanish.jsx         Spanish for the phones
     useHostRemote.js    the host remote's side
 public/sounds/<game>/   sound files
+tests/                  the checks that run before every deploy
 ```
 
 Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx` (players), `Remote.jsx` (host), `game.js` (the rules), `content.js` (loading questions), `sounds.js`, `config.json`, and a `.css` file. Games don't import from each other. Anything two games need goes in `shared/`.
@@ -119,6 +150,7 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
 5. Show `shared/components/HowToPlay.jsx` after setup, and again from a ❓ button. Each game passes its own steps.
 6. Put its sounds in `public/sounds/<name>/`, and its questions in a new tab of the Google Sheet if it has any.
 7. Add it to the table at the top of this page.
+   Also add it to the checks: `tests/games-open.test.jsx`, a test of a whole game, and a rule for its sheet tab in `tests/sheet-rules.js`.
 8. Let it be played solo, right on a phone (`HERE` from `shared/play.js` is true). Give its menu card a `phone` line, show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then one of:
    - the TV screen, if it fits a phone (Word Ladder, Millionaire)
    - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Bingo, Chain Reaction, Battleship)

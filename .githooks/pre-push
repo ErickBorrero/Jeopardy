@@ -1,0 +1,5 @@
+#!/bin/sh
+# Nothing leaves this computer unless every check passes (README.md, "Checks before every deploy").
+# npm install turns this on (the "prepare" script in package.json).
+npm test || { echo "Push stopped: a check failed. Fix it first."; exit 1; }
+npm run check:sheet || { echo "Push stopped: something is wrong in the Google Sheet (see above)."; exit 1; }

@@ -12,7 +12,7 @@ import { useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './codenames.css';
 
-const TEXT = {
+export const TEXT = {
   en: {
     teams: ['Red', 'Blue'],
     family: 'Family',
