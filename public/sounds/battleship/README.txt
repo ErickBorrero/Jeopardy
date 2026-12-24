@@ -2,7 +2,7 @@ Put your own Battleship sounds (mp3) in this folder, then add them to games/batt
 under "sounds", e.g. "explosion": "/sounds/battleship/explosion.mp3".
 
 Names you can use:
-  fleetReady, battleStations, turn, launch, bomb, torpedo, radar, splash, explosion, sunk,
+  fleetReady, battleStations, turn, launch, bomb, torpedo, radar, scorched, refresh, splash, explosion, sunk,
   fleetLost, tick, timeUp, winner
   intro (music on the start screens), placeMusic (music while hiding ships), battle (music during the battle)
 

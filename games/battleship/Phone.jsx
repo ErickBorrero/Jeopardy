@@ -1,7 +1,7 @@
 // A player's phone: hide your ships, aim, fire, and watch what comes back, all in 3D.
 // The TV only sends a phone its own side's ships (game.secret).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { POWERS, SHIPS, area, cellName, goodGuesses, isKids, randomFleet, shipCells, validFleet } from './game.js';
+import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, goodGuesses, isKids, randomFleet, shipCells, validFleet } from './game.js';
 import useStage from './useStage.js';
 import { FleetIcons, News, accuracy } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
@@ -63,14 +63,15 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   const upNext = x.firing.includes(me) && x.waiting.includes(me) && fired !== x.round;
   const shooter = side.shooter;
   const isShooter = !x.teams || !shooter || shooter.trim().toLowerCase() === (name || '').trim().toLowerCase();
-  const myTurn = phase === 'aim' && upNext && isShooter && side.out == null;
+  const myTurn = phase === 'aim' && upNext && isShooter && (side.out == null || x.parting.includes(me));
+  const refilling = phase === 'aim' && side.out == null && side.picks > 0 && isShooter;
   const pointing = phase === 'aim' && inTeam && !isShooter && upNext;
   useEffect(() => {
     if (x.sides[target]?.out != null && standing.length) setTarget(standing[0]);
   }, [x.round]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAim(null);
-    setKind('shot');
+    setKind(x.parting.includes(me) ? 'scorched' : 'shot');
   }, [x.round, phase === 'aim']); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (myTurn) buzzPhone([60, 50, 60]);
@@ -285,12 +286,28 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
     if (['fly', 'land'].includes(phase))
       return (
         <>
-          {phase === 'fly' && <div className="bs-say">{byMe ? { shot: 'Missile away!', bomb: 'Big bomb away!', torpedo: 'Torpedo running…', radar: 'Scanning…' }[byMe.kind] : atMe ? '⚠️ Incoming!' : 'Shots fired!'}</div>}
+          {phase === 'fly' && <div className="bs-say">{byMe ? { shot: 'Missile away!', bomb: 'Big bomb away!', torpedo: 'Torpedo running…', scorched: 'Scorched Earth! ☄️', radar: 'Scanning…' }[byMe.kind] : atMe ? '⚠️ Incoming!' : 'Shots fired!'}</div>}
           <News view={x} me={me} className="on-phone" />
           {phase === 'land' && byMe?.kind === 'radar' && <RadarResult scan={mine.scans[mine.scans.length - 1]} />}
         </>
       );
-    if (side.out != null)
+    if (refilling)
+      return (
+        <>
+          <div className="bs-say">⚡ A fleet went down!</div>
+          <p className="bs-note">{side.picks > 1 ? `Pick ${side.picks} specials to get back.` : 'Pick a special to get back.'}</p>
+          <div className="bs-powers" role="group" aria-label="Specials to get back">
+            {SPECIALS.map((k) => (
+              <button key={k} className="btn" disabled={!canRefill(side, k)} onClick={() => { tell('refill', { kind: k }); buzzPhone(20); }}>
+                <i>{POWERS[k].icon}</i>
+                {POWERS[k].name}
+                <small>{canRefill(side, k) ? `have ${side.powers[k] ?? 0}` : 'full'}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      );
+    if (side.out != null && !myTurn)
       return (
         <>
           <div className="bs-say">Your fleet is gone ☠️</div>
@@ -310,7 +327,8 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       const ok = aim && open(aim.cell);
       return (
         <>
-          {myTurn && powers.length > 0 && (
+          {side.out != null && <div className="bs-say">☄️ One last shot!</div>}
+          {myTurn && side.out == null && powers.length > 0 && (
             <div className="bs-powers" role="group" aria-label="What to fire">
               <button className={`btn ${kind === 'shot' ? 'on' : ''}`} aria-pressed={kind === 'shot'} onClick={() => setKind('shot')}>
                 <i>🚀</i>Missile
@@ -329,9 +347,10 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
             {!pointing && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
           </p>
           <div className="bs-row">
-            {myTurn && kind === 'torpedo' && (
+            {myTurn && ['torpedo', 'scorched'].includes(kind) && (
               <button className="btn" onClick={() => setDir(dir === 'col' ? 'row' : 'col')}>
                 {dir === 'col' ? '↕ Column' : '↔ Row'}
+                {kind === 'scorched' && 's'}
               </button>
             )}
             {pointing ? (
@@ -347,6 +366,13 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
         </>
       );
     }
+    if (x.parting.length)
+      return (
+        <>
+          <div className="bs-say">☄️ {x.parting.map((i) => x.sides[i].name).join(' and ')}: one last shot!</div>
+          <p className="bs-note">Hold your breath.</p>
+        </>
+      );
     return (
       <>
         <div className="bs-say">{mine.order || fired === x.round ? 'Locked on! 🎯' : x.settings.turns === 'all' ? 'Take aim' : `${x.teams ? x.sides[x.turn].shooter ?? x.sides[x.turn].name : x.sides[x.turn].name} is taking aim…`}</div>

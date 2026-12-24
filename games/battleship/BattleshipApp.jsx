@@ -4,11 +4,11 @@
 // Host keys:  Enter: next step · F: fire for whoever everyone is waiting for · C: action camera on / off · ?: how to play
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { COLORS, MAX_SIDES, POWERS, flyMs, isKids, leadMs, oceanFor, playAgain, publicView, reduce, secretFor, shooterOf, showMs, startGame, waitingFor } from './game.js';
+import { COLORS, MAX_SIDES, POWERS, SPECIALS, area, flyMs, isKids, leadMs, oceanFor, playAgain, publicView, reduce, scorchedAt, secretFor, shooterOf, showMs, startGame, waitingFor } from './game.js';
 import { botOrder } from './bots.js';
 import useStage from './useStage.js';
 import { SEAS } from './sea.js';
-import { loopShip, playShip } from './sounds.js';
+import { loopShip, playShip, sameSong } from './sounds.js';
 import { FleetIcons, News, accuracy, howTo } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
@@ -35,9 +35,9 @@ const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
 
-const baseSettings = { who: 'duel', level: 'regular', powers: true, turnsFor: { duel: 'one', teams: 'one', ffa: 'all' }, time: 0, size: 'auto', sea: 'switch', skill: 'normal' };
+const baseSettings = { who: 'duel', level: 'regular', powers: true, scorched: false, turnsFor: { duel: 'one', teams: 'one', ffa: 'all' }, time: 0, size: 'auto', sea: 'switch', skill: 'normal' };
 // What a game needs from the setup screen's choices.
-const rulesOf = (s) => ({ who: s.who, level: s.level, powers: s.powers, turns: s.turnsFor?.[s.who] ?? 'one', time: s.time, size: s.size, seaChoice: s.sea, skill: s.skill });
+const rulesOf = (s) => ({ who: s.who, level: s.level, powers: s.powers, scorched: Boolean(s.scorched), turns: s.turnsFor?.[s.who] ?? 'one', time: s.time, size: s.size, seaChoice: s.sea, skill: s.skill });
 const seaNow = (choice) => (Number.isInteger(choice) ? choice : Math.floor(Math.random() * SEAS.length));
 
 function demoGame() {
@@ -64,12 +64,23 @@ function loadSaved() {
   }
 }
 
+// Bombs all the way across: a boom for every hit, and a splash here and there.
+function scorchedSounds(g, shot, lead) {
+  const line = area(g.n, shot.kind, shot.cell, shot.dir);
+  const steps = {};
+  shot.cells.forEach(([c, hit]) => {
+    const at = scorchedAt(g.n, line.indexOf(c));
+    steps[at] = steps[at] || Boolean(hit);
+  });
+  Object.entries(steps).forEach(([at, hit], i) => (hit || i % 3 === 0) && playShip(hit ? 'explosion' : 'splash', lead - (1 - Number(at)) * config.scorchedSeconds * 1000));
+}
+
 function soundsFor(prev, next) {
   if (next.phase === 'place' && next.sides.some((s, i) => s.ready && !prev.sides[i].ready)) playShip('fleetReady');
   if (prev.phase === 'place' && next.phase === 'aim') return playShip('battleStations');
   if (next.phase === 'aim' && prev.phase === 'land' && next.settings.turns !== 'all') return playShip('turn');
   if (next.phase === 'fly' && prev.phase !== 'fly') {
-    next.volley.shots.forEach((s, k) => playShip({ shot: 'launch', bomb: 'bomb', torpedo: 'torpedo', radar: 'radar' }[s.kind], k * 130));
+    next.volley.shots.forEach((s, k) => playShip({ shot: 'launch', bomb: 'bomb', torpedo: 'torpedo', radar: 'radar', scorched: 'scorched' }[s.kind], k * 130));
     return;
   }
   if (next.phase === 'land' && prev.phase === 'fly') {
@@ -77,10 +88,12 @@ function soundsFor(prev, next) {
       if (s.kind === 'radar') return;
       const lead = leadMs(next.volley, k);
       const hit = s.cells.some(([, h]) => h);
-      playShip(hit ? 'explosion' : 'splash', lead);
+      if (s.kind === 'scorched') scorchedSounds(next, s, lead);
+      else playShip(hit ? 'explosion' : 'splash', lead);
       if (s.sunk.length) playShip('sunk', lead + 380);
     });
     if (next.volley.lost.length) playShip('fleetLost', leadMs(next.volley, next.volley.shots.length - 1) + 2300);
+    if (next.volley.refresh) playShip('refresh', leadMs(next.volley, next.volley.shots.length - 1) + 1500);
     return;
   }
   if (next.phase === 'over' && prev.phase !== 'over' && next.winners.length) {
@@ -227,7 +240,8 @@ export default function BattleshipApp() {
         else if (name === 'ready') {
           if (arg.ships) dispatch({ type: 'place', side, ships: arg.ships });
           dispatch({ type: 'ready', side, on: arg.on !== false });
-        } else if (name === 'point') dispatch({ type: 'point', side, name: arg.by, to: arg.to, cell: arg.cell });
+        } else if (name === 'refill') dispatch({ type: 'refill', side, kind: arg.kind });
+        else if (name === 'point') dispatch({ type: 'point', side, name: arg.by, to: arg.to, cell: arg.cell });
         else if (name === 'order') {
           // On a team, only the one whose turn it is can fire.
           const shooter = g.settings.who === 'teams' ? shooterOf(g.sides[side], HERE ? null : onlineRef.current) : null;
@@ -261,7 +275,9 @@ export default function BattleshipApp() {
   const phase = game?.phase;
   const playing = game && phase !== 'howto';
   const music = !game || phase === 'howto' ? 'intro' : phase === 'place' ? 'placeMusic' : phase === 'over' ? null : 'battle';
-  useEffect(() => (music ? loopShip(music, { once: music === 'intro' }) : undefined), [music, muted]);
+  // The same song on both screens keeps playing from one to the next.
+  const song = music === 'intro' && sameSong('intro', 'placeMusic') ? 'placeMusic' : music;
+  useEffect(() => (song ? loopShip(song, { once: song === 'intro' }) : undefined), [song, muted]);
 
   const begin = (sides, settings) => {
     const g = startGame({ sides, settings: rulesOf(settings), sea: seaNow(settings.sea) });
@@ -364,10 +380,10 @@ function Battle({ view, action, act, onNew }) {
     }
     if (shots.length > 1 || (v.phase === 'fly' && since < 0.55 && shots[0].kind !== 'radar')) return all;
     const s = shots[0];
-    const p = stage.spot(s.to, s.kind === 'torpedo' ? (s.dir === 'row' ? Math.floor(s.cell / v.n) * v.n + Math.floor(v.n / 2) : Math.floor(v.n / 2) * v.n + (s.cell % v.n)) : s.cell);
+    const p = stage.spot(s.to, ['torpedo', 'scorched'].includes(s.kind) ? (s.dir === 'row' ? Math.floor(s.cell / v.n) * v.n + Math.floor(v.n / 2) : Math.floor(v.n / 2) * v.n + (s.cell % v.n)) : s.cell);
     const from = stage.boards[s.from];
     const side = Math.sign(p.x - from.x) || 1;
-    return { kind: 'spot', x: p.x, z: p.z, range: { torpedo: 30, radar: 22, bomb: 20 }[s.kind] ?? 17, tilt: s.kind === 'radar' ? 48 : 27, angle: side * 0.42, speed: 2.4 };
+    return { kind: 'spot', x: p.x, z: p.z, range: { torpedo: 30, scorched: 32, radar: 22, bomb: 20 }[s.kind] ?? 17, tilt: s.kind === 'radar' ? 48 : 27, angle: side * 0.42, speed: 2.4 };
   };
 
   const { broken } = useStage(canvasRef, {
@@ -402,6 +418,7 @@ function Battle({ view, action, act, onNew }) {
             {s.name}
             {view.phase === 'place' && (s.ready ? ' ✅' : ' 🫣')}
             {s.out != null && ' ☠️'}
+            {s.powers.scorched > 0 && !over && ` ${POWERS.scorched.icon}`}
             {over && view.winners.includes(i) && ' 🏆'}
           </b>
           <FleetIcons ships={s.ships} />
@@ -429,6 +446,16 @@ function Banner({ view }) {
   if (view.phase !== 'aim') return null;
   const all = view.settings.turns === 'all';
   const side = view.sides[view.turn];
+  if (view.parting.length)
+    return (
+      <div className="bs-banner" style={{ '--me': view.sides[view.parting[0]].color }}>
+        <b>
+          {POWERS.scorched.icon} {view.parting.map((i) => view.sides[i].name).join(' and ')}: one last shot!
+        </b>
+        <span>Scorched Earth is on its way</span>
+        {left != null && <i className={`bs-clock ${left < 6000 ? 'low' : ''}`}>{secs(left)}</i>}
+      </div>
+    );
   return (
     <div className="bs-banner" style={all ? undefined : { '--me': side.color }}>
       {all ? (
@@ -478,21 +505,24 @@ function Over({ view, act, onNew }) {
 
 // ---------------------------------------------------------------- playing right on a phone
 
+const SCORCHED_NOTE = `Down to your very last square? You get to bomb ${config.scorchedLines} whole rows or columns.`;
+
 function BattleshipPhoneStart({ onStart }) {
   return (
     <PhoneStart
       game="battleship"
       title="BATTLESHIP"
       blurb="Hide your fleet, then hunt down the computer’s."
-      defaults={{ level: 'regular', bots: 1, powers: 'yes', skill: 'normal', sea: 'switch' }}
+      defaults={{ level: 'regular', bots: 1, powers: 'yes', scorched: 'no', skill: 'normal', sea: 'switch' }}
       options={(c) => [
         { key: 'level', label: 'Ocean', choices: [['regular', '⚓ Regular'], ['kids', '🐙 Kids']] },
         { key: 'powers', label: 'Play', choices: [['no', 'Classic'], ['yes', '⚡ With specials']] },
+        { key: 'scorched', label: `${POWERS.scorched.icon} Scorched Earth`, choices: [['no', 'Off'], ['yes', 'On']], note: c.scorched === 'yes' ? SCORCHED_NOTE : null },
         { key: 'bots', label: 'Against', choices: [[1, 'One captain'], [2, 'Two'], [3, 'Three']], note: c.bots > 1 ? 'Everybody fires at once, and the last fleet afloat wins.' : null },
         { key: 'skill', label: 'They play', choices: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']] },
         { key: 'sea', label: 'Sea', choices: [['switch', '🔀 Surprise me'], ...SEAS.map((s, i) => [i, s.name])] },
       ]}
-      onStart={(c) => onStart([{ name: 'You' }, ...BOTS.slice(0, c.bots).map((name) => ({ name, bot: true }))], { ...baseSettings, who: c.bots > 1 ? 'ffa' : 'duel', level: c.level, powers: c.powers === 'yes', skill: c.skill, sea: c.sea })}
+      onStart={(c) => onStart([{ name: 'You' }, ...BOTS.slice(0, c.bots).map((name) => ({ name, bot: true }))], { ...baseSettings, who: c.bots > 1 ? 'ffa' : 'duel', level: c.level, powers: c.powers === 'yes', scorched: c.scorched === 'yes', skill: c.skill, sea: c.sea })}
     />
   );
 }
@@ -589,7 +619,11 @@ function Setup({ onStart, onPhones }) {
       </div>
       <div className="bs-choices" role="radiogroup" aria-label="Classic or specials">
         {choice('powers', false, '🎯 Classic', 'One shot at a time')}
-        {choice('powers', true, '⚡ Specials', Object.values(POWERS).map((p) => `${p.icon} ${p.name}`).join('  '))}
+        {choice('powers', true, '⚡ Specials', SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}`).join('  '))}
+      </div>
+      <div className="bs-choices" role="radiogroup" aria-label="Scorched Earth">
+        {choice('scorched', false, '🏳️ No last stand', 'Sunk is sunk')}
+        {choice('scorched', true, `${POWERS.scorched.icon} Scorched Earth`, SCORCHED_NOTE)}
       </div>
 
       <h2>Who's playing?</h2>

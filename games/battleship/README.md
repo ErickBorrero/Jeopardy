@@ -23,6 +23,12 @@ least one phone; the computer can take the other side.
 - **Classic**: one shot per turn. **Specials**: each side also gets 2 radars (how many ship squares are in a 3 by 3
   area; only that phone gets to know), 1 big bomb (a square and the four around it) and 1 torpedo (runs
   down a row or column until it hits). A special takes the place of that turn's shot.
+- **Specials come back**: in a free-for-all, when a fleet goes down, everyone still afloat picks 2 used specials to
+  get back on their phone (`refresh` in `config.json`), never more than they started with. When there's nothing to
+  choose, they come back by themselves.
+- **Scorched Earth** (on or off in setup, with Classic too): down to the last square of your last ship, you get to bomb
+  2 whole rows or columns, end to end, once per game. Sunk before you could fire it? Then it's your parting shot, as long
+  as at least two other fleets are still in the battle. `scorchedLines` in `config.json` sets how many rows or columns.
 - **Kids**: 6 × 6 with 3 ships (8 × 8 with 4 ships for more people), pictures along the edges instead of letters
   and numbers, squares next to a hit glow, and the radar shows exactly where.
 - **Hiding ships**: drag to move, tap to turn, or 🔀 Shuffle. Ships can touch.
@@ -42,7 +48,7 @@ built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays j
 
 | Slot | When it plays |
 | --- | --- |
-| `intro` | music on the setup and how-to-play screens, once |
+| `intro` | music on the setup and how-to-play screens, once. If it's the same file as `placeMusic`, it loops and plays on while everyone hides their ships |
 | `placeMusic` | music while everyone hides their ships, looped |
 | `battle` | music during the battle, looped |
 | `fleetReady` | a side has hidden its ships |
@@ -50,6 +56,8 @@ built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays j
 | `turn` | the next side's turn to fire |
 | `launch` | a missile takes off |
 | `bomb`, `torpedo`, `radar` | that special is used |
+| `scorched` | Scorched Earth is on its way (then an `explosion` for every hit) |
+| `refresh` | specials come back after a fleet went down |
 | `splash` | a miss |
 | `explosion` | a hit |
 | `sunk` | a ship goes down (right after its explosion) |
@@ -59,16 +67,15 @@ built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays j
 
 `musicVolume` sets how loud `intro`, `placeMusic` and `battle` are, from 0 to 1.
 
-Every slot but `tick` has a file now. They are all public domain or CC0, so they are free to use on the site:
+Every slot but `tick` and `refresh` has a file now. They are all public domain or CC0, so they are free to use on the site:
 
 | File | What it is and where it's from |
 | --- | --- |
-| `intro-music.mp3` | "Anchors Aweigh", U.S. Navy Band, a 1929 recording ([archive.org](https://archive.org/details/AnchorsAweigh_188)) |
 | `hiding-ships-music.mp3` | the sneaky first part of Grieg's "In the Hall of the Mountain King", Czech National Symphony Orchestra for Musopen ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg)) |
 | `battle-music.mp3` | Holst's "Mars, the Bringer of War", U.S. Air Force Band ([archive.org](https://archive.org/details/Holst-ThePlanets)) |
 | `winner-music.mp3` | the end of "The Stars and Stripes Forever", U.S. Marine Band ([archive.org](https://archive.org/details/StarsAndStripesForever)) |
 | `fleet-ready.mp3`, `next-turn.mp3`, `battle-stations.mp3`, `torpedo-away.mp3`, `radar-ping.mp3`, `time-up.mp3`, `fleet-lost.mp3` | [Gold Tape 45: Submarine Effects](https://archive.org/details/GOLD_TAPE_45_Submarine_Effects), USC sound effects archive |
-| `missile-launch.mp3` | a 6-inch naval gun, [SSE Library: Guns](https://archive.org/details/SSE_Library_GUNS) |
+| `missile-launch.mp3`, `carpet-bomb-incoming.mp3` | a 6-inch naval gun, and an 8-inch one with the whine of its shells, [SSE Library: Guns](https://archive.org/details/SSE_Library_GUNS) |
 | `big-bomb-falling.mp3`, `ship-sinks.mp3` | [SSE Library: Explosions](https://archive.org/details/SSE_Library_EXPLOSIONS); the sinking also has a crash from [Red Library: Crashes](https://archive.org/details/Red_Library_Crashes) |
 | `hit-explosion.mp3` | [Red Library: Explosions](https://archive.org/details/Red_Library_Explosions) |
 | `miss-splash.mp3` | [Red Library: Water 1](https://archive.org/details/Red_Library_Water_1), slowed down so it sounds bigger |

@@ -2,7 +2,8 @@
 // a phone looks at one at a time. It only knows what it's told: ships that are still hiding are
 // never sent to it, except a phone's own.
 import * as THREE from 'three';
-import { SHIPS, area, isKids, colName, leadMs, rowName, shipCells } from './game.js';
+import config from './config.json';
+import { SHIPS, area, isKids, colName, leadMs, rowName, scorchedAt, shipCells } from './game.js';
 import { SEAS, makeSky, makeWater, swell } from './sea.js';
 import { C, makeMissile, makePlatform, makeShip } from './ships.js';
 import { Puffs } from './fx.js';
@@ -215,7 +216,7 @@ export class Stage {
     this.glows = new Tiles(dot(), 60, { y: 0.15, blending: THREE.AdditiveBlending, order: 3 });
     this.scanTiles = new Tiles(brackets(), 90, { y: 0.15, order: 3 });
     this.pointTiles = new Tiles(brackets(), 12, { y: 0.19, order: 4 });
-    this.aimTiles = new Tiles(brackets(), 20, { y: 0.22, order: 5 });
+    this.aimTiles = new Tiles(brackets(), 80, { y: 0.22, order: 5 });
     this.scanTiles.mesh.material.opacity = 0.42;
     this.scanNumbers = new THREE.Group();
     scene.add(this.buoys, this.missDots.mesh, this.hitDots.mesh, this.glows.mesh, this.scanTiles.mesh, this.pointTiles.mesh, this.aimTiles.mesh, this.scanNumbers);
@@ -382,13 +383,22 @@ export class Stage {
         const edge = s.dir === 'row' ? { x: b.x - b.half, z: to.z } : { x: to.x, z: b.z + b.half };
         return void this.flying.push({ kind: 'torpedo', from: start, to: edge, t: 0, seconds, k });
       }
-      const mesh = makeMissile(s.kind === 'bomb');
       const p = this.platforms[s.from].position;
       const from = new THREE.Vector3(p.x, 1.4, p.z);
-      const end = new THREE.Vector3(to.x, 0, to.z);
-      const h = 13 + from.distanceTo(end) * 0.34;
-      this.scene.add(mesh);
-      this.flying.push({ kind: 'missile', mesh, big: s.kind === 'bomb', path: new THREE.CubicBezierCurve3(from, from.clone().setY(h), end.clone().lerp(from, 0.12).setY(h * 1.05), end), t: -k * 0.12, seconds, k });
+      const fly = (cell, big, t, more) => {
+        const mesh = makeMissile(big);
+        const at = this.spot(s.to, cell);
+        const end = new THREE.Vector3(at.x, 0, at.z);
+        const h = 13 + from.distanceTo(end) * 0.34;
+        this.scene.add(mesh);
+        this.flying.push({ kind: 'missile', mesh, big, path: new THREE.CubicBezierCurve3(from, from.clone().setY(h), end.clone().lerp(from, 0.12).setY(h * 1.05), end), t, seconds, k, ...more });
+      };
+      if (s.kind === 'scorched') {
+        // A whole swarm: every other square of the lines, each landing when the run gets there.
+        area(this.n, s.kind, s.cell, s.dir).forEach((c, i) => {
+          if ((i + Math.floor(i / config.scorchedLines)) % 2 === 0) fly(c, true, (-scorchedAt(this.n, i) * config.scorchedSeconds) / seconds, { swarm: true });
+        });
+      } else fly(s.cell, s.kind === 'bomb', -k * 0.12);
       for (let i = 0; i < 16; i++) this.puffs.add(from.x, 1, from.z, rand(-2, 2), rand(0.3, 1.6), rand(-2, 2), { life: rand(1, 2), size: 0.8, grow: 2.2, color: [0.8, 0.8, 0.82], alpha: 0.5, drag: 1.6 });
     });
   }
@@ -423,7 +433,7 @@ export class Stage {
         this.refresh();
       };
       // The missile disappears where it strikes.
-      const strike = () => this.flying.filter((f) => f.k === k && f.mesh).forEach((f) => (f.t = 9));
+      const strike = () => this.flying.filter((f) => f.k === k && f.mesh && !f.swarm).forEach((f) => (f.t = 9));
       if (s.kind === 'torpedo') {
         const b = this.boards[s.to];
         const at = this.spot(s.to, s.cell);
@@ -434,6 +444,10 @@ export class Stage {
         const start = lead - 0.25 - s.cells.length * 0.11;
         this.after(start, () => this.flying.push({ kind: 'torpedo', from: edge, to: this.spot(s.to, last), t: 0, seconds: lead - start, k }));
         s.cells.forEach((c, i) => this.after(c[1] ? lead : start + ((i + 1) / s.cells.length) * (lead - start), () => { boom(c); this.refresh(); }));
+        this.after(lead + 0.05, done);
+      } else if (s.kind === 'scorched') {
+        const line = area(this.n, s.kind, s.cell, s.dir);
+        s.cells.forEach((c) => this.after(lead - (1 - scorchedAt(this.n, line.indexOf(c[0]))) * config.scorchedSeconds, () => { boom(c, true); this.refresh(); }));
         this.after(lead + 0.05, done);
       } else {
         this.after(lead, () => {

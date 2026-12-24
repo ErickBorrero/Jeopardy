@@ -85,6 +85,7 @@
 .bs-powers .btn { padding: 0.35rem 0.2rem; font-size: 0.86rem; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; background: var(--bs-glass); }
 .bs-powers i { font-style: normal; font-size: 1.35rem; line-height: 1.2; }
 .bs-powers .btn.on { background: var(--bs-gold); color: var(--bs-ink); border-color: var(--bs-gold); }
+.bs-powers small { font-size: 0.72rem; opacity: 0.8; }
 .bs-news.on-phone { position: static; transform: none; width: auto; max-width: none; }
 .bs-news.on-phone p { font-size: 1.15rem; padding: 0.35rem 0.8rem; }
 .bs-news.on-phone .sunk { font-size: 1.4rem; }

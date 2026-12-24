@@ -1,6 +1,7 @@
 // Pieces the TV, the phones and the host remote share.
 import { useEffect, useRef, useState } from 'react';
-import { POWERS, SHIPS, cellName, isKids, leadMs } from './game.js';
+import config from './config.json';
+import { POWERS, SHIPS, SPECIALS, cellName, isKids, leadMs } from './game.js';
 import { HERE } from '../../shared/play.js';
 
 // Side views of the ships, for the "what's still afloat" lists. 20 wide per square.
@@ -40,8 +41,10 @@ export function describe(view, shot, me = null) {
   const target = name(shot.to);
   const hits = shot.cells?.filter(([, h]) => h).length ?? 0;
   if (shot.kind === 'radar') return { tone: 'scan', text: `📡 ${who} scanned ${poss(target)} ocean` };
+  if (shot.kind === 'scorched' && !hits) return { tone: 'miss', text: `☄️ ${start(poss(who))} Scorched Earth hit nothing but water` };
   if (shot.sunk?.length) return { tone: 'sunk', text: `💥 ${who} sank ${poss(target)} ${shot.sunk.map((s) => SHIPS[s.type].name).join(' and ')}!` };
   const at = cellName(view, shot.kind === 'torpedo' && hits ? shot.cells[shot.cells.length - 1][0] : shot.cell);
+  if (shot.kind === 'scorched') return { tone: 'hit', text: `☄️ ${who} scorched ${them(target)}: ${hits} hit${hits === 1 ? '' : 's'}!` };
   if (hits > 1) return { tone: 'hit', text: `🔥 ${who} hit ${them(target)} ${hits} times!` };
   if (hits) return { tone: 'hit', text: `🔥 Hit! ${who} got ${them(target)} at ${at}` };
   return { tone: 'miss', text: shot.kind === 'torpedo' ? `💦 ${start(poss(who))} torpedo found nothing` : `💦 ${who} missed${shot.kind === 'bomb' ? ' with the big bomb' : ''} at ${at}` };
@@ -78,6 +81,7 @@ export function News({ view, me = null, className = '' }) {
           ☠️ {i === me ? 'Your' : `${view.sides[i].name}’s`} whole fleet is gone!
         </p>
       ))}
+      {shown === volley.shots.length && volley.refresh && (me == null || view.sides[me].out == null) && <p className="scan">⚡ {me == null ? 'Everyone still afloat gets' : 'You get'} specials back!</p>}
     </div>
   );
 }
@@ -95,7 +99,8 @@ export function howTo(view) {
       { icon: '🔥', title: 'Hit or miss?', text: 'Fire means you hit something: try the squares next to it. A white buoy means only water.' },
       { icon: '🚢', title: 'Sink them all', text: `A ship goes down when every one of its squares is hit. ${s.who === 'ffa' ? 'The last fleet afloat wins!' : 'Sink the whole fleet to win!'}` },
       ...(s.who === 'teams' ? [{ icon: '👥', title: 'One fleet per team', text: 'Teammates take turns firing. Not your turn? Tap a square to show your teammate where you’d aim.' }] : []),
-      ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${Object.values(POWERS).map((p) => `${p.icon} ${p.name}: ${p.text}`).join(' ')}` }] : []),
+      ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}: ${POWERS[k].text}`).join(' ')}${s.who === 'ffa' ? ` When a fleet goes down, everyone left gets up to ${config.refresh} used specials back.` : ''}` }] : []),
+      ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? You get to bomb ${config.scorchedLines} whole rows or columns, once.${s.who === 'ffa' ? ' If you’re sunk first, you still fire it as a parting shot, unless only one fleet is left.' : ''}` }] : []),
     ],
     tips: [kids ? 'After a hit, the squares worth trying next glow gold.' : 'Ships can touch each other, so two hits side by side may be two ships.', ...(HERE ? [] : ['The TV never shows where a ship is hiding, so everyone can watch it.'])],
   };

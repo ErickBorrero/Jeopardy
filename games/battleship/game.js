@@ -21,7 +21,10 @@ export const POWERS = {
   radar: { icon: '📡', name: 'Radar', text: 'Scan a 3 by 3 area. Only your phone gets the result.' },
   bomb: { icon: '💣', name: 'Big bomb', text: 'Hits a square and the four around it.' },
   torpedo: { icon: '🐟', name: 'Torpedo', text: 'Runs down a whole row or column until it hits a ship.' },
+  // Scorched Earth, a choice of its own in setup: nobody starts with it.
+  scorched: { icon: '☄️', name: 'Scorched Earth', text: `Bombs ${config.scorchedLines} whole rows or columns, from end to end.` },
 };
+export const SPECIALS = Object.keys(config.powers);
 
 // Kids get pictures along the edges instead of letters and numbers.
 export const KID_COLS = ['🐙', '🐬', '🐢', '🦀', '🐠', '🐳', '🦈', '🐧', '🦞', '🐡'];
@@ -87,6 +90,12 @@ export function area(n, kind, cell, dir = 'col') {
   if (kind === 'radar') return at([-1, 0, 1].flatMap((b) => [-1, 0, 1].map((a) => [x + a, y + b])));
   // Torpedoes come from the near edge (columns) or the left edge (rows).
   if (kind === 'torpedo') return Array.from({ length: n }, (_, i) => (dir === 'row' ? y * n + i : (n - 1 - i) * n + x));
+  // Scorched Earth: whole lines side by side, crossed from one end to the other.
+  if (kind === 'scorched') {
+    const wide = config.scorchedLines;
+    const first = Math.max(0, Math.min(n - wide, (dir === 'row' ? y : x) - Math.floor((wide - 1) / 2)));
+    return Array.from({ length: n }, (_, i) => Array.from({ length: wide }, (__, k) => (dir === 'row' ? (first + k) * n + i : (n - 1 - i) * n + first + k))).flat();
+  }
   return [cell];
 }
 
@@ -94,6 +103,11 @@ const setAt = (str, c, ch) => str.slice(0, c) + ch + str.slice(c + 1);
 export const isSunk = (side, ship, n) => shipCells(ship, n).every((c) => side.shots[c] === 'h');
 export const afloat = (side, n) => side.ships.filter((s) => !isSunk(side, s, n));
 export const isOut = (side) => side.out != null;
+// One square away from losing everything: that's when Scorched Earth is handed out.
+const lastSquare = (side, n) => side.ships.flatMap((s) => shipCells(s, n)).filter((c) => side.shots[c] !== 'h').length === 1;
+// How many specials a side has used up, and so could get back.
+const missing = (side) => SPECIALS.reduce((k, p) => k + config.powers[p] - (side.powers[p] ?? 0), 0);
+export const canRefill = (side, kind) => !isOut(side) && side.picks > 0 && SPECIALS.includes(kind) && (side.powers[kind] ?? 0) < config.powers[kind];
 export const alive = (g) => g.sides.map((_, i) => i).filter((i) => !isOut(g.sides[i]));
 
 // ---------------------------------------------------------------- starting a game
@@ -121,6 +135,8 @@ export function startGame({ sides, settings, series = {}, sea = 0 }) {
       ready: Boolean(s.bot),
       shots: '.'.repeat(n * n),
       powers: settings.powers ? { ...config.powers } : {},
+      picks: 0, // specials this side may still take back after a fleet went down
+      scorched: false, // had its Scorched Earth already
       fired: 0,
       hits: 0,
       scans: [],
@@ -130,6 +146,7 @@ export function startGame({ sides, settings, series = {}, sea = 0 }) {
     round: 0,
     orders: {},
     points: {},
+    parting: [], // sunk, but with one last Scorched Earth to fire before the battle goes on
     volley: null,
     endsAt: null,
     winners: null,
@@ -139,7 +156,7 @@ export function startGame({ sides, settings, series = {}, sea = 0 }) {
 export const playAgain = (g) => startGame({ sides: g.sides, settings: g.settings, series: g.series, sea: g.sea + 1 });
 
 // Who has to fire before this volley goes off?
-export const firing = (g) => (g.settings.turns === 'all' ? alive(g) : [g.turn]);
+export const firing = (g) => (g.parting?.length ? g.parting : g.settings.turns === 'all' ? alive(g) : [g.turn]);
 export const waitingFor = (g) => (g.phase === 'aim' ? firing(g).filter((i) => !g.orders[i]) : g.phase === 'place' ? g.sides.map((_, i) => i).filter((i) => !g.sides[i].ready) : []);
 
 // On a team, everyone fires in turn. online: the names of the phones that are connected (someone
@@ -162,6 +179,7 @@ export function validOrder(g, from, o) {
   if (g.phase !== 'aim' || !me || !target || o.to === from || isOut(target) || !firing(g).includes(from) || g.orders[from]) return false;
   if (!Number.isInteger(o.cell) || o.cell < 0 || o.cell >= g.n * g.n) return false;
   if (o.kind !== 'shot' && !(me.powers[o.kind] > 0)) return false;
+  if (isOut(me) && o.kind !== 'scorched') return false;
   return o.kind === 'radar' || area(g.n, o.kind, o.cell, o.dir).some((c) => target.shots[c] === '.');
 }
 
@@ -213,7 +231,32 @@ function land(g) {
   }
   const lost = sides.map((_, i) => i).filter((i) => !isOut(sides[i]) && !afloat(sides[i], g.n).length);
   lost.forEach((i) => (sides[i].out = g.round));
-  return { ...g, sides, phase: 'land', orders: {}, points: {}, volley: { ...g.volley, lost } };
+  const left = sides.filter((s) => !isOut(s));
+  const parting = [];
+  if (g.settings.scorched)
+    sides.forEach((s, i) => {
+      // Sunk before ever getting it: it's fired as a parting shot, if there's still a battle to change.
+      const goodbye = lost.includes(i) && left.length > 1;
+      if (s.scorched || !(goodbye || (!isOut(s) && lastSquare(s, g.n)))) return;
+      s.scorched = true;
+      s.powers.scorched = 1;
+    });
+  // Someone who had it but went down before using it gets to fire it too.
+  if (left.length > 1) lost.forEach((i) => sides[i].powers.scorched > 0 && parting.push(i));
+  // A fleet went down in a free-for-all: everyone still in it gets some specials back.
+  const refresh = g.settings.powers && g.settings.who === 'ffa' && lost.length > 0 && left.length > 1;
+  if (refresh)
+    left.forEach((s) => {
+      s.picks = Math.min(missing(s), (s.picks ?? 0) + config.refresh * lost.length);
+      // Nothing to choose (it all comes back), or a computer captain: done right away.
+      if (s.bot || s.picks === missing(s)) while (s.picks > 0) refill(s, REFILL_FIRST.find((k) => canRefill(s, k)));
+    });
+  return { ...g, sides, phase: 'land', orders: {}, points: {}, parting, volley: { ...g.volley, lost, refresh } };
+}
+const REFILL_FIRST = ['bomb', 'radar', 'torpedo'];
+function refill(side, kind) {
+  side.powers[kind] = (side.powers[kind] ?? 0) + 1;
+  side.picks--;
 }
 
 // The volley has been watched: on to the next one, or the end.
@@ -226,6 +269,8 @@ function carryOn(g, now) {
     winners.forEach((i) => (series[g.sides[i].name] = (series[g.sides[i].name] ?? 0) + 1));
     return { ...g, phase: 'over', winners, series, endsAt: null };
   }
+  // Parting shots first; whose turn it was doesn't change.
+  if (g.parting?.length) return aim({ ...g, round: g.round + 1 }, now);
   let { turn } = g;
   if (g.settings.turns !== 'all') do turn = (turn + 1) % g.sides.length; while (isOut(g.sides[turn]));
   return aim({ ...g, turn, round: g.round + 1 }, now);
@@ -261,13 +306,21 @@ export function reduce(g, a) {
       const next = { ...g, orders: { ...g.orders, [a.side]: o } };
       return firing(next).every((i) => next.orders[i]) ? launch(next) : next;
     }
+    case 'refill': {
+      // One of the specials a side may take back.
+      if (['howto', 'place', 'over'].includes(g.phase) || !g.sides[a.side] || !canRefill(g.sides[a.side], a.kind)) return g;
+      const sides = g.sides.map((s) => ({ ...s, powers: { ...s.powers } }));
+      refill(sides[a.side], a.kind);
+      return { ...g, sides };
+    }
     case 'auto': {
       // Fire a random shot for everyone who hasn't (time's up, or the host is done waiting).
       if (g.phase === 'place') return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => reduce(s, { type: 'ready', side, now }), g);
       return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => {
         const to = pick(alive(s).filter((i) => i !== side));
         const cells = [...s.sides[to].shots].map((x, c) => (x === '.' ? c : -1)).filter((c) => c >= 0);
-        return reduce(s, { type: 'order', side, to, cell: pick(cells), now });
+        const kind = s.parting?.length ? 'scorched' : 'shot';
+        return reduce(s, { type: 'order', side, to, kind, cell: pick(cells), dir: pick(['row', 'col']), now });
       }, g);
     }
     case 'land':
@@ -289,13 +342,16 @@ export function reduce(g, a) {
   }
 }
 
+// How far into its run Scorched Earth reaches the i-th square of area(), from 0 to 1.
+export const scorchedAt = (n, i) => Math.floor(i / config.scorchedLines) / Math.max(1, n - 1);
+
 // ---------------------------------------------------------------- how long things take (the TV and the phones agree)
 
 const onlyRadar = (volley) => volley.shots.every((s) => s.kind === 'radar');
 export const flyMs = (volley) => (onlyRadar(volley) ? 0.7 : config.flySeconds) * 1000;
 // When each shot of a landed volley hits, in ms after the first: one after the other, and a
 // torpedo still has to run down its line.
-export const leadMs = (volley, k) => k * 420 + (volley.shots[k].kind === 'torpedo' ? 250 + (volley.shots[k].cells?.length ?? 0) * 110 : 0);
+export const leadMs = (volley, k) => k * 420 + (volley.shots[k].kind === 'scorched' ? config.scorchedSeconds * 1000 : 0) + (volley.shots[k].kind === 'torpedo' ? 250 + (volley.shots[k].cells?.length ?? 0) * 110 : 0);
 export function showMs(volley) {
   const t = config.showSeconds;
   return Math.max(...volley.shots.map((s, k) => leadMs(volley, k) + 1000 * (s.kind === 'radar' ? t.radar : s.sunk.length ? t.sunk : s.cells.some(([, hit]) => hit) ? t.hit : t.miss)));
@@ -322,6 +378,7 @@ export function publicView(g, online = null) {
     winners: g.winners,
     series: g.series,
     firing: g.phase === 'aim' ? firing(g) : [],
+    parting: g.parting ?? [],
     waiting: waitingFor(g),
     sides: g.sides.map((s) => ({
       name: s.name,
@@ -331,6 +388,7 @@ export function publicView(g, online = null) {
       ready: s.ready,
       shots: s.shots,
       powers: s.powers,
+      picks: s.picks ?? 0,
       fired: s.fired,
       hits: s.hits,
       out: s.out,
@@ -342,6 +400,7 @@ export function publicView(g, online = null) {
     volley: g.volley && {
       id: g.volley.id,
       lost: g.phase === 'land' ? g.volley.lost : [],
+      refresh: g.phase === 'land' && Boolean(g.volley.refresh),
       shots: g.volley.shots.map(({ from, to, kind, cell, dir, by, cells, sunk }) => ({ from, to, kind, cell, dir, by, ...(g.phase === 'land' ? { cells, sunk } : {}) })),
     },
   };

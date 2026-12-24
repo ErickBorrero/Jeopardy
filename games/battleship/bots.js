@@ -43,6 +43,18 @@ export function botOrder(g, me, skill = 'normal') {
   const side = view.sides[to];
   const open = [...side.shots].map((x, c) => (x === '.' ? c : -1)).filter((c) => c >= 0);
   const near = goodGuesses(side, n);
+  // Scorched Earth is only for the very end, so it's fired right away.
+  if (mine.powers.scorched > 0) {
+    const lines = foes.flatMap((i) => {
+      const p = skill === 'easy' ? null : chances(view.sides[i], n, mine.scans.filter((s) => s.to === i));
+      return Array.from({ length: n }, (_, k) => [{ cell: k, dir: 'col' }, { cell: k * n, dir: 'row' }]).flat().map((l) => {
+        const cells = area(n, 'scorched', l.cell, l.dir).filter((c) => view.sides[i].shots[c] === '.');
+        return { to: i, kind: 'scorched', ...l, score: !cells.length ? -1 : p ? cells.reduce((t, c) => t + p[c], 0) / p.reduce((t, x) => t + x, 0) : Math.random() };
+      });
+    });
+    const { score, ...order } = lines.reduce((b, l) => (l.score > b.score ? l : b));
+    if (score >= 0) return order;
+  }
   if (skill === 'easy') return { to, kind: 'shot', cell: near.length && Math.random() < 0.6 ? pick(near) : pick(open) };
 
   const p = chances(side, n, mine.scans.filter((s) => s.to === to));

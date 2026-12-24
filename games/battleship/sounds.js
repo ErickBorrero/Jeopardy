@@ -7,9 +7,11 @@
 //                  battle starts), turn (somebody else's turn to fire), launch (a missile takes off),
 //                  bomb (a big bomb takes off), torpedo (one is on its way), radar (a scan), splash
 //                  (a miss), explosion (a hit), sunk (a ship goes down), fleetLost (someone's last
-//                  ship), tick (each of the last 5 seconds), timeUp, winner (the end of the game)
+//                  ship), scorched (Scorched Earth is on its way), refresh (specials come back after a
+//                  fleet went down), tick (each of the last 5 seconds), timeUp, winner (the end of the game)
 // Music (files only, silent without one): intro (the setup and how-to-play screens, once), placeMusic
 //                  (loops while everyone hides their ships), battle (loops during the battle).
+//                  If intro and placeMusic are the same file, it plays on from one screen to the next.
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1
 // winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
 // "fanfare"); a "winner" song plays along with it.
@@ -80,6 +82,11 @@ const synth = {
     noise({ start: 1.6, dur: 2.2, from: 700, to: 180, gain: 0.12, attack: 0.5 });
   },
   fleetLost: () => [64, 60, 57, 52].forEach((m, i) => tone({ midi: m, start: i * 0.3, dur: 0.55, type: 'triangle', gain: 0.16 })),
+  scorched: () => {
+    noise({ dur: 2.2, from: 200, to: 1900, gain: 0.34, type: 'bandpass', attack: 0.3 });
+    for (let i = 0; i < 4; i++) tone({ freq: 1700 - i * 130, start: i * 0.28, dur: 1.1, type: 'sine', gain: 0.05, slideTo: 380 });
+  },
+  refresh: () => [64, 69, 73, 76].forEach((m, i) => tone({ midi: m, start: i * 0.09, dur: 0.28, type: 'triangle', gain: 0.14 })),
   tick: () => tone({ freq: 1300, dur: 0.04, type: 'square', gain: 0.04 }),
   timeUp: () => {
     tone({ freq: 440, dur: 0.22, type: 'square', gain: 0.07 });
@@ -131,6 +138,8 @@ export function playShip(name, delay = 0) {
   if (!url) return void synth[name]?.();
   makeAudio(url).play().catch(() => synth[name]?.());
 }
+
+export const sameSong = (a, b) => Boolean(config.sounds?.[a]) && config.sounds[a] === config.sounds?.[b];
 
 // Music from a file, on a loop (or once). Returns a stop function. Does nothing without a file.
 export function loopShip(name, { once = false } = {}) {
