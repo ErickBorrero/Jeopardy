@@ -89,4 +89,4 @@ the built-in sound; music without a file is silent. `"file.mp3#t=START,END"` pla
 | `words.json` | the built-in categories |
 | `sheet-starter.csv` | the built-in content, ready to import into the Google Sheet |
 
-`tests/pyramid.test.js` checks the rules and the built-in categories: `node --test tests/pyramid.test.js`.
+`tests/pyramid.test.js` checks the rules and the built-in categories, together with all the others: `npm test`.

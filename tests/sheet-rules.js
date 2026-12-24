@@ -10,6 +10,7 @@ import * as millionaire from '../games/millionaire/content.js';
 import * as codenames from '../games/codenames/content.js';
 import * as chain from '../games/chain/content.js';
 import * as wavelength from '../games/wavelength/content.js';
+import * as pyramid from '../games/pyramid/content.js';
 import * as ladder from '../games/ladder/content.js';
 
 const FIX = 'If the cell looks filled in, set the whole column to Format > Number > Plain text and type it again.';
@@ -95,6 +96,17 @@ export const RULES = {
       ...needs(tab, head, ['Left', 'Right', 'Set']),
       ...filled(tab, rows, ['Left', 'Right'], () => ['Left', 'Right']),
       ...load(tab, wavelength.fromRows, table, (d) => count(tab, used.length, Object.values(d).flat().length)),
+    ];
+  },
+  Pyramid(table, tab = 'Pyramid') {
+    const { head, rows } = read(table);
+    const words = [1, 2, 3, 4, 5, 6, 7].map((i) => `Word ${i}`);
+    const circle = (r) => /circle|c[ií]rculo|bonus/i.test(r.get('Round')); // the Winner's Circle needs 3 words, the rest 7
+    const used = rows.filter((r) => ['Category', ...words].some(r.get));
+    return [
+      ...needs(tab, head, ['Set', 'Round', 'Category', 'Description', ...words]),
+      ...filled(tab, rows, ['Category', ...words], (r) => ['Category', ...(circle(r) ? words.slice(0, 3) : words)]),
+      ...load(tab, pyramid.fromRows, table, (d) => count(`${tab} (is a category in there twice?)`, used.length, Object.values(d.pools).reduce((n, p) => n + p.main.length + p.circle.length, 0))),
     ];
   },
   'Word Ladder'(table, tab = 'Word Ladder') {

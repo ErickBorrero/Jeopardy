@@ -37,8 +37,8 @@ describe('the real Google Sheet', () => {
       if (offline) return t.skip();
       const table = await read(tab);
       if (same(table, first)) {
-        // Word Ladder has no tab: it uses its built-in words.
-        expect(tab, `the "${tab}" tab is gone, or its name changed`).toBe('Word Ladder');
+        // These have no tab: they use their built-in words. Take a game off this list when it gets one.
+        expect(['Word Ladder', 'Pyramid'], `the "${tab}" tab is gone, or its name changed`).toContain(tab);
         return;
       }
       expect(RULES[tab](table), `Problems in the "${tab}" tab`).toEqual([]);

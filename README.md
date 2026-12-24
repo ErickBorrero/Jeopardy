@@ -59,6 +59,7 @@ What they check (`tests/`):
 | `spanish-text.test.js` | Every built-in question, card and phone button has its Spanish |
 | `phones.test.jsx` | A removed player can come back; the TV remembers each player's language |
 | `battleship.test.js` | Battles start and end, also with only computer captains |
+| `pyramid.test.js` | Pyramid's rules, clock and undo work, and only the clue-giver's phone gets the words |
 | `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone |
 
 **Every bug that gets fixed gets a check here, in the same change.** Put the bug back for a moment and see the check fail before trusting it.

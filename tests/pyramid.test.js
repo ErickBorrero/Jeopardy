@@ -1,10 +1,11 @@
 // Pyramid: the rules, what the phones get to see, and the built-in categories.
-// Run it with: node --test tests/pyramid.test.js
-import test, { after, before } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createServer } from 'vite';
+import * as content from '../games/pyramid/content.js';
+import * as solo from '../games/pyramid/solo.js';
+import bundled from '../games/pyramid/words.json';
+import starter from '../games/pyramid/sheet-starter.csv?raw';
+import { parseCsv } from '../shared/csv.js';
 import { BOXES, WORDS, leaders, nextStep, pairUp, publicView, pyramidRows, reduce, score, secretFor, startGame, teamOf, undoTo } from '../games/pyramid/game.js';
 
 const T0 = 1_000_000;
@@ -151,19 +152,7 @@ test('the words only go to the clue-giver', () => {
   assert.equal('teams' in publicView(g), false);
 });
 
-// ---- the built-in categories, the sheet, and judging typed answers (through Vite, because they load json)
-let vite;
-let content;
-let solo;
-let bundled;
-before(async () => {
-  // No config and no cache in the project: this only has to read the files.
-  vite = await createServer({ configFile: false, cacheDir: join(tmpdir(), 'pyramid-test-vite'), server: { middlewareMode: true, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
-  content = await vite.ssrLoadModule('/games/pyramid/content.js');
-  solo = await vite.ssrLoadModule('/games/pyramid/solo.js');
-  bundled = (await vite.ssrLoadModule('/games/pyramid/words.json')).default;
-});
-after(() => vite?.close());
+// ---- the built-in categories, the sheet, and judging typed answers
 
 test('every built-in category is complete', () => {
   const pools = content.fromBundled(bundled);
@@ -183,10 +172,8 @@ test('every built-in category is complete', () => {
   }
 });
 
-test('the starter sheet is the built-in content', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const { parseCsv } = await vite.ssrLoadModule('/shared/csv.js');
-  const { pools, skipped } = content.fromRows(parseCsv(await readFile(new URL('../games/pyramid/sheet-starter.csv', import.meta.url), 'utf8')));
+test('the starter sheet is the built-in content', () => {
+  const { pools, skipped } = content.fromRows(parseCsv(starter));
   assert.equal(skipped, 0);
   assert.deepEqual(pools, content.fromBundled(bundled));
 });

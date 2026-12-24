@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { until, wait } from './play.jsx';
 import { broken } from './setup.js';
 
-const GAMES = ['jeopardy', 'feud', 'millionaire', 'chain', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'bingo', 'ladder', 'battleship'];
+const GAMES = ['jeopardy', 'feud', 'millionaire', 'chain', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'bingo', 'ladder', 'battleship', 'pyramid'];
 
 async function open(address) {
   vi.resetModules();

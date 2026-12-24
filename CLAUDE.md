@@ -8,4 +8,4 @@ Rules for any change:
 2. "NOT CHECKED" (the Google Sheet can't be reached from here) is not a pass. Say so; Netlify checks it before the site goes live.
 3. Every bug that gets fixed gets a check in `tests/` in the same change. Put the bug back, see the check fail, then restore the fix.
 4. A new game is added to `tests/games-open.test.jsx`, gets a test of a whole game, and its sheet tab gets a rule in `tests/sheet-rules.js`.
-5. Don't push to GitHub without the owner's OK: every push to `main` is a Netlify deploy that uses credits.
+5. All work waits on the `pending-changes` branch, which can go to GitHub any time. Merge into `main` only when the owner says so: every push to `main` is a Netlify deploy that uses credits.

@@ -7,7 +7,7 @@ import { asGoogleSends, boardRules, RULES } from './sheet-rules.js';
 
 const files = import.meta.glob('../games/*/sheet-starter.csv', { eager: true, query: '?raw', import: 'default' });
 const starter = (game) => parseCsv(files[`../games/${game}/sheet-starter.csv`]);
-const TABS = { millionaire: 'Millionaire', feud: 'Feud', codenames: 'Codenames', chain: 'Chain Reaction', wavelength: 'Wavelength', ladder: 'Word Ladder' };
+const TABS = { millionaire: 'Millionaire', feud: 'Feud', codenames: 'Codenames', chain: 'Chain Reaction', wavelength: 'Wavelength', ladder: 'Word Ladder', pyramid: 'Pyramid' };
 // As if typed into a sheet: numbers become numbers.
 const typed = (table) => table.map((r, i) => r.map((v) => (i && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v)));
 
