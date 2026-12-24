@@ -59,11 +59,14 @@ built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays j
 
 `musicVolume` sets how loud `intro`, `placeMusic` and `battle` are, from 0 to 1.
 
-These slots have files. They are all public domain or CC0, so they are free to use on the site:
+Every slot but `tick` has a file now. They are all public domain or CC0, so they are free to use on the site:
 
 | File | What it is and where it's from |
 | --- | --- |
+| `intro-music.mp3` | "Anchors Aweigh", U.S. Navy Band, a 1929 recording ([archive.org](https://archive.org/details/AnchorsAweigh_188)) |
 | `hiding-ships-music.mp3` | the sneaky first part of Grieg's "In the Hall of the Mountain King", Czech National Symphony Orchestra for Musopen ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg)) |
+| `battle-music.mp3` | Holst's "Mars, the Bringer of War", U.S. Air Force Band ([archive.org](https://archive.org/details/Holst-ThePlanets)) |
+| `winner-music.mp3` | the end of "The Stars and Stripes Forever", U.S. Marine Band ([archive.org](https://archive.org/details/StarsAndStripesForever)) |
 | `fleet-ready.mp3`, `next-turn.mp3`, `battle-stations.mp3`, `torpedo-away.mp3`, `radar-ping.mp3`, `time-up.mp3`, `fleet-lost.mp3` | [Gold Tape 45: Submarine Effects](https://archive.org/details/GOLD_TAPE_45_Submarine_Effects), USC sound effects archive |
 | `missile-launch.mp3` | a 6-inch naval gun, [SSE Library: Guns](https://archive.org/details/SSE_Library_GUNS) |
 | `big-bomb-falling.mp3`, `ship-sinks.mp3` | [SSE Library: Explosions](https://archive.org/details/SSE_Library_EXPLOSIONS); the sinking also has a crash from [Red Library: Crashes](https://archive.org/details/Red_Library_Crashes) |
