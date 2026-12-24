@@ -11,10 +11,10 @@ const params = new URLSearchParams(window.location.search);
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
 // The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction),
 // &host=wavelength (Wavelength), &host=codenames (Codenames),
-// &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo), &host=ladder (Word Ladder), &host=battleship (Battleship) or &host=1 (Family Feud).
+// &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo), &host=ladder (Word Ladder), &host=battleship (Battleship), &host=pyramid (Pyramid) or &host=1 (Family Feud).
 const room = params.get('room');
 // Right on a phone, without a TV: &play=phone (shared/play.js). Some games have their own screen for it (Solo.jsx).
-// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo, ?game=ladder or ?game=battleship. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo, ?game=ladder, ?game=battleship or ?game=pyramid. Without it, the menu is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
@@ -25,6 +25,8 @@ if (room !== null && params.get('host') === 'bingo') {
   import('./games/ladder/Remote.jsx').then(({ default: LadderRemote }) => root.render(<LadderRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'battleship') {
   import('./games/battleship/Remote.jsx').then(({ default: BattleshipRemote }) => root.render(<BattleshipRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'pyramid') {
+  import('./games/pyramid/Remote.jsx').then(({ default: PyramidRemote }) => root.render(<PyramidRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'labyrinth') {
   import('./games/labyrinth/Remote.jsx').then(({ default: LabyrinthRemote }) => root.render(<LabyrinthRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'wallflowers') {
@@ -153,6 +155,17 @@ if (room !== null && params.get('host') === 'bingo') {
       </React.StrictMode>
     )
   );
+} else if (which === 'pyramid') {
+  loading('Stacking the pyramid…');
+  Promise.all([HERE ? import('./games/pyramid/Solo.jsx') : import('./games/pyramid/PyramidApp.jsx'), import('./games/pyramid/content.js')]).then(async ([app, content]) => {
+    await content.loadPyramid();
+    const PyramidApp = app.default;
+    root.render(
+      <React.StrictMode>
+        <PyramidApp />
+      </React.StrictMode>
+    );
+  });
 } else if (which === 'jeopardy') {
   loading('Loading questions…');
   Promise.all([HERE ? import('./games/jeopardy/Solo.jsx') : import('./games/jeopardy/JeopardyApp.jsx'), import('./games/jeopardy/content.js')]).then(async ([app, content]) => {

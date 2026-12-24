@@ -1,0 +1,92 @@
+# Pyramid
+
+The classic TV game: teams of two, one gives clues, the other guesses, and the clock is running.
+
+**Open it:** `/?game=pyramid`
+
+Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
+
+**On a phone, without a TV:** `/?game=pyramid&play=phone`, or **▶ Play on this phone** on the menu. It's the
+Winner's Circle with the computer as your clue-giver: it lists things, you type what they have in common.
+The screen is `Solo.jsx`, and `solo.js` decides whether a typed answer is close enough.
+
+## How it plays
+
+- **Teams of two.** Everyone scans in, and the setup screen pairs them up. Tap two players to swap them, or
+  shuffle. With an odd number of players, one team has three.
+- Each team has its own words: **Regular**, **Kids** or **Spanish**. The pyramid shows each team the categories
+  from its own set, so a kids team can play against the grown-ups. A Spanish team's phones are in Spanish.
+- **A round:** the team picks a category and decides who gives the clues, on their phones. It alternates by
+  itself if they don't choose. When the clock starts, the words show up on the clue-giver's phone (and the host
+  remote) only. 7 words, 30 seconds, a point each. A passed word comes back if there's time.
+- **The host** marks each word from the host remote: **Right**, **Pass** or **Bad clue** (the word is out). On the
+  result screen, tapping a word corrects it.
+- **No host remote connected?** Then the clue-giver's phone starts the clock and has the Right and Pass buttons.
+- **A clue-giver without a phone** can hold the host remote.
+- **A tie** at the end: the tied teams each play one more category, until somebody is ahead.
+- **Winner's Circle:** the top team has 60 seconds for six boxes. The clue-giver lists things ("a couch, a
+  stool…") and the partner names the category ("Things you sit on"). All six wins the big prize.
+- Both timers, the number of rounds, and skipping the Winner's Circle are on the setup screen. The choices in
+  those menus, and the prize money, are in `config.json`.
+
+Host keys: **Enter** next step · **→** right · **P** pass · **X** bad clue · **Space** pause · **S** switch the
+clue-giver · **?** how to play · **U** undo. Test screens: `/?game=pyramid&demo=howto`, `&demo=pick`,
+`&demo=ready`, `&demo=play`, `&demo=result`, `&demo=circle`, `&demo=circlewin`, `&demo=over`.
+
+## Categories
+
+From the sheet's **Pyramid** tab, or from `words.json`. `sheet-starter.csv` has all the built-in ones, ready to import.
+
+| Column | What goes in it |
+| --- | --- |
+| `Set` | blank for regular, `Kids` or `Spanish` |
+| `Round` | blank for the main game, `Winner's Circle` for the bonus round |
+| `Category` | the name on the pyramid ("Life's a Beach"). Winner's Circle: what the partner has to say ("Things you sit on") |
+| `Description` | what the words have in common ("Things you see at the beach"). Main game only |
+| `Word 1` … `Word 7` | the 7 words. Winner's Circle: at least 3 examples, which are the computer's clues when playing alone |
+
+A set needs at least 6 categories for a round in the sheet. Otherwise that round uses the built-in ones. A row
+without enough words is skipped, and the setup screen says how many were. Categories the family hasn't seen
+lately come up first.
+
+## Sounds
+
+Put mp3s in `public/sounds/pyramid/` and list them in `config.json` under `"sounds"`. An empty name (`""`) uses
+the built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays part of a file (seconds), and
+`"musicVolume"` sets how loud each song is (0 to 1).
+
+| Slot | When it plays |
+| --- | --- |
+| `intro` | music: setup and How to play, once |
+| `pick` | a category is picked |
+| `start` | the clock starts |
+| `think` | music: loops while the clock runs in a round |
+| `right`, `pass`, `foul` | a word is right, passed, or taken away for a bad clue |
+| `tick` | each of the last 5 seconds |
+| `timeUp` | time runs out |
+| `perfect` | all 7 words |
+| `tie` | a tie-breaker starts |
+| `circleIntro` | the Winner's Circle comes up |
+| `circleMusic` | music: loops while the clock runs in the Winner's Circle |
+| `circleRight` | a box is guessed |
+| `circleWin`, `circleLost` | all six boxes, or not |
+| `winner` | the winner screen, along with the shared crowd cheer. Silent without a file |
+
+## Files in this folder
+
+| File | What it is |
+| --- | --- |
+| `PyramidApp.jsx` | the TV screens |
+| `Phone.jsx` | the players' phones |
+| `Remote.jsx` | the host remote (the host's phone) |
+| `Solo.jsx`, `solo.js` | playing alone on a phone |
+| `parts.jsx` | the pyramid, the clock and the rules text, shared by those |
+| `game.js` | the rules (no screens) |
+| `content.js` | loads the categories |
+| `sounds.js` | built-in sounds and playing your own files |
+| `pyramid.css` | styles |
+| `config.json` | settings and sounds |
+| `words.json` | the built-in categories |
+| `sheet-starter.csv` | the built-in content, ready to import into the Google Sheet |
+
+`tests/pyramid.test.js` checks the rules and the built-in categories: `node --test tests/pyramid.test.js`.
