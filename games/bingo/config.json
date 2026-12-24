@@ -8,10 +8,11 @@
 		"music": "/sounds/bingo/background-music.mp3",
 		"intro": "",
 		"think": "",
-		"start": "",
-		"call": "",
-		"bingo": "",
-		"notYet": "",
-		"winner": ""
+		"start": "/sounds/bingo/game-start.mp3",
+		"call": ["/sounds/bingo/new-ball-1.mp3", "/sounds/bingo/new-ball-2.mp3", "/sounds/bingo/new-ball-3.mp3", "/sounds/bingo/new-ball-4.mp3"],
+		"bingo": "/sounds/bingo/bingo.mp3",
+		"notYet": "/sounds/bingo/not-yet.mp3",
+		"winner": "/sounds/bingo/winner.mp3",
+		"cheer": "/sounds/bingo/soft-applause.mp3"
 	}
 }

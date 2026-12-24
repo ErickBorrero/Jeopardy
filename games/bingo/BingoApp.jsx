@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_PAPER, SETS, cardFor, config, itemOf, phoneNumbers, setOf, shuffle } from './content.js';
 import { PATTERNS, placeName, calledIds, hasWon, moreToWin, publicView, reduce, startGame } from './game.js';
-import { hush, isCalling, loopBingo, playBingo, sayCall, setCalling } from './sounds.js';
+import { hasSound, hush, isCalling, loopBingo, playBingo, sayCall, setCalling, stopBingo } from './sounds.js';
 import { AutoPicker, Ball, Card, medal, PatternIcon, howTo } from './parts.jsx';
 import { PaperForm } from './Remote.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
@@ -27,6 +27,8 @@ const SAVE_KEY = saveKey('bingo-save-v1');
 const SETTINGS_KEY = 'bingo-settings-v1';
 const AUTO_KEY = saveKey('bingo-auto-v1');
 const BOTS = ['🤖 Bea', '🤖 Gus', '🤖 Olive', '🤖 Nico', '🤖 Iggy'];
+// Bingo has a calm cheer of its own, so the fireworks are silent.
+const CALM = hasSound('cheer');
 const CALL_GAP_MS = 700; // a double press doesn't call two
 
 // Test shortcuts: /?game=bingo&demo=howto | play | win | check | over (add &set=kids, christmas or disney).
@@ -106,8 +108,9 @@ function soundsFor(prev, next) {
   if (next.phase === 'over' && prev.phase !== 'over') {
     hush();
     if (next.winners.length) {
-      playSound('fanfare');
       playBingo('winner');
+      if (CALM) playBingo('cheer');
+      else playSound('fanfare');
     }
   }
 }
@@ -155,6 +158,7 @@ export default function BingoApp() {
 
   const playAgain = useCallback(() => {
     const g = gameRef.current;
+    stopBingo();
     if (g) put(deal(g));
   }, [put]);
 
@@ -198,6 +202,7 @@ export default function BingoApp() {
   const newGame = () => {
     if (!game || ['over', 'howto'].includes(game.phase) || window.confirm('End this game and start over?')) {
       hush();
+      stopBingo();
       setAsking(false);
       put(null);
     }
@@ -283,6 +288,7 @@ export default function BingoApp() {
   useEffect(() => (music ? loopBingo(music, { once: music === 'intro' }) : undefined), [music, muted]);
 
   const toggleMute = () => {
+    stopBingo();
     setMuted(!muted);
     setMutedState(!muted);
   };
@@ -669,7 +675,7 @@ function Board({ game, act, auto, ticking, onAsk }) {
 
       {game.phase === 'win' && !game.check && (
         <div className="overlay bg-win">
-          <Celebration key={game.winners.length} duration={6000} sound fireworks={latest.place === 0} />
+          <Celebration key={game.winners.length} duration={6000} sound={!CALM} fireworks={latest.place === 0} />
           <div className="bg-win-card">
             <div className="bg-win-text">
               <h1 className="bg-logo small" aria-label="Bingo!">
@@ -740,7 +746,7 @@ function Over({ game, onPlayAgain, onNewGame }) {
   const tally = Object.entries(game.series).sort((a, b) => b[1] - a[1]);
   return (
     <main className="bg-over">
-      {game.winners.length > 0 && <Celebration duration={9000} sound />}
+      {game.winners.length > 0 && <Celebration duration={9000} sound={!CALM} />}
       <h1 className="bg-win-name">{game.winners.length ? winLine([game.winners[0].name]) : 'Nobody got it this time'}</h1>
       <div className="bg-podium">
         {game.winners.slice(0, 3).map((w) => (

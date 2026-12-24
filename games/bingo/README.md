@@ -49,4 +49,35 @@ A card on every player's phone, printed cards for anyone who'd rather have paper
 | `config.json` | settings and sounds |
 | `cards.json` | the picture sets |
 
-Sound files go in `public/sounds/bingo/` and are listed in `config.json` under `"sounds"`. An empty name (`""`) uses the built-in sound.
+## Sounds
+
+Bingo is the wind-down game, so its sounds are soft and short. Put mp3s in `public/sounds/bingo/` and list them in
+`config.json` under `"sounds"`. An empty name (`""`) uses the built-in sound; music, `winner` and `cheer` have none.
+`"file.mp3#t=START,END"` plays just that part, and a list of files takes turns.
+
+| Slot | When it plays |
+| --- | --- |
+| `music` | one song that never stops, from the setup screen through every round |
+| `intro`, `think` | only without `music`: the start screens (once), and while playing (looped) |
+| `start` | the game begins |
+| `call` | a new ball, just before the voice reads it. A list of four, so it isn't the same every time |
+| `bingo` | someone got it |
+| `notYet` | a printed card that isn't a bingo |
+| `winner` | the end of the game |
+| `cheer` | the crowd at the end. With a file here, the fireworks are silent too. Empty: the loud crowd cheer and firework pops the other games use |
+
+`musicVolume` sets how loud any of them is, from 0 to 1 (`music` is 0.35; a slot without a number is 1).
+
+Everything but the song and the applause was made for this game out of notes in C major, the key of `background-music.mp3`,
+so they blend with it. If that song changes, these may clash with the new one.
+
+| File | What it is and where it's from |
+| --- | --- |
+| `game-start.mp3` | a harp and a vibraphone |
+| `new-ball-1.mp3` to `new-ball-4.mp3` | two notes on a kalimba and a marimba |
+| `bingo.mp3` | a music box, with vibraphone and harp |
+| `not-yet.mp3` | two notes on a vibraphone and a marimba |
+| `winner.mp3` | a short music box tune with a harp |
+| `soft-applause.mp3` | a small crowd clapping, no shouting ([Red Library: Crowds Applause](https://archive.org/details/Red_Library_Crowds_Applause), USC sound effects archive, CC0) |
+
+The instruments are from [FluidR3 GM](https://packages.ubuntu.com/noble/fluid-soundfont-gm) by Frank Wen and others (MIT license).

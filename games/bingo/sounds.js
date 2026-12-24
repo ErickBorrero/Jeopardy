@@ -8,8 +8,12 @@
 // Music (files only, silent without one): music (one track that never stops: it starts on the setup
 //                  screen and loops through every round). Or, with no "music", two separate ones:
 //                  intro (the start screens, once) and think (loops while playing). config.json -> "musicVolume" sets how loud each is: 0 to 1
-// winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
-// \"fanfare\"); a \"winner\" song plays along with it.
+// winner: files only. It plays along with the cheer.
+// cheer: the crowd on the winner screen, files only. With one, Bingo stays calm: it plays instead of the
+//                  shared crowd cheer, and the fireworks make no noise. Without one, Bingo gets the shared
+//                  cheer (shared/config.json "fanfare") and the firework pops, like the other games.
+// Any one-shot sound can be a list of files: they take turns, so a sound that comes up a lot (call)
+// isn't the same every time. "musicVolume" works for one-shot sounds too (1 without a number).
 import { isMuted, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
@@ -43,18 +47,32 @@ function parseSound(spec) {
   return { url, start, end: end != null && end > start ? end : null };
 }
 
-let current = null;
+const files = (name) => [config.sounds?.[name] ?? []].flat().filter(Boolean);
+const volumeOf = (name) => Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
+export const hasSound = (name) => files(name).length > 0;
+
+const turn = {}; // which file of a list is next
+let playing = []; // so a sound still ringing can be stopped
+export function stopBingo() {
+  playing.forEach((a) => a.pause());
+  playing = [];
+}
 export function playBingo(name) {
   if (isMuted()) return;
-  const spec = config.sounds?.[name];
+  const list = files(name);
+  turn[name] = ((turn[name] ?? -1) + 1) % (list.length || 1);
+  const spec = list[turn[name]];
   if (!spec) return void synth[name]?.();
   const { url, start, end } = parseSound(spec);
   const audio = new Audio(url);
   if (start) audio.addEventListener('loadedmetadata', () => (audio.currentTime = start), { once: true });
   if (end != null) audio.addEventListener('playing', () => setTimeout(() => audio.pause(), Math.max(0, (end - audio.currentTime) * 1000)));
-  if (name !== 'call') {
-    current?.pause();
-    current = audio;
+  audio.volume = volumeOf(name);
+  // A new ball doesn't cut off a sound that's still ringing, and the cheer and the winner song go together.
+  if (name === 'cheer') playing.push(audio);
+  else if (name !== 'call') {
+    stopBingo();
+    playing = [audio];
   }
   audio.play().catch(() => synth[name]?.());
 }
@@ -72,7 +90,7 @@ export function loopBingo(name, { once = false } = {}) {
   let stopped = false;
   const audio = new Audio(url);
   audio.loop = !once;
-  const mine = { audio, volume: Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1)) };
+  const mine = { audio, volume: volumeOf(name) };
   audio.volume = mine.volume;
   if (name === 'music' && musicAt) audio.addEventListener('loadedmetadata', () => (audio.currentTime = musicAt), { once: true });
   music = mine;
