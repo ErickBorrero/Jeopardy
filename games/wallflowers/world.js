@@ -70,18 +70,24 @@ export class Stage {
   }
 
   dispose() {
-    this.clearBuds();
-    this.fx.forEach((f) => this.endFx(f));
-    this.scene?.traverse((o) => {
-      o.geometry?.dispose();
-      if (o.material) [].concat(o.material).forEach((m) => m.dispose());
-    });
-    this.maps?.forEach((t) => t.dispose());
+    this.clearMap();
     this.renderer.dispose();
   }
 
+  clearMap() {
+    this.clearBuds();
+    this.fx.forEach((f) => this.endFx(f));
+    this.fx = [];
+    this.scene?.traverse((o) => {
+      o.geometry?.dispose();
+      if (o.isLight) o.dispose?.();
+      if (o.material) [].concat(o.material).forEach((m) => m.dispose());
+    });
+    this.maps?.forEach((t) => t.dispose());
+  }
   loadMap(map) {
     if (this.map === map) return;
+    if (this.scene) this.clearMap();
     this.map = map;
     const scene = (this.scene = new THREE.Scene());
     scene.background = new THREE.Color('#cfe6ee');
@@ -133,7 +139,7 @@ export class Stage {
       return mesh;
     });
     // The ceiling can only be seen from below, so the TV can look down into the house.
-    const lid = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f6f0e2' }));
+    const lid = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: map.ceiling ?? '#f6f0e2' }));
     lid.position.set(W / 2, map.height, D / 2);
     scene.add(lid);
     // For quick looks along a line (blending in): boxes only

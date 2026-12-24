@@ -4,6 +4,8 @@
 // A map is { name, size: [w, d], height, parts, solid, rooms, cams, doors, spawn }.
 //   parts  what you see: boxes, cylinders and balls, each with a "look" { tex, color, fit }
 //   solid  what you bump into: [x0, y0, z0, x1, y1, z1]
+//   rooms  { id, name, x0, x1, z0, z1, busy }. busy: everybody walks through it, so computer players don't hide there
+//   where  how to say it in a sentence ("the house")
 // Everything is in meters. x goes right, z goes down the floor plan, y is up.
 
 export const WALL = 0.16; // wall thickness
@@ -71,9 +73,8 @@ export function builder() {
     };
   };
   // A straight wall with openings. along: 'x' or 'z'. a and b: the looks of its two sides (toward
-  // smaller and larger numbers). gaps: [[from, to]] doorways, 2.1 m high.
+  // smaller and larger numbers). gaps: [[from, to, height]] doorways, 2.1 m high unless they say otherwise.
   const wall = (along, pos, from, to, H, a, b, gaps = [], trim = '#f7f1e3') => {
-    const DOOR = 2.1;
     const put = (s, e, y, h) => {
       if (e - s < 0.001) return;
       const mid = (s + e) / 2;
@@ -87,7 +88,7 @@ export function builder() {
       else box(pos, 0, mid, WALL + 0.04, 0.12, len, trim, { solid: false });
     };
     let at = from;
-    gaps.forEach(([s, e]) => {
+    gaps.forEach(([s, e, DOOR = 2.1]) => {
       put(at, s, 0, H);
       put(s, e, DOOR, H - DOOR);
       // Door frame
@@ -280,3 +281,21 @@ export function wallNear(map, p, reach = 1.1) {
 }
 // yaw 0 looks toward -z, like the 3D engine's cameras.
 export const ahead = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
+
+// Where the painting camera stands: in front if there's room to stand back, or else the most open side.
+// Returns { yaw, room }: which way it looks, and how many meters are free.
+export function openSide(map, p, pitch, far) {
+  const [ax, az] = ahead(p.yaw);
+  const out = p.pose === 'wall' ? 0.1 : 0;
+  let best = null;
+  for (let k = 0; k < 16; k++) {
+    const off = ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 8;
+    if (p.pose === 'wall' && Math.abs(off) > 1.2) break; // never from inside the wall
+    const yaw = p.yaw + Math.PI + off;
+    const [fx, fz] = ahead(yaw);
+    const hit = rayBoxes(map.solid, [p.x + ax * out, p.y + 0.4, p.z + az * out], [-fx * Math.cos(pitch), -Math.sin(pitch), -fz * Math.cos(pitch)], far + 0.2);
+    const room = hit ? hit.t : far + 0.2;
+    if (!best || room > best.room + 0.3) best = { yaw, room };
+  }
+  return best;
+}

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
 import { getMap } from './maps/index.js';
-import { LOW, SHORT, TALL, ahead, fits, groundAt, rayBoxes, roomAt, walk, wallNear } from './map.js';
+import { LOW, SHORT, TALL, ahead, fits, groundAt, openSide, rayBoxes, roomAt, walk, wallNear } from './map.js';
 import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from './bud.js';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
@@ -299,7 +299,10 @@ function Play({ game, x, me, send, live, stageRef }) {
     // Point the painting camera at my front.
     c.frame = () => {
       const { p } = c;
-      if (p) c.orbit = { yaw: p.yaw + Math.PI, pitch: p.pose === 'rug' ? -1.1 : -0.12, dist: ZOOM.start, x: 0, y: 0 };
+      if (!p) return;
+      const pitch = p.pose === 'rug' ? -1.1 : -0.12;
+      c.orbit = { yaw: openSide(map, p, pitch, ZOOM.start).yaw, pitch, dist: ZOOM.start, x: 0, y: 0 };
+      c.dist = null;
     };
     // Painting camera: turn around me, slide sideways, zoom. dx, dy: pixels.
     c.turn = (dx, dy) => {
@@ -883,7 +886,7 @@ function Play({ game, x, me, send, live, stageRef }) {
       {!hiding && x.seekAt && now - x.seekAt < 2500 && role !== 'x' && (
         <div className="wf-big">
           <b>{seeker ? 'Go find them!' : 'Hold still!'}</b>
-          <span>{seeker ? `${left} hiding in the house` : `${seekersN} ${seekersN === 1 ? 'seeker is' : 'seekers are'} coming`}</span>
+          <span>{seeker ? `${left} hiding in ${map.where}` : `${seekersN} ${seekersN === 1 ? 'seeker is' : 'seekers are'} coming`}</span>
         </div>
       )}
       {hiding && x.startAt && now - x.startAt < 2800 && (
