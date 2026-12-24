@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, pickCircle, pickTiles, pools, source } from './content.js';
 import { BOXES, SETS, leaders, nextStep, pairUp, publicView, reduce, score, secretFor, startGame, teamOf, undoTo } from './game.js';
-import { loopPyramid, playPyramid } from './sounds.js';
-import { Clock, NEXT, Pips, Pyramid, dollars, howToSteps, teamColor } from './parts.jsx';
+import { loopPyramid, playPyramid, sameSong, volumeOf } from './sounds.js';
+import { Clock, NEXT, Pips, Pyramid, dollars, howToSteps, teamColor, useOld } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
@@ -73,10 +73,7 @@ function loadSaved() {
 
 // Sounds for what just changed.
 function soundsFor(prev, next) {
-  if (next.phase === 'over' && prev.phase !== 'over') {
-    playSound('fanfare');
-    return playPyramid('winner');
-  }
+  if (next.phase === 'over' && prev.phase !== 'over') return playSound('fanfare', volumeOf('cheer')); // over the outro song (see "Music" below)
   if (next.phase === 'ready' && prev.phase !== 'ready') return playPyramid(next.run.kind === 'circle' ? 'circleIntro' : 'pick');
   if (next.phase === 'play' && prev.phase === 'ready') return playPyramid('start');
   if (next.tie && !prev.tie) return playPyramid('tie');
@@ -264,9 +261,15 @@ export default function PyramidApp() {
 
   const phase = game?.phase;
   const playing = game && !['intro', 'over'].includes(phase);
-  // Music: the intro on the setup / how-to-play screens, once; while the clock runs, the round's own.
-  const music = !game || phase === 'intro' ? 'intro' : endsAt ? (game.run.kind === 'circle' ? 'circleMusic' : 'think') : null;
-  useEffect(() => (music ? loopPyramid(music, { once: music === 'intro' }) : undefined), [music, muted]);
+  // Music: the intro on the setup / how-to-play screens, then pickMusic until the clock starts (the same song in
+  // both plays on without starting over); while the clock runs, the round's own; the outro on the winner screen.
+  const oldWinner = useOld(phase === 'over');
+  let music = null;
+  if (!game || phase === 'intro') music = sameSong('intro', 'pickMusic') ? 'pickMusic' : 'intro';
+  else if (phase === 'pick' || phase === 'ready') music = 'pickMusic';
+  else if (endsAt) music = game.run.kind === 'circle' ? 'circleMusic' : 'think';
+  else if (phase === 'over' && !oldWinner) music = 'winner';
+  useEffect(() => (music ? loopPyramid(music, { once: music === 'intro' || music === 'winner' }) : undefined), [music, muted]);
 
   const toggleMute = () => {
     setMuted(!muted);
@@ -721,7 +724,7 @@ function Result({ game, view, act }) {
   if (run.kind === 'circle') {
     return (
       <>
-        {all && <Celebration duration={9000} sound />}
+        {all && <Celebration duration={9000} sound volume={volumeOf('fireworks')} />}
         <h1 className="py-headline">
           <b>{all ? `${dollars(view.circle.prize)}!` : dollars(view.circle.prize)}</b>
           <small>{all ? 'All six! They made it to the top.' : `${run.right} of ${run.total} boxes`}</small>
@@ -756,7 +759,7 @@ function Over({ game, onPlayAgain, onNewGame }) {
   const ranked = game.teams.map((t, i) => ({ ...t, i, score: score(game, i) })).sort((a, b) => b.score - a.score);
   return (
     <main className="py-stage py-over">
-      <Celebration duration={9000} sound />
+      <Celebration duration={9000} sound volume={volumeOf('fireworks')} />
       <h1 className="py-headline">
         <small>{top.length > 1 ? "It's a tie!" : 'Winners'}</small>
         <b>{top.map((i) => game.teams[i].name).join(' and ')}</b>

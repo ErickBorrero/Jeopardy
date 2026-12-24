@@ -7,8 +7,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 // Confetti starts right away. The fireworks start when `fireworks` is true (right away
-// by default) and keep going for `duration`; their bangs only play for the first `soundFor` ms.
-export default function Celebration({ duration = 14000, sound = false, soundFor = duration / 2, fireworks = true }) {
+// by default) and keep going for `duration`; their bangs only play for the first `soundFor` ms, at `volume` (0 to 1).
+export default function Celebration({ duration = 14000, sound = false, soundFor = duration / 2, volume = 1, fireworks = true }) {
   const ref = useRef(null);
   const fireworksOn = useRef(fireworks);
   fireworksOn.current = fireworks;
@@ -59,7 +59,7 @@ export default function Celebration({ duration = 14000, sound = false, soundFor 
         const speed = rand(110, 330);
         sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1, color: i % 5 ? color : '#fff' });
       }
-      if (sound && fwStart != null && performance.now() - fwStart < soundFor) playSound('pop');
+      if (sound && fwStart != null && performance.now() - fwStart < soundFor) playSound('pop', volume);
     };
 
     addConfetti(calm ? 50 : 200);
@@ -146,7 +146,7 @@ export default function Celebration({ duration = 14000, sound = false, soundFor 
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
     };
-  }, [duration, sound, soundFor]);
+  }, [duration, sound, soundFor, volume]);
 
   return <canvas ref={ref} className="celebration" aria-hidden="true" />;
 }

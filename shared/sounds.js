@@ -71,12 +71,14 @@ export function playFile(url, loop = false) {
 // Makes playSound / playSoundAndWait for a list of sounds. files: { name: url } (empty or missing:
 // use the built-in one). builtIn: { name: function that plays it }.
 export function soundPlayer(files, builtIn) {
-  // Plays a named sound (synth, or a custom file if configured).
-  function playSound(name) {
+  // Plays a named sound (synth, or a custom file if configured). volume: for a file, 0 to 1.
+  function playSound(name, volume = 1) {
     if (muted) return;
     const url = files[name];
     if (url) {
-      playFile(url).play().catch(() => builtIn[name]?.());
+      const audio = playFile(url);
+      audio.volume = volume;
+      audio.play().catch(() => builtIn[name]?.());
       return;
     }
     builtIn[name]?.();

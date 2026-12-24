@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { config, pickCircleWithClues } from './content.js';
 import { BOXES, prizeOf, reduce, startGame } from './game.js';
 import { namesIt } from './solo.js';
-import { loopPyramid, playPyramid } from './sounds.js';
-import { Clock, Pyramid, dollars } from './parts.jsx';
+import { loopPyramid, playPyramid, volumeOf } from './sounds.js';
+import { Clock, Pyramid, dollars, useOld } from './parts.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { SoloPage, useBest, useSaved } from '../../shared/components/SoloGame.jsx';
@@ -42,6 +42,9 @@ export default function PyramidSolo() {
   const over = g?.phase === 'result';
   const at = run?.queue[0];
   const prize = over ? prizeOf(run, g.cfg.circle) : null;
+  const won = over && prize === g.cfg.circle.grand;
+  const oldGame = useOld(over);
+  const music = !g ? 'intro' : !over ? 'circleMusic' : won && !oldGame ? 'winner' : null;
   const best = useBest(`pyramid-solo-best-${saved?.set}-${saved?.time}`, prize);
 
   const put = useCallback((action) => {
@@ -87,14 +90,14 @@ export default function PyramidSolo() {
     }
     const last = run.queue.length === 1;
     playPyramid(last && Object.keys(run.marks).length === BOXES - 1 ? 'circleWin' : 'circleRight');
-    if (last) playSound('fanfare');
+    if (last) playSound('fanfare', volumeOf('cheer'));
     put({ type: 'mark', result: 'right', index: at });
   };
 
   return (
     <SoloPage
       name="pyramid" title="Pyramid" className="py-app" game={g ?? null} onNew={() => setSaved(null)} over={over} rules={RULES}
-      musicKey={!g ? 'intro' : over ? 'off' : 'circle'} music={() => (!g ? loopPyramid('intro', { once: true }) : over ? undefined : loopPyramid('circleMusic'))}
+      musicKey={music} music={() => (music ? loopPyramid(music, { once: music !== 'circleMusic' }) : undefined)}
       start={
         <PhoneStart
           game="pyramid" title="PYRAMID" blurb="The computer lists things. Say what they have in common, and climb to the top before time runs out." defaults={{ set: 'standard', time: 90 }}
@@ -111,7 +114,7 @@ export default function PyramidSolo() {
     >
       {g && (
         <main className="solo-stage top py-solo">
-          {over && run.right !== 0 && prize === g.cfg.circle.grand && <Celebration duration={9000} />}
+          {won && <Celebration duration={9000} />}
           {!over && <Clock run={run} className="small" />}
           <Pyramid
             count={BOXES}
@@ -127,7 +130,7 @@ export default function PyramidSolo() {
             <>
               <div className="solo-score">{dollars(prize)}</div>
               <p className="solo-sub">
-                {prize === g.cfg.circle.grand ? 'All six! You made it to the top.' : `${Object.keys(run.marks).length} of ${BOXES} boxes`}
+                {won ? 'All six! You made it to the top.' : `${Object.keys(run.marks).length} of ${BOXES} boxes`}
                 {best.isNew ? ' New best!' : best.best > prize ? ` Your best is ${dollars(best.best)}.` : ''}
               </p>
               <button className="btn primary solo-big" onClick={() => setSaved(newGame(saved))}>

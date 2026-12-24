@@ -1,4 +1,5 @@
 // Small pieces shared by the Pyramid TV, phones and host remote.
+import { useRef } from 'react';
 import { pyramidRows } from './game.js';
 import { secs, useNow } from '../../shared/time.js';
 
@@ -7,6 +8,13 @@ export const TEAM_COLORS = ['#ff9f1c', '#2ec4b6', '#e05297', '#7b8cff', '#8ac926
 export const teamColor = (i) => TEAM_COLORS[i % TEAM_COLORS.length];
 // The button after a round, by what comes next (nextStep in game.js).
 export const NEXT = { pick: 'Next team', tie: 'Tie-breaker!', circle: "To the Winner's Circle", over: 'See the winners' };
+
+// Was the page opened on a finished game (from a refresh, or last game night)? Then the outro song stays quiet.
+export function useOld(over) {
+  const old = useRef(over);
+  if (!over) old.current = false;
+  return old.current;
+}
 
 // Boxes stacked as a pyramid. fromBottom: box 0 is at the bottom left (the Winner's Circle is climbed).
 export function Pyramid({ count, box, fromBottom = false, className = '' }) {

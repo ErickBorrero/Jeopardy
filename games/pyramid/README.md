@@ -53,11 +53,13 @@ lately come up first.
 
 Put mp3s in `public/sounds/pyramid/` and list them in `config.json` under `"sounds"`. An empty name (`""`) uses
 the built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays part of a file (seconds), and
-`"musicVolume"` sets how loud each song is (0 to 1).
+`"musicVolume"` sets how loud each file is (0 to 1). It has two more: `cheer` and `fireworks`, for the shared crowd
+and fireworks. They're turned down here, because at full volume they drown out the first 8 seconds of the outro.
 
 | Slot | When it plays |
 | --- | --- |
-| `intro` | music: setup and How to play, once |
+| `intro` | music: setup and How to play, once. If it's the same file as `pickMusic`, it loops and plays on until the clock starts |
+| `pickMusic` | music: loops while a team picks a category and gets ready, until the clock starts. The same before the Winner's Circle |
 | `pick` | a category is picked |
 | `start` | the clock starts |
 | `think` | music: loops while the clock runs in a round |
@@ -70,7 +72,19 @@ the built-in sound; music without a file is silent. `"file.mp3#t=START,END"` pla
 | `circleMusic` | music: loops while the clock runs in the Winner's Circle |
 | `circleRight` | a box is guessed |
 | `circleWin`, `circleLost` | all six boxes, or not |
-| `winner` | the winner screen, along with the shared crowd cheer. Silent without a file |
+| `winner` | music: the outro, once, on the winner screen, along with the shared crowd cheer and fireworks. Alone on a phone: for all six boxes |
+
+Erick's own files, trimmed so they start right away and go around cleanly:
+
+| File | What it is | Slots |
+| --- | --- | --- |
+| `intro-music.mp3` | `download.mp3`, without the 3-second sound and the silence before the song | `intro`, `pickMusic` |
+| `round-music.mp3` | "Elevator Music" by aeiouFU, made louder (the original is very quiet) | `think` |
+| `correct-answer.mp3` | the Windows 2000 ding | `right`, `circleRight` |
+| `winners-circle-music.mp3` | "Tense music from game show" | `circleMusic` |
+| `winners-circle-win.mp3` | `m-winner-10.mp3`, a little louder | `circleWin` |
+| `winners-circle-lost.mp3` | `mus_wawa.mp3`, made louder | `circleLost` |
+| `outro-music.mp3` | the full theme of The $100,000 Pyramid (2016) | `winner` |
 
 ## Files in this folder
 
@@ -89,4 +103,5 @@ the built-in sound; music without a file is silent. `"file.mp3#t=START,END"` pla
 | `words.json` | the built-in categories |
 | `sheet-starter.csv` | the built-in content, ready to import into the Google Sheet |
 
-`tests/pyramid.test.js` checks the rules and the built-in categories, together with all the others: `npm test`.
+`tests/pyramid.test.js` checks the rules and the built-in categories, and `tests/pyramid-sounds.test.jsx` a whole
+game with its songs, together with all the others: `npm test`.
