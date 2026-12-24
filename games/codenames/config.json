@@ -9,15 +9,15 @@
 	"sounds": {
 		"intro": "/sounds/codenames/intro-music.mp3",
 		"deal": "/sounds/codenames/deal-cards.mp3#t=0.2",
-		"clue": "",
+		"clue": "/sounds/codenames/clue-given.mp3",
 		"right": "/sounds/codenames/correct-answer.mp3",
 		"bystander": "",
-		"wrong": "",
+		"wrong": "/sounds/codenames/wrong-team-card.mp3",
 		"assassin": "/sounds/codenames/assassin-card.mp3#t=0.75",
 		"turn": "",
 		"tick": "/sounds/codenames/clock-tick.mp3",
 		"timeUp": "",
-		"winner": "",
+		"winner": "/sounds/codenames/team-win.mp3#t=0.6,8.3",
 		"lost": "",
 		"think": "/sounds/codenames/round-music.mp3"
 	}
