@@ -12,6 +12,7 @@ const GAMES = [
   { id: 'bingo', name: 'BINGO', blurb: 'Numbers, pictures, Christmas or Disney: a card on every phone, or print them', className: 'menu-bingo', phone: 'Your card against the computer’s' },
   { id: 'ladder', name: 'WORD LADDER', blurb: 'Change one letter at a time: turn COLD into WARM before the other team does', className: 'menu-ladder', phone: 'Solo, or pass the phone' },
   { id: 'battleship', name: 'BATTLESHIP', blurb: 'Hide your fleet on your phone, then watch the missiles fly in 3D on the TV', className: 'menu-battleship', phone: 'Hunt down the computer’s fleet' },
+  { id: 'pyramid', name: 'PYRAMID', blurb: 'Teams of two: one gives clues, one guesses, 30 seconds on the clock. Then climb the Winner’s Circle', className: 'menu-pyramid', phone: 'The computer gives the clues' },
 ];
 
 export default function GameMenu() {

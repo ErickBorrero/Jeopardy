@@ -1,0 +1,29 @@
+{
+	"title": "PYRAMID",
+	"sheetUrl": "",
+	"sheetTab": "Pyramid",
+	"timerOptions": [20, 30, 40, 50, 60, 90, 120],
+	"circleOptions": [45, 60, 90, 120, 0],
+	"roundOptions": [1, 2, 3, 4],
+	"circle": { "values": [50, 50, 50, 100, 100, 200], "grand": 10000 },
+	"musicVolume": { "intro": 1, "think": 0.3, "circleMusic": 0.4 },
+	"sounds": {
+		"intro": "",
+		"pick": "",
+		"start": "",
+		"think": "",
+		"right": "",
+		"pass": "",
+		"foul": "",
+		"tick": "",
+		"timeUp": "",
+		"perfect": "",
+		"tie": "",
+		"circleIntro": "",
+		"circleMusic": "",
+		"circleRight": "",
+		"circleWin": "",
+		"circleLost": "",
+		"winner": ""
+	}
+}

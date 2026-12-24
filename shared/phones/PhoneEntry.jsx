@@ -10,6 +10,7 @@ import WavelengthPhone from '../../games/wavelength/Phone.jsx';
 import CodenamesPhone from '../../games/codenames/Phone.jsx';
 import BingoPhone from '../../games/bingo/Phone.jsx';
 import LadderPhone from '../../games/ladder/Phone.jsx';
+import PyramidPhone from '../../games/pyramid/Phone.jsx';
 
 // Loaded only when it's played, because it brings the 3D engine along.
 const LabyrinthPhone = lazy(() => import('../../games/labyrinth/Phone.jsx'));
@@ -21,7 +22,7 @@ const BUZZ_PHASES = ['board', 'faceoff'];
 
 // Games where every phone is one player (not a member of a team). extra.teams: this time they are on
 // teams after all (Battleship's Two teams).
-const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship'];
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship', 'pyramid'];
 const isSolo = (game) => SOLO_KINDS.includes(game.kind) && !game.extra?.teams;
 
 const TEAM_KEY = 'jeopardy-phone-team';
@@ -459,6 +460,9 @@ function BuzzerPhone({ code }) {
   if (game.kind === 'wavelength') return solo(<WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
   // Codenames: each phone is one player too (Red / Blue is part of the game, not the phone's team).
   if (game.kind === 'codenames') return solo(<CodenamesPhone game={game} send={send} es={es} langButton={langButton} onChangePlayer={() => joinTeam(null, '')} />);
+
+  // Pyramid: each phone is one player; the pairs are part of the game, not the phone's team.
+  if (game.kind === 'pyramid') return solo(<PyramidPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
 
   // Bingo: each phone is one player's card.
   if (game.kind === 'bingo') return solo(<BingoPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);

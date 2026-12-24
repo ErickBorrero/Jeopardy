@@ -1,0 +1,142 @@
+/* Pyramid look: a 1970s quiz show. Deep plum studio, warm gold light bulbs, and bronze boxes stacked up.
+   The shared styles load after this file, so rules for shared classes (.btn, .setup) name both. */
+.py-app, .phone.py-phone, .menu-pyramid {
+  --py-bg: #1d0a26;
+  --py-plum: #3a1347;
+  --py-gold: #ffc94d;
+  --py-bronze: #a85a16;
+  --py-cream: #fff1d6;
+  --py-green: #1f9d4d;
+  --py-red: #c0392b;
+  --py-team: var(--py-gold);
+}
+.py-app, .phone.py-phone {
+  color: var(--py-cream); min-height: 100vh; min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% -10%, rgba(255, 159, 28, 0.35), transparent 55%), linear-gradient(var(--py-plum), var(--py-bg) 75%);
+}
+.py-app .topbar-title { color: var(--py-gold); letter-spacing: 0.25em; }
+.menu-pyramid { background: linear-gradient(160deg, #ffb52e 0%, #b8560f 34%, #4a1658 72%, #1d0a26 100%); }
+.menu-pyramid .menu-name { color: #fff1d6; letter-spacing: 0.12em; }
+
+/* ---- setup */
+.setup.py-setup { width: min(600px, 94vw); margin-top: 1.5rem; }
+.py-setup h2 { margin: 0.9rem 0 0; font-size: 1.15rem; color: var(--py-gold); }
+.py-setup p { margin: 0; }
+.py-logo { margin: 0; font: 400 clamp(3rem, 11vw, 5.2rem)/1 Impact, 'Arial Narrow Bold', sans-serif; letter-spacing: 0.1em; color: var(--py-gold); text-shadow: 0 3px 0 var(--py-bronze), 0 7px 16px rgba(0, 0, 0, 0.5); }
+.py-logo small { display: block; font-size: 0.36em; letter-spacing: 0.18em; color: var(--py-cream); text-shadow: none; margin-bottom: 0.3em; }
+.py-tagline { font-weight: 700; font-size: 1.1rem; }
+.py-team-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; padding: 0.7rem; text-align: left; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border-left: 8px solid var(--py-team); }
+.py-team-card input { min-width: 0; }
+.py-members { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.py-setup select { font: inherit; padding: 0.4rem 0.6rem; border-radius: 6px; }
+.py-option { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; font-weight: 600; text-align: left; }
+.btn.py-big { font-size: clamp(1.1rem, 1.9vw, 1.45rem); padding: 0.8rem 1.7rem; }
+.py-howto .howto-title { color: var(--py-gold); }
+
+/* ---- the TV stage */
+.py-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 1rem; padding: 0.8rem 1rem 1.2rem; text-align: center; }
+.py-scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
+.py-score { display: flex; align-items: center; gap: 0.9rem; padding: 0.35rem 0.5rem 0.35rem 1.1rem; border-radius: 999px; background: rgba(0, 0, 0, 0.35); border: 3px solid transparent; font-size: clamp(1rem, 1.7vw, 1.35rem); font-weight: 700; opacity: 0.75; }
+.py-score.now { opacity: 1; border-color: var(--py-team); }
+.py-score b { min-width: 2.2em; padding: 0.1em 0.5em; border-radius: 999px; background: var(--py-team); color: #1d0a26; font-size: 1.15em; }
+.py-headline { margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.9rem); font-weight: 600; }
+.py-headline b { color: var(--py-team, var(--py-gold)); }
+.py-headline small { display: block; font-size: 0.55em; font-weight: 700; color: var(--py-gold); }
+.py-who { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem 1.6rem; font-size: clamp(1.1rem, 2vw, 1.5rem); }
+
+/* Boxes stacked as a pyramid. The box size comes from the widest row and the height that's left. */
+.py-pyramid { --py-w: min(calc((100vw - 3rem) / var(--py-wide)), 330px, calc((100vh - 372px) / var(--py-tall) * 2.3)); display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.py-row { display: flex; gap: 0.5rem; }
+.py-box {
+  font: inherit; width: calc(var(--py-w) - 0.5rem); aspect-ratio: 2.3; display: grid; place-items: center; padding: 0.4rem 0.7rem; border-radius: 10px;
+  border: 3px solid var(--py-gold); background: linear-gradient(#d9822b, var(--py-bronze)); color: #fff; text-align: center;
+  font-size: clamp(0.8rem, calc(var(--py-w) * 0.085), 1.75rem); font-weight: 800; line-height: 1.12; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+}
+button.py-box { cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+button.py-box:hover:not(:disabled), button.py-box:focus-visible { transform: scale(1.05); box-shadow: 0 0 0 4px rgba(255, 201, 77, 0.45); outline: none; }
+.py-box.done { background: rgba(0, 0, 0, 0.35); border-color: var(--py-by); opacity: 0.5; cursor: default; }
+.py-box.right { background: linear-gradient(#35c46d, var(--py-green)); border-color: #b9ffd4; animation: py-open 0.35s ease-out; }
+.py-box.foul, .py-box.missed { background: rgba(0, 0, 0, 0.45); border-color: rgba(255, 255, 255, 0.35); text-shadow: none; }
+.py-box.now { background: var(--py-gold); color: #3b1a00; text-shadow: none; box-shadow: 0 0 26px rgba(255, 201, 77, 0.8); }
+@keyframes py-open { from { transform: rotateX(90deg); } }
+
+/* ---- a round */
+.py-card { width: min(860px, 96vw); display: flex; flex-direction: column; align-items: center; gap: 1.1rem; padding: clamp(1.2rem, 3vw, 2.4rem); border-radius: 20px; background: rgba(0, 0, 0, 0.35); border: 4px solid var(--py-team); }
+.py-title { margin: 0; font: 400 clamp(2.2rem, 5.5vw, 4.4rem)/1.05 Impact, 'Arial Narrow Bold', sans-serif; letter-spacing: 0.03em; color: var(--py-gold); }
+.py-hint { margin: 0; font-size: clamp(1.2rem, 2.6vw, 2.1rem); font-weight: 600; }
+.py-play { width: min(1300px, 96vw); display: grid; grid-template-columns: 1fr auto 1fr; gap: 1.5rem; align-items: center; }
+.py-play > div:first-child { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; }
+.py-clock { --py-size: clamp(9rem, min(24vw, 48vh), 22rem); flex: none; width: var(--py-size); height: var(--py-size); border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--py-gold) calc(var(--py-part) * 360deg), rgba(255, 255, 255, 0.14) 0); }
+.py-clock span { width: 82%; height: 82%; border-radius: 50%; display: grid; place-items: center; background: var(--py-bg); font: 400 calc(var(--py-size) * 0.4)/1 Impact, sans-serif; color: var(--py-cream); font-variant-numeric: tabular-nums; }
+.py-clock.paused span { font-size: calc(var(--py-size) * 0.22); }
+.py-clock.low { background: conic-gradient(#ff5a4d calc(var(--py-part) * 360deg), rgba(255, 255, 255, 0.14) 0); }
+.py-clock.low span { color: #ff8378; }
+.py-clock.small { --py-size: 5.6rem; }
+.py-pips { display: flex; gap: 0.6rem; justify-content: center; }
+.py-pips i { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 3px solid var(--py-gold); }
+.py-pips i.right { background: var(--py-gold); box-shadow: 0 0 12px rgba(255, 201, 77, 0.8); }
+.py-pips i.foul { background: var(--py-red); border-color: var(--py-red); }
+.py-got { list-style: none; margin: 0; padding: 0; min-height: 16rem; display: flex; flex-direction: column; justify-content: center; gap: 0.4rem; font-size: clamp(1.2rem, 2.2vw, 1.9rem); font-weight: 700; text-align: left; }
+.py-got li { animation: py-in 0.25s ease-out; }
+@keyframes py-in { from { transform: translateX(-20px); opacity: 0; } }
+.py-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; opacity: 0.75; }
+.py-circle { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.5rem 3rem; }
+.py-circle .py-clock { --py-size: clamp(8rem, min(17vw, 36vh), 15rem); }
+.py-circle .py-pyramid { --py-w: min(calc((100vw - 26rem) / 3), 300px, calc((100vh - 260px) / 3 * 2.3)); }
+.py-points { margin: 0; font: 400 clamp(2.6rem, 7vw, 5rem)/1 Impact, sans-serif; color: var(--py-gold); }
+.py-points small { font: 600 0.35em system-ui, sans-serif; color: var(--py-cream); }
+.py-words { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.py-words button { font: inherit; font-weight: 700; font-size: clamp(1rem, 1.8vw, 1.45rem); color: #fff; padding: 0.4rem 1rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); cursor: pointer; }
+.py-words button.right { background: var(--py-green); }
+.py-words button.foul { background: var(--py-red); }
+.py-over { justify-content: center; gap: 1.6rem; }
+.py-over .podium { width: min(560px, 100%); }
+@media (max-width: 900px) {
+  .py-play { grid-template-columns: 1fr; justify-items: center; }
+  .py-got { min-height: 0; flex-flow: row wrap; }
+  .py-circle .py-pyramid { --py-w: calc((100vw - 3rem) / 3); }
+}
+
+/* ---- phones and the host remote */
+.phone.py-phone { gap: 1rem; padding-top: 4rem; }
+.phone.py-phone.top { justify-content: flex-start; }
+.py-phone .phone-head { border-bottom: 5px solid var(--py-team); }
+.py-phone p { margin: 0; }
+.py-phone-title { font-size: 1.6rem; font-weight: 800; color: var(--py-team); }
+.py-phone-title.big { font-size: 2.3rem; }
+.py-phone-cat { font: 400 2.1rem/1.1 Impact, 'Arial Narrow Bold', sans-serif; letter-spacing: 0.03em; color: var(--py-gold); }
+.py-phone-hint { font-size: 1.2rem; font-weight: 600; }
+.py-phone-count { font: 400 3.2rem/1 Impact, sans-serif; color: var(--py-gold); }
+.py-roles { margin: 0; padding: 0; border: 0; width: min(420px, 100%); }
+.py-roles legend { padding: 0 0 0.5rem; width: 100%; font-weight: 700; }
+.py-roles > div { display: flex; gap: 0.5rem; }
+.py-roles .btn { flex: 1; min-width: 0; padding: 0.9rem 0.5rem; }
+.py-roles .btn.on { background: var(--py-team); border-color: var(--py-team); color: #1d0a26; }
+.py-phone-pick { width: min(420px, 100%); display: flex; flex-direction: column; gap: 0.55rem; }
+.btn.py-phone-tile { font-size: 1.2rem; padding: 0.85rem; background: linear-gradient(#d9822b, var(--py-bronze)); border: 2px solid var(--py-gold); }
+.btn.py-phone-tile:hover:not(:disabled) { background: #d9822b; }
+.btn.py-phone-big { font-size: 1.4rem; padding: 1.1rem 1.6rem; width: min(420px, 100%); }
+.py-word { width: 100%; padding: 1.6rem 0.6rem; border-radius: 16px; background: var(--py-cream); color: #2a0d36; font-size: clamp(2rem, 11vw, 3.4rem); font-weight: 800; line-height: 1.08; overflow-wrap: anywhere; animation: py-word 0.18s ease-out; }
+.py-word.long { font-size: clamp(1.7rem, 8vw, 2.6rem); }
+@keyframes py-word { from { transform: scale(0.94); } }
+.py-phone-marks, .py-mark-row { display: flex; gap: 0.6rem; width: min(420px, 100%); }
+.py-phone-marks .btn, .btn.py-mark { flex: 1; font-size: 1.3rem; padding: 1.2rem 0.5rem; touch-action: manipulation; }
+.btn.py-mark-right { width: min(420px, 100%); font-size: 1.9rem; padding: 1.7rem; touch-action: manipulation; }
+.py-remote-top { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
+.py-phone-words { list-style: none; margin: 0; padding: 0; width: min(420px, 100%); display: flex; flex-direction: column; gap: 0.35rem; font-size: 1.15rem; font-weight: 700; }
+.py-phone-words > li:not(:has(button)), .py-phone-words button { font: inherit; width: 100%; padding: 0.55rem 0.9rem; border: 0; border-radius: 8px; text-align: left; color: #fff; background: rgba(255, 255, 255, 0.12); }
+.py-phone-words .right { background: var(--py-green); }
+.py-phone-words .foul { background: var(--py-red); }
+.py-phone-words li.right:not(:has(button)) { background: var(--py-green); }
+.py-phone-words li.foul:not(:has(button)) { background: var(--py-red); }
+
+/* ---- solo on a phone */
+.py-pyramid.mini { --py-w: min(31vw, 180px); gap: 0.3rem; }
+.mini .py-row { gap: 0.3rem; }
+.mini .py-box { width: calc(var(--py-w) - 0.3rem); padding: 0.2rem 0.3rem; border-width: 2px; font-size: 0.82rem; }
+.py-clues { list-style: none; margin: 0; padding: 0; min-height: 9.5rem; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0.5rem; }
+.py-clues li { padding: 0.45rem 0.9rem; border-radius: 999px; background: var(--py-cream); color: #2a0d36; font-size: 1.15rem; font-weight: 700; animation: py-in 0.25s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .py-box, .py-got li, .py-word, .py-clues li { animation: none; }
+}
