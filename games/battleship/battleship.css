@@ -29,6 +29,11 @@
 .bs-ship.sunk { fill: #67737d; }
 .bs-ship .x { fill: none; stroke: #ff4d3d; stroke-width: 4; stroke-linecap: round; }
 
+/* ---- the note that comes with a flat board */
+.bs-flat-note { display: flex; align-items: center; justify-content: center; gap: 0.4rem 1rem; padding: 0.45rem 1rem; background: #ffe9a8; color: #2a1d00; font-size: 1rem; line-height: 1.35; pointer-events: auto; }
+.bs-flat-note .btn { flex: none; color: #2a1d00; background: rgba(0, 0, 0, 0.08); border-color: rgba(0, 0, 0, 0.35); }
+.bs-top .bs-flat-note { border-radius: 10px; font-size: 0.85rem; padding: 0.4rem 0.7rem; text-align: left; }
+
 /* ---- the battle on the TV */
 .bs-app.playing { height: 100vh; height: 100dvh; overflow: hidden; }
 .bs-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0b2233; }

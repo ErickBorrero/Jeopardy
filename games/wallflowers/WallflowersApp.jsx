@@ -25,6 +25,7 @@ import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import WallflowersPhone from './Phone.jsx';
 import './wallflowers.css';
 
@@ -588,7 +589,7 @@ function howToSteps(s) {
 
 function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
   const canvasRef = useRef(null);
-  const [broken, setBroken] = useState(false);
+  const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [showing, setShowing] = useState({ kind: 'cam', i: 0 });
   const now = useNow(200);
   const latest = useRef({});
@@ -596,13 +597,13 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
   const reveal = game.phase === 'round';
 
   useEffect(() => {
-    let stage;
-    try {
-      stage = new Stage(canvasRef.current);
-    } catch {
-      setBroken(true);
+    const canvas = canvasRef.current;
+    const { stage, why } = start3D(canvas, () => new Stage(canvas));
+    if (!stage) {
+      setNo3d(why);
       return undefined;
     }
+    const unwatch = watch3D(stage, setNo3d);
     stageRef.current = stage;
     const drawn = [];
     const skins = [];
@@ -713,6 +714,7 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
     window.__wfTv = { stage, live, spots }; // for tests
     return () => {
       cancelAnimationFrame(raf);
+      unwatch();
       stageRef.current = null;
       stage.dispose();
     };
@@ -727,7 +729,7 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
   return (
     <div className="wf-stage">
       <canvas ref={canvasRef} className="wf-canvas" />
-      {broken && <div className="wf-broken">This computer can't draw 3D right now. The phones still work; try Chrome or Edge on the TV computer.</div>}
+      {no3d != null && <div className="wf-broken">This browser isn’t drawing 3D right now, but the phones still work. {bringBack3D(no3d)}</div>}
       {!reveal && showing.kind === 'cam' && <div className="wf-cctv" />}
       {!reveal && (
         <>

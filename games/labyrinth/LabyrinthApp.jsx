@@ -23,6 +23,7 @@ import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import LabyrinthPhone from './Phone.jsx';
 import './labyrinth.css';
 
@@ -500,20 +501,20 @@ function howToSteps(s) {
 
 function Race({ game, live, walkers, goal, camera, shown, act }) {
   const canvasRef = useRef(null);
-  const [broken, setBroken] = useState(false);
+  const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const now = useNow(200);
   const latest = useRef({});
   const split = camera === 'all' && game.players.length > 1;
   latest.current = { game, split, shown };
 
   useEffect(() => {
-    let stage;
-    try {
-      stage = new Stage(canvasRef.current);
-    } catch {
-      setBroken(true);
+    const canvas = canvasRef.current;
+    const { stage, why } = start3D(canvas, () => new Stage(canvas));
+    if (!stage) {
+      setNo3d(why);
       return undefined;
     }
+    const unwatch = watch3D(stage, setNo3d);
     let raf = 0;
     let last = performance.now();
     let rid = null;
@@ -548,6 +549,7 @@ function Race({ game, live, walkers, goal, camera, shown, act }) {
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      unwatch();
       stage.dispose();
     };
   }, [live, walkers]);
@@ -562,7 +564,7 @@ function Race({ game, live, walkers, goal, camera, shown, act }) {
   return (
     <div className="lab-stage">
       <canvas ref={canvasRef} className="lab-canvas" />
-      {broken && <div className="lab-broken">This computer can't draw 3D right now. The phones still work; try Chrome or Edge on the TV computer.</div>}
+      {no3d != null && <div className="lab-broken">This browser isn’t drawing 3D right now, but the phones still work. {bringBack3D(no3d)}</div>}
       {peek && (
         <div className="lab-peek">
           <MapView maze={game.maze} style={game.style} mode={game.settings.mode} players={game.players} getLive={getLive} />

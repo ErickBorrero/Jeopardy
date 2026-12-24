@@ -9,7 +9,7 @@ import { botOrder } from './bots.js';
 import useStage from './useStage.js';
 import { SEAS } from './sea.js';
 import { loopShip, playShip, sameSong } from './sounds.js';
-import { FleetIcons, News, accuracy, howTo } from './parts.jsx';
+import { FlatNote, FleetIcons, News, accuracy, howTo } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
@@ -31,7 +31,7 @@ const CAMERA_KEY = 'battleship-camera';
 const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '🤖 Skipper Dot', '🤖 Ensign Pixel'];
 
 // Test shortcuts: /?game=battleship&demo=place | battle | ffa | over (computer captains only).
-// Add &sea=0, 1 or 2 (day, sunset, moonlight), &level=kids. A demo game is never saved.
+// Add &sea=0, 1 or 2 (day, sunset, moonlight), &level=kids, &flat=1 (the board without 3D). A demo game is never saved.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
 
@@ -386,7 +386,7 @@ function Battle({ view, action, act, onNew }) {
     return { kind: 'spot', x: p.x, z: p.z, range: { torpedo: 30, scorched: 32, radar: 22, bomb: 20 }[s.kind] ?? 17, tilt: s.kind === 'radar' ? 48 : 27, angle: side * 0.42, speed: 2.4 };
   };
 
-  const { broken } = useStage(canvasRef, {
+  const { no3d, broken, canvasKey } = useStage(canvasRef, {
     each: (stage) => {
       const v = latest.current.view;
       if (drawn.current !== v || stage.id !== v.id) {
@@ -409,25 +409,28 @@ function Battle({ view, action, act, onNew }) {
 
   const over = view.phase === 'over';
   return (
-    <div className="bs-stage" data-phase={view.phase}>
-      <canvas ref={canvasRef} className="bs-canvas" />
-      {broken && <div className="bs-broken">This computer can't draw 3D right now. The phones still work; try Chrome or Edge on the TV computer.</div>}
-      {view.sides.map((s, i) => (
-        <div key={i} ref={(el) => (plates.current[i] = el)} className={`bs-plate ${s.out != null ? 'out' : ''} ${view.firing.includes(i) && view.waiting.includes(i) ? 'up' : ''}`} style={{ '--me': s.color, '--small': view.sides.length > 2 ? 0.8 : 1 }}>
-          <b>
-            {s.name}
-            {view.phase === 'place' && (s.ready ? ' ✅' : ' 🫣')}
-            {s.out != null && ' ☠️'}
-            {s.powers.scorched > 0 && !over && ` ${POWERS.scorched.icon}`}
-            {over && view.winners.includes(i) && ' 🏆'}
-          </b>
-          <FleetIcons ships={s.ships} />
-        </div>
-      ))}
-      {!over && <Banner view={view} />}
-      <News view={view} className={view.volley?.shots.length > 1 ? 'many' : ''} />
-      {over && <Over view={view} act={act} onNew={onNew} />}
-    </div>
+    <>
+      {no3d != null && !broken && <FlatNote why={no3d} />}
+      <div className="bs-stage" data-phase={view.phase}>
+        <canvas key={canvasKey} ref={canvasRef} className="bs-canvas" />
+        {broken && <div className="bs-broken">This browser can’t draw the board. The phones still work; try Chrome or Edge on the TV computer.</div>}
+        {view.sides.map((s, i) => (
+          <div key={i} ref={(el) => (plates.current[i] = el)} className={`bs-plate ${s.out != null ? 'out' : ''} ${view.firing.includes(i) && view.waiting.includes(i) ? 'up' : ''}`} style={{ '--me': s.color, '--small': view.sides.length > 2 ? 0.8 : 1 }}>
+            <b>
+              {s.name}
+              {view.phase === 'place' && (s.ready ? ' ✅' : ' 🫣')}
+              {s.out != null && ' ☠️'}
+              {s.powers.scorched > 0 && !over && ` ${POWERS.scorched.icon}`}
+              {over && view.winners.includes(i) && ' 🏆'}
+            </b>
+            <FleetIcons ships={s.ships} />
+          </div>
+        ))}
+        {!over && <Banner view={view} />}
+        <News view={view} className={view.volley?.shots.length > 1 ? 'many' : ''} />
+        {over && <Over view={view} act={act} onNew={onNew} />}
+      </div>
+    </>
   );
 }
 

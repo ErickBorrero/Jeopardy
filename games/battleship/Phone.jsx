@@ -1,9 +1,10 @@
-// A player's phone: hide your ships, aim, fire, and watch what comes back, all in 3D.
+// A player's phone: hide your ships, aim, fire, and watch what comes back, all in 3D (or on a flat
+// board, when the phone won't do 3D).
 // The TV only sends a phone its own side's ships (game.secret).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, goodGuesses, isKids, randomFleet, shipCells, validFleet } from './game.js';
 import useStage from './useStage.js';
-import { FleetIcons, News, accuracy } from './parts.jsx';
+import { FlatNote, FleetIcons, News, accuracy } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
 import { secs, useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -111,7 +112,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   const latest = useRef(now);
   latest.current = now;
 
-  const { stageRef, broken } = useStage(canvasRef, {
+  const { stageRef, no3d, broken, canvasKey } = useStage(canvasRef, {
     phone: true,
     each: (stage) => {
       const c = latest.current;
@@ -384,12 +385,12 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   if (broken)
     return (
       <div className="phone bs-phone">
-        <p className="phone-msg">This phone can't draw 3D right now. Close other tabs or try another browser, then reload this page.</p>
+        <p className="phone-msg">This browser can’t draw the board. Close other tabs or try another browser, then reload this page.</p>
       </div>
     );
   return (
     <div className="bs-play" data-phase={phase} data-turn={myTurn ? '1' : '0'} data-shown={shown} style={{ '--me': side.color }}>
-      <canvas ref={canvasRef} className="bs-canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} />
+      <canvas key={canvasKey} ref={canvasRef} className="bs-canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} />
       <div className="bs-top" ref={topRef}>
         {!HERE && (
           <div className="bs-line">
@@ -425,6 +426,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
           </div>
         )}
         {left != null && upNext && <div className={`bs-clock ${left < 6000 ? 'low' : ''}`}>⏱ {secs(left)}</div>}
+        {no3d != null && <FlatNote why={no3d} />}
       </div>
       <div className="bs-panel" ref={panelRef}>
         {panel()}

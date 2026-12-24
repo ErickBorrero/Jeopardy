@@ -5,6 +5,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { SIDES, boxUV, rayBoxes } from './map.js';
 import { SCALE, colorAt, pattern } from './textures.js';
 import { Bud } from './bud.js';
+import painted from '../../shared/painted.js';
+import { stop3D } from '../../shared/start3d.js';
 
 const srgb = new THREE.Color();
 const linear = (hex) => new THREE.Color(hex); // three keeps colors linear inside
@@ -71,7 +73,11 @@ export class Stage {
 
   dispose() {
     this.clearMap();
-    this.renderer.dispose();
+    stop3D(this);
+  }
+  // For start3d.js. The shadows are the only thing that isn't put back by itself.
+  rebuild() {
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   clearMap() {
@@ -126,7 +132,7 @@ export class Stage {
     });
     this.maps = [];
     this.house = Object.entries(groups).map(([tex, geos]) => {
-      const t = new THREE.CanvasTexture(pattern(tex).canvas);
+      const t = new THREE.CanvasTexture(pattern(tex));
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = this.phone ? 4 : 8;
@@ -343,7 +349,7 @@ function nameTag(name, color) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(name, 128, 33, 224);
-  const tex = new THREE.CanvasTexture(c);
+  const tex = painted(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   s.scale.set(0.96, 0.24, 1);

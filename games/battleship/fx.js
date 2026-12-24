@@ -1,8 +1,9 @@
 // Fire, smoke and spray: a few thousand soft puffs drawn in one go.
 import * as THREE from 'three';
+import painted from '../../shared/painted.js';
 
 let puff = null;
-function puffTexture() {
+export function puffTexture() {
   if (puff) return puff;
   const N = 128;
   const cv = document.createElement('canvas');
@@ -21,8 +22,7 @@ function puffTexture() {
     const d = Math.random() * 26;
     blob(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 12 + Math.random() * 18, 0.22);
   }
-  puff = new THREE.CanvasTexture(cv);
-  return puff;
+  return (puff = painted(cv));
 }
 
 export class Puffs {

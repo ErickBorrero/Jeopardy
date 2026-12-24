@@ -1,5 +1,6 @@
 // Playing the games in a test: open the TV, join with phones, tap things, read the screens.
 import React from 'react';
+import { expect, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import PhoneEntry from '../shared/phones/PhoneEntry.jsx';
 import { lines } from './fake-peer.js';
@@ -87,6 +88,19 @@ export async function phone(name, { es = false } = {}) {
   p.box.querySelector('form').requestSubmit();
   await p.see(es ? `¡Ya estás, ${name}!` : `You're in, ${name}!`);
   return p;
+}
+
+// Open the site at an address, like a browser does.
+export async function openPage(address) {
+  vi.resetModules();
+  document.body.innerHTML = '<div id="root"></div>';
+  window.history.replaceState(null, '', address);
+  await import('../main.jsx');
+  const root = document.getElementById('root');
+  await until(`${address} to open`, () => root.textContent.trim().length > 15 && !root.querySelector(':scope > .loading') && root.querySelector('button, a'));
+  await wait(60);
+  expect(broken).toEqual([]);
+  return root;
 }
 
 // Turn the TV's phones on before opening a game.

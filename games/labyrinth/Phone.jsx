@@ -6,6 +6,7 @@ import { Walker } from './walker.js';
 import { COLORS, DX, DY, distances, finishView, goalCells, isOpen, nextStep } from './game.js';
 import { EVENTS, MapView, ordinal } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
+import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import { secs, useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './labyrinth.css';
@@ -80,7 +81,7 @@ export default function LabyrinthPhone({ game, send, live, onChangePlayer }) {
 function Explorer({ x, me, color, players, send, live, clock, hintUntil, head }) {
   const canvasRef = useRef(null);
   const ctl = useRef(null);
-  const [broken, setBroken] = useState(false);
+  const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [ways, setWays] = useState({ f: false, l: false, r: false, x: 0, y: 0, d: 0 });
   const now = useNow(100, true, clock);
   const latest = useRef({});
@@ -88,13 +89,13 @@ function Explorer({ x, me, color, players, send, live, clock, hintUntil, head })
 
   // The 3D view and the walking.
   useEffect(() => {
-    let stage;
-    try {
-      stage = new Stage(canvasRef.current, { phone: true });
-    } catch {
-      setBroken(true);
+    const canvas = canvasRef.current;
+    const { stage, why } = start3D(canvas, () => new Stage(canvas, { phone: true }));
+    if (!stage) {
+      setNo3d(why);
       return undefined;
     }
+    const unwatch = watch3D(stage, (gone) => gone && setNo3d(gone)); // the message takes the canvas away, so it stays
     const c = { stage, walkers: [], held: false, queue: [], rid: null, fix: null, lastWays: '' };
     ctl.current = c;
     const look = () => {
@@ -224,6 +225,7 @@ function Explorer({ x, me, color, players, send, live, clock, hintUntil, head })
       window.removeEventListener('blur', drop);
       document.removeEventListener('visibilitychange', drop);
       if (live.hear === c.hear) live.hear = null;
+      unwatch();
       stage.dispose();
       ctl.current = null;
     };
@@ -258,11 +260,11 @@ function Explorer({ x, me, color, players, send, live, clock, hintUntil, head })
   const left = x.endsAt ? Math.max(0, x.endsAt - now) : null;
   const event = x.event && EVENTS[x.event.type];
 
-  if (broken) {
+  if (no3d != null) {
     return (
       <div className="phone lab-phone">
         {head}
-        <p className="phone-msg">This phone can't draw 3D right now. Close other tabs or try another browser, then reload this page.</p>
+        <p className="phone-msg">This browser isn’t drawing 3D right now. {bringBack3D(no3d)}</p>
       </div>
     );
   }

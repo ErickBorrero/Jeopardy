@@ -1,6 +1,7 @@
 // Every picture in the labyrinth (stone, moss, leaves, sky…) is drawn here in code, so there are
 // no image files to download.
 import * as THREE from 'three';
+import painted from '../../shared/painted.js';
 
 export function rngFrom(seed) {
   let a = seed | 0;
@@ -19,7 +20,7 @@ function canvas(w, h = w) {
   return [c, c.getContext('2d')];
 }
 function finish(c, { repeat = true, color = true } = {}) {
-  const t = new THREE.CanvasTexture(c);
+  const t = painted(c);
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (color) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;

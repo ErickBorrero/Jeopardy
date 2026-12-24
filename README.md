@@ -61,6 +61,7 @@ What they check (`tests/`):
 | `battleship.test.js` | Battles start and end, also with only computer captains |
 | `pyramid.test.js` | Pyramid's rules, clock and undo work, and only the clue-giver's phone gets the words |
 | `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone |
+| `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back |
 
 **Every bug that gets fixed gets a check here, in the same change.** Put the bug back for a moment and see the check fail before trusting it.
 They run in a pretend browser: 3D speed, sound and real phones still need a try on the real thing.
@@ -131,6 +132,8 @@ shared/                 what the games have in common
   time.js, format.js    clocks and money
   match.js              is a typed answer right? (solo Jeopardy and Family Feud)
   play.js               playing right on a phone (`&play=phone`)
+  start3d.js            for the 3D games: a browser that won't draw 3D, graphics that crash, and giving the memory back
+  painted.js            for the 3D games: textures that survive a graphics crash
   components/           menu, phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
     host.js             the TV's side

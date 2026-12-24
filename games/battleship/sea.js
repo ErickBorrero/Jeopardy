@@ -77,7 +77,7 @@ export function makeSky(s) {
 
 // A picture of ripples that repeats without a seam: the slope of many small waves added up.
 let ripples = null;
-function rippleTexture() {
+export function rippleTexture() {
   if (ripples) return ripples;
   const N = 256;
   const waves = [];

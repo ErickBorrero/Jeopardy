@@ -9,6 +9,7 @@ import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from './bud.js';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
 import { play, wakeSound } from './sounds.js';
+import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import { secs, useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './wallflowers.css';
@@ -134,7 +135,7 @@ function Play({ game, x, me, send, live, stageRef }) {
   const role = x.roles[me];
   const seeker = role === 's';
   const map = getMap(x.map);
-  const [broken, setBroken] = useState(false);
+  const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [paint, setPaint] = useState(false);
   const [poses, setPoses] = useState(false);
   const [tool, setTool] = useState('pick'); // move | pick | brush | part
@@ -161,14 +162,17 @@ function Play({ game, x, me, send, live, stageRef }) {
   }, [note]);
 
   useEffect(() => {
-    let stage;
-    try {
-      stage = new Stage(canvasRef.current, { phone: true });
-      stage.loadMap(map);
-    } catch {
-      setBroken(true);
+    const canvas = canvasRef.current;
+    const { stage, why } = start3D(canvas, () => {
+      const s = new Stage(canvas, { phone: true });
+      s.loadMap(map);
+      return s;
+    });
+    if (!stage) {
+      setNo3d(why);
       return undefined;
     }
+    const unwatch = watch3D(stage, (gone) => gone && setNo3d(gone)); // the message takes the canvas away, so it stays
     const c = {
       stage,
       p: null, // where I am: { x, y, z, vy, yaw, pose, roll, mv, fix }
@@ -560,6 +564,7 @@ function Play({ game, x, me, send, live, stageRef }) {
       window.removeEventListener('blur', drop);
       if (live.hear === hear) live.hear = null;
       if (stageRef?.current === stage) stageRef.current = null;
+      unwatch();
       stage.dispose();
       ctl.current = null;
     };
@@ -690,10 +695,10 @@ function Play({ game, x, me, send, live, stageRef }) {
   const ready = Boolean(x.ready?.[me]);
   const here = ctl.current?.p ? roomAt(map, ctl.current.p.x, ctl.current.p.z)?.name : '';
 
-  if (broken) {
+  if (no3d != null) {
     return (
       <div className="phone wf-phone">
-        <p className="phone-msg">This phone can't draw 3D right now. Close other tabs or try another browser, then reload this page.</p>
+        <p className="phone-msg">This browser isn’t drawing 3D right now. {bringBack3D(no3d)}</p>
       </div>
     );
   }

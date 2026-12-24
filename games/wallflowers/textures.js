@@ -524,14 +524,14 @@ Object.assign(DRAW, {
 });
 
 const done = new Map();
-// { canvas, data }: the drawing and its pixels.
+// The pixels of a drawing.
 export function pattern(name) {
   if (!done.has(name)) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = N;
     const g = canvas.getContext('2d', { willReadFrequently: true });
     (DRAW[name] ?? DRAW.plain)(g);
-    done.set(name, { canvas, data: g.getImageData(0, 0, N, N).data });
+    done.set(name, g.getImageData(0, 0, N, N));
   }
   return done.get(name);
 }

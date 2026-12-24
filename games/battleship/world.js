@@ -1,12 +1,16 @@
 // The 3D battle. One Stage draws every side's ocean on the same sea: the TV looks at all of them,
 // a phone looks at one at a time. It only knows what it's told: ships that are still hiding are
-// never sent to it, except a phone's own.
+// never sent to it, except a phone's own. In a browser that won't draw 3D it runs the same battle,
+// and flat.js paints it.
 import * as THREE from 'three';
 import config from './config.json';
 import { SHIPS, area, isKids, colName, leadMs, rowName, scorchedAt, shipCells } from './game.js';
 import { SEAS, makeSky, makeWater, swell } from './sea.js';
 import { C, makeMissile, makePlatform, makeShip } from './ships.js';
 import { Puffs } from './fx.js';
+import { FlatPainter } from './flat.js';
+import painted from '../../shared/painted.js';
+import { stop3D } from '../../shared/start3d.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ease = (t) => t * t * (3 - 2 * t);
@@ -20,7 +24,7 @@ function picture(name, size, draw) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
   draw(cv.getContext('2d'), size);
-  const t = new THREE.CanvasTexture(cv);
+  const t = painted(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   return (pictures[name] = t);
 }
@@ -79,6 +83,7 @@ const sweepPic = () =>
 class Tiles {
   constructor(map, max, { y = 0.17, blending = THREE.NormalBlending, order = 3 } = {}) {
     this.y = y;
+    this.list = [];
     this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending, toneMapped: false }), max);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
@@ -89,7 +94,7 @@ class Tiles {
   set(list) {
     const m = new THREE.Matrix4();
     const c = new THREE.Color();
-    list = list.slice(0, this.max);
+    list = this.list = list.slice(0, this.max);
     list.forEach((t, i) => {
       m.makeScale(t.size ?? C, 1, t.size ?? C).setPosition(t.x, this.y, t.z);
       this.mesh.setMatrixAt(i, m);
@@ -102,15 +107,21 @@ class Tiles {
 }
 
 export class Stage {
-  constructor(canvas, { phone = false } = {}) {
+  // flat: do without 3D
+  constructor(canvas, { phone = false, flat = false } = {}) {
     this.canvas = canvas;
     this.phone = phone;
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    this.flat = flat;
+    this.few = phone || flat; // less smoke and spray
+    const r = (this.renderer = flat ? new FlatPainter(canvas, this) : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 2 : 1.5));
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFShadowMap;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
+    if (!flat) {
+      r.shadowMap.enabled = true;
+      r.shadowMap.type = THREE.PCFShadowMap;
+      r.toneMapping = THREE.ACESFilmicToneMapping;
+    }
     this.camera = new THREE.PerspectiveCamera(phone ? 42 : 38, 1, 0.3, 2200);
+    if (flat) this.camera.up.set(0, 0, -1); // it looks straight down, so the far side is up
     this.probe = this.camera.clone();
     this.calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.time = 0;
@@ -122,7 +133,11 @@ export class Stage {
 
   dispose() {
     this.clear();
-    this.renderer.dispose();
+    stop3D(this);
+  }
+  // For start3d.js: with no id, the next picture builds the whole battle again.
+  rebuild() {
+    this.id = null;
   }
   clear() {
     this.scene?.traverse((o) => {
@@ -160,13 +175,15 @@ export class Stage {
     // Sky, light, water
     this.sky = makeSky(sea);
     scene.add(this.sky);
-    const pm = new THREE.PMREMGenerator(this.renderer);
-    const mood = new THREE.Scene();
-    mood.add(this.sky.clone());
-    this.env = pm.fromScene(mood, 0.02, 1, 1000);
-    pm.dispose();
-    scene.environment = this.env.texture;
-    scene.environmentIntensity = sea.night ? 1.7 : 0.75;
+    if (!this.flat) {
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      const mood = new THREE.Scene();
+      mood.add(this.sky.clone());
+      this.env = pm.fromScene(mood, 0.02, 1, 1000);
+      pm.dispose();
+      scene.environment = this.env.texture;
+      scene.environmentIntensity = sea.night ? 1.7 : 0.75;
+    }
     scene.add(new THREE.HemisphereLight(...sea.hemi));
     const dir = new THREE.Vector3(...sea.sun);
     dir.y = Math.max(dir.y, 0.55); // a very low sun would only give long shadows
@@ -196,7 +213,7 @@ export class Stage {
       const shade = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.42 }));
       shade.position.set(b.x, 0.11, b.z);
       shade.receiveShadow = true;
-      const names = new THREE.Mesh(new THREE.PlaneGeometry(size + 2 * C, size + 2 * C).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.labelTexture(), transparent: true, depthWrite: false, toneMapped: false }));
+      const names = new THREE.Mesh(new THREE.PlaneGeometry(size + 2 * C, size + 2 * C).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.flat ? null : this.labelTexture(), transparent: true, depthWrite: false, toneMapped: false }));
       names.position.set(b.x, 0.16, b.z);
       names.renderOrder = 2;
       const pad = makePlatform(b.color);
@@ -222,7 +239,7 @@ export class Stage {
     scene.add(this.buoys, this.missDots.mesh, this.hitDots.mesh, this.glows.mesh, this.scanTiles.mesh, this.pointTiles.mesh, this.aimTiles.mesh, this.scanNumbers);
     this.numbers = {};
 
-    this.puffs = new Puffs(this.phone ? 1500 : 3600);
+    this.puffs = new Puffs(this.few ? 1500 : 3600);
     this.puffs.mat.uniforms.uLight.value.set(...sea.smoke);
     scene.add(this.puffs.mesh);
     this.rings = Array.from({ length: 14 }, () => {
@@ -275,7 +292,7 @@ export class Stage {
       put(colName(this.kids, i), i + 1.5, 0.52);
       put(rowName(this.kids, i), 0.52, i + 1.5);
     }
-    const t = new THREE.CanvasTexture(cv);
+    const t = painted(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     this.labels.push(t);
@@ -478,7 +495,7 @@ export class Stage {
 
   splash(x, z, s = 1) {
     const { puffs } = this;
-    const many = this.phone ? 26 : 44;
+    const many = this.few ? 26 : 44;
     for (let i = 0; i < many * s; i++) {
       const a = rand(0, 6.28);
       const r = rand(0, 0.9);
@@ -495,7 +512,7 @@ export class Stage {
 
   explode(x, z, s = 1) {
     const { puffs } = this;
-    const k = this.phone ? 0.6 : 1;
+    const k = this.few ? 0.6 : 1;
     const y = 0.5;
     for (let i = 0; i < 30 * k; i++) {
       const a = rand(0, 6.28);
@@ -561,7 +578,7 @@ export class Stage {
     g.strokeText(k, 64, 70);
     g.fillStyle = '#b9ffcf';
     g.fillText(k, 64, 70);
-    const t = new THREE.CanvasTexture(cv);
+    const t = painted(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
@@ -604,17 +621,18 @@ export class Stage {
   goal() {
     const v = this.view;
     const { camera: cam } = this;
+    const steep = this.flat ? 90 : v.tilt; // painted flat, it always looks straight down
     if (v.kind === 'spot') {
       const a = (v.angle ?? 0.5) + Math.sin(this.time * 0.16) * 0.12;
       const d = (v.range ?? 13) * (cam.aspect < 1 ? 1.35 : 1);
-      const e = ((v.tilt ?? 27) * Math.PI) / 180;
+      const e = ((steep ?? 27) * Math.PI) / 180;
       return { pos: new THREE.Vector3(v.x + Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, v.z + Math.cos(a) * Math.cos(e) * d), look: new THREE.Vector3(v.x, 0.9, v.z) };
     }
     const list = v.kind === 'board' ? [this.boards[v.board] ?? this.boards[0]] : this.boards;
     const key = `${v.kind}${v.board}${v.tilt}${JSON.stringify(v.pad)}${this.w}x${this.h}`;
     if (key !== this.fitKey) {
       this.fitKey = key;
-      this.fitted = this.fit(list, v.tilt ?? 56, v.pad ?? {});
+      this.fitted = this.fit(list, steep ?? 56, v.pad ?? {});
     }
     return this.fitted;
   }
@@ -647,6 +665,7 @@ export class Stage {
 
   // Can't draw fast enough? Draw a little less sharply, then without shadows, instead of stuttering.
   keepUp(dt) {
+    if (dt > 0.25) return; // the page was in the background, which says nothing about this computer
     const s = this.slow;
     s.frames++;
     s.time += dt;
@@ -795,7 +814,7 @@ export class Stage {
         const u = Math.min(1, f.t);
         const x = f.from.x + (f.to.x - f.from.x) * u;
         const z = f.from.z + (f.to.z - f.from.z) * u;
-        for (let i = 0; i < (this.phone ? 2 : 4); i++) this.puffs.add(x + rand(-0.12, 0.12), 0.14, z + rand(-0.12, 0.12), rand(-0.35, 0.35), rand(0.1, 0.5), rand(-0.35, 0.35), { life: rand(0.7, 1.7), size: 0.3, grow: 0.8, color: [0.86, 0.95, 1], alpha: 0.55, drag: 1.5 });
+        for (let i = 0; i < (this.few ? 2 : 4); i++) this.puffs.add(x + rand(-0.12, 0.12), 0.14, z + rand(-0.12, 0.12), rand(-0.35, 0.35), rand(0.1, 0.5), rand(-0.35, 0.35), { life: rand(0.7, 1.7), size: 0.3, grow: 0.8, color: [0.86, 0.95, 1], alpha: 0.55, drag: 1.5 });
         return f.t < 1;
       }
       const { mesh, path } = f;
@@ -826,7 +845,7 @@ export class Stage {
   burn(dt) {
     const n = this.fires.length;
     if (!n) return;
-    const share = Math.min(1, (this.phone ? 16 : 34) / n);
+    const share = Math.min(1, (this.few ? 16 : 34) / n);
     for (const f of this.fires) {
       const k = share * f.size;
       if (Math.random() < dt * 15 * k * (f.wreck ? 0.5 : 1)) this.puffs.add(f.x + rand(-0.28, 0.28), f.y, f.z + rand(-0.28, 0.28), rand(-0.15, 0.25), rand(0.9, 2), rand(-0.15, 0.15), { life: rand(0.4, 0.85), size: 0.75 * f.size, grow: -0.2, color: FIRE[Math.floor(Math.random() * 3)], alpha: 0.75, glow: 0.95, drag: 0.4 });

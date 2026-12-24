@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { DX, DY, inRoom, isOpen } from './game.js';
 import * as paint from './textures.js';
+import { stop3D } from '../../shared/start3d.js';
 
 const C = 3; // size of a square
 const EYE = 1.5;
@@ -65,7 +66,11 @@ export class Stage {
 
   dispose() {
     this.clear();
-    this.renderer.dispose();
+    stop3D(this);
+  }
+  // For start3d.js. The shadows are the only thing that isn't put back by itself.
+  rebuild() {
+    this.renderer.shadowMap.needsUpdate = true;
   }
   clear() {
     this.scene?.traverse((o) => {

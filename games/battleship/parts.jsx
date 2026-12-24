@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import { POWERS, SHIPS, SPECIALS, cellName, isKids, leadMs } from './game.js';
 import { HERE } from '../../shared/play.js';
+import { bringBack3D } from '../../shared/start3d.js';
 
 // Side views of the ships, for the "what's still afloat" lists. 20 wide per square.
 const SHAPES = {
@@ -28,6 +29,28 @@ export const FleetIcons = ({ ships }) => (
     ))}
   </span>
 );
+
+// With a flat board: why it's flat, and how to get 3D back. It says so once, and leaves by itself.
+let told = false;
+export function FlatNote({ why }) {
+  const [open, setOpen] = useState(!told);
+  useEffect(() => {
+    told = true;
+    const id = setTimeout(() => setOpen(false), 40000);
+    return () => clearTimeout(id);
+  }, []);
+  if (!open) return null;
+  return (
+    <div className="bs-flat-note" role="status">
+      <span>
+        <b>This browser isn’t drawing 3D, so here’s the flat board.</b> {bringBack3D(why)}
+      </span>
+      <button type="button" className="btn small" onClick={() => setOpen(false)}>
+        OK
+      </button>
+    </div>
+  );
+}
 
 const You = (n) => n === 'You';
 const poss = (n) => (You(n) ? 'your' : `${n}’s`);

@@ -38,6 +38,9 @@ least one phone; the computer can take the other side.
 - Host keys: **Enter** next step · **F** fire for whoever everyone is waiting for · **C** action camera on / off (the camera
   flies in for every shot) · **?** how to play. Test screens with computer captains:
   `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
+- **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves
+  3D off until it's restarted: `chrome://restart`). The same battle then goes on on a flat board, seen from above, and a
+  note says how to get 3D back. To see that board in any browser, add `&flat=1`.
 - Sizes, fleets, how many specials, and how long shots take are in `config.json`. Everything in the 3D world is drawn
   in code, so there are no image or model files. The 3D engine (three.js) only loads for the 3D games.
 
@@ -91,6 +94,7 @@ Every slot but `tick` and `refresh` has a file now. They are all public domain o
 | `game.js` | the rules (no screens), and who may know what |
 | `bots.js` | the computer captains |
 | `world.js`, `useStage.js` | the 3D battle: oceans, shots, camera |
+| `flat.js` | the flat board, for browsers that won't draw 3D |
 | `sea.js`, `ships.js`, `fx.js` | the water and sky, the warships, fire and smoke |
 | `sounds.js` | built-in sounds and playing your own files |
 | `battleship.css` | styles |

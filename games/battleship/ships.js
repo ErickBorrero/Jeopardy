@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SHIPS } from './game.js';
+import painted from '../../shared/painted.js';
 
 export const C = 2; // the size of one square
 
@@ -357,7 +358,7 @@ export function paintTexture() {
     g.fillStyle = streak;
     g.fillRect(x, y, 1 + Math.random() * 3, len);
   }
-  paint = new THREE.CanvasTexture(cv);
+  paint = painted(cv);
   paint.wrapS = paint.wrapT = THREE.RepeatWrapping;
   paint.colorSpace = THREE.SRGBColorSpace;
   paint.anisotropy = 4;
@@ -365,7 +366,7 @@ export function paintTexture() {
 }
 
 const shapes = {};
-function shapeOf(type) {
+export function shapeOf(type) {
   if (!shapes[type]) {
     const kit = new Kit();
     const more = BUILD[type](kit, SHIPS[type].len * C * 0.94);
@@ -391,7 +392,7 @@ function foamTexture() {
     g.ellipse(128 + Math.cos(a) * 118 * r, 32 + Math.sin(a) * 27 * r, 3 + Math.random() * 7, 1.5 + Math.random() * 2, 0, 0, 7);
     g.fill();
   }
-  foam = new THREE.CanvasTexture(cv);
+  foam = painted(cv);
   foam.colorSpace = THREE.SRGBColorSpace;
   return foam;
 }
