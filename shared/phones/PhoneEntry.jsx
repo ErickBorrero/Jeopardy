@@ -1,10 +1,11 @@
 // The page each player opens on their phone (via the QR code on the TV).
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Peer, hasRelay, keepAlive, loadRelay, peerIdFor } from './peer.js';
+import { Peer, keepAlive, loadRelay, peerIdFor } from './peer.js';
 import { fmt } from '../format.js';
 import { FeudEs, JeopardyEs, LangButton, PHONE_TEXT, SPANISH_KINDS } from './spanish.jsx';
 import { useAwake } from '../awake.js';
 import { feudPhone, mayRead } from '../../games/feud/phone.js';
+import CantReach from '../components/CantReach.jsx';
 import Celebration from '../components/Celebration.jsx';
 import MillionairePhone from '../../games/millionaire/Phone.jsx';
 import ChainPhone from '../../games/chain/Phone.jsx';
@@ -348,11 +349,7 @@ function BuzzerPhone({ code }) {
                 ? t.trying(attempts)
                 : t.connecting}
         </p>
-        {status === 'connecting' && attempts > 3 && !hasRelay() && (
-          <p className="muted">
-            This phone can't reach the TV directly. A relay server needs to be set up for it.
-          </p>
-        )}
+        {status === 'connecting' && <CantReach es={es} />}
       </div>
     );
   }

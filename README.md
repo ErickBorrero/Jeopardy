@@ -71,7 +71,8 @@ What they check (`tests/`):
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |
 | `lag.test.jsx` | On the TV, people in Labyrinth and Wallflowers walk smoothly, also when their messages come in unevenly over a busy Wi-Fi. The 📱 panel tells whose phone is slow |
-| `relay.test.js` | Both ways to set up a relay work, and nobody waits for one that doesn't answer |
+| `cant-reach.test.jsx` | A phone that can't reach the TV says what to do about it after a few seconds, in both languages. The browser and the phone it's on decide what |
+| `relay.test.js` | Both ways to set up a relay work, nobody waits for one that doesn't answer, and the 📱 panel tells whether it works |
 
 **Every bug that gets fixed gets a check here, in the same change.** Put the bug back for a moment and see the check fail before trusting it.
 They run in a pretend browser: 3D speed, sound and real phones still need a try on the real thing.
@@ -116,13 +117,19 @@ In **Jeopardy, Family Feud, Millionaire and Codenames**, any player's phone can 
 
 ### A phone can't connect
 
-A phone has to be able to reach the TV computer. Some phones and Wi-Fi networks block that: guest and public Wi-Fi often keep
-devices apart, and so does mobile data. A relay helps then. It's a server on the internet that passes the messages on, and
-only the phones that need it use it. Set one up in a `.env` file or in Netlify's environment variables. It counts from the next deploy on.
+A phone has to be able to reach the TV computer. After a few seconds of trying, the phone itself says what can be in the way:
+
+- **Android 17 and newer** keep every browser away from other devices in the house until it's allowed: Settings → Apps → Chrome → Permissions → Nearby devices → Allow. ([Android's explanation](https://developer.android.com/privacy-and-security/local-network-permission))
+- **iPhones** do that too, except for Safari: Settings → Privacy & Security → Local Network.
+- **Another network**: mobile data, or a guest or public Wi-Fi that keeps devices apart. A VPN on the phone does the same.
+
+A relay gets phones in without any of that. It's a server on the internet that passes the messages on, and only the phones
+that can't reach the TV by themselves use it. Set one up in a `.env` file or in Netlify's environment variables. It counts
+from the next deploy on, and then **📶 Laggy, or a phone can't get in?** in the TV's 📱 panel shows whether it works.
 
 | Variable | What it does |
 | --- | --- |
-| `VITE_TURN_SERVER`, `VITE_TURN_USERNAME`, `VITE_TURN_PASSWORD` | A relay with a fixed login, like a free [ExpressTURN](https://www.expressturn.com) account. |
+| `VITE_TURN_SERVER`, `VITE_TURN_USERNAME`, `VITE_TURN_PASSWORD` | A relay with a fixed login, like a free [ExpressTURN](https://www.expressturn.com) account. Its server is `free.expressturn.com:3478`. |
 | `VITE_TURN_CREDENTIALS_URL` | Or a relay that hands out logins: the credentials URL of a free Metered / Open Relay account. |
 | `VITE_PEER_HOST`, `VITE_PEER_PORT`, `VITE_PEER_PATH`, `VITE_PEER_SECURE` | Use your own PeerJS server instead of the free one. |
 
@@ -130,7 +137,7 @@ The relay's login ends up in the site's code, where anybody who digs can find it
 
 ### A game is laggy
 
-Open the 📱 panel on the TV, then **📶 Is the game laggy?** It shows who is slow:
+Open the 📱 panel on the TV, then **📶 Laggy, or a phone can't get in?** It shows who is slow:
 
 - **This computer**: how many pictures a second it draws (60 is best, under 25 is red), how big the 3D picture is right now, and which graphics chip draws it. Laptops are slower without their charger.
 - **Every phone**: how long its messages take, whether there are hiccups, and whether it goes through the relay.

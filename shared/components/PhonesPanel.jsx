@@ -109,7 +109,7 @@ export default function PhonesPanel({ teams, onClose, children }) {
                 </div>
               )}
               {children}
-              {host.phones.length > 0 && <Connections />}
+              <Connections />
             </>
           )}
 

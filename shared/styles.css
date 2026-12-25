@@ -113,6 +113,8 @@ input { font: inherit; padding: 0.55rem 0.7rem; border-radius: 6px; border: 2px 
 .phone-code { font-weight: 800; letter-spacing: 0.15em; color: var(--gold); }
 .phone-title { font-family: Impact, sans-serif; color: var(--gold); letter-spacing: 0.05em; margin: 0; font-size: 2.2rem; }
 .phone-msg { font-size: 1.15rem; opacity: 0.85; margin: 0; min-height: 1.4em; }
+.cant-reach { width: min(360px, 100%); text-align: left; line-height: 1.4; }
+.cant-reach ol { margin: 0.5rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.6rem; }
 .phone-teams { display: flex; flex-direction: column; gap: 0.75rem; width: min(360px, 100%); }
 .phone-team { font-size: 1.4rem; padding: 1rem; }
 .phone-head { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.9rem; background: rgba(0, 0, 0, 0.35); }
@@ -191,6 +193,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .connections .phone-count > :first-child { white-space: nowrap; }
 .connections .phone-count > :last-child { text-align: right; }
 .connections small { display: block; opacity: 0.7; }
+.connections ul { margin: 0; padding-left: 1.2rem; text-align: left; }
 
 /* Teams on the setup screens (all games): team cards with their phones, phones not on a team yet */
 .mode-switch { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }

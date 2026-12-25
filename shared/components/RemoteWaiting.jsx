@@ -1,4 +1,6 @@
-// What a host remote shows while it isn't connected to the TV (all three games).
+// What a host remote shows while it isn't connected to the TV.
+import CantReach from './CantReach.jsx';
+
 export default function RemoteWaiting({ className, code, status, reclaim }) {
   return (
     <div className={className}>
@@ -11,9 +13,10 @@ export default function RemoteWaiting({ className, code, status, reclaim }) {
           </button>
         </>
       ) : (
-        <p className="phone-msg">
-          {status === 'missing' ? "Can't find this game. Turn on phones on the TV." : 'Connecting to the TV…'}
-        </p>
+        <>
+          <p className="phone-msg">{status === 'missing' ? "Can't find this game. Turn on phones on the TV." : 'Connecting to the TV…'}</p>
+          {status === 'connecting' && <CantReach />}
+        </>
       )}
     </div>
   );

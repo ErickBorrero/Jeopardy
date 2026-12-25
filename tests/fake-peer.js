@@ -19,6 +19,8 @@ const peers = new Map();
 let n = 0;
 // The phones' ends of every connection in this test, in the order they joined.
 export const lines = [];
+// While it's up, phones hear that the TV is there, but nothing gets through to it.
+export const wall = { up: false };
 
 class Conn extends Emitter {
   constructor(id) {
@@ -82,6 +84,7 @@ export class FakePeer extends Emitter {
     setTimeout(() => {
       const tv = peers.get(to);
       if (!tv) return this.emit('error', { type: 'peer-unavailable' });
+      if (wall.up) return;
       tv.emit('connection', theirs);
       mine.open = theirs.open = true;
       theirs.emit('open');

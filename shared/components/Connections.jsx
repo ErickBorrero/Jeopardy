@@ -1,6 +1,8 @@
-// In the 📱 panel, for when a game is laggy: is it somebody's connection, or can't this computer keep up?
+// In the 📱 panel, for when a game is laggy (is it somebody's connection, or can't this computer keep up?) or a phone
+// can't connect.
 import { useEffect, useState } from 'react';
 import { checkLines, useBuzzHost } from '../phones/host.js';
+import { tryRelay, wantsRelay } from '../phones/peer.js';
 import { lastPicture } from '../sharpness.js';
 
 const light = (bad, slow, slower) => (bad < slow ? '🟢' : bad < slower ? '🟡' : '🔴');
@@ -10,7 +12,7 @@ export default function Connections() {
   const [open, setOpen] = useState(false);
   return (
     <details className="connections" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>📶 Is the game laggy?</summary>
+      <summary>📶 Laggy, or a phone can't get in?</summary>
       {open && <Lines />}
     </details>
   );
@@ -20,12 +22,14 @@ function Lines() {
   const { phones } = useBuzzHost();
   const [lines, setLines] = useState({});
   const [rate, setRate] = useState(null); // how often this page gets drawn, per second
+  const [relay, setRelay] = useState(null); // does it work?
 
   useEffect(() => {
     let on = true;
     const check = () => checkLines().then((l) => on && setLines(l), () => {});
     check();
     const timer = setInterval(check, 2000);
+    if (wantsRelay) tryRelay().then((works) => on && setRelay(works));
     let count = 0;
     let since = performance.now();
     let raf = requestAnimationFrame(function drawn(now) {
@@ -65,11 +69,21 @@ function Lines() {
           </div>
         );
       })}
-      <p className="muted">
-        Is this computer red? Plug in its charger and close other programs. Is only a phone red? Its moves get to the TV late: go closer to the
-        router, or switch that phone between Wi-Fi and mobile data. All green, and the TV is still behind? If the picture goes to the TV over
-        Wi-Fi, use a cable.
-      </p>
+      {wantsRelay && (
+        <div className="phone-count">
+          <span>The relay</span>
+          <span>
+            {relay == null ? 'Checking…' : relay ? '🟢 works' : "🔴 doesn't answer"}
+            <small> for phones that can't get here by themselves</small>
+          </span>
+        </div>
+      )}
+      <ul className="muted">
+        <li>A phone can't get in? After a few seconds it says what to do.</li>
+        <li>This computer is red? Plug in its charger and close other programs.</li>
+        <li>One phone is red? Its moves get here late. Go closer to the router, or switch it between Wi-Fi and mobile data.</li>
+        <li>All green, and the TV is still behind? If the picture goes to the TV over Wi-Fi, use a cable.</li>
+      </ul>
     </div>
   );
 }

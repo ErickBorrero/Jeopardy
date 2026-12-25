@@ -28,7 +28,8 @@ const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.go
 let iceServers = [...STUN, ...ownRelay()];
 let loading = null;
 
-export const hasRelay = () => iceServers.length > STUN.length;
+// Whether somebody set one up. tryRelay() finds out if it works.
+export const wantsRelay = Boolean(env.VITE_TURN_SERVER || env.VITE_TURN_CREDENTIALS_URL);
 
 function ownRelay() {
   const { VITE_TURN_SERVER: server, VITE_TURN_USERNAME: username, VITE_TURN_PASSWORD: credential } = env;
@@ -52,6 +53,25 @@ export function loadRelay() {
     loading = Promise.race([asked, new Promise((r) => setTimeout(r, 4000))]);
   }
   return loading;
+}
+
+// Does the relay work? Asks it for a way in, like a phone that needs one does. A wrong address or login, or a Wi-Fi
+// that blocks it, gives false. The 📱 panel shows it, because nobody notices until a phone needs it.
+export async function tryRelay() {
+  await loadRelay();
+  const relays = iceServers.slice(STUN.length);
+  if (!relays.length) return false;
+  const line = new RTCPeerConnection({ iceServers: relays, iceTransportPolicy: 'relay' });
+  try {
+    const way = new Promise((r) => (line.onicecandidate = (e) => e.candidate?.candidate && r(true)));
+    line.createDataChannel('test');
+    await line.setLocalDescription();
+    return await Promise.race([way, new Promise((r) => setTimeout(r, 8000, false))]);
+  } catch {
+    return false;
+  } finally {
+    line.close();
+  }
 }
 
 export class Peer extends BasePeer {

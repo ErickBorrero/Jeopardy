@@ -18,6 +18,16 @@ export async function until(what, fn, ms = 8000) {
   }
 }
 
+// With vi.useFakeTimers({ toFake: CLOCK }): let this much time go by, and the screens keep up.
+export const CLOCK = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'];
+export async function pass(ms) {
+  for (let left = ms; left > 0; left -= 250) {
+    await new Promise((r) => setImmediate(r));
+    await vi.advanceTimersByTimeAsync(Math.min(250, left));
+  }
+  await new Promise((r) => setImmediate(r));
+}
+
 const screens = [];
 export function show(element) {
   const box = document.createElement('div');
