@@ -3,7 +3,7 @@
 // after a round you can still claim an answer it didn't recognize.
 import { useEffect, useRef, useState } from 'react';
 import { config, fastQuestions, markUsed, pickQuestions, rounds } from './content.js';
-import { playFeud, playFeudIntro } from './sounds.js';
+import { feudMusic, playFeud } from './sounds.js';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { SoloPage, useBest, useSaved } from '../../shared/components/SoloGame.jsx';
@@ -38,7 +38,11 @@ export default function FeudSolo() {
   return (
     <SoloPage
       name="feud" title="Family Feud" className="feud-app fs-app" game={game} onNew={() => setGame(null)} over={game?.phase === 'over'} rules={RULES}
-      musicKey={game ? 'off' : 'intro'} music={() => (game ? undefined : playFeudIntro())}
+      musicKey={game ? 'off' : 'intro'}
+      music={() => {
+        feudMusic(game ? null : 'intro');
+        return () => feudMusic(null);
+      }}
       start={
         <PhoneStart
           game="feud" title="FAMILY FEUD" blurb="Survey says! Guess the most popular answers, then play Fast Money." defaults={{ rounds: 3 }}

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, fastQuestions, markUsed, pickQuestions, rounds, source } from './content.js';
 import { FAST_COUNT, faceoffNow, fastSeconds, fastTotal, isOut, leader, lineup, multiplier, playerAfter, reduce, startGame } from './game.js';
 import { samePlayer } from '../../shared/match.js';
-import { celebrate, playFeud, playFeudBed, playFeudIntro } from './sounds.js';
+import { feudMusic, playFeud } from './sounds.js';
 import { isMuted, setMuted } from '../../shared/sounds.js';
 import {
   buzzersWanted,
@@ -127,6 +127,14 @@ function turnsFor(g, facing) {
   };
 }
 
+// The music that goes with a screen (sounds.js). Every round starts with the intro song, while the players come up.
+function musicFor(g) {
+  if (!g) return 'intro';
+  if (g.phase === 'round') return g.stage === 'ready' ? 'faceoff' : g.stage === 'done' ? null : 'round';
+  const wonFast = g.phase === 'fast' && g.fast.step === 'done' && fastTotal(g.fast) >= (config.fastMoneyTarget ?? 200);
+  return g.phase === 'over' || wonFast ? 'win' : null;
+}
+
 // Sounds that go with a change in the game.
 function soundsFor(prev, next, action) {
   if (action.type === 'reveal' || action.type === 'revealRest') {
@@ -220,9 +228,15 @@ export default function FeudApp() {
     if (buzzersWanted()) startHost();
     setBuzzSound(() => playFeud('buzz'));
   }, []);
-  // Background music while a round is being played (stops when the round is won).
-  const inRound = game?.phase === 'round' && game.stage !== 'done';
-  useEffect(() => (inRound ? playFeudBed() : undefined), [inRound, game?.roundNum, muted]);
+  // Music. A win comes with a cheer.
+  const music = musicFor(game);
+  useEffect(() => {
+    feudMusic(music);
+  }, [music, muted]);
+  useEffect(() => () => feudMusic(null), []);
+  useEffect(() => {
+    if (music === 'win') playFeud('fanfare');
+  }, [music]);
 
   const phase = phonePhase(game);
   // Phones that pick their team once the game is on get a place in its line.
@@ -442,8 +456,6 @@ function FeudSetup({ onStart, onPhones }) {
   // Their phone joined after all.
   const extras = noPhone.filter((n) => !phones.some((p) => samePlayer(p, n)));
   const players = [...phones, ...extras];
-
-  useEffect(() => playFeudIntro(), []);
 
   const submit = (e) => {
     e.preventDefault();
@@ -751,9 +763,6 @@ function FeudResults({ game, onNewGame }) {
   const tie = game.teams[0].score === game.teams[1].score;
   const f = game.fast;
   const fastPts = f && f.step === 'done' ? fastTotal(f) : null;
-
-  // The intro song loops with the confetti and fireworks until leaving this screen.
-  useEffect(() => celebrate(), []);
 
   return (
     <div className="final">

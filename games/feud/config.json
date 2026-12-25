@@ -8,9 +8,11 @@
 	"fastMoney": true,
 	"fastMoneySeconds": [20, 25],
 	"fastMoneyTarget": 200,
+	"faceoffMusicVolume": 1,
 	"roundMusicVolume": 0.2,
 	"sounds": {
 		"intro": "/sounds/feud/intro-family-feud.mp3",
+		"faceoffMusic": "",
 		"roundMusic": "",
 		"buzz": "/sounds/feud/family-feud-answer-buzzer.mp3",
 		"ding": "/sounds/feud/family-feud-good-answer.mp3",

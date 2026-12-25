@@ -57,6 +57,7 @@ What they check (`tests/`):
 | `feud-fast-money.test.jsx` | Going to Fast Money from any point of a round works (it crashed the TV during a face-off) |
 | `feud-turns.test.jsx` | In Family Feud the two players facing off stay the same when a phone goes to sleep, their buzz counts the moment the question appears, and turns go down each team's list |
 | `feud-answers.test.jsx` | Fast Money's answers can be typed on the host's phone, or heard by its microphone, each with its own question, and nothing is revealed before the host has checked them |
+| `feud-music.test.jsx` | Whole games of Family Feud, listening: every round starts with the intro song while the two players come up, it gets quiet when the question is up, and the sound button stops it on every screen |
 | `sheet.test.js`, `live/sheet.test.js`, `sheet-rules.js` | The games use every row of the sheet (Google left out number answers and Fastest Finger rows, and the game skipped them silently) |
 | `spanish-phones.test.jsx` | A Spanish phone is all in Spanish, answers in the same order as in English, and no phone is sent an answer before the TV shows it |
 | `spanish-text.test.js` | Every built-in question, card and phone button has its Spanish |

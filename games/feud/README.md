@@ -78,7 +78,8 @@ When the TV hasn't been told who's playing ("Somebody else"), the question is be
 
 **Sounds:** each one has a built-in version. To use your own files, put them in `public/sounds/feud/` and list them in `config.json`, for example
 `"sounds": { "ding": "/sounds/feud/feud-ding.mp3", "strike": "/sounds/feud/feud-strike.mp3" }`.
-Sound names: `intro` (loops on the setup screen), `roundMusic` (quiet background music during each round; empty uses the intro song, `"off"` turns it off; `roundMusicVolume` sets how loud, 0–1, default 0.2), `buzz` (a phone buzzes in during the face-off; without it, the shared buzz sound is used), `ding` (answer revealed), `strike` (the big X), `roundWin`, `youSaid` (a Fast Money answer is shown, before its points), `duplicate` (Fast Money "Duplicate!" button), `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.
+Sound names: `intro` (loops on the setup screen and when somebody wins), `faceoffMusic` (every round, while the two players come up for the face-off; `faceoffMusicVolume` sets how loud, 0–1, default 1), `roundMusic` (quiet background music from the question until the round is won; `roundMusicVolume`, default 0.2), `buzz` (a phone buzzes in during the face-off; without it, the shared buzz sound is used), `ding` (answer revealed), `strike` (the big X), `roundWin`, `youSaid` (a Fast Money answer is shown, before its points), `duplicate` (Fast Money "Duplicate!" button), `tick` (last 5 seconds of Fast Money), `timeUp`, `fanfare`.
+Left empty, `faceoffMusic` and `roundMusic` use the intro song, which then plays on from one to the other and only gets quieter. `"off"` is no music.
 
 The players' phone screens are in `shared/phones/PhoneEntry.jsx` (the same buzzer as Jeopardy).
 

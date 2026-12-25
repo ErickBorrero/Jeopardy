@@ -67,76 +67,56 @@ export function playFeud(name) {
   synth[name]?.();
 }
 
-// Background music under a round (face-off through the steal), quiet so the host can be heard.
-// Uses the "roundMusic" file, or the intro song if there isn't one. "roundMusicVolume" (0–1)
-// sets how loud; "roundMusic": "off" turns it off. Returns a stop function.
-export function playFeudBed() {
-  const url = config.sounds?.roundMusic === 'off' ? '' : config.sounds?.roundMusic || config.sounds?.intro;
-  if (!url || isMuted()) return () => {};
+// ---- music: one song at a time ----
+
+// Which song, and how loud (0 to 1). A round has the intro song, unless config.json has another one ("off": no music).
+const own = (name) => (config.sounds?.[name] === 'off' ? '' : config.sounds?.[name] || config.sounds?.intro);
+const MUSIC = {
+  intro: () => [config.sounds?.intro, 1], // the setup screen
+  faceoff: () => [own('faceoffMusic'), config.faceoffMusicVolume ?? 1], // every round, while the two players come up
+  round: () => [own('roundMusic'), config.roundMusicVolume ?? 0.2], // from the question on: quiet, so the host can be heard
+  win: () => [config.sounds?.intro, 1], // a win in Fast Money, and the winner screen
+};
+
+let music = null; // the song that's on: { url, audio, fading }
+
+// The music for this part of the game, until it asks for something else (null: no music). If that's the song that's
+// already on, it plays on and only gets louder or quieter. A win always starts it from the top.
+export function feudMusic(name) {
+  const [url, level] = (!isMuted() && MUSIC[name]?.()) || [];
+  const volume = Math.max(0, Math.min(1, Number(level)));
+  if (url && url === music?.url && name !== 'win') return fade(music, volume);
+  if (music) end(music);
+  music = url ? begin(url, volume) : null;
+}
+
+function begin(url, volume) {
   const audio = playFile(url, true);
-  audio.volume = Math.max(0, Math.min(1, Number(config.roundMusicVolume ?? 0.2)));
-  audio.play().catch(() => {});
-  return () => {
-    // A quick fade out rather than a hard cut.
-    const start = audio.volume;
-    let k = 0;
-    const t = setInterval(() => {
-      k += 1;
-      audio.volume = Math.max(0, start * (1 - k / 10));
-      if (k >= 10) {
-        clearInterval(t);
-        audio.pause();
-      }
-    }, 40);
-  };
+  audio.volume = volume;
+  const song = { url, audio };
+  // Browsers block music until the first click or keypress on the page. Then it starts on that one instead.
+  const events = ['pointerdown', 'keydown'];
+  const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
+  const retry = () => (music === song ? audio.play().then(detach, () => {}) : detach());
+  audio.play().catch(() => music === song && events.forEach((e) => window.addEventListener(e, retry)));
+  return song;
 }
 
-// Optional intro music file, looped (setup screen, Fast Money win, winner screen).
-// Returns a stop function. If the song is already playing (e.g. going from the
-// Fast Money win straight to the winner screen), it keeps playing instead of restarting.
-let intro = null; // { audio, users, pauseTimer }
-export const feudIntroPlaying = () => intro != null;
-export function playFeudIntro() {
-  const url = config.sounds?.intro;
-  if (!url || isMuted()) return () => {};
-  if (!intro) {
-    const audio = playFile(url, true);
-    intro = { audio, users: 0, pauseTimer: null };
-    // Browsers block music until the first click or keypress on the page, so if
-    // it's blocked it starts on the first one instead.
-    const events = ['pointerdown', 'keydown'];
-    const me = intro;
-    const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
-    const retry = () => (intro !== me ? detach() : audio.play().then(detach, () => {}));
-    audio.play().catch(() => intro === me && events.forEach((e) => window.addEventListener(e, retry)));
-  }
-  const mine = intro;
-  clearTimeout(mine.pauseTimer);
-  mine.users += 1;
-  let stopped = false;
-  return () => {
-    if (stopped) return;
-    stopped = true;
-    mine.users -= 1;
-    // Wait a moment: the next screen may want the same song.
-    mine.pauseTimer = setTimeout(() => {
-      if (mine.users > 0) return;
-      mine.audio.pause();
-      if (intro === mine) intro = null;
-    }, 50);
-  };
+// Fades out rather than a hard cut, except on a phone that's put away: there it has to be quiet at once.
+function end(song) {
+  if (document.hidden) song.audio.pause();
+  else fade(song, 0, () => song.audio.pause());
 }
 
-// Winning: the fanfare (cheering) and the intro song start together, and the song
-// loops until the screen is left. If the song is already going (from a Fast Money
-// win), it just keeps going, with no second fanfare. Returns a stop function.
-export function celebrate() {
-  if (!config.sounds?.intro) {
-    playFeud('fanfare');
-    return () => {};
-  }
-  const fresh = !feudIntroPlaying();
-  const stop = playFeudIntro();
-  if (fresh) playFeud('fanfare');
-  return stop;
+function fade(song, to, then) {
+  const from = song.audio.volume;
+  const since = Date.now();
+  clearInterval(song.fading);
+  song.fading = setInterval(() => {
+    const part = (Date.now() - since) / 400;
+    song.audio.volume = part < 1 ? from + (to - from) * part : to;
+    if (part < 1) return;
+    clearInterval(song.fading);
+    then?.();
+  }, 40);
 }

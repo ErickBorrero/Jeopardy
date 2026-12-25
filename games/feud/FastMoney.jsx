@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { config } from './content.js';
 import { FAST_COUNT, fastSeconds, fastTotal, lineup } from './game.js';
 import { surveyMatch } from './heard.js';
-import { celebrate, playFeud } from './sounds.js';
+import { playFeud } from './sounds.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { useTooSoon } from '../../shared/time.js';
 
@@ -41,13 +41,6 @@ export default function FastMoney({ game, dispatch, ears, remote }) {
   const target = config.fastMoneyTarget ?? 200;
   const won = fastTotal(f) >= target;
   const who = playerName(f.players, f.player);
-
-  // A Fast Money win: the intro song starts with the confetti and fireworks and
-  // keeps going onto the winner screen.
-  useEffect(() => {
-    if (f.step !== 'done' || !won) return;
-    return celebrate();
-  }, [f.step, won]);
 
   return (
     <main className="feud-fast">
