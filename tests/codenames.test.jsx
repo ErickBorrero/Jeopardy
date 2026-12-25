@@ -1,5 +1,5 @@
-// Codenames: the rules, who gets to see the secret key, the computer as spymaster, and two games on the TV with
-// four phones.
+// Codenames: the rules, who gets to see the secret key, the computer as spymaster, and games on the TV, with four phones
+// and without any.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CodenamesApp from '../games/codenames/CodenamesApp.jsx';
 import cards from '../games/codenames/cards.json';
@@ -8,10 +8,16 @@ import { coopBest, loadWords, pickBoard, saveCoopWin, setPools } from '../games/
 import { INF, SIZE, canGuess, makeKey, publicView, reduce, remaining, seesKey, spymasterNow, startGame } from '../games/codenames/game.js';
 import { AGENTS, TURNS, soloBoard, soloClue } from '../games/codenames/solo.js';
 import { lines } from './fake-peer.js';
-import { closeAll, dice, freeze, phone, phonesOn, show, until } from './play.jsx';
+import { closeAll, dice, freeze, key, phone, phonesOn, show, until, wait } from './play.jsx';
 
 // The pretend browser has no canvas for confetti.
 vi.mock('../shared/components/Celebration.jsx', () => ({ default: () => null }));
+// The sounds the TV plays, by name.
+const heard = vi.hoisted(() => []);
+vi.mock('../games/codenames/sounds.js', async (original) => {
+  const real = await original();
+  return { ...real, playCode: (name, delay) => heard.push(name) && real.playCode(name, delay) };
+});
 
 // Red: Mom (the spymaster), Ava and Zoe. Blue: Dad (the spymaster) and Sam.
 const PLAYERS = [['Mom', 0], ['Ava', 0], ['Zoe', 0], ['Dad', 1], ['Sam', 1]].map(([name, team]) => ({ name, team }));
@@ -369,6 +375,81 @@ describe('Codenames: the cards', () => {
     expect(new Set([...one, ...two]).size).toBe(50);
     expect(three.filter((w) => ![...one, ...two].includes(w)), 'the last ten new ones').toHaveLength(10);
     expect(kids.filter((w) => !w.startsWith('word')), 'a set that’s too small for a board uses the regular words').toEqual([]);
+  });
+
+  it('once the family has seen them all, the cards of the last games don’t come right back', () => {
+    // Four games use up all 100 words.
+    setPools({ standard: Array.from({ length: 100 }, (_, i) => ({ id: `word${i}`, word: `word${i}` })) });
+    const games = Array.from({ length: 20 }, () => pickBoard('standard').map((c) => c.word));
+    const again = games.map((words, i) => words.filter((w) => games.slice(Math.max(0, i - 2), i).flat().includes(w)).length);
+    expect(again, 'words that were also in one of the two games before').toEqual(games.map(() => 0));
+    expect(new Set([...games[0], ...games[4]]).size, 'and an old board doesn’t come back as it was').toBeGreaterThan(SIZE);
+  });
+});
+
+describe('Codenames on the TV, without phones', () => {
+  afterEach(async () => {
+    await closeAll();
+    vi.useRealTimers();
+  });
+  const saved = () => JSON.parse(localStorage.getItem('codenames-save-v1'));
+  const start = async (settings) => {
+    heard.length = 0;
+    localStorage.setItem('codenames-settings-v1', JSON.stringify(settings));
+    await loadWords();
+    const tv = show(<CodenamesApp />);
+    await tv.tap('Next: how to play');
+    await tv.tap('Deal the board');
+    return tv;
+  };
+  const give = async (tv) => {
+    await tv.tap('clue here');
+    await tv.tap(/^1$/);
+    await tv.tap('Give clue');
+  };
+
+  it('“Play again”: the team that lost goes first, every time', async () => {
+    const tv = await start({});
+    const first = [];
+    const lost = [];
+    // The team that goes first turns over the assassin in the first game. In the next two it's the other team.
+    for (const other of [false, true, true]) {
+      await until('a new board', () => saved()?.phase === 'clue');
+      first.push(saved().turn);
+      if (other) {
+        await give(tv);
+        await key('e');
+      }
+      await give(tv);
+      const assassin = tv.box.querySelectorAll('.cn-card')[saved().key.indexOf('a')];
+      for (let click = 0; click < 2; click++) {
+        assassin.click();
+        await wait(20);
+      }
+      await tv.see('found the assassin!');
+      lost.push(1 - saved().winner);
+      await tv.tap('Play again: same spymasters');
+    }
+    const g = await until('a new board', () => saved()?.phase === 'clue' && saved());
+    expect([...first.slice(1), g.turn]).toEqual(lost);
+    expect(g.key.filter((k) => k === 'rb'[g.turn]), 'and gets the ninth card').toHaveLength(9);
+  });
+
+  it('you hear it when the time is up, for a clue and for guessing', async () => {
+    // Time passes as usual, but it can also be put forward.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const tv = await start({ timer: 60, first: 0 });
+    const minute = () => vi.advanceTimersByTimeAsync(60500);
+    const sounds = () => heard.splice(0).filter((name) => name !== 'tick');
+    expect(sounds()).toEqual(['deal']);
+    await minute();
+    expect([...sounds(), saved().turn], 'Red’s spymaster is still thinking').toEqual(['timeUp', 0]);
+    await give(tv);
+    await minute();
+    expect([...sounds(), saved().turn], 'Red is still guessing').toEqual(['clue', 'timeUp', 1]);
+    await give(tv);
+    await key('e');
+    expect([...sounds(), saved().turn], 'Blue stops by itself').toEqual(['clue', 'turn', 0]);
   });
 });
 

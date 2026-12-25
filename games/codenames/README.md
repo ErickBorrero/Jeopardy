@@ -14,7 +14,8 @@ there's a **How to play** screen; the ❓ button (or **?**) brings the rules bac
 - **Teams** (Red vs Blue): each team picks a spymaster in setup. Spymasters see the key on their
   phone; everyone else sees the board. The team going first has 9 cards, the other 8, plus 7
   bystanders and one assassin. A tally of games won tonight carries over with **Play again**
-  (which can rotate the spymasters).
+  (which can rotate the spymasters). The team that lost goes first in the next game, unless you
+  picked Red or Blue under **Who goes first**.
 - **Co-op**: the whole family against the board. The spymaster rotates every turn. Find all 12 family
   agents within the turn limit (6–10, or no limit) and avoid the 2 assassins. The family best (most
   turns to spare) is kept on the TV computer.
@@ -28,6 +29,8 @@ there's a **How to play** screen; the ❓ button (or **?**) brings the rules bac
   `Spanish`, and `Picture`: an emoji, for picture cards), or from `cards.json`. A set
   needs at least 25 rows in the sheet, otherwise its built-in words are used.
   `sheet-starter.csv` has every built-in word.
+- Words the family hasn't seen yet come first. Once you've had them all, a board is made of the half
+  you played longest ago, so words from the last few games don't come right back.
 - A player's phone can be in Spanish (🌐) with the English cards: same cards, same places, with the English word
   small underneath. The Spanish comes from the tab's `Spanish` column, or from `es.json` when it's empty.
 - Optional timer for each clue and each round of guessing. Every sound has a built-in version; put your own mp3s

@@ -12,6 +12,7 @@
 import wlConfig from './config.json';
 import bundled from './cards.json';
 import { SETS } from './game.js';
+import { nextCards } from '../../shared/cards.js';
 import sharedConfig from '../../shared/config.json';
 import { fetchCsv, spreadsheetId, tabCsvUrl } from '../../shared/sheet.js';
 
@@ -104,17 +105,13 @@ function markUsed(id) {
   }
 }
 
-// One card from `set` that isn't in `avoid` (this game's cards), preferring ones not played recently.
+// One card from `set` that isn't in `avoid` (this game's cards), and that hasn't been played lately.
 // An empty set borrows the regular cards.
 export function pickCard(set, avoid = []) {
   const pool = pools[set]?.length ? pools[set] : pools.standard;
   if (!pool?.length) return null;
-  const fresh = pool.filter((c) => !avoid.includes(c.id));
-  const choices = fresh.length ? fresh : pool;
-  const used = recent();
-  const unplayed = choices.filter((c) => !used.has(c.id));
-  const list = unplayed.length ? unplayed : choices;
-  const c = list[Math.floor(Math.random() * list.length)];
+  const choices = pool.filter((c) => !avoid.includes(c.id));
+  const [c] = nextCards(choices.length ? choices : pool, 1, [...recent()]);
   markUsed(c.id);
   return c;
 }

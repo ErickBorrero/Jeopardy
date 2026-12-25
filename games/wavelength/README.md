@@ -20,6 +20,8 @@ their own marker on their phone. The family dial is the average of the markers. 
   Spanish cards see their phone in Spanish.
 - Cards come from the sheet's **Wavelength** tab (columns `Left`, `Right`, `Set`: blank, `Kids` or
   `Spanish`), or from `cards.json` when there's no tab.
+- Cards the family hasn't played yet come first. Once you've had them all, they come from the half you
+  played longest ago, so cards from the last few games don't come right back.
 - Settings: deck size, bonus card on a bullseye, an optional timer, and the target size (wider is easier).
 - The family best (per deck size) is kept on the TV computer, and in the sheet's **Wavelength Scores**
   tab once it's set up: see [scores-setup.md](scores-setup.md).

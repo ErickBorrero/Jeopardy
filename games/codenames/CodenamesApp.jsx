@@ -76,8 +76,8 @@ function playEnd(winner, delay = 0) {
   playCode('winner', delay);
 }
 
-// Sounds for what just changed.
-function soundsFor(prev, next) {
+// Sounds for what just changed, and the action that did it.
+function soundsFor(prev, next, action) {
   if (prev.phase === 'intro' && next.phase === 'clue') return playCode('deal');
   const before = Object.keys(prev.revealed ?? {}).length;
   const after = Object.keys(next.revealed ?? {}).length;
@@ -93,8 +93,8 @@ function soundsFor(prev, next) {
     return;
   }
   if (next.phase === 'guess' && prev.phase === 'clue') return playCode('clue');
-  if (next.timeUp && !prev.timeUp) return playCode('timeUp');
-  if (next.turnNo !== prev.turnNo && next.phase === 'clue') return playCode(prev.endsAt && prev.phase === 'guess' && !next.endsAt ? 'timeUp' : 'turn');
+  if (action.type === 'tick' && next.phase === 'clue') return playCode('timeUp'); // while thinking of a clue, or while guessing
+  if (next.turnNo !== prev.turnNo && next.phase === 'clue') return playCode('turn');
   if (next.phase === 'over' && prev.phase !== 'over' && next.winner != null) playEnd(next.winner);
 }
 
@@ -109,9 +109,9 @@ export default function CodenamesApp() {
   const [selected, setSelected] = useState(null); // the card the host clicked once
   const buzz = useBuzzHost();
 
-  const commit = useCallback((next, prev, { undoable = true } = {}) => {
+  const commit = useCallback((next, prev, action, { undoable = true } = {}) => {
     if (next === prev) return;
-    soundsFor(prev, next);
+    soundsFor(prev, next, action);
     gameRef.current = next;
     if (undoable) setHistory((h) => [...h.slice(-80), prev]);
     setGame(next);
@@ -121,7 +121,7 @@ export default function CodenamesApp() {
     (action, opts) => {
       const prev = gameRef.current;
       if (!prev) return;
-      commit(reduce(prev, { now: Date.now(), ...action }), prev, opts);
+      commit(reduce(prev, { now: Date.now(), ...action }), prev, action, opts);
     },
     [commit]
   );
@@ -136,12 +136,16 @@ export default function CodenamesApp() {
     });
   }, []);
 
-  const deal = useCallback(() => {
-    const g = gameRef.current;
-    if (!g || g.phase !== 'intro') return;
-    const first = g.mode === 'coop' ? 0 : g.first ?? (Math.random() < 0.5 ? 0 : 1);
-    dispatch({ type: 'deal', board: pickBoard(g.set), key: makeKey(g.mode, first, Math.random, g.cfg.coop), first });
-  }, [dispatch]);
+  // loser: the team that lost the last game. It goes first now, unless the host picked who does.
+  const deal = useCallback(
+    ({ loser = null } = {}) => {
+      const g = gameRef.current;
+      if (!g || g.phase !== 'intro') return;
+      const first = g.mode === 'coop' ? 0 : g.first ?? loser ?? (Math.random() < 0.5 ? 0 : 1);
+      dispatch({ type: 'deal', board: pickBoard(g.set), key: makeKey(g.mode, first, Math.random, g.cfg.coop), first });
+    },
+    [dispatch]
+  );
 
   // Every button, key and remote press goes through here.
   const act = useCallback(
@@ -179,9 +183,9 @@ export default function CodenamesApp() {
       });
     }
     const loser = g.winner === 0 || g.winner === 1 ? 1 - g.winner : null;
-    start({ mode: g.mode, players: g.players, spymasters, set: g.set, timer: g.timer, turns: g.turns, first: g.first ?? loser, series: g.series });
+    start({ mode: g.mode, players: g.players, spymasters, set: g.set, timer: g.timer, turns: g.turns, first: g.first, series: g.series });
     // The rules were seen last time: straight to a new board.
-    setTimeout(() => deal(), 0);
+    setTimeout(() => deal({ loser }), 0);
   };
   const newGame = () => {
     if (!game || game.phase === 'over' || window.confirm('End this game and start over?')) {

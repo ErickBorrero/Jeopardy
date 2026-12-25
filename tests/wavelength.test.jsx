@@ -309,6 +309,15 @@ describe('Wavelength: the cards', () => {
     expect(draw(12, 'kids'), 'an empty set borrows the regular cards').toHaveLength(12);
   });
 
+  it('once the family has played them all, the cards of the last game don’t come right back', () => {
+    // Four games of five use up all 20 cards.
+    setPools({ standard: list(20) });
+    const games = Array.from({ length: 20 }, () => draw(5));
+    const again = games.map((ids, i) => ids.filter((id) => games[i - 1]?.includes(id)).length);
+    expect(again, 'cards that were also in the game before').toEqual(games.map(() => 0));
+    expect(new Set([...games[0], ...games[4]]).size, 'and an old game doesn’t come back as it was').toBeGreaterThan(5);
+  });
+
   it('alone on a phone: every clue belongs somewhere on a real card, and the longest game has a different card every time', () => {
     for (const [set, clues] of Object.entries(soloClues)) {
       const real = new Set(cards[set].map((ends) => ends.join('|')));

@@ -5,7 +5,8 @@
 //
 // One-shot sounds: deal (a new board), clue (the spymaster gave a clue), right (a team's own word),
 //                  bystander (a bystander), wrong (the other team's word), assassin, turn (the other
-//                  team is up), tick (each second of the last 10), timeUp, winner, lost (co-op loss)
+//                  team is up), tick (each second of the last 10), timeUp (the clock ran out, for a
+//                  clue or for guessing), winner, lost (co-op loss)
 // Music (files only, silent without one; it starts over when it ends): intro (the setup/how-to-play screens),
 //                  think (the whole round: clues and guessing).
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1

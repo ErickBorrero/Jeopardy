@@ -12,6 +12,7 @@ import cnConfig from './config.json';
 import bundled from './cards.json';
 import bundledEs from './es.json'; // { English word: Spanish }, for players whose phone is in Spanish
 import { SETS, SIZE } from './game.js';
+import { nextCards } from '../../shared/cards.js';
 import sharedConfig from '../../shared/config.json';
 import { fetchCsv, spreadsheetId, tabCsvUrl } from '../../shared/sheet.js';
 
@@ -104,20 +105,10 @@ function recent() {
 
 export function pickBoard(set, rand = Math.random) {
   const pool = pools[set]?.length >= SIZE ? pools[set] : pools.standard;
-  const used = recent();
-  const shuffle = (list) => {
-    const a = [...list];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-  const fresh = shuffle(pool.filter((c) => !used.has(c.id)));
-  const rest = shuffle(pool.filter((c) => used.has(c.id)));
-  const board = [...fresh, ...rest].slice(0, SIZE);
+  const used = [...recent()];
+  const board = nextCards(pool, SIZE, used, rand);
   try {
-    const keep = [...used].filter((id) => !board.some((c) => c.id === id));
+    const keep = used.filter((id) => !board.some((c) => c.id === id));
     localStorage.setItem(USED_KEY, JSON.stringify([...keep, ...board.map((c) => c.id)].slice(-400)));
   } catch {
     /* storage unavailable */

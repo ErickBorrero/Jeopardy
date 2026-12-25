@@ -68,8 +68,8 @@ What they check (`tests/`):
 | `music-loops.test.jsx` | Background music starts over when it ends: every long song in every game, on the TV and right on a phone (Wavelength went quiet after 3 minutes). It fails when a new long song isn't in its list |
 | `bingo-cards.test.jsx` | In Bingo every word has a picture that nothing else on the card has, the FREE square included (on the Christmas cards it was a present, like Present). A game that was saved before a word was replaced doesn't get stuck |
 | `pyramid.test.js` | Pyramid's rules, clock and undo work, and only the clue-giver's phone gets the words |
-| `codenames.test.jsx` | Codenames' rules: clues, guesses, the clock, co-op, and every way a game can end. Only the spymasters' phones get the key. When you play alone, the computer always has a clean clue |
-| `wavelength.test.jsx` | Wavelength's rules: the points, the family dial, bonus cards, the clock and the family best. Only the hinter's phone gets the target before the reveal |
+| `codenames.test.jsx` | Codenames' rules: clues, guesses, the clock, co-op, and every way a game can end. Only the spymasters' phones get the key. When you play alone, the computer always has a clean clue. After Play again the team that lost goes first (it was the same team every time), you hear it when time runs out, and words from the last games don't come right back |
+| `wavelength.test.jsx` | Wavelength's rules: the points, the family dial, bonus cards, the clock and the family best. Only the hinter's phone gets the target before the reveal, and cards from the last game don't come right back |
 | `wallflowers.test.js` | Wallflowers' rules and both its places: every room can be reached, nobody runs through a wall, and no hider can disappear inside something. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |
 | `wallflowers-spray.test.jsx` | An empty spray bottle in Wallflowers is silent, however fast somebody taps and however slow the Wi-Fi is, and it fills up on time |
@@ -183,6 +183,7 @@ shared/                 what the games have in common
   sheet.js, csv.js      reading the Google Sheet
   sounds.js             mute, built-in tones, shared sounds
   time.js, format.js    clocks and money
+  cards.js              the next cards: new ones first, and later the ones from longest ago (Codenames and Wavelength)
   match.js              is a typed answer right? (solo Jeopardy and Family Feud), and is it the same player?
   play.js               playing right on a phone (`&play=phone`)
   awake.js              keeps a phone's screen on, so it doesn't drop off the TV
