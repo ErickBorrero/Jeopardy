@@ -5,6 +5,10 @@ import { afterEach, beforeEach, vi } from 'vitest';
 globalThis.IS_REACT_ACT_ENVIRONMENT = false;
 export const broken = [];
 
+// The site's own settings don't count here: Netlify runs these checks with the relay's login switched on, and a computer
+// can have a .env file. A check that's about a setting makes its own.
+for (const key of Object.keys(process.env)) if (key.startsWith('VITE_')) delete process.env[key];
+
 const noop = () => {};
 const media = () => ({ matches: false, addEventListener: noop, removeEventListener: noop, addListener: noop, removeListener: noop });
 window.matchMedia = media;

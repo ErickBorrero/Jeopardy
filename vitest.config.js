@@ -10,6 +10,9 @@ export default defineConfig({
     include: ['tests/*.test.{js,jsx}'],
     environment: 'jsdom',
     setupFiles: ['tests/setup.js'],
+    // Like in Netlify, where a relay is set up. tests/setup.js clears it away, and this shows that it does: what passes
+    // here has to pass there too, or the site doesn't go out.
+    env: { VITE_TURN_SERVER: 'relay.example.com', VITE_TURN_USERNAME: 'netlify', VITE_TURN_PASSWORD: 'netlify' },
     testTimeout: 30000,
     hookTimeout: 30000,
   },

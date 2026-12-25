@@ -48,6 +48,7 @@ They can't be forgotten:
 - **`git push`** runs both first and stops if one fails (`.githooks/pre-push`, turned on by `npm install`).
 - **Netlify** runs both before it builds (`npm run build`). If one fails, the site isn't updated and the live version stays as it is. A question the games would skip in the sheet stops the deploy too, with its tab and row number.
 - If the sheet can't be reached from this computer, the answer is a yellow **NOT CHECKED**, which isn't a pass. On Netlify, not reaching it is a failure.
+- What's set up in Netlify, like the relay's login, doesn't change the answer. `npm test` puts a made-up relay in the settings, and `tests/setup.js` has to clear it away.
 
 What they check (`tests/`):
 

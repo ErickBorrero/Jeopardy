@@ -15,6 +15,10 @@ describe('a relay for phones that can’t reach the TV', () => {
     vi.useRealTimers();
   });
 
+  it('the one that’s set up in Netlify doesn’t change these checks', () => {
+    expect(Object.keys(process.env).filter((key) => key.startsWith('VITE_'))).toEqual([]);
+  });
+
   it('isn’t there when nobody set one up', async () => {
     const peer = await load({});
     await peer.loadRelay();
