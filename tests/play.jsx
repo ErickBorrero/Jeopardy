@@ -28,6 +28,22 @@ export async function pass(ms) {
   await new Promise((r) => setImmediate(r));
 }
 
+// Dice that always fall the same way: dice(1) is like Math.random, but with the same numbers every time. So a random game
+// that goes wrong goes wrong again.
+export const dice = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+// Nothing in here can change anymore. The undo button goes back to the game as it was, so a rule that changes the old game
+// instead of making a new one has to crash.
+export function freeze(x) {
+  if (x && typeof x === 'object' && !Object.isFrozen(x)) Object.values(Object.freeze(x)).forEach(freeze);
+  return x;
+}
+
 const screens = [];
 export function show(element) {
   const box = document.createElement('div');
