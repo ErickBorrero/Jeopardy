@@ -65,8 +65,9 @@ class Call extends Emitter {
 }
 
 export class FakePeer extends Emitter {
-  constructor(id) {
+  constructor(id, options) {
     super();
+    this.options = options;
     this.id = id ?? `phone-${++n}`;
     peers.set(this.id, this);
     setTimeout(() => this.emit('open', this.id), 0);

@@ -183,9 +183,14 @@ a.btn { text-decoration: none; display: inline-block; }
 .menu-battleship .menu-name { color: #eaf6ff; }
 
 /* The "Host remote" code in the phones panel */
-.host-remote-qr { width: 100%; text-align: center; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.6rem; }
-.host-remote-qr summary { cursor: pointer; font-weight: 700; }
+.host-remote-qr, .connections { width: 100%; text-align: center; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.6rem; }
+.host-remote-qr summary, .connections summary { cursor: pointer; font-weight: 700; }
 .host-remote-qr .qr { width: 180px; height: 180px; margin: 0.5rem auto; display: block; }
+.connections .phone-counts { margin: 0.6rem auto 0; }
+.connections .phone-count { gap: 0.8rem; text-align: left; }
+.connections .phone-count > :first-child { white-space: nowrap; }
+.connections .phone-count > :last-child { text-align: right; }
+.connections small { display: block; opacity: 0.7; }
 
 /* Teams on the setup screens (all games): team cards with their phones, phones not on a team yet */
 .mode-switch { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }

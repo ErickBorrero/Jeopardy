@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { DX, DY, inRoom, isOpen } from './game.js';
 import * as paint from './textures.js';
 import { stop3D } from '../../shared/start3d.js';
+import { Sharpness } from '../../shared/sharpness.js';
+import depthFirst from '../../shared/depth.js';
 
 const C = 3; // size of a square
 const EYE = 1.5;
@@ -51,7 +53,7 @@ export class Stage {
     this.canvas = canvas;
     this.phone = phone;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.75 : 1.5));
+    this.sharp = new Sharpness(this.renderer, { phone, most: phone ? 1.75 : 1.5 });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -61,7 +63,6 @@ export class Stage {
     this.dark = 0;
     this.darkTo = 0;
     this.time = 0;
-    this.slow = { frames: 0, time: 0 };
   }
 
   dispose() {
@@ -141,6 +142,7 @@ export class Stage {
       return m;
     });
     this.renderer.shadowMap.needsUpdate = true;
+    this.sharp.warmUp();
   }
 
   shining(material, { glow }) {
@@ -295,6 +297,7 @@ export class Stage {
     });
     edges.forEach((e) => this.placeEdge(e));
     this.parts.forEach((p) => (p.mesh.instanceMatrix.needsUpdate = true));
+    if (!this.phone) depthFirst(scene, solid);
   }
 
   standing(e, maze) {
@@ -453,7 +456,6 @@ export class Stage {
   tick(dt, walkers) {
     if (!this.scene) return;
     this.time += dt;
-    this.keepUp(dt);
     this.dark += (this.darkTo - this.dark) * (1 - Math.exp(-dt * 3.5));
     let moved = false;
     for (const e of this.edges) {
@@ -465,7 +467,7 @@ export class Stage {
     if (moved) {
       this.parts.forEach((p) => (p.mesh.instanceMatrix.needsUpdate = true));
       this.renderer.shadowMap.needsUpdate = true;
-    }
+    } else this.sharp.keepUp(dt); // moving walls take longer to draw for a moment, sharp or not
     const lit = 1 - this.dark;
     const { look } = this;
     this.hemi.intensity = look.hemi[2] * (0.03 + 0.97 * lit);
@@ -493,25 +495,12 @@ export class Stage {
     });
   }
 
-  // Can't draw fast enough? Draw a little less sharply instead of stuttering.
-  keepUp(dt) {
-    const s = this.slow;
-    s.frames++;
-    s.time += dt;
-    if (s.frames < 60) return;
-    const ratio = this.renderer.getPixelRatio();
-    if (s.time / s.frames > 0.028 && ratio > 0.75) {
-      this.renderer.setPixelRatio(Math.max(0.75, ratio * 0.8));
-    }
-    s.frames = s.time = 0;
-  }
-
   resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h || (this.w === w && this.h === h)) return;
     this.w = w;
     this.h = h;
-    this.renderer.setSize(w, h, false);
+    this.sharp.fit(w, h);
   }
 
   // views: [{ walker, me }], one for the whole screen or several side by side.

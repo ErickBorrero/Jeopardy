@@ -7,6 +7,8 @@ import { SCALE, colorAt, pattern } from './textures.js';
 import { Bud } from './bud.js';
 import painted from '../../shared/painted.js';
 import { stop3D } from '../../shared/start3d.js';
+import { Sharpness } from '../../shared/sharpness.js';
+import depthFirst from '../../shared/depth.js';
 
 const srgb = new THREE.Color();
 const linear = (hex) => new THREE.Color(hex); // three keeps colors linear inside
@@ -58,8 +60,7 @@ export class Stage {
     this.canvas = canvas;
     this.phone = phone;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.sharp = Math.min(window.devicePixelRatio || 1, phone ? 1.75 : 1.5);
-    this.renderer.setPixelRatio(this.sharp);
+    this.sharp = new Sharpness(this.renderer, { phone, most: phone ? 1.75 : 1.5 });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -68,7 +69,6 @@ export class Stage {
     this.ray = new THREE.Raycaster();
     this.buds = [];
     this.fx = [];
-    this.slow = { frames: 0, time: 0 };
   }
 
   dispose() {
@@ -156,6 +156,8 @@ export class Stage {
     this.house.forEach((m) => this.empty.add(new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ map: m.material.map, vertexColors: true }))));
     this.empty.add(lid.clone());
     this.renderer.shadowMap.needsUpdate = true;
+    if (!this.phone) depthFirst(scene, this.house);
+    this.sharp.warmUp();
   }
 
   clearBuds() {
@@ -294,20 +296,7 @@ export class Stage {
       f.mesh.material.opacity = 1 - f.t / 0.9;
       return true;
     });
-    // A slow phone gets a slightly softer picture instead of a slideshow.
-    const s = this.slow;
-    if (dt > 0 && dt < 0.5) {
-      s.frames++;
-      s.time += dt;
-    }
-    if (s.frames >= 90) {
-      if (s.time / s.frames > 1 / 27 && this.sharp > 0.8) {
-        this.sharp = Math.max(0.8, this.sharp * 0.8);
-        this.renderer.setPixelRatio(this.sharp);
-        this.size = null;
-      }
-      s.frames = s.time = 0;
-    }
+    this.sharp.keepUp(dt);
   }
 
   // view: { x, y, z, yaw, pitch, fov, hide: [players], tags: [players], 
@@ -317,7 +306,7 @@ export class Stage {
     const h = this.canvas.clientHeight || 1;
     if (this.size !== `${w}x${h}`) {
       this.size = `${w}x${h}`;
-      this.renderer.setSize(w, h, false);
+      this.sharp.fit(w, h);
     }
     const c = this.camera;
     c.aspect = w / h;

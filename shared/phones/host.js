@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { Peer, STALE_MS, loadRelay, newRoomCode, peerIdFor } from './peer.js';
 import { playSound } from '../sounds.js';
 import { SPANISH_KINDS } from './langs.js';
+import { Trips } from './smooth.js';
 
 const CODE_KEY = 'jeopardy-room';
 const ON_KEY = 'jeopardy-buzzers-on';
@@ -184,6 +185,7 @@ function handle(id, msg) {
   const entry = conns.get(id);
   if (!entry || !msg) return;
   entry.seen = Date.now();
+  const late = (entry.trips ??= new Trips()).late(msg.at);
   if (msg.type === 'ping') {
     if (entry.conn.open) entry.conn.send({ type: 'pong' });
   } else if (msg.type === 'hello') {
@@ -216,7 +218,7 @@ function handle(id, msg) {
   } else if (msg.type === 'remote') {
     if (entry.role === 'host' && typeof msg.action === 'string') remoteListeners.forEach((l) => l(msg.action, msg.arg));
   } else if (msg.type === 'player') {
-    if (entry.team != null && typeof msg.action === 'string') playerListeners.forEach((l) => l(entry.team, msg.action, msg.arg, entry.name));
+    if (entry.team != null && typeof msg.action === 'string') playerListeners.forEach((l) => l(entry.team, msg.action, msg.arg, entry.name, late));
   } else if (msg.type === 'join') {
     const t = msg.team;
     entry.name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 20) : '';
@@ -547,10 +549,30 @@ export function sendLiveTo(team, data) {
   conns.forEach((c) => c.role !== 'host' && c.team === team && c.conn.open && c.conn.send({ type: 'live', data }));
 }
 
-// ...and from players' phones: callback(team, action, arg, name). The game decides what each player may do.
+// ...and from players' phones: callback(team, action, arg, name, late). The game decides what each player may do.
+// late: how many ms later than usual it got here (see smooth.js).
 export function onPlayer(callback) {
   playerListeners.add(callback);
   return () => playerListeners.delete(callback);
+}
+
+// How every phone is connected, for when a game is laggy: { id: { ms, bumps, way } }.
+// ms: how long a message takes there and back. bumps: how late the worst one of the last seconds was.
+// way: 'relay', 'around' (not straight over the Wi-Fi: a phone on mobile data, or a Wi-Fi that keeps devices apart),
+// or null for straight to the TV.
+export async function checkLines() {
+  const lines = {};
+  await Promise.all(
+    [...conns].map(async ([id, { conn, trips }]) => {
+      const all = new Map(await conn.peerConnection?.getStats());
+      const list = [...all.values()];
+      const pair = all.get(list.find((s) => s.type === 'transport')?.selectedCandidatePairId) ?? list.find((s) => s.type === 'candidate-pair' && s.nominated && s.state === 'succeeded');
+      const ends = [pair?.localCandidateId, pair?.remoteCandidateId].map((c) => all.get(c)?.candidateType);
+      const way = ends.includes('relay') ? 'relay' : ends.includes('srflx') ? 'around' : null;
+      lines[id] = { ms: pair?.currentRoundTripTime == null ? null : Math.round(pair.currentRoundTripTime * 1000), bumps: Math.round(trips?.worst ?? 0), way };
+    })
+  );
+  return lines;
 }
 
 const subscribe = (l) => {

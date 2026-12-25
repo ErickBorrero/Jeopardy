@@ -94,7 +94,8 @@ function BuzzerPhone({ code }) {
   const playerRef = useRef(player);
   playerRef.current = player.trim();
 
-  const send = (msg) => connRef.current?.open && connRef.current.send(msg);
+  // at: so the TV can tell which messages came in late (smooth.js).
+  const send = (msg) => connRef.current?.open && connRef.current.send({ ...msg, at: Date.now() });
   const sendJoin = (conn, msg) => {
     if (!conn?.open) return;
     conn.send({ type: 'join', ...msg, back: backRef.current, lang: localStorage.getItem(LANG_KEY) });

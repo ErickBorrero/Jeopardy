@@ -12,6 +12,7 @@ import { loopLab, playLab, raceMusic } from './sounds.js';
 import { EVENTS, MODES, MapView, STYLES, WORLDS, medal } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { Cushion } from '../../shared/phones/smooth.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
@@ -114,6 +115,7 @@ export default function LabyrinthApp() {
   const gameRef = useRef(game);
   const live = useRef(first.live); // [{ x, y, d, fix, path, seen }]: changes many times a second, so it's not React state
   const walkers = useRef(first.live.map((p) => new Walker(p)));
+  const cushions = useRef([]); // one for each player's phone, so their walk is smooth on the TV when the Wi-Fi isn't
   const dirty = useRef(true);
   const oldMaze = useRef(null); // the walls just before they shifted, for moves already on their way
   const [camera, setCamera] = useState(DEMO === 'all' ? 'all' : 'auto'); // 'auto' | 'all' | player
@@ -155,8 +157,9 @@ export default function LabyrinthApp() {
   );
 
   // Where a player is now. Checks the move, and whether they just made it.
+  // wait: seconds until the TV shows it
   const move = useCallback(
-    (i, to, rid) => {
+    (i, to, rid, wait = 0) => {
       const g = gameRef.current;
       const p = live.current[i];
       if (!g || !p || rid !== g.rid || g.finish.includes(i)) return;
@@ -170,7 +173,7 @@ export default function LabyrinthApp() {
       }
       const stepped = to.x !== p.x || to.y !== p.y;
       Object.assign(p, { x: to.x, y: to.y, d: to.d });
-      walkers.current[i]?.go({ x: to.x, y: to.y, d: to.d });
+      walkers.current[i]?.go({ x: to.x, y: to.y, d: to.d }, wait);
       if (!stepped) return;
       p.path.push([p.x, p.y, Math.max(0, now - g.startAt)]);
       if (!isGoal(g.maze, g.settings.mode, p.x, p.y)) return;
@@ -343,7 +346,15 @@ export default function LabyrinthApp() {
     setHostInfo(game ? { kind: 'labyrinth', phase: game.phase, view, camera, shown, eventReadyAt: game.eventReadyAt } : { kind: 'labyrinth', phase: 'setup' });
   }, [game, camera, shown]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onRemote((action, arg) => act(action, arg)), [act]);
-  useEffect(() => onPlayer((i, action, arg) => action === 'move' && !gameRef.current?.players[i]?.bot && move(i, arg, arg?.r)), [move]);
+  useEffect(
+    () =>
+      onPlayer((i, action, arg, _name, late) => {
+        if (action !== 'move' || gameRef.current?.players[i]?.bot) return;
+        const cushion = (cushions.current[i] ??= new Cushion());
+        move(i, arg, arg?.r, cushion.hold(late) / 1000);
+      }),
+    [move]
+  );
 
   useEffect(() => {
     const onKey = (e) => {

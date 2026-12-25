@@ -20,24 +20,36 @@ const serverOptions = env.VITE_PEER_HOST
 
 // Relay ("TURN") servers. Phones normally talk to the TV directly, but some phones
 // and networks block that, and the messages then have to go through a relay.
-// Set VITE_TURN_CREDENTIALS_URL (e.g. in Netlify's environment variables) to the
-// credentials URL from a free Metered / Open Relay account to turn this on.
+// Turn one on in Netlify's environment variables, with a free account from one of these:
+//   ExpressTURN: VITE_TURN_SERVER, VITE_TURN_USERNAME and VITE_TURN_PASSWORD
+//   Metered / Open Relay: VITE_TURN_CREDENTIALS_URL, an address that gives out the logins
+// Anybody who digs through the site's code can find these, so don't use a password that's used elsewhere.
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
-let iceServers = STUN;
+let iceServers = [...STUN, ...ownRelay()];
 let loading = null;
 
 export const hasRelay = () => iceServers.length > STUN.length;
+
+function ownRelay() {
+  const { VITE_TURN_SERVER: server, VITE_TURN_USERNAME: username, VITE_TURN_PASSWORD: credential } = env;
+  // However it was copied: "turn:relay1.expressturn.com:3478?transport=udp" or just "relay1.expressturn.com"
+  const [, host, port = 3478] = server?.trim().match(/^(?:turns?:)?([^:/?]+)(?::(\d+))?/) ?? [];
+  if (!host || !username || !credential) return [];
+  return [{ urls: ['udp', 'tcp'].map((t) => `turn:${host}:${port}?transport=${t}`), username: username.trim(), credential: credential.trim() }];
+}
 
 export function loadRelay() {
   const url = env.VITE_TURN_CREDENTIALS_URL;
   if (!url) return Promise.resolve();
   if (!loading) {
-    loading = fetch(url)
+    const asked = fetch(url)
       .then((r) => (r.ok ? r.json() : []))
       .then((servers) => {
-        if (Array.isArray(servers) && servers.length) iceServers = [...STUN, ...servers];
+        if (Array.isArray(servers) && servers.length) iceServers = [...iceServers, ...servers];
       })
       .catch(() => {});
+    // Connecting waits for this, so when there's no answer, go on without the relay.
+    loading = Promise.race([asked, new Promise((r) => setTimeout(r, 4000))]);
   }
   return loading;
 }
@@ -90,7 +102,7 @@ export function keepAlive(conn, kind, onDead) {
       onDead();
       return;
     }
-    conn.send({ type: 'ping' });
+    conn.send({ type: 'ping', at: Date.now() });
   };
   const timer = setInterval(check, PING_MS);
   // Somebody picks the phone up again: don't wait for the next round to find out the TV has let go of it.

@@ -32,7 +32,9 @@ vi.mock('three', async (original) => {
     }
     setRenderTarget() {}
     readRenderTargetPixels() {}
-    setSize() {}
+    setSize(w, h) {
+      this.size = [w, h];
+    }
     setViewport() {}
     setScissor() {}
     setScissorTest() {}
@@ -160,6 +162,41 @@ describe.each(SCREENS)('%s', (name, address, selector) => {
     const root = await play(address);
     await withoutIt(root);
     expect(made).toHaveLength(0);
+  });
+});
+
+// From the game night of 2026-12-24, when the TV was very laggy.
+describe('3D that isn’t too much work for the computer', () => {
+  const picture = async (address, selector) => {
+    const root = await play(address);
+    const canvas = await until('the 3D view', () => root.querySelector(selector));
+    return until('the first picture', () => made.findLast((r) => r.canvas === canvas && r.scene));
+  };
+  // What's drawn without colors, to find out what's hidden before doing the light and shadows.
+  const uncolored = (scene) => {
+    const all = [];
+    scene.traverse((o) => o.isMesh && all.push(o));
+    const first = all.filter((o) => !o.material.colorWrite);
+    first.forEach((o) => expect(o.renderOrder).toBeLessThan(Math.min(...all.filter((x) => x.material.colorWrite).map((x) => x.renderOrder))));
+    // They have to be exactly where the real walls are, also when those move.
+    return first.map((o) => all.find((x) => x !== o && x.geometry === o.geometry && x.instanceMatrix === o.instanceMatrix && x.castShadow));
+  };
+
+  it.each(SCREENS.filter(([name]) => name.endsWith('TV')))('%s: at most Full HD on a 4K TV', async (name, address, selector) => {
+    Object.defineProperties(HTMLCanvasElement.prototype, { clientWidth: { configurable: true, value: 3840 }, clientHeight: { configurable: true, value: 2160 } });
+    const engine = await picture(address, selector);
+    const [w, h] = engine.size;
+    expect(w).toBe(3840);
+    expect(Math.round(w * h * engine.ratio ** 2)).toBeLessThanOrEqual(1920 * 1080);
+  });
+
+  it.each([['Labyrinth', 2], ['Wallflowers', 20]])('%s works out which walls are hidden first on the TV; a phone does that by itself', async (name, least) => {
+    const [tv, onPhone] = SCREENS.filter(([n]) => n.startsWith(name));
+    const walls = uncolored((await picture(tv[1], tv[2])).scene);
+    expect(walls.length).toBeGreaterThanOrEqual(least);
+    expect(walls.every(Boolean)).toBe(true);
+    await leave();
+    expect(uncolored((await picture(onPhone[1], onPhone[2])).scene)).toHaveLength(0);
   });
 });
 

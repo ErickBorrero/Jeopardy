@@ -11,6 +11,7 @@ import { Puffs } from './fx.js';
 import { FlatPainter } from './flat.js';
 import painted from '../../shared/painted.js';
 import { stop3D } from '../../shared/start3d.js';
+import { Sharpness } from '../../shared/sharpness.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ease = (t) => t * t * (3 - 2 * t);
@@ -114,7 +115,7 @@ export class Stage {
     this.flat = flat;
     this.few = phone || flat; // less smoke and spray
     const r = (this.renderer = flat ? new FlatPainter(canvas, this) : new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 2 : 1.5));
+    this.sharp = new Sharpness(r, { phone, most: phone ? 2 : 1.5 });
     if (!flat) {
       r.shadowMap.enabled = true;
       r.shadowMap.type = THREE.PCFShadowMap;
@@ -125,7 +126,6 @@ export class Stage {
     this.probe = this.camera.clone();
     this.calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.time = 0;
-    this.slow = { frames: 0, time: 0 };
     this.view = { kind: 'all' };
     this.at = null; // where the camera is and looks right now
     this.shake = 0;
@@ -260,6 +260,7 @@ export class Stage {
     this.landed = null;
     this.launched = null;
     this.at = null;
+    this.sharp.warmUp();
   }
 
   shadowSpan(x, z, r) {
@@ -663,19 +664,10 @@ export class Stage {
     return { pos: look.clone().addScaledVector(dir, d), look };
   }
 
-  // Can't draw fast enough? Draw a little less sharply, then without shadows, instead of stuttering.
+  // Can't draw fast enough? Draw less sharply, then without shadows, instead of stuttering.
   keepUp(dt) {
-    if (dt > 0.25) return; // the page was in the background, which says nothing about this computer
-    const s = this.slow;
-    s.frames++;
-    s.time += dt;
-    if (s.frames < 50) return;
-    if (s.time / s.frames > 0.03) {
-      const ratio = this.renderer.getPixelRatio();
-      if (ratio > 0.8) this.renderer.setPixelRatio(Math.max(0.8, ratio * 0.8));
-      else if (this.sun?.castShadow) this.sun.castShadow = false;
-    }
-    s.frames = s.time = 0;
+    this.sharp.keepUp(dt);
+    if (this.sharp.spent && this.sun?.castShadow) this.sun.castShadow = false;
   }
 
   resize() {
@@ -683,7 +675,7 @@ export class Stage {
     if (!w || !h || (this.w === w && this.h === h)) return;
     this.w = w;
     this.h = h;
-    this.renderer.setSize(w, h, false);
+    this.sharp.fit(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.puffs && (this.puffs.mat.uniforms.uScale.value = 0);

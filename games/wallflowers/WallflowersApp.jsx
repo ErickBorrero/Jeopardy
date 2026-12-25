@@ -10,7 +10,7 @@ import { MAPS, getMap, placeFor } from './maps/index.js';
 import { MIDDLE, SMALL, roomAt } from './map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
-import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
+import { Trail, eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
 import { loop, play as playSoundHere } from './sounds.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
@@ -75,6 +75,7 @@ export default function WallflowersApp() {
   const gameRef = useRef(game);
   // Where everyone is, with their paint: changes many times a second, so it's not React state.
   const live = useRef(first.live);
+  const trails = useRef([]); // the way each player with a phone just went, for the TV to draw
   const spots = useRef(first.spots); // each hider's place when found, or at the end
   const minds = useRef([]); // the computer players' thoughts
   const whistles = useRef({});
@@ -239,7 +240,7 @@ export default function WallflowersApp() {
   // What the phones ask for
   useEffect(
     () =>
-      onPlayer((i, action, arg) => {
+      onPlayer((i, action, arg, _name, late) => {
         const g = gameRef.current;
         if (!g || g.players[i]?.bot) return;
         const a = live.current[i];
@@ -277,6 +278,7 @@ export default function WallflowersApp() {
             return;
           }
           Object.assign(a, to, { at: now });
+          (trails.current[i] ??= new Trail()).add(to, late);
         } else if (action === 'skin') {
           if (typeof arg.s !== 'string' || arg.s.length > 200000 || g.roles[i] !== 'h') return;
           a.skin = arg.s;
@@ -521,7 +523,7 @@ export default function WallflowersApp() {
       {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'intro' && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} startLabel="Start round 1" onStart={() => act('next')} />}
       {playing && HERE && <HerePhone screen={WallflowersPhone} stageRef={stageRef} onLeave={leave} />}
-      {game && ((playing && !HERE) || game.phase === 'round') && <House game={game} live={live} spots={spots} fx={fx} stageRef={stageRef} camera={camera} camAt={camAt} act={act} />}
+      {game && ((playing && !HERE) || game.phase === 'round') && <House game={game} live={live} trails={trails} spots={spots} fx={fx} stageRef={stageRef} camera={camera} camAt={camAt} act={act} />}
       {game?.phase === 'over' && <Over game={game} act={act} />}
 
       {howTo && rules && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} overlay onClose={() => setHowTo(false)} />}
@@ -589,7 +591,7 @@ function howToSteps(s) {
 
 // ---------------------------------------------------------------- the house on the TV
 
-function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
+function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) {
   const canvasRef = useRef(null);
   const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [showing, setShowing] = useState({ kind: 'cam', i: 0 });
@@ -646,7 +648,8 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
         }
         // The TV never shows the hiders while they're still picking a spot.
         const there = over ? spots.current[i] : g.roles[i] === 's' || (g.roles[i] === 'h' && g.phase === 'seek') ? a : null;
-        drawn[i] = there ? glide(drawn[i], there, dt) : null;
+        const way = there && !over && !g.players[i].bot ? trails.current[i]?.show(a.fix) : null;
+        drawn[i] = way ? glide(drawn[i], way, dt, 30) : there ? glide(drawn[i], there, dt) : null;
       });
       fx.current.splice(0).forEach((e) => stage.splash(e.x, e.y, e.z, e.hit != null ? '#ffd23f' : '#7fd3ff', e.hit != null ? 60 : 24));
 
@@ -720,7 +723,7 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
       stageRef.current = null;
       stage.dispose();
     };
-  }, [fx, live, spots, stageRef]);
+  }, [fx, live, spots, stageRef, trails]);
 
   const map = getMap(game.place);
   const left = Math.max(0, game.endsAt - now);

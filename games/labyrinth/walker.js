@@ -15,8 +15,9 @@ export class Walker {
   get busy() {
     return this.act != null || this.queue.length > 0;
   }
-  go(spot) {
-    this.queue.push(spot);
+  // wait: seconds until this step may start (for the TV, see shared/phones/smooth.js)
+  go(spot, wait = 0) {
+    this.queue.push({ ...spot, wait });
   }
   // Made it: stand there and look at something (the cup in the middle).
   face(x, y) {
@@ -28,11 +29,13 @@ export class Walker {
   }
   // Somebody else's walk, arriving over Wi-Fi: hurry if we fall behind.
   update(dt) {
-    let left = dt * (this.queue.length > 5 ? 4 : this.queue.length > 2 ? 1.7 : 1);
+    this.queue.forEach((q) => (q.wait -= dt));
+    const due = this.queue.filter((q) => q.wait <= 0).length;
+    let left = dt * (due > 5 ? 4 : due > 2 ? 1.7 : 1);
     while (left > 0) {
       if (!this.act) {
+        if (!(this.queue[0]?.wait <= 0)) break; // nowhere to go, or not yet
         const to = this.queue.shift();
-        if (!to) break;
         const far = Math.abs(to.x - this.x) + Math.abs(to.y - this.y);
         if (far > 1) {
           const rest = this.queue;

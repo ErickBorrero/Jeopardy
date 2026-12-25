@@ -107,6 +107,6 @@ could disappear inside a piece of furniture.
 | `world.js` | the 3D scene, picking colors and the paint helper |
 | `bud.js` | the characters: body, poses, paint |
 | `bots.js` | computer players |
-| `actor.js` | packing positions small for sending |
+| `actor.js` | packing positions small for sending, and showing everybody smoothly where they are |
 | `sounds.js` | built-in sounds and playing your own files |
 | `config.json` | times, speeds, points, sounds |

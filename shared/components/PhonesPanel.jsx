@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { joinUrls } from '../phones/peer.js';
+import Connections from './Connections.jsx';
 import LangToggle from './LangToggle.jsx';
 import { speaksSpanish, startHost, stopHost, useBuzzHost } from '../phones/host.js';
 
@@ -108,6 +109,7 @@ export default function PhonesPanel({ teams, onClose, children }) {
                 </div>
               )}
               {children}
+              {host.phones.length > 0 && <Connections />}
             </>
           )}
 
