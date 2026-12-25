@@ -1,7 +1,7 @@
 // What each player's phone shows during Word Ladder. When it's your team's turn: tap a letter, tap
 // the new one, play it. In a race or solo: your team's own ladder (no other phone gets it).
 import { useEffect, useMemo } from 'react';
-import { Clock, Countdown, LetterPicker, Trail, Word, colorOf, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
+import { Clock, Countdown, LetterPicker, Stars, Trail, Word, colorOf, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
 import { useNow } from '../../shared/time.js';
 import './ladder.css';
 
@@ -99,6 +99,7 @@ export default function LadderPhone({ game, send, head }) {
     return wrap(
       <>
         <div className={`ld-phone-result ${won ? 'won' : ''}`}>{won && x.mode !== 'solo' ? 'You did it! 🎉' : resultTitle(r, x.mode, teamName)}</div>
+        {r.stars > 0 && <Stars n={r.stars} />}
         <p className="phone-msg">{resultNote(r, x.mode)}</p>
         {x.path && (
           <>

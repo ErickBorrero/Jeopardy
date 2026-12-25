@@ -5,7 +5,6 @@ import { secs, useNow } from '../../shared/time.js';
 
 export const points = (n) => Math.round(n ?? 0).toLocaleString('en-US');
 export const steps = (n) => `${n} step${n === 1 ? '' : 's'}`;
-export const stars = (n) => '⭐'.repeat(n);
 export const TEAM_COLORS = ['#ff9f5a', '#5cc8ff', '#c79bff', '#ffd84d', '#ff8fb8', '#7fe0b0'];
 export const colorOf = (i) => TEAM_COLORS[((i ?? 0) % TEAM_COLORS.length + TEAM_COLORS.length) % TEAM_COLORS.length];
 
@@ -44,6 +43,19 @@ export function Masked({ marks, size = '' }) {
         </span>
       ))}
     </span>
+  );
+}
+
+// The stars of a finished solo ladder. They pop up one by one; the TV plays a ding with each (LadderApp.jsx, STARS_AT).
+export function Stars({ n }) {
+  return (
+    <p className="ld-stars" role="img" aria-label={`${n} star${n === 1 ? '' : 's'}`}>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} style={{ '--n': i }}>
+          ⭐
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -178,6 +190,6 @@ export function resultTitle(r, mode, name) {
   return { stuck: 'Dead end!', limit: 'That ladder never ends!', passes: 'Everybody passed', time: 'Time’s up!', stopped: 'On to the next one' }[r.reason];
 }
 export function resultNote(r, mode) {
-  if (r.reason === 'win') return mode === 'solo' ? `${stars(r.stars)} · ${steps(r.steps)} · ${secs(r.ms)}` : `+${points(r.points)} points · ${steps(r.steps)}`;
+  if (r.reason === 'win') return mode === 'solo' ? `${steps(r.steps)} · ${secs(r.ms)}` : `+${points(r.points)} points · ${steps(r.steps)}`;
   return r.reason === 'stuck' ? 'There’s no way left to the last word, so nobody scores.' : 'Nobody scores this one.';
 }

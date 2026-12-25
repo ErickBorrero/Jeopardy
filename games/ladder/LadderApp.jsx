@@ -2,13 +2,13 @@
 //
 // Keys:  Enter: start / next two words · Ctrl+Z: undo
 //        When a word is played on this screen: a letter key and ← / → pick the change, Enter plays it
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { config, makePair, pickPair, pools, source } from './content.js';
 import {
-  COUNTDOWN_MS, LETTERS, LEVELS, MODES, SETS, current, freshClock, gameDone, levelFor, playing, publicView, reduce, secretsFor, startGame, wayOn, wordsOf,
+  COUNTDOWN_MS, LETTERS, LEVELS, MODES, SETS, current, freshClock, gameDone, levelFor, matches, playing, publicView, reduce, secretsFor, startGame, wayOn, wordsOf,
 } from './game.js';
-import { loopLadder, playLadder, stopLadder } from './sounds.js';
-import { Clock, Countdown, LetterPicker, Masked, Trail, Word, colorOf, points, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
+import { loadLadder, loopLadder, playLadder, rewindLadder, songFor, stopLadder, volumeOf } from './sounds.js';
+import { Clock, Countdown, LetterPicker, Masked, Stars, Trail, Word, colorOf, points, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
 import { useNow } from '../../shared/time.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
@@ -54,26 +54,44 @@ function loadSaved() {
   }
 }
 
+// Is there just one letter to go?
+const oneLeft = (g, words) => matches(current(words), g.pair.to).filter((right) => !right).length === 1;
+const inOvertime = (g) => publicView(g).turns.overtime;
+// The stars of a finished solo ladder pop up one by one, each with its own ding (ladder.css has the same times).
+const STARS_AT = 1250;
+const STAR_GAP = 300;
+
 // Sounds for what just changed (from any button, key, phone or the host remote).
 function soundsFor(prev, next, action) {
   if (action.type === 'startRound') {
     stopLadder(); // cut off the winning music from the last ladder
+    rewindLadder();
     return playLadder('roundStart');
   }
   if (next.phase === 'over' && prev.phase !== 'over') return stopLadder();
   if (next.phase === 'roundOver' && playing(prev)) {
-    const { reason } = next.result;
-    return playLadder(reason === 'win' ? 'roundWin' : reason === 'time' ? 'timeUp' : 'noWinner');
+    const { reason, stars = 0 } = next.result;
+    stopLadder();
+    playLadder(reason === 'win' ? 'roundWin' : reason === 'time' ? 'timeUp' : 'noWinner');
+    for (let n = 1; n <= stars; n++) playLadder('star', n, STARS_AT + (n - 1) * STAR_GAP);
+    return;
   }
   if (prev.phase === 'turns' && next.phase === 'turns') {
     const last = next.turns.last;
     if (!last || last === prev.turns.last) return;
-    return playLadder(last.ok ? 'step' : last.pass ? 'pass' : last.time ? 'timeUp' : 'wrong', next.turns.words.length - 1);
+    if (!last.ok) return playLadder(last.pass ? 'pass' : last.time ? 'timeUp' : 'wrong');
+    playLadder('step', next.turns.words.length - 1);
+    if (inOvertime(next) && !inOvertime(prev)) playLadder('overtime', 1, 350);
+    else if (oneLeft(next, wordsOf(next.turns)) && !oneLeft(prev, wordsOf(prev.turns))) playLadder('oneAway', 1, 250);
+    return;
   }
   if (!prev.runs || !next.runs) return;
   const i = next.runs.findIndex((r, k) => r.last !== prev.runs[k]?.last);
-  const last = next.runs[i]?.last;
-  if (last) playLadder(last.ok ? 'step' : last.back ? 'back' : last.hint ? 'hint' : 'wrong', next.runs[i].words.length - 1);
+  const run = next.runs[i];
+  if (!run?.last) return;
+  if (!run.last.ok) return playLadder(run.last.back ? 'back' : run.last.hint ? 'hint' : 'wrong');
+  playLadder('step', run.words.length - 1);
+  if (oneLeft(next, run.words) && !oneLeft(prev, prev.runs[i].words)) playLadder('oneAway', 1, 250);
 }
 
 export default function LadderApp() {
@@ -220,9 +238,48 @@ export default function LadderApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [act, undo]);
 
-  // Music: "intro" on the start screens, once; "think" on a loop while a ladder is being played.
-  const music = !game || game.phase === 'intro' ? 'intro' : playing(game) ? 'think' : null;
-  useEffect(() => (music ? loopLadder(music, { once: music === 'intro' }) : undefined), [music, muted]);
+  useEffect(() => {
+    loadLadder();
+  }, []);
+
+  // 3, 2, 1, go! (Each turn after the first starts right away.)
+  const [, onGo] = useReducer((n) => n + 1, 0);
+  const live = playing(game) && game.pausedAt == null;
+  const startsAt = game?.startsAt ?? 0;
+  useEffect(() => {
+    const left = startsAt - Date.now();
+    if (!live || left <= 0) return undefined;
+    const timers = [];
+    for (let s = Math.ceil(left / 1000); s > 0; s--) {
+      const wait = left - s * 1000;
+      if (wait > -250) timers.push(setTimeout(() => playLadder('count'), wait)); // else that number is already up
+    }
+    timers.push(
+      setTimeout(() => {
+        playLadder('go');
+        onGo();
+      }, left + 5)
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [live, startsAt]);
+
+  // A phone would go on playing the music in somebody's pocket.
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (!HERE) return undefined;
+    const onChange = () => {
+      if (document.hidden) stopLadder();
+      setAway(document.hidden);
+    };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+
+  // Music: "intro" on the start screens, once. While a ladder is being played (from "go", and not while it's paused)
+  // "think" on a loop, or the ones for a race and for overtime.
+  const ladderMusic = () => (game.phase === 'race' ? songFor('raceMusic') : view.turns?.overtime ? songFor('overtimeMusic') : 'think');
+  const music = !game || game.phase === 'intro' ? 'intro' : live && Date.now() >= startsAt ? ladderMusic() : null;
+  useEffect(() => (music && !away ? loopLadder(music, { once: music === 'intro' }) : undefined), [music, muted, away]);
 
   const toggleMute = () => {
     setMuted(!muted);
@@ -820,6 +877,7 @@ function RoundOver({ game, view, act }) {
     <main className="ld-stage ld-over">
       {r.reason === 'win' && <Celebration duration={4000} fireworks={false} />}
       <h1 className="ld-title">{resultTitle(r, game.mode, name)}</h1>
+      {r.stars > 0 && <Stars n={r.stars} />}
       <p className="ld-sub">{resultNote(r, game.mode)}</p>
       <div className="ld-ladders">
         {mine.map((m, i) => (
@@ -852,14 +910,14 @@ function Results({ game, act, onNewGame }) {
   // The crowd cheers for the winner, along with the "winner" song if there is one.
   useEffect(() => {
     if (top <= 0) return undefined;
-    playSound('fanfare');
+    playSound('fanfare', volumeOf('cheer'));
     playLadder('winner');
     return stopLadder;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const solo = game.mode === 'solo';
   return (
     <main className="ld-stage ld-over">
-      {top > 0 && <Celebration duration={12000} sound />}
+      {top > 0 && <Celebration duration={12000} sound volume={volumeOf('fireworks')} />}
       <h1 className="ld-title">{solo ? `${top / 100} star${top === 100 ? '' : 's'}${HERE ? '' : `, ${ranked[0].name}`}!` : top > 0 ? `${winners.join(' and ')} win${winners.length > 1 || winners[0].includes('&') ? '' : 's'}!` : 'Game over'}</h1>
       {solo ? (
         <p className="ld-sub">Out of {game.round * 3} on {game.round} ladder{game.round === 1 ? '' : 's'}</p>

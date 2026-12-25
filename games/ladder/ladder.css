@@ -114,6 +114,10 @@
 /* ---- between ladders and the end */
 .ld-title { margin: 0; font-size: clamp(2rem, 5vw, 4.6rem); color: var(--ld-warm); }
 .ld-sub { margin: 0; font-size: clamp(1.2rem, 2.2vw, 2rem); font-weight: 700; }
+.ld-stars { margin: 0; font-size: clamp(2.2rem, 4.6vw, 4.2rem); line-height: 1.1; }
+/* LadderApp.jsx plays a ding with each of them: STARS_AT and STAR_GAP. */
+.ld-stars span { display: inline-block; animation: ld-star 0.4s calc(1.25s + var(--n) * 0.3s) backwards; }
+@keyframes ld-star { from { transform: scale(0) rotate(-120deg); opacity: 0; } 70% { transform: scale(1.35); } }
 .ld-ladders { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 .ld-panel { padding: 0.8rem 1.2rem 1rem; border-radius: 14px; background: var(--ld-panel); }
 .ld-panel.won { box-shadow: 0 0 0 3px var(--who); }
@@ -193,5 +197,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-tile.new, .ld-pick.shake, .ld-said, .ld-countdown span, .ld-pick .ld-tile.ask { animation: none; }
+  .ld-tile.new, .ld-pick.shake, .ld-said, .ld-countdown span, .ld-stars span, .ld-pick .ld-tile.ask { animation: none; }
 }

@@ -10,20 +10,34 @@
 	"hintLockSeconds": 10,
 	"extraWords": [],
 	"blockedWords": [],
-	"musicVolume": { "intro": 0.7, "think": 0.35 },
+	"musicVolume": { "intro": 0.65, "think": 0.45, "raceMusic": 0.6, "overtimeMusic": 0.6, "winner": 0.9, "cheer": 0.45, "fireworks": 0.2 },
 	"sounds": {
-		"intro": "",
-		"think": "",
-		"roundStart": "",
-		"step": "",
-		"wrong": "",
-		"pass": "",
-		"hint": "",
-		"back": "",
-		"tick": "",
-		"timeUp": "",
-		"roundWin": "",
-		"noWinner": "",
-		"winner": ""
+		"intro": ["/sounds/ladder/intro-music-1.mp3", "/sounds/ladder/intro-music-2.mp3"],
+		"think": [
+			"/sounds/ladder/round-music-1.mp3", "/sounds/ladder/round-music-2.mp3",
+			"/sounds/ladder/round-music-3.mp3", "/sounds/ladder/round-music-4.mp3"
+		],
+		"raceMusic": "/sounds/ladder/race-music.mp3",
+		"overtimeMusic": "/sounds/ladder/overtime-music.mp3",
+		"roundStart": "/sounds/ladder/two-new-words.mp3",
+		"count": "/sounds/ladder/countdown.mp3",
+		"go": "/sounds/ladder/go.mp3",
+		"step": [
+			"/sounds/ladder/step-01.mp3", "/sounds/ladder/step-02.mp3", "/sounds/ladder/step-03.mp3", "/sounds/ladder/step-04.mp3",
+			"/sounds/ladder/step-05.mp3", "/sounds/ladder/step-06.mp3", "/sounds/ladder/step-07.mp3", "/sounds/ladder/step-08.mp3",
+			"/sounds/ladder/step-09.mp3", "/sounds/ladder/step-10.mp3", "/sounds/ladder/step-11.mp3"
+		],
+		"oneAway": "/sounds/ladder/one-letter-away.mp3",
+		"wrong": ["/sounds/ladder/not-a-word-1.mp3", "/sounds/ladder/not-a-word-2.mp3", "/sounds/ladder/not-a-word-3.mp3"],
+		"pass": "/sounds/ladder/pass.mp3",
+		"hint": "/sounds/ladder/hint.mp3",
+		"back": "/sounds/ladder/step-back.mp3",
+		"tick": ["/sounds/ladder/clock-tick.mp3", "/sounds/ladder/clock-tock.mp3"],
+		"timeUp": "/sounds/ladder/time-up.mp3",
+		"overtime": "/sounds/ladder/overtime-bell.mp3",
+		"roundWin": "/sounds/ladder/ladder-finished.mp3",
+		"noWinner": "/sounds/ladder/nobody-finished.mp3",
+		"star": ["/sounds/ladder/star-1.mp3", "/sounds/ladder/star-2.mp3", "/sounds/ladder/star-3.mp3"],
+		"winner": "/sounds/ladder/winner-music.mp3"
 	}
 }

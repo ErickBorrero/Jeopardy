@@ -4,7 +4,7 @@
 import { useMemo, useRef } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
-import { Clock, Trail, points, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
+import { Clock, Stars, Trail, points, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
 import './ladder.css';
 
 export default function LadderRemote({ code }) {
@@ -110,6 +110,7 @@ export default function LadderRemote({ code }) {
     return wrap(
       <>
         <div className="ld-phone-result">{resultTitle(v.result, v.mode, name)}</div>
+        {v.result.stars > 0 && <Stars n={v.result.stars} />}
         <p className="phone-msg">{resultNote(v.result, v.mode)}</p>
         <button className="btn primary remote-big" onClick={() => press('go')}>
           {v.done ? 'See the winner' : 'Next two words'}
