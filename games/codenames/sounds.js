@@ -6,8 +6,8 @@
 // One-shot sounds: deal (a new board), clue (the spymaster gave a clue), right (a team's own word),
 //                  bystander (a bystander), wrong (the other team's word), assassin, turn (the other
 //                  team is up), tick (each second of the last 10), timeUp, winner, lost (co-op loss)
-// Music (files only, silent without one): intro (the setup/how-to-play screens; a 13-second jingle, so just
-//                  once), think (loops for the whole round: clues and guessing).
+// Music (files only, silent without one; it starts over when it ends): intro (the setup/how-to-play screens),
+//                  think (the whole round: clues and guessing).
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1
 // winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
 // \"fanfare\"); a \"winner\" song plays along with it.
@@ -88,12 +88,12 @@ export function playCode(name, delay = 0) {
   audio.play().catch(() => synth[name]?.());
 }
 
-// Music from a file, on a loop (or once). Returns a stop function. Does nothing without a file.
-export function loopCode(name, { once = false } = {}) {
+// Music from a file, on a loop. Returns a stop function. Does nothing without a file.
+export function loopCode(name) {
   const url = config.sounds?.[name];
   if (!url || isMuted()) return () => {};
   let stopped = false;
-  const audio = playFile(url, !once);
+  const audio = playFile(url, true);
   audio.volume = Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
   const events = ['pointerdown', 'keydown'];
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));

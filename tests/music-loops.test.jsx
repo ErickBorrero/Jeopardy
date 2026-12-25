@@ -81,6 +81,9 @@ const PLACES = [
   at('/?game=pyramid&play=phone', 'pyramid/intro-music'),
   at('/?game=pyramid&demo=play', 'pyramid/round-music'),
   at('/?game=pyramid&demo=circle', 'pyramid/winners-circle-music'),
+  at('/?game=codenames', 'codenames/intro-music'),
+  at('/?game=codenames&play=phone', 'codenames/intro-music'),
+  at('/?game=codenames&demo=howto', 'codenames/intro-music'),
   at('/?game=codenames&demo=clue', 'codenames/round-music'),
   at('/?game=chain&demo=classic', 'chain/speed-chain-music'),
   at('/?game=chain&demo=winner', 'chain/speed-chain-music'),
@@ -124,9 +127,9 @@ describe('Every song starts over when it ends', () => {
   });
 });
 
-// Codenames and Chain Reaction aren't here: theirs is a 13-second jingle, which plays once.
+// Chain Reaction isn't here: its theme song is a 13-second jingle, which plays once.
 describe('A new song on the start screens loops, also when it’s just a part of a file', () => {
-  const GAMES = ['jeopardy', 'feud', 'millionaire', 'wavelength', 'labyrinth', 'wallflowers', 'bingo', 'battleship', 'pyramid'];
+  const GAMES = ['jeopardy', 'feud', 'millionaire', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'bingo', 'battleship', 'pyramid'];
   for (const game of GAMES) {
     it.each([['on the TV', ''], ['right on a phone', '&play=phone']])(`${game} %s`, async (where, phone) => {
       const name = `/${game}${phone}`; // a different one every time: the screens of the last test are still there

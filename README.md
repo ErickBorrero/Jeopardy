@@ -156,7 +156,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 
 - An empty name (`""`) uses the built-in sound. Music without a file is silent.
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
-- Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingles on the start screens of Codenames and Chain Reaction, play once.
+- Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingle on Chain Reaction's start screen, play once.
 - Word Ladder and Wallflowers can have a list of songs that take turns, so they have a player of their own in their `sounds.js`.
 - The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`.
 

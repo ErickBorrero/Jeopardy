@@ -301,9 +301,9 @@ export default function CodenamesApp() {
   }); // re-attached every render so it sees the latest selection
 
   const playing = game && !['intro', 'over'].includes(game.phase);
-  // Music: the intro on the setup / how-to-play screens, once; the think music for the whole round (clues and guessing).
+  // Music: the intro on the setup / how-to-play screens; the think music for the whole round (clues and guessing).
   const music = !game || game.phase === 'intro' ? 'intro' : playing ? 'think' : null;
-  useEffect(() => (music ? loopCode(music, { once: music === 'intro' }) : undefined), [music, muted]);
+  useEffect(() => (music ? loopCode(music) : undefined), [music, muted]);
 
   const toggleMute = () => {
     setMuted(!muted);

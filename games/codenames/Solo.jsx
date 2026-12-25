@@ -80,7 +80,7 @@ export default function CodenamesSolo() {
   return (
     <SoloPage
       name="codenames" title="Codenames" className="cn-app" game={g ?? null} onNew={() => setSaved(null)} over={over} rules={RULES}
-      musicKey={!g ? 'intro' : over ? 'off' : 'think'} music={() => (!g ? loopCode('intro', { once: true }) : over ? undefined : loopCode('think'))}
+      musicKey={!g ? 'intro' : over ? 'off' : 'think'} music={() => (!g ? loopCode('intro') : over ? undefined : loopCode('think'))}
       start={
         <PhoneStart
           game="codenames" title="CODENAMES" blurb="The computer is your spymaster. Follow its one-word clues and find every agent." defaults={{ set: 'standard' }}
