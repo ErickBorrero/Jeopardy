@@ -6,15 +6,15 @@
 // One-shot sounds: start (the game begins), call (a new ball), bingo (someone got it),
 //                  notYet (a printed card that isn't a bingo), winner (the end of the game)
 // Music (files only, silent without one): music (one track that never stops: it starts on the setup
-//                  screen and loops through every round). Or, with no "music", two separate ones:
-//                  intro (the start screens, once) and think (loops while playing). config.json -> "musicVolume" sets how loud each is: 0 to 1
+//                  screen and loops through every round). Or, with no "music", two separate ones, which loop too:
+//                  intro (the start screens) and think (while playing). config.json -> "musicVolume" sets how loud each is: 0 to 1
 // winner: files only. It plays along with the cheer.
 // cheer: the crowd on the winner screen, files only. With one, Bingo stays calm: it plays instead of the
 //                  shared crowd cheer, and the fireworks make no noise. Without one, Bingo gets the shared
 //                  cheer (shared/config.json "fanfare") and the firework pops, like the other games.
 // Any one-shot sound can be a list of files: they take turns, so a sound that comes up a lot (call)
 // isn't the same every time. "musicVolume" works for one-shot sounds too (1 without a number).
-import { isMuted, tone } from '../../shared/sounds.js';
+import { isMuted, playFile, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
 const synth = {
@@ -84,12 +84,11 @@ const duck = (on) => music && (music.audio.volume = music.volume * (on ? 0.35 : 
 // Where "music" got to, so turning the sound off and on doesn't start it over.
 let musicAt = 0;
 
-export function loopBingo(name, { once = false } = {}) {
+export function loopBingo(name) {
   const url = config.sounds?.[name];
   if (!url || isMuted()) return () => {};
   let stopped = false;
-  const audio = new Audio(url);
-  audio.loop = !once;
+  const audio = playFile(url, true);
   const mine = { audio, volume: volumeOf(name) };
   audio.volume = mine.volume;
   if (name === 'music' && musicAt) audio.addEventListener('loadedmetadata', () => (audio.currentTime = musicAt), { once: true });

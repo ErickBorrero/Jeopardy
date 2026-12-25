@@ -293,9 +293,9 @@ export default function WavelengthApp() {
   }, [game?.phase]);
 
   const playing = game && !['intro', 'over'].includes(game.phase);
-  // Music: the intro on the start screens, once; the think music for the whole game, card after card.
+  // Music: the intro on the start screens; the think music for the whole game, card after card.
   const music = !game || game.phase === 'intro' ? 'intro' : playing ? 'think' : null;
-  useEffect(() => (music ? loopWave(music, { once: music === 'intro' }) : undefined), [music, muted]);
+  useEffect(() => (music ? loopWave(music) : undefined), [music, muted]);
 
   const toggleMute = () => {
     setMuted(!muted);

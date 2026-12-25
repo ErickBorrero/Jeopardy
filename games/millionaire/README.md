@@ -62,6 +62,7 @@ Music that loops: `intro` (setup and between players), `think` (while a question
 `fastestFingerMusic` (while phones answer Fastest Finger). One-shots: `letsPlay` (each new question), `finalAnswer` (plays until the reveal),
 `correct`, `wrong`, `million`, `walkAway`, `fifty` (50:50), `askAudience` (plays while the audience votes and stops when you show the results), `fastestFinger` (Fastest Finger starts), `fastestFingerWin`, `winner` (the end-of-game winner screen),
 `phoneAFriend` (plays during the Phone a Friend clock and stops when it ends), `phoneClock` (ticks in the last 10 seconds when there's no `phoneAFriend` file).
+`finalAnswer`, `askAudience` and `phoneAFriend` start over if the song is shorter than the wait.
 Only one sound file plays at a time: a new sound cuts off the last one, and the looping music waits for it to finish.
 
 ## Files in this folder

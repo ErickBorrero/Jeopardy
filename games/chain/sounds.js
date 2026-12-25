@@ -11,7 +11,7 @@
 //                  with the crowd cheer and fireworks)
 // Music (files only, silent without one): intro (the theme song, once, on round 1's start
 //                  screen), think (loops while a chain is being played)
-import { isMuted, tone } from '../../shared/sounds.js';
+import { isMuted, playFile, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
 const synth = {
@@ -151,8 +151,7 @@ export function loopChain(name, { once = false } = {}) {
   const start = () => {
     waiting.delete(start);
     if (stopped || audio) return;
-    audio = new Audio(url);
-    audio.loop = !once;
+    audio = playFile(url, !once);
     audio.play().catch(() => !stopped && events.forEach((e) => window.addEventListener(e, retry)));
   };
   if (current) waiting.add(start);

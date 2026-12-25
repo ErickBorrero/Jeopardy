@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import HereBar from './HereBar.jsx';
 import HowToPlay from './HowToPlay.jsx';
 import { isMuted, setMuted } from '../sounds.js';
-import { firstTime } from '../play.js';
+import { firstTime, useAway } from '../play.js';
 
 // A game kept in this browser, so a refresh (or a phone call) doesn't lose it. set(next) or set(fn).
 export function useSaved(key) {
@@ -57,7 +57,8 @@ export function SoloPage({ name, title, className, game, onNew, over, rules, mus
   }, [game, name]);
   const musicRef = useRef(music);
   musicRef.current = music;
-  useEffect(() => (muted ? undefined : musicRef.current?.()), [muted, musicKey]);
+  const away = useAway();
+  useEffect(() => (muted || away ? undefined : musicRef.current?.()), [muted, away, musicKey]);
   const leave = useCallback(() => {
     if (over || window.confirm('End this game and start over?')) onNew();
   }, [over, onNew]);

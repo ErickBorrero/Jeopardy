@@ -51,7 +51,7 @@ built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays j
 
 | Slot | When it plays |
 | --- | --- |
-| `intro` | music on the setup and how-to-play screens, once. If it's the same file as `placeMusic`, it loops and plays on while everyone hides their ships |
+| `intro` | music on the setup and how-to-play screens, looped. If it's the same file as `placeMusic`, it plays on while everyone hides their ships |
 | `placeMusic` | music while everyone hides their ships, looped |
 | `battle` | music during the battle, looped |
 | `fleetReady` | a side has hidden its ships |

@@ -11,9 +11,9 @@
 //                  thinkMillion (the last question, for the million; falls back to thinkHard),
 //                  fastestFingerMusic (while players answer Fastest Finger)
 //
-// Only one sound file plays at a time: a new one cuts off the last one (so a 30-second
-// "final answer" bed stops at the reveal), and looping music waits until it has finished.
-import { isMuted, tone } from '../../shared/sounds.js';
+// Only one sound file plays at a time: a new one cuts off the last one (so the "final answer"
+// bed stops at the reveal), and looping music waits until it has finished.
+import { isMuted, onMute, playFile, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
 const synth = {
@@ -75,6 +75,9 @@ const synth = {
 
 export const hasMilFile = (name) => Boolean(config.sounds?.[name]);
 
+// These start over when they end: they go on until the reveal, the votes are in, or the call is over.
+const LASTING = new Set(['finalAnswer', 'askAudience', 'phoneAFriend']);
+
 // The one-shot sound file playing right now, and music waiting for it to finish.
 let current = null; // { name, audio }
 const waiting = new Set();
@@ -93,7 +96,7 @@ export function playMil(name) {
     synth[name]?.();
     return;
   }
-  const audio = new Audio(url);
+  const audio = playFile(url, LASTING.has(name));
   const entry = { name, audio };
   current = entry;
   audio.addEventListener('ended', () => finished(entry));
@@ -111,6 +114,7 @@ export function stopMil(name) {
   entry.audio.pause();
   finished(entry);
 }
+onMute((muted) => muted && stopMil());
 
 // Looping music from a file. Returns a stop function. Does nothing without a file.
 // Waits for a one-shot file that's still playing. Browsers block music until the
@@ -127,9 +131,8 @@ export function loopMil(name) {
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));
   const start = () => {
     waiting.delete(start);
-    if (stopped || audio) return;
-    audio = new Audio(url);
-    audio.loop = true;
+    if (stopped || audio || isMuted()) return;
+    audio = playFile(url, true);
     audio.play().catch(() => !stopped && events.forEach((e) => window.addEventListener(e, retry)));
   };
   if (current) waiting.add(start);

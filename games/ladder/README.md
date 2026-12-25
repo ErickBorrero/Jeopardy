@@ -59,7 +59,7 @@ ladder (then it stays on the last one), and `star` has one for each star. Any ot
 
 | Slot | When it plays |
 | --- | --- |
-| `intro` | music on the setup and how-to-play screens, once through |
+| `intro` | music on the setup and how-to-play screens, looped |
 | `think` | music while a ladder is being played, from "go" on. It waits during a pause, and the next ladder carries on where it left off |
 | `raceMusic` | the same in a race, from the top each time. Empty: `think` |
 | `overtimeMusic` | the same once overtime begins. Empty: `think` |

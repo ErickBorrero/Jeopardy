@@ -20,7 +20,7 @@ import Celebration from '../../shared/components/Celebration.jsx';
 import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
-import { HERE, saveKey } from '../../shared/play.js';
+import { HERE, saveKey, useAway } from '../../shared/play.js';
 import ChainPhone from './Phone.jsx';
 import './chain.css';
 
@@ -279,7 +279,8 @@ export default function ChainApp() {
   // (config "think") on a loop while a chain is up, in regular rounds and speed rounds alike.
   const music =
     game?.phase === 'intro' && game.round === 1 ? 'intro' : ['classic', 'race', 'bonus'].includes(game?.phase) ? `think:${game.round}:${game.phase}` : null;
-  useEffect(() => (music ? loopChain(music.split(':')[0], { once: music === 'intro' }) : undefined), [music, muted]);
+  const away = useAway();
+  useEffect(() => (music && !away ? loopChain(music.split(':')[0], { once: music === 'intro' }) : undefined), [music, muted, away]);
 
   const toggleMute = () => {
     setMuted(!muted);

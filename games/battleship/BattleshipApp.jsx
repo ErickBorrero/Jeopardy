@@ -20,7 +20,7 @@ import TeamPicker, { RemovedPhones, membersOf, normName, phoneNames, phoneTeamsO
 import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
-import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { HERE, firstTime, saveKey, useAway } from '../../shared/play.js';
 import { secs, useNow } from '../../shared/time.js';
 import BattleshipPhone from './Phone.jsx';
 import './battleship.css';
@@ -277,7 +277,8 @@ export default function BattleshipApp() {
   const music = !game || phase === 'howto' ? 'intro' : phase === 'place' ? 'placeMusic' : phase === 'over' ? null : 'battle';
   // The same song on both screens keeps playing from one to the next.
   const song = music === 'intro' && sameSong('intro', 'placeMusic') ? 'placeMusic' : music;
-  useEffect(() => (song ? loopShip(song, { once: song === 'intro' }) : undefined), [song, muted]);
+  const away = useAway();
+  useEffect(() => (song && !away ? loopShip(song) : undefined), [song, muted, away]);
 
   const begin = (sides, settings) => {
     const g = startGame({ sides, settings: rulesOf(settings), sea: seaNow(settings.sea) });

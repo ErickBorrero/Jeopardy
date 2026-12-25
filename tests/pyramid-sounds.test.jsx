@@ -19,6 +19,7 @@ beforeEach(() => {
   played = [];
   fireworks.length = 0;
   globalThis.Audio = window.Audio = class extends EventTarget {
+    loop = false;
     constructor(url) {
       super();
       this.file = String(url).split('/').pop();

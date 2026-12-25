@@ -24,7 +24,7 @@ import { secs, useNow } from '../../shared/time.js';
 import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
-import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { HERE, firstTime, saveKey, useAway } from '../../shared/play.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import WallflowersPhone from './Phone.jsx';
 import './wallflowers.css';
@@ -430,7 +430,8 @@ export default function WallflowersApp() {
   }, [act, howTo, showPhones]);
 
   const music = !game || game.phase === 'intro' ? 'intro' : { hide: 'hide', seek: 'hunt', round: 'reveal' }[game.phase] ?? null;
-  useEffect(() => (music ? loop(music) : undefined), [music, muted]);
+  const away = useAway();
+  useEffect(() => (music && !away ? loop(music) : undefined), [music, muted, away]);
 
   // Test screens: put everybody in place at once.
   useEffect(() => {

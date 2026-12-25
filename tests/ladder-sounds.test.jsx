@@ -111,7 +111,7 @@ describe('Word Ladder sounds', () => {
     song().finish();
     expect(music()).toEqual(['intro-music-2']);
     song().finish();
-    expect(music(), 'the start screens go quiet after both songs').toEqual([]);
+    expect(music(), 'after both songs, the first one again').toEqual(['intro-music-1']);
     await tv.tap('Start the game');
     await tv.tap('Show the first two words');
     await later(2800);

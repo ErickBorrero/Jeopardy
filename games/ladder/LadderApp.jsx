@@ -18,7 +18,7 @@ import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
-import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { HERE, firstTime, saveKey, useAway } from '../../shared/play.js';
 import './ladder.css';
 
 const SAVE_KEY = saveKey('ladder-save-v1');
@@ -263,23 +263,16 @@ export default function LadderApp() {
     return () => timers.forEach(clearTimeout);
   }, [live, startsAt]);
 
-  // A phone would go on playing the music in somebody's pocket.
-  const [away, setAway] = useState(false);
+  const away = useAway();
   useEffect(() => {
-    if (!HERE) return undefined;
-    const onChange = () => {
-      if (document.hidden) stopLadder();
-      setAway(document.hidden);
-    };
-    document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
-  }, []);
+    if (away) stopLadder();
+  }, [away]);
 
-  // Music: "intro" on the start screens, once. While a ladder is being played (from "go", and not while it's paused)
+  // Music: "intro" on the start screens. While a ladder is being played (from "go", and not while it's paused)
   // "think" on a loop, or the ones for a race and for overtime.
   const ladderMusic = () => (game.phase === 'race' ? songFor('raceMusic') : view.turns?.overtime ? songFor('overtimeMusic') : 'think');
   const music = !game || game.phase === 'intro' ? 'intro' : live && Date.now() >= startsAt ? ladderMusic() : null;
-  useEffect(() => (music && !away ? loopLadder(music, { once: music === 'intro' }) : undefined), [music, muted, away]);
+  useEffect(() => (music && !away ? loopLadder(music) : undefined), [music, muted, away]);
 
   const toggleMute = () => {
     setMuted(!muted);

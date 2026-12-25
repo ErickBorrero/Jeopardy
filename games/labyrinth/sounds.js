@@ -6,13 +6,13 @@
 // One-shot sounds: count (3, 2, 1), go, blackout, shift (walls moving), peek (map on the TV), hint,
 //                  finish (someone made it), hurry (the last-chance clock), tick (last 10 seconds),
 //                  roundOver, winner
-// Music (files only, silent without one): intro (setup / how to play, once), raceHedge, raceStone, raceIce,
-//                  raceDesert, raceCandy, raceLava (loop during a race in that world). A world without its own
+// Music (files only, silent without one; it starts over when it ends): intro (setup / how to play), raceHedge, raceStone,
+//                  raceIce, raceDesert, raceCandy, raceLava (a race in that world). A world without its own
 //                  song borrows the hedges' (by day) or the stone maze's (by night); race is the last resort.
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1
 // winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
 // \"fanfare\"); a \"winner\" song plays along with it.
-import { isMuted, tone } from '../../shared/sounds.js';
+import { isMuted, playFile, tone } from '../../shared/sounds.js';
 import config from './config.json';
 
 const run = (notes, step, opts) => notes.forEach((m, i) => tone({ midi: m, start: i * step, dur: step * 1.8, type: 'triangle', gain: 0.14, ...opts }));
@@ -84,13 +84,12 @@ export function playLab(name, delay = 0) {
 const SONGS = { hedge: ['raceHedge'], stone: ['raceStone'], ice: ['raceIce', 'raceStone'], desert: ['raceDesert', 'raceHedge'], candy: ['raceCandy', 'raceHedge'], lava: ['raceLava', 'raceStone'] };
 export const raceMusic = (style) => (SONGS[style] ?? []).find((k) => config.sounds?.[k]) ?? 'race';
 
-// Music from a file, on a loop (or once). Returns a stop function. Does nothing without a file.
-export function loopLab(name, { once = false } = {}) {
+// Music from a file, on a loop. Returns a stop function. Does nothing without a file.
+export function loopLab(name) {
   const url = config.sounds?.[name];
   if (!url || isMuted()) return () => {};
   let stopped = false;
-  const audio = new Audio(url);
-  audio.loop = !once;
+  const audio = playFile(url, true);
   audio.volume = Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
   const events = ['pointerdown', 'keydown'];
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));

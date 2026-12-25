@@ -62,9 +62,21 @@ export const synth = {
   },
 };
 
-export function playFile(url, loop = false) {
+// An <audio> for a file. loop: music, which starts over when it ends, until it's paused. So does a part of a song
+// ("song.mp3#t=START,END"): left to a browser, that would play once and stop, loop or not.
+export function playFile(spec, loop = false) {
+  if (!loop) return new Audio(spec);
+  const [url, part] = spec.split('#t=');
   const audio = new Audio(url);
-  audio.loop = loop;
+  audio.loop = true;
+  if (part) {
+    const [start, end] = part.split(',').map(Number);
+    const toStart = () => (audio.currentTime = start);
+    audio.addEventListener('loadedmetadata', toStart, { once: true });
+    // Past the end of the part, or back at the top of the file (with a second to spare: a browser may land just before
+    // the spot it was sent to).
+    audio.addEventListener('timeupdate', () => (audio.currentTime >= end || audio.currentTime < start - 1) && toStart());
+  }
   return audio;
 }
 

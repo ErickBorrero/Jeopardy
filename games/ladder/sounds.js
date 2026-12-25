@@ -13,8 +13,8 @@
 //         taken back), tick (each second of the last 10), timeUp (a turn or a race runs out), overtime (it
 //         begins), roundWin (somebody lands on the last word), noWinner (a ladder nobody finished), star (solo:
 //         each star of a finished ladder)
-// Music (files only, silent without one):
-//         intro (the setup and how-to-play screens, once), think (while a ladder is being played; the next ladder
+// Music (files only, silent without one; it starts over when it ends, except for "winner"):
+//         intro (the setup and how-to-play screens), think (while a ladder is being played; the next ladder
 //         carries on where it left off), raceMusic and overtimeMusic (instead of "think" in a race and in
 //         overtime), winner (the end of the game)
 // The winner screen always plays the shared crowd cheer and fireworks (shared/config.json) too. "musicVolume"
@@ -194,9 +194,9 @@ export const songFor = (name) => (filesFor(name).length ? name : 'think');
 let player = null;
 const places = {}; // where each one was when it stopped: { i: which file, at: seconds into it }
 
-// Music from files, over and over (or once). It carries on from where it was stopped. Returns a stop function.
+// Music from files, over and over. It carries on from where it was stopped. Returns a stop function.
 // Does nothing without a file.
-export function loopLadder(name, { once = false } = {}) {
+export function loopLadder(name) {
   const list = filesFor(name).map(parseSound);
   if (!list.length || isMuted()) return () => {};
   const audio = (player ??= new Audio());
@@ -214,7 +214,7 @@ export function loopLadder(name, { once = false } = {}) {
     at = from;
     audio.src = url;
     audio.volume = volumeOf(name);
-    audio.loop = !once && list.length === 1 && !start && end == null; // the smoothest way around
+    audio.loop = list.length === 1 && !start && end == null; // the smoothest way around
     audio.onloadedmetadata = () => {
       if (from) audio.currentTime = from;
     };
@@ -229,7 +229,6 @@ export function loopLadder(name, { once = false } = {}) {
   const next = () => {
     clearTimeout(timer);
     if (stopped) return;
-    if (once && i === list.length - 1) return audio.pause();
     i = (i + 1) % list.length;
     at = null;
     play();

@@ -22,7 +22,7 @@ import { secs, useNow } from '../../shared/time.js';
 import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
-import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { HERE, firstTime, saveKey, useAway } from '../../shared/play.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import LabyrinthPhone from './Phone.jsx';
 import './labyrinth.css';
@@ -372,7 +372,8 @@ export default function LabyrinthApp() {
 
   const racing = game && ['ready', 'race'].includes(game.phase);
   const music = !game || game.phase === 'intro' ? 'intro' : racing ? raceMusic(game.style) : null;
-  useEffect(() => (music ? loopLab(music, { once: music === 'intro' }) : undefined), [music, muted]);
+  const away = useAway();
+  useEffect(() => (music && !away ? loopLab(music) : undefined), [music, muted, away]);
 
   // Demo screens
   useEffect(() => {

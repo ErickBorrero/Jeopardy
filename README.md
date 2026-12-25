@@ -39,7 +39,7 @@ Phones can join while you test locally: they need to be on the same Wi-Fi, and t
 One command, one answer: a green **PASS** or a red **FAIL. DO NOT DEPLOY** with the name of each check that failed.
 
 ```
-npm test               # the games (about 15 seconds)
+npm test               # the games (about half a minute)
 npm run check:sheet    # the real Google Sheet, read exactly like the games read it
 ```
 
@@ -61,6 +61,7 @@ What they check (`tests/`):
 | `battleship.test.js` | Battles start and end, also with only computer captains. The message after a shot names the square that was hit |
 | `ladder.test.jsx` | In Word Ladder on one screen, a letter that somebody picked but never played isn't there for the next player |
 | `ladder-sounds.test.jsx` | Whole games of Word Ladder, listening: the notes climb, the songs wait for "go", and the winner song is heard over the cheer and stops when the sound is turned off |
+| `music-loops.test.jsx` | Background music starts over when it ends: every long song in every game, on the TV and right on a phone (Wavelength went quiet after 3 minutes). It fails when a new long song isn't in its list |
 | `pyramid.test.js` | Pyramid's rules, clock and undo work, and only the clue-giver's phone gets the words |
 | `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back |
@@ -119,6 +120,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 
 - An empty name (`""`) uses the built-in sound. Music without a file is silent.
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
+- Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingles on the start screens of Codenames and Chain Reaction, play once.
 - The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`.
 
 ## How the repo is laid out

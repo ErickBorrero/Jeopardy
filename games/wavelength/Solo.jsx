@@ -70,7 +70,7 @@ export default function WavelengthSolo() {
   return (
     <SoloPage
       name="wavelength" title="Wavelength" className="wl-app" game={game} onNew={() => setGame(null)} over={game?.over} rules={RULES}
-      musicKey={!game ? 'intro' : game.over ? 'off' : 'think'} music={() => (!game ? loopWave('intro', { once: true }) : game.over ? undefined : loopWave('think'))}
+      musicKey={!game ? 'intro' : game.over ? 'off' : 'think'} music={() => (!game ? loopWave('intro') : game.over ? undefined : loopWave('think'))}
       start={
         <PhoneStart
           game="wavelength" title="WAVELENGTH" blurb="One clue, one dial. Can you put it exactly where it belongs?" defaults={{ set: 'standard', count: 7 }}

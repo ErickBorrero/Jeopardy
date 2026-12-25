@@ -58,7 +58,7 @@ and fireworks. They're turned down here, because at full volume they drown out t
 
 | Slot | When it plays |
 | --- | --- |
-| `intro` | music: setup and How to play, once. If it's the same file as `pickMusic`, it loops and plays on until the clock starts |
+| `intro` | music: loops on setup and How to play. If it's the same file as `pickMusic`, it plays on until the clock starts |
 | `pickMusic` | music: loops while a team picks a category and gets ready, until the clock starts. The same before the Winner's Circle |
 | `pick` | a category is picked |
 | `start` | the clock starts |

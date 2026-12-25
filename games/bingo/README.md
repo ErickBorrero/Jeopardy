@@ -58,7 +58,7 @@ Bingo is the wind-down game, so its sounds are soft and short. Put mp3s in `publ
 | Slot | When it plays |
 | --- | --- |
 | `music` | one song that never stops, from the setup screen through every round |
-| `intro`, `think` | only without `music`: the start screens (once), and while playing (looped) |
+| `intro`, `think` | only without `music`: the start screens, and while playing (both looped) |
 | `start` | the game begins |
 | `call` | a new ball, just before the voice reads it. A list of four, so it isn't the same every time |
 | `bingo` | someone got it |

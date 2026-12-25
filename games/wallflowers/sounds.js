@@ -3,7 +3,7 @@
 // games/wallflowers/config.json -> "sounds", e.g. "whistle": "/sounds/wallflowers/whistle.mp3"
 // One file can hold several sounds: add #t=START,END (in seconds) to play just that part.
 // The README lists every slot and when it plays.
-import { getCtx, isMuted, tone } from '../../shared/sounds.js';
+import { getCtx, isMuted, playFile, tone } from '../../shared/sounds.js';
 import config from './config.json';
 
 const run = (notes, step, opts) => notes.forEach((m, i) => tone({ midi: m, start: i * step, dur: step * 1.8, type: 'triangle', gain: 0.14, ...opts }));
@@ -110,10 +110,7 @@ export function loop(name) {
   const url = config.sounds?.[name];
   if (!url || isMuted()) return () => {};
   let stopped = false;
-  const { url: file, start } = parseSound(url);
-  const audio = new Audio(file);
-  if (start) audio.addEventListener('loadedmetadata', () => (audio.currentTime = start), { once: true });
-  audio.loop = true;
+  const audio = playFile(url, true);
   audio.volume = Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
   const events = ['pointerdown', 'keydown'];
   const detach = () => events.forEach((e) => window.removeEventListener(e, retry));

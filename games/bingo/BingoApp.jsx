@@ -18,7 +18,7 @@ import { RemovedPhones, normName, phoneNames } from '../../shared/components/Tea
 import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
-import { HERE, firstTime, saveKey } from '../../shared/play.js';
+import { HERE, firstTime, saveKey, useAway } from '../../shared/play.js';
 import { winLine } from '../../shared/format.js';
 import BingoPhone from './Phone.jsx';
 import './bingo.css';
@@ -285,7 +285,8 @@ export default function BingoApp() {
   const playing = game && ['play', 'win'].includes(game.phase);
   // One track for the whole evening when there is one (it never restarts between screens).
   const music = config.sounds?.music ? 'music' : !game || game.phase === 'howto' ? 'intro' : playing ? 'think' : null;
-  useEffect(() => (music ? loopBingo(music, { once: music === 'intro' }) : undefined), [music, muted]);
+  const away = useAway();
+  useEffect(() => (music && !away ? loopBingo(music) : undefined), [music, muted, away]);
 
   const toggleMute = () => {
     stopBingo();

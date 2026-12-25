@@ -45,7 +45,7 @@ import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import HereBar from '../../shared/components/HereBar.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
-import { HERE, saveKey } from '../../shared/play.js';
+import { HERE, saveKey, useAway } from '../../shared/play.js';
 import './millionaire.css';
 
 const SAVE_KEY = saveKey('millionaire-save-v1');
@@ -398,14 +398,17 @@ export default function MillionaireApp() {
         : game.phase === 'hot' && h.stage === 'ask' && !phoning
           ? `${isLastStep(game) ? 'thinkMillion' : level >= 11 ? 'thinkHard' : 'think'}:${h.step}`
           : null;
-  useEffect(() => (music ? loopMil(music.split(':')[0]) : undefined), [music, muted]);
-  // Lifeline music stops when its lifeline is over (also after an undo).
+  const away = useAway();
+  useEffect(() => (music && !away ? loopMil(music.split(':')[0]) : undefined), [music, muted, away]);
+  // The final answer's music stops at the reveal, and a lifeline's when it's over (also after an undo).
+  const final = h?.stage === 'final';
   const voting = h?.audience?.stage === 'voting';
   const phoneOn = h?.phoneEnds != null;
   useEffect(() => {
+    if (!final) stopMil('finalAnswer');
     if (!voting) stopMil('askAudience');
     if (!phoneOn) stopMil('phoneAFriend');
-  }, [voting, phoneOn]);
+  }, [final, voting, phoneOn]);
 
   const toggleMute = () => {
     setMuted(!muted);

@@ -3,7 +3,7 @@
 //   "sounds": { "ding": "/sounds/feud/feud-ding.mp3" }
 // Names: intro, buzz, ding, strike, roundWin, youSaid, duplicate, timeUp, tick, fanfare
 // (Without a "buzz" file here, the face-off buzz uses Jeopardy's buzz sound.)
-import { isMuted, playSound, tone } from '../../shared/sounds.js';
+import { isMuted, playFile, playSound, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
 const synth = {
@@ -73,8 +73,7 @@ export function playFeud(name) {
 export function playFeudBed() {
   const url = config.sounds?.roundMusic === 'off' ? '' : config.sounds?.roundMusic || config.sounds?.intro;
   if (!url || isMuted()) return () => {};
-  const audio = new Audio(url);
-  audio.loop = true;
+  const audio = playFile(url, true);
   audio.volume = Math.max(0, Math.min(1, Number(config.roundMusicVolume ?? 0.2)));
   audio.play().catch(() => {});
   return () => {
@@ -101,8 +100,7 @@ export function playFeudIntro() {
   const url = config.sounds?.intro;
   if (!url || isMuted()) return () => {};
   if (!intro) {
-    const audio = new Audio(url);
-    audio.loop = true;
+    const audio = playFile(url, true);
     intro = { audio, users: 0, pauseTimer: null };
     // Browsers block music until the first click or keypress on the page, so if
     // it's blocked it starts on the first one instead.

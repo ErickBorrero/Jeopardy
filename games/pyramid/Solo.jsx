@@ -97,7 +97,7 @@ export default function PyramidSolo() {
   return (
     <SoloPage
       name="pyramid" title="Pyramid" className="py-app" game={g ?? null} onNew={() => setSaved(null)} over={over} rules={RULES}
-      musicKey={music} music={() => (music ? loopPyramid(music, { once: music !== 'circleMusic' }) : undefined)}
+      musicKey={music} music={() => (music ? loopPyramid(music, { once: music === 'winner' }) : undefined)}
       start={
         <PhoneStart
           game="pyramid" title="PYRAMID" blurb="The computer lists things. Say what they have in common, and climb to the top before time runs out." defaults={{ set: 'standard', time: 90 }}

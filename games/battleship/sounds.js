@@ -9,13 +9,13 @@
 //                  (a miss), explosion (a hit), sunk (a ship goes down), fleetLost (someone's last
 //                  ship), scorched (Scorched Earth is on its way), refresh (specials come back after a
 //                  fleet went down), tick (each of the last 5 seconds), timeUp, winner (the end of the game)
-// Music (files only, silent without one): intro (the setup and how-to-play screens, once), placeMusic
-//                  (loops while everyone hides their ships), battle (loops during the battle).
+// Music (files only, silent without one; it starts over when it ends): intro (the setup and how-to-play
+//                  screens), placeMusic (while everyone hides their ships), battle (during the battle).
 //                  If intro and placeMusic are the same file, it plays on from one screen to the next.
 //                  config.json -> "musicVolume" sets how loud each is: 0 to 1
 // winner: files only. The winner screen always plays the shared crowd cheer (shared/config.json
 // "fanfare"); a "winner" song plays along with it.
-import { getCtx, isMuted, tone } from '../../shared/sounds.js';
+import { getCtx, isMuted, playFile, tone } from '../../shared/sounds.js';
 import config from './config.json';
 
 let hiss = null;
@@ -103,30 +103,22 @@ export function parseSound(spec) {
   return { url, start, end: end != null && end > start ? end : null };
 }
 
-function makeAudio(spec, loop = false) {
+function makeAudio(spec) {
   const { url, start, end } = parseSound(spec);
   const audio = new Audio(url);
-  const sliced = start > 0 || end != null;
-  audio.loop = loop && !sliced;
   if (start) {
     const seek = () => (audio.currentTime = start);
     if (audio.readyState >= 1) seek();
     else audio.addEventListener('loadedmetadata', seek, { once: true });
   }
-  let timer = null;
-  // The end of the part: stop, or go around again.
-  const atEnd = () => {
-    if (!loop) return audio.pause();
-    audio.currentTime = start;
-    audio.play().catch(() => {});
-  };
   if (end != null) {
+    let timer = null;
     audio.addEventListener('playing', () => {
       clearTimeout(timer);
-      timer = setTimeout(() => !audio.paused && atEnd(), Math.max(0, (end - audio.currentTime) * 1000));
+      timer = setTimeout(() => audio.pause(), Math.max(0, (end - audio.currentTime) * 1000));
     });
     audio.addEventListener('pause', () => clearTimeout(timer));
-  } else if (loop && sliced) audio.addEventListener('ended', atEnd);
+  }
   return audio;
 }
 
@@ -141,12 +133,12 @@ export function playShip(name, delay = 0) {
 
 export const sameSong = (a, b) => Boolean(config.sounds?.[a]) && config.sounds[a] === config.sounds?.[b];
 
-// Music from a file, on a loop (or once). Returns a stop function. Does nothing without a file.
-export function loopShip(name, { once = false } = {}) {
+// Music from a file, on a loop. Returns a stop function. Does nothing without a file.
+export function loopShip(name) {
   const url = config.sounds?.[name];
   if (!url || isMuted()) return () => {};
   let stopped = false;
-  const audio = makeAudio(url, !once);
+  const audio = playFile(url, true);
   audio.volume = Math.min(1, Math.max(0, config.musicVolume?.[name] ?? 1));
   // Browsers block sound until somebody clicks or types: try again then.
   const events = ['pointerdown', 'keydown'];

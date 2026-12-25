@@ -3,10 +3,10 @@
 // e.g. "right": "/sounds/pyramid/ding.mp3". Add #t=START,END (in seconds) to play just that part.
 //
 // When each one plays is listed in README.md. Music (intro, pickMusic, think, circleMusic, winner) is silent
-// without a file. config.json -> "musicVolume" sets how loud each file is, 0 to 1. winner is the outro: it plays
-// along with the shared crowd cheer and fireworks. At full volume those drown it out, so "musicVolume" has
-// a "cheer" and a "fireworks" too.
-import { isMuted, tone } from '../../shared/sounds.js';
+// without a file, and all but winner starts over when it ends. config.json -> "musicVolume" sets how loud each
+// file is, 0 to 1. winner is the outro: it plays along with the shared crowd cheer and fireworks. At full volume
+// those drown it out, so "musicVolume" has a "cheer" and a "fireworks" too.
+import { isMuted, playFile, tone } from '../../shared/sounds.js';
 import { config } from './content.js';
 
 const notes = (list, gap, opts) => list.forEach((midi, i) => tone({ midi, start: i * gap, ...opts }));
@@ -55,24 +55,15 @@ function parseSound(spec) {
   return { url, start, end: end != null && end > start ? end : null };
 }
 
-// loop: start over at the end, of the file or of the part.
-function makeAudio(spec, loop = false) {
+function makeAudio(spec) {
   const { url, start, end } = parseSound(spec);
   const audio = new Audio(url);
-  const whole = !start && end == null;
-  audio.loop = loop && whole;
-  const seek = () => (audio.currentTime = start);
   if (start) {
+    const seek = () => (audio.currentTime = start);
     if (audio.readyState >= 1) seek();
     else audio.addEventListener('loadedmetadata', seek, { once: true });
   }
-  const atEnd = () => {
-    if (!loop) return audio.pause();
-    seek();
-    audio.play().catch(() => {});
-  };
-  if (end != null) audio.addEventListener('timeupdate', () => !audio.paused && audio.currentTime >= end && atEnd());
-  if (loop && !whole) audio.addEventListener('ended', atEnd);
+  if (end != null) audio.addEventListener('timeupdate', () => audio.currentTime >= end && audio.pause());
   return audio;
 }
 
@@ -97,7 +88,7 @@ export function loopPyramid(name, { once = false } = {}) {
   const spec = config.sounds?.[name];
   if (!spec || isMuted()) return () => {};
   let stopped = false;
-  const audio = makeAudio(spec, !once);
+  const audio = once ? makeAudio(spec) : playFile(spec, true);
   audio.volume = volumeOf(name);
   // Browsers only allow sound after a click or a key, so try again then.
   const events = ['pointerdown', 'keydown'];

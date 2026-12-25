@@ -269,7 +269,7 @@ export default function PyramidApp() {
   else if (phase === 'pick' || phase === 'ready') music = 'pickMusic';
   else if (endsAt) music = game.run.kind === 'circle' ? 'circleMusic' : 'think';
   else if (phase === 'over' && !oldWinner) music = 'winner';
-  useEffect(() => (music ? loopPyramid(music, { once: music === 'intro' || music === 'winner' }) : undefined), [music, muted]);
+  useEffect(() => (music ? loopPyramid(music, { once: music === 'winner' }) : undefined), [music, muted]);
 
   const toggleMute = () => {
     setMuted(!muted);
