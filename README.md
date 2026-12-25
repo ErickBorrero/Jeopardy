@@ -54,6 +54,8 @@ What they check (`tests/`):
 | File | What must always be true |
 | --- | --- |
 | `feud-fast-money.test.jsx` | Going to Fast Money from any point of a round works (it crashed the TV during a face-off) |
+| `feud-turns.test.jsx` | In Family Feud the two players facing off stay the same when a phone goes to sleep, their buzz counts the moment the question appears, and turns go down each team's list |
+| `feud-answers.test.jsx` | Fast Money's answers can be typed on the host's phone, or heard by its microphone, each with its own question, and nothing is revealed before the host has checked them |
 | `sheet.test.js`, `live/sheet.test.js`, `sheet-rules.js` | The games use every row of the sheet (Google left out number answers and Fastest Finger rows, and the game skipped them silently) |
 | `spanish-phones.test.jsx` | A Spanish phone is all in Spanish, answers in the same order as in English, and no phone is sent an answer before the TV shows it |
 | `spanish-text.test.js` | Every built-in question, card and phone button has its Spanish |
@@ -134,8 +136,9 @@ shared/                 what the games have in common
   sheet.js, csv.js      reading the Google Sheet
   sounds.js             mute, built-in tones, shared sounds
   time.js, format.js    clocks and money
-  match.js              is a typed answer right? (solo Jeopardy and Family Feud)
+  match.js              is a typed answer right? (solo Jeopardy and Family Feud), and is it the same player?
   play.js               playing right on a phone (`&play=phone`)
+  awake.js              keeps a phone's screen on, so it doesn't drop off the TV
   start3d.js            for the 3D games: a browser that won't draw 3D, graphics that crash, and giving the memory back
   painted.js            for the 3D games: textures that survive a graphics crash
   components/           menu, phones panel, team picker, How to play, winner celebration, the phone start screen
@@ -143,7 +146,7 @@ shared/                 what the games have in common
     host.js             the TV's side
     PhoneEntry.jsx      what a player's phone opens: joining, the Jeopardy / Feud buzzer, or the game's own phone screen
     spanish.jsx         Spanish for the phones
-    useHostRemote.js    the host remote's side
+    useHostRemote.js    the host remote's side, and its microphone
 public/sounds/<game>/   sound files
 tests/                  the checks that run before every deploy
 ```

@@ -126,3 +126,17 @@ export function playFeudIntro() {
     }, 50);
   };
 }
+
+// Winning: the fanfare (cheering) and the intro song start together, and the song
+// loops until the screen is left. If the song is already going (from a Fast Money
+// win), it just keeps going, with no second fanfare. Returns a stop function.
+export function celebrate() {
+  if (!config.sounds?.intro) {
+    playFeud('fanfare');
+    return () => {};
+  }
+  const fresh = !feudIntroPlaying();
+  const stop = playFeudIntro();
+  if (fresh) playFeud('fanfare');
+  return stop;
+}

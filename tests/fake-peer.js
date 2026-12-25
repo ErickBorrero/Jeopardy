@@ -45,6 +45,25 @@ class Conn extends Emitter {
   }
 }
 
+// A phone sending its microphone's sound to the TV.
+class Call extends Emitter {
+  constructor(peer, sound) {
+    super();
+    Object.assign(this, { peer, sound, open: true });
+  }
+  answer() {
+    setTimeout(() => this.open && this.emit('stream', this.sound), 0);
+  }
+  close() {
+    if (!this.open) return;
+    this.open = this.other.open = false;
+    setTimeout(() => {
+      this.emit('close');
+      this.other.emit('close');
+    }, 0);
+  }
+}
+
 export class FakePeer extends Emitter {
   constructor(id) {
     super();
@@ -56,8 +75,8 @@ export class FakePeer extends Emitter {
     const id = `c${++n}`;
     const mine = new Conn(id);
     const theirs = new Conn(id);
-    mine.other = theirs;
-    theirs.other = mine;
+    Object.assign(mine, { other: theirs, peer: to });
+    Object.assign(theirs, { other: mine, peer: this.id });
     lines.push(mine);
     setTimeout(() => {
       const tv = peers.get(to);
@@ -67,6 +86,14 @@ export class FakePeer extends Emitter {
       theirs.emit('open');
       mine.emit('open');
     }, 0);
+    return mine;
+  }
+  call(to, sound) {
+    const mine = new Call(to);
+    const theirs = new Call(this.id, sound);
+    mine.other = theirs;
+    theirs.other = mine;
+    setTimeout(() => peers.get(to)?.emit('call', theirs), 0);
     return mine;
   }
   reconnect() {}

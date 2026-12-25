@@ -1,7 +1,7 @@
 // Is a typed answer right? Used when a game is played solo and there's no host to judge.
 // Capitals, accents, punctuation, "the" and small typos don't matter.
 
-const plain = (s) =>
+export const plain = (s) =>
   String(s ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -17,6 +17,10 @@ const words = (s) => {
   const big = all.filter((w) => !SMALL.has(w));
   return big.length ? big : all;
 };
+
+// The same player's name, however it was typed.
+const key = (name) => String(name ?? '').trim().toLowerCase();
+export const samePlayer = (a, b) => key(a) !== '' && key(a) === key(b);
 
 // Letters to add, drop, change or swap to get from one word to the other.
 export function distance(a, b) {

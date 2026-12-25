@@ -1,6 +1,7 @@
 // Family Feud rules, as plain functions: reduce(state, action) -> new state.
 // Kept separate from the screens so the rules are easy to read and change.
 import { config } from './content.js';
+import { samePlayer } from '../../shared/match.js';
 
 export const FAST_COUNT = 5;
 
@@ -11,21 +12,85 @@ export function multiplier(roundNum) {
 
 const total = (answers, revealed) => answers.reduce((n, a, i) => n + (revealed[i] ? a.points : 0), 0);
 
+// ---- whose turn it is ----
+// team.members: the team's players, in the order they take turns. team.out: the ones sitting out for now.
+// The order belongs to the game, not to the phones that happen to be connected: a phone that goes to sleep
+// keeps its player's place.
+const has = (list, name) => (list ?? []).some((n) => samePlayer(n, name));
+export const isOut = (team, name) => has(team.out, name);
+export const lineup = (team) => (team.members ?? []).filter((m) => !isOut(team, m));
+
+// Next in line after `name`: the first player if nobody has gone yet, null if the team has no names.
+export function playerAfter(team, name) {
+  const all = team.members ?? [];
+  const at = all.findIndex((m) => samePlayer(m, name));
+  for (let k = 1; k <= all.length; k++) {
+    const m = all[(at + k) % all.length];
+    if (!isOut(team, m)) return m;
+  }
+  return null;
+}
+// `n` places further down the line. '*': anyone on the team, so no name.
+const further = (team, name, n) => (n > 0 ? further(team, playerAfter(team, name), n - 1) : name === '*' ? null : name ?? null);
+
+// Whoever faced off this round has had their go (team.faced); the next round's face-off goes on from there.
+const facedOff = ({ stage, teams, facers }) => (stage === 'ready' ? teams : teams.map((t, i) => (facers?.[i] && facers[i] !== '*' ? { ...t, faced: facers[i] } : t)));
+
+// The face-off once somebody has buzzed in: who answers now ({ team, name }), or which team won it ({ won }).
+// Whoever buzzed answers first, then the other player. The top answer wins on the spot, otherwise the better
+// one of the two. If neither is on the board, the next in line on each team get a try.
+export function faceoffNow({ stage, first, firstName, said = [], facers, teams }) {
+  if (stage !== 'faceoff' || first == null) return null;
+  const teamOf = (k) => (k % 2 ? 1 - first : first);
+  let best = -1;
+  said.forEach((a, k) => a >= 0 && (best < 0 || a < said[best]) && (best = k));
+  if (best >= 0 && (said[best] === 0 || said.length % 2 === 0)) return { won: teamOf(best) };
+  const team = teamOf(said.length);
+  const name = further(teams[team], facers?.[team], Math.floor(said.length / 2));
+  // "Anyone on the team": then it's whoever buzzed.
+  return { team, name: name ?? (said.length ? null : firstName ?? null) };
+}
+
+// A team starts playing: next in line after its last player in the face-off.
+function firstTurn({ first, said = [], facers, teams }, team) {
+  const answers = first == null ? 1 : Math.ceil((said.length - (team === first ? 0 : 1)) / 2);
+  return playerAfter(teams[team], further(teams[team], facers?.[team], answers - 1) ?? teams[team].faced);
+}
+const nextTurn = (state) => playerAfter(state.teams[state.control], state.turn);
+
+// `name` can't go right now: `to` takes their place wherever they were up.
+function handOver(state, team, name, to) {
+  if (state.phase !== 'round') return state;
+  const facers = state.stage === 'ready' ? state.facers?.map((f, i) => (i === team && samePlayer(f, name) ? to : f)) : state.facers;
+  return { ...state, facers, turn: state.control === team && samePlayer(state.turn, name) ? to : state.turn };
+}
+// Names can arrive late (a phone that picks its team once the game is on): they take the places nobody had.
+function fillIn(state) {
+  if (state.phase !== 'round') return state;
+  if (state.stage === 'ready') return { ...state, facers: state.teams.map((t, i) => state.facers?.[i] ?? playerAfter(t, t.faced)) };
+  return state.stage === 'play' && !state.turn ? { ...state, turn: firstTurn(state, state.control) } : state;
+}
+
 function newRound(state, roundNum) {
   const [q, ...queue] = state.queue;
   if (!q) return finishGame(state); // out of questions
+  const teams = facedOff(state);
   return {
     ...state,
     phase: 'round',
     queue,
     roundNum,
     q,
+    teams,
     revealed: q.answers.map(() => false),
     // ready: the face-off players come up, question still hidden | faceoff: question shown, buzz in
     stage: 'ready', // ready | faceoff | play | steal | done
-    // Who faces off for each team: null = take turns through the team's phones,
-    // '*' = anyone on the team, otherwise a player's name.
-    facers: [null, null],
+    // Who faces off for each team: a player's name, '*' for anyone on the team, or null (no names yet).
+    facers: teams.map((t) => playerAfter(t, t.faced)),
+    first: null, // the team that buzzed in, and the player's name if their phone said so
+    firstName: null,
+    said: [], // the answers in the face-off, in order: which one on the board, or -1 for none of them
+    turn: null, // who answers now, while a team is playing
     strikes: 0,
     control: null,
     bank: 0,
@@ -44,6 +109,7 @@ function award(state, team) {
   return {
     ...state,
     stage: 'done',
+    turn: null,
     roundWinner: team,
     awarded: points,
     teams: state.teams.map((t, i) => (i === team ? { ...t, score: t.score + points } : t)),
@@ -54,7 +120,7 @@ export function leader(teams) {
   return teams[0].score >= teams[1].score ? 0 : 1;
 }
 
-// members: the phones the host put on each team, e.g. [['Mom', 'Sam'], ['Dad']].
+// members: the players the host put on each team, e.g. [['Mom', 'Sam'], ['Dad']].
 export function startGame({ names, members = null, target, fastMoney, rounds, fast }) {
   return newRound(
     {
@@ -70,23 +136,28 @@ export function startGame({ names, members = null, target, fastMoney, rounds, fa
 }
 
 function revealAnswer(state, i) {
-  if (state.phase !== 'round' || state.stage === 'ready' || i < 0 || i >= state.q.answers.length || state.revealed[i]) return state;
+  if (state.phase !== 'round' || state.stage === 'ready' || !state.q.answers[i] || state.revealed[i]) return state;
   const revealed = state.revealed.map((r, idx) => r || idx === i);
   const s = { ...state, revealed };
   if (state.stage === 'done') return s; // showing what nobody guessed: no points
   s.bank = total(state.q.answers, revealed);
+  if (state.stage === 'faceoff') s.said = [...(state.said ?? []), i];
   if (state.stage === 'steal') return award(s, 1 - state.control);
-  if (state.stage === 'play' && revealed.every(Boolean)) return award(s, state.control);
+  if (state.stage === 'play') {
+    if (revealed.every(Boolean)) return award(s, state.control);
+    s.turn = nextTurn(state);
+  }
   return s;
 }
 
 function strike(state) {
   if (state.phase !== 'round' || state.stage === 'done' || state.stage === 'ready') return state;
   const id = (state.flash?.id ?? 0) + 1;
-  if (state.stage === 'faceoff') return { ...state, flash: { id, count: 1 } };
+  if (state.stage === 'faceoff') return { ...state, said: [...(state.said ?? []), -1], flash: { id, count: 1 } };
   if (state.stage === 'steal') return { ...award(state, state.control), flash: { id, count: 1 } };
   const strikes = state.strikes + 1;
-  return { ...state, strikes, flash: { id, count: strikes }, stage: strikes >= 3 ? 'steal' : 'play' };
+  const out = strikes >= 3;
+  return { ...state, strikes, flash: { id, count: strikes }, stage: out ? 'steal' : 'play', turn: out ? null : nextTurn(state) };
 }
 
 function next(state) {
@@ -99,18 +170,30 @@ function next(state) {
 }
 
 // ---- Fast Money ----
+// Nobody has to type while the clock runs. What a player says can be heard by a microphone (ears.js), typed on the
+// TV as they go, or filled in afterwards: the "check" step comes before anything is revealed.
 
-const emptyAnswers = () => Array.from({ length: FAST_COUNT }, () => ({ text: '', points: null, shown: false, done: false }));
+export const fastSeconds = (player) => config.fastMoneySeconds?.[player] ?? (player ? 25 : 20);
+
+// by: 'hand' (typed, which always wins) or 'mic'. tries: goes up when they have to say something else, so words
+// that were heard for an earlier try, and arrive late, don't count.
+const emptyAnswers = () => Array.from({ length: FAST_COUNT }, () => ({ text: '', by: null, tries: 0, points: null, shown: false, done: false }));
+const again = (a) => ({ ...a, text: '', by: null, tries: (a.tries ?? 0) + 1 });
 
 function startFast(state, team) {
+  const teams = facedOff(state);
+  const one = playerAfter(teams[team], teams[team].faced);
+  const two = playerAfter(teams[team], one);
   return {
     ...state,
+    teams,
     phase: 'fast',
     fast: {
       team,
+      players: [one, samePlayer(one, two) ? null : two], // the next two in line, unless the host picks others
       questions: state.fastPool.slice(0, FAST_COUNT),
       player: 0,
-      step: 'ready', // ready | answering | reveal | done
+      step: 'ready', // ready | answering | check | reveal | done
       idx: 0,
       endsAt: null,
       answers: [emptyAnswers(), emptyAnswers()],
@@ -138,26 +221,59 @@ function fast(state, action) {
     ...state,
     fast: { ...f, ...extra, answers: f.answers.map((a, p) => (p === f.player ? list : a)) },
   });
+  const edit = (i, change, extra) => setMine(mine.map((a, k) => (k === i ? change(a) : a)), extra);
+  // Words can come in while the clock runs and until the answers are checked.
+  const open = ['answering', 'check'].includes(f.step);
+  // action.i: the question a button was pressed on, so pressing it twice doesn't skip one.
+  const asking = f.step === 'answering' && (action.i == null || action.i === f.idx);
 
   switch (action.type) {
-    case 'fastStart': {
+    // Who plays, until their clock starts. Picking the other player swaps the two.
+    case 'fastPlayer': {
+      const { player: p, name } = action;
+      if (f.step !== 'ready' || ![0, 1].includes(p) || p < f.player) return state;
+      const players = [...(f.players ?? [null, null])];
+      if (samePlayer(players[1 - p], name)) {
+        if (f.player === 1) return state; // the first one has already played
+        players[1 - p] = players[p];
+      }
+      players[p] = name || null;
+      return { ...state, fast: { ...f, players } };
+    }
+    case 'fastStart':
       if (f.step !== 'ready') return state;
-      const secs = config.fastMoneySeconds?.[f.player] ?? (f.player ? 25 : 20);
-      return { ...state, fast: { ...f, step: 'answering', idx: 0, endsAt: Date.now() + secs * 1000 } };
+      return { ...state, fast: { ...f, step: 'answering', idx: 0, endsAt: Date.now() + fastSeconds(f.player) * 1000 } };
+    case 'fastType': {
+      if (!open || !mine[action.i]) return state;
+      const text = String(action.text ?? '').trimStart().slice(0, 60);
+      return edit(action.i, (a) => ({ ...a, text, by: text || f.step === 'check' ? 'hand' : null }));
     }
+    case 'fastHeard': {
+      const a = mine[action.i];
+      if (!open || !a || action.player !== f.player || a.by === 'hand' || (a.tries ?? 0) !== action.tries || a.text === action.text) return state;
+      return edit(action.i, (x) => ({ ...x, text: action.text, by: 'mic' }));
+    }
+    // They've answered (whether or not anybody got it down): on to the next question.
     case 'fastAnswer': {
-      if (f.step !== 'answering') return state;
-      const list = mine.map((a, i) => (i === f.idx ? { ...a, text: String(action.text ?? '').trim(), done: true } : a));
+      if (!asking) return state;
+      const list = mine.map((a, i) => (i === f.idx ? { ...a, done: true } : a));
       const idx = nextOpen(list, f.idx);
-      return setMine(list, idx < 0 ? { step: 'reveal', idx: 0, endsAt: null } : { idx });
+      return setMine(list, idx < 0 ? { step: 'check', idx: 0, endsAt: null } : { idx });
     }
+    // "Pass": come back to it if there's time.
     case 'fastPass': {
-      if (f.step !== 'answering') return state;
+      if (!asking) return state;
       const idx = nextOpen(mine, f.idx);
-      return idx < 0 ? state : { ...state, fast: { ...f, idx } };
+      return edit(f.idx, again, idx < 0 ? {} : { idx });
     }
+    // Player 2 said what player 1 said: something else, please.
+    case 'fastDuplicate':
+      return asking ? edit(f.idx, again) : state;
     case 'fastTimeUp':
-      return f.step === 'answering' ? { ...state, fast: { ...f, step: 'reveal', idx: 0, endsAt: null } } : state;
+      return f.step === 'answering' ? { ...state, fast: { ...f, step: 'check', idx: 0, endsAt: null } } : state;
+    // The answers are right: start revealing them.
+    case 'fastReveal':
+      return f.step === 'check' ? setMine(mine.map((a) => ({ ...a, text: a.text.trim() })), { step: 'reveal' }) : state;
     case 'fastShow':
       if (f.step !== 'reveal') return state;
       return setMine(mine.map((a, i) => (i === action.i ? { ...a, shown: true } : a)));
@@ -184,21 +300,57 @@ export function reduce(state, action) {
     // Face-off: choose who comes up for a team (before the question is shown).
     case 'facer':
       if (state.phase !== 'round' || state.stage !== 'ready' || ![0, 1].includes(action.team)) return state;
-      return { ...state, facers: (state.facers ?? [null, null]).map((f, i) => (i === action.team ? action.name ?? null : f)) };
+      return { ...state, facers: state.teams.map((t, i) => (i === action.team ? action.name || playerAfter(t, t.faced) : state.facers?.[i] ?? null)) };
     // Players are up front: show the question (buzzing opens with it).
     case 'startFaceoff':
       if (state.phase !== 'round' || state.stage !== 'ready') return state;
       return { ...state, stage: 'faceoff', faceoffNum: (state.faceoffNum ?? 0) + 1 };
+    // A phone buzzed in.
+    case 'buzzed':
+      if (state.phase !== 'round' || state.stage !== 'faceoff' || state.first != null || ![0, 1].includes(action.team)) return state;
+      return { ...state, first: action.team, firstName: action.name || null, said: [] };
+    // That buzz didn't count: open it again for both players.
+    case 'reopen':
+      if (state.phase !== 'round' || state.stage !== 'faceoff') return state;
+      return { ...state, first: null, firstName: null, said: [], faceoffNum: (state.faceoffNum ?? 0) + 1 };
     case 'play':
       if (state.phase !== 'round' || !['ready', 'faceoff', 'play'].includes(state.stage) || ![0, 1].includes(action.team)) return state;
-      return { ...state, stage: 'play', control: action.team };
+      if (state.stage === 'play' && state.control === action.team) return state;
+      return { ...state, stage: 'play', control: action.team, turn: firstTurn(state, action.team) };
+    // Whoever's turn it is can't go: on to the next one.
+    case 'skip': {
+      if (state.phase !== 'round' || state.stage !== 'play' || (action.name && !samePlayer(action.name, state.turn))) return state;
+      const turn = nextTurn(state);
+      return turn && !samePlayer(turn, state.turn) ? { ...state, turn } : state;
+    }
+    // Somebody joins a team, at the end of its line (and leaves the other team's).
+    case 'join': {
+      const { team } = action;
+      const name = (action.name || '').trim();
+      if (!name || !state.teams[team] || has(state.teams[team].members, name)) return state;
+      const without = (list) => (list ?? []).filter((n) => !samePlayer(n, name));
+      const teams = state.teams.map((t, i) => (i === team ? { ...t, members: [...(t.members ?? []), name] } : { ...t, members: without(t.members), out: without(t.out) }));
+      const heir = playerAfter(state.teams[1 - team], name);
+      return fillIn(handOver({ ...state, teams }, 1 - team, name, samePlayer(heir, name) ? null : heir));
+    }
+    // Somebody sits out for a while, or is back. If they were up, the next in line goes.
+    case 'sit': {
+      const t = state.teams[action.team];
+      const name = t?.members?.find((m) => samePlayer(m, action.name));
+      if (!name || isOut(t, name) === Boolean(action.out)) return state;
+      const now = { ...t, out: action.out ? [...(t.out ?? []), name] : t.out.filter((n) => !samePlayer(n, name)) };
+      const s = { ...state, teams: state.teams.map((x, i) => (i === action.team ? now : x)) };
+      return fillIn(action.out ? handOver(s, action.team, name, playerAfter(now, name)) : s);
+    }
     case 'next':
       return next(state);
-    case 'swapQuestion':
+    case 'swapQuestion': {
       // Don't like this one? Only before anything is revealed.
       if (state.phase !== 'round' || !['ready', 'faceoff'].includes(state.stage) || state.revealed.some(Boolean)) return state;
-      // Keep the face-off players; a swap before the reveal stays hidden.
-      return { ...newRound({ ...state, queue: [...state.queue, state.q] }, state.roundNum), facers: state.facers, stage: state.stage === 'faceoff' ? 'faceoff' : 'ready' };
+      // Keep the face-off players; a swap before the reveal stays hidden. Otherwise buzzing opens for the new one.
+      const s = { ...newRound({ ...state, queue: [...state.queue, state.q] }, state.roundNum), teams: state.teams, facers: state.facers };
+      return state.stage === 'faceoff' ? { ...s, stage: 'faceoff', faceoffNum: (state.faceoffNum ?? 0) + 1 } : s;
+    }
     case 'adjust':
       return { ...state, teams: state.teams.map((t, i) => (i === action.team ? { ...t, score: t.score + action.delta } : t)) };
     case 'endGame':

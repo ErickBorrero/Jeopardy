@@ -35,7 +35,7 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
 .feud-stage { display: flex; gap: 1rem; align-items: stretch; justify-content: center; width: 100%; max-width: 1400px; }
 .feud-center { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; max-width: 980px; }
 .feud-bank {
-  font-family: Impact, sans-serif; font-size: clamp(2rem, 5vw, 3.6rem); color: #fff; min-width: 7rem; text-align: center;
+  font-family: Impact, sans-serif; font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: #fff; min-width: 7rem; text-align: center;
   background: var(--feud-board); border: 4px solid var(--feud-gold); border-radius: 10px; padding: 0 1rem; text-shadow: 2px 2px 0 #000;
 }
 .feud-bank small { font-size: 0.4em; opacity: 0.8; }
@@ -76,11 +76,40 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
 .feud-strikes { display: flex; gap: 0.25rem; font-size: 1.6rem; font-weight: 900; }
 .feud-strikes span { color: rgba(255, 255, 255, 0.15); }
 .feud-strikes span.on { color: #ff3b30; text-shadow: 0 0 8px #ff3b30; }
-.feud-steal { font-family: Impact, sans-serif; font-size: 1.5rem; color: #ff6b6b; }
 
-.feud-hint { margin: 0; font-size: clamp(1rem, 1.8vw, 1.4rem); font-weight: 600; text-align: center; min-height: 1.5em; }
-.feud-hint.steal { color: #ff8b8b; }
-.feud-hint.done { color: var(--feud-gold); font-family: Impact, sans-serif; font-size: clamp(1.6rem, 3vw, 2.4rem); letter-spacing: 0.04em; }
+/* Everybody on the team, in the order they take turns. A click: they sit out for a while. */
+.feud-line { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 0.2rem; }
+.feud-player {
+  width: 100%; font: inherit; font-weight: 700; font-size: clamp(0.95rem, 1.4vw, 1.25rem); color: #fff; cursor: pointer; overflow-wrap: anywhere;
+  padding: 0.2rem 0.4rem; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.1);
+}
+.feud-player:hover { background: rgba(255, 255, 255, 0.25); }
+.feud-player small { display: block; font-size: 0.65em; line-height: 1; opacity: 0.8; }
+.feud-player.next { box-shadow: inset 0 0 0 2px var(--feud-gold); }
+.feud-player.up { background: var(--feud-gold); color: #2a1a00; font-size: clamp(1.15rem, 1.9vw, 1.7rem); }
+.feud-player.out { opacity: 0.45; text-decoration: line-through; }
+
+/* Who has to do something right now */
+.feud-now { width: 100%; text-align: center; padding: 0.35rem 1rem 0.45rem; border-radius: 12px; background: rgba(0, 0, 0, 0.45); }
+.feud-now-main { font-family: Impact, 'Arial Narrow Bold', sans-serif; font-size: clamp(1.8rem, 4vw, 3.4rem); line-height: 1.1; letter-spacing: 0.03em; color: var(--feud-gold); text-shadow: 3px 3px 0 #000; overflow-wrap: anywhere; }
+.feud-now-sub { font-weight: 700; font-size: clamp(1rem, 1.7vw, 1.4rem); min-height: 1.3em; }
+.feud-now.steal { background: #a3121b; }
+.feud-now.steal .feud-now-main { color: #fff; }
+
+/* The two players coming up for the face-off */
+.feud-faces { flex-direction: row; align-items: stretch; justify-content: center; gap: clamp(0.5rem, 1.5vw, 1.5rem); }
+.feud-face {
+  flex: 1 1 0; min-width: 0; min-height: min(42vh, 22rem); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem; text-align: center;
+  padding: 1rem 0.8rem; border-radius: 18px; border: 6px solid var(--feud-gold); background: linear-gradient(#2546e8, var(--feud-board) 60%, #081c7a);
+}
+.feud-face.here { border-color: #4cd964; box-shadow: 0 0 30px rgba(76, 217, 100, 0.6); }
+.feud-face-team { font-weight: 800; font-size: clamp(1rem, 1.8vw, 1.6rem); opacity: 0.9; }
+.feud-face-name { font-family: Impact, 'Arial Narrow Bold', sans-serif; font-size: clamp(2.6rem, 7vw, 6rem); line-height: 1; letter-spacing: 0.02em; text-shadow: 4px 4px 0 #000; overflow-wrap: anywhere; }
+.feud-face-phone { font-weight: 700; font-size: clamp(0.95rem, 1.5vw, 1.25rem); min-height: 2.4em; display: grid; place-items: center; }
+.feud-face.here .feud-face-phone { color: #7ff0a4; font-size: clamp(1.2rem, 2vw, 1.7rem); }
+.feud-face-pick { font-size: 0.9rem; opacity: 0.9; }
+.feud-face-pick select, .fm-player select { font: inherit; padding: 0.2rem 0.4rem; border-radius: 6px; max-width: 100%; margin-left: 0.3rem; }
+.feud-vs { align-self: center; font-family: Impact, sans-serif; font-size: clamp(1.8rem, 4vw, 3.4rem); color: var(--feud-gold); text-shadow: 3px 3px 0 #000; }
 .feud-controls .btn { font-size: 1rem; }
 
 .strike-flash {
@@ -138,12 +167,24 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
 .fm-total span { color: var(--feud-gold); background: var(--feud-board); border: 4px solid var(--feud-gold); border-radius: 8px; padding: 0 0.8rem; margin-left: 0.5rem; }
 .fm-picker { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; background: rgba(0, 0, 0, 0.35); border-radius: 10px; padding: 0.8rem 1rem; max-width: 1000px; }
 .fm-picker .btn b { color: var(--feud-gold); margin-left: 0.4rem; }
+.fm-picker .btn.match, .remote-answer.match { box-shadow: 0 0 0 4px var(--feud-gold); }
+.fm-names { font-weight: 800; text-align: center; color: var(--feud-gold); }
+.fm-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; }
+.fm-player { padding: 0.5rem 0.9rem; border-radius: 10px; background: rgba(0, 0, 0, 0.35); border: 3px solid transparent; font-weight: 700; }
+.fm-player.now { border-color: var(--feud-gold); }
+.fm-player b { margin-left: 0.5rem; color: var(--feud-gold); }
+.fm-ears { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin: 0; padding: 0.5rem 0.9rem; border-radius: 10px; background: rgba(0, 0, 0, 0.35); }
+.fm-ears.on { border: 2px solid #4cd964; }
+.fm-ears-heard { font-weight: 800; color: #7ff0a4; }
+.fm-ears-problem, .remote-problem { font-weight: 700; color: #ffb3b3; }
+.fm-check { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; width: min(1000px, 100%); }
+.fm-check-row { width: 100%; display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 1rem; font-weight: 700; font-size: 1.15rem; }
+.fm-check-row .fm-input { width: 100%; font-size: 1.3rem; }
 .fm-result { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
 
 /* Host remote (phone) */
 .phone.remote { justify-content: flex-start; gap: 0.7rem; padding-top: 0.8rem; }
 .remote-head { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; font-weight: 700; font-size: 0.9rem; opacity: 0.9; }
-.remote-title { font-size: 2.4rem; }
 .remote-status { font-weight: 700; color: var(--feud-gold); text-align: center; }
 .remote-q { font-size: 1.25rem; font-weight: 800; text-align: center; }
 .remote-answers { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 0.4rem; }
@@ -151,6 +192,7 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
   width: 100%; font: inherit; font-size: 1.1rem; font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center;
   padding: 0.75rem 0.9rem; border-radius: 8px; border: 2px solid #4d6cff; background: var(--feud-board); cursor: pointer;
 }
+.remote-answer > span { text-align: left; }
 .remote-answer b { color: var(--feud-gold); }
 .remote-answer.revealed { opacity: 0.4; text-decoration: line-through; }
 .remote-answer.static { cursor: default; }
@@ -168,14 +210,7 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
 .remote-scored { color: var(--feud-gold); font-weight: 800; }
 .remote-answer.matched { border-color: var(--feud-gold); background: rgba(255, 210, 74, 0.25); }
 
-/* Face-off: the question stays hidden until the two players are up front */
-.feud-faceoff-title { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; letter-spacing: 0.08em; font-size: clamp(2rem, 5vw, 3.6rem); }
-.feud-faceoff-title small { font-size: 0.45em; letter-spacing: 0.02em; }
-.feud-faceoff-title small span { color: var(--feud-gold); margin: 0 0.3em; }
-.feud-facer { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: 0.95rem; font-weight: 700; }
-.feud-facer select { font: inherit; font-weight: 400; padding: 0.15rem 0.4rem; border-radius: 6px; max-width: 100%; }
-.remote-facer { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-weight: 700; }
-.remote-facer select { font: inherit; font-weight: 400; padding: 0.3rem; border-radius: 6px; max-width: 60%; }
+.feud-faceoff-title { letter-spacing: 0.08em; font-size: clamp(2rem, 5vw, 3.6rem); }
 
 /* ---- solo on a phone */
 .feud-app.fs-app { background: radial-gradient(ellipse at 50% -10%, rgba(255, 150, 40, 0.4), transparent 55%), linear-gradient(#3a1466, var(--feud-deep)); --gold: var(--feud-gold); }
@@ -203,3 +238,35 @@ kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius:
 
 /* The same answer in Spanish, for a player who answers in Spanish (host remote) */
 .remote-es { display: block; text-align: left; font-weight: 500; opacity: 0.75; }
+
+/* The host's phone: who's up, and running Fast Money */
+.remote-up { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(0, 0, 0, 0.4); text-align: center; }
+.remote-up b { font-size: 1.45rem; line-height: 1.15; color: var(--feud-gold); }
+.remote-two { display: flex; gap: 0.5rem; width: 100%; }
+.remote-two .btn { flex: 1 1 0; min-width: 0; }
+.remote-facer { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-weight: 700; text-align: left; }
+.remote-facer small { display: block; font-weight: 500; opacity: 0.8; }
+.remote-facer select { font: inherit; font-weight: 600; padding: 0.45rem; border-radius: 6px; max-width: 60%; }
+.remote-players { width: 100%; }
+.remote-players summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
+.remote-players .row { justify-content: flex-start; margin: 0.3rem 0 0.6rem; }
+.remote-players .btn.out { opacity: 0.55; }
+.remote-mic { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: rgba(0, 0, 0, 0.35); text-align: center; font-size: 0.95rem; }
+.remote-mic.on { box-shadow: inset 0 0 0 2px #4cd964; }
+.remote-heard { font-size: 1.1rem; font-weight: 800; color: #7ff0a4; }
+.remote-read { width: 100%; text-align: center; }
+.remote-read .remote-q { font-size: 1.5rem; margin-top: 0.3rem; }
+.remote-clock-row { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.remote-clock { font: 400 3.2rem / 1 Impact, sans-serif; color: var(--feud-gold); }
+.remote-clock.low { color: #ff8080; }
+.remote-fast-q { font-size: 1.75rem; line-height: 1.2; min-height: 3.6em; display: grid; place-items: center; }
+.remote-live { width: 100%; padding: 0.5rem 0.8rem; border-radius: 8px; background: rgba(0, 0, 0, 0.4); font-weight: 700; font-size: 1.2rem; text-align: center; overflow-wrap: anywhere; }
+.remote-live.same { background: #a3121b; }
+.remote-before { font-size: 1.1rem; }
+.remote-before b { color: var(--feud-gold); }
+.remote-next { width: 100%; min-height: 26vh; font-size: 2.6rem; }
+.remote-read + .remote-next { min-height: 5rem; font-size: 1.4rem; }
+.remote-check { width: 100%; display: flex; flex-direction: column; gap: 0.8rem; }
+.remote-check label { display: flex; flex-direction: column; gap: 0.25rem; text-align: left; font-weight: 600; }
+.remote-check input { font: inherit; font-size: 1.25rem; font-weight: 700; padding: 0.55rem 0.7rem; border-radius: 8px; border: 2px solid var(--feud-gold); background: #fff; color: #1a1a1a; }
+.remote-check small { opacity: 0.85; }

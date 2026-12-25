@@ -19,6 +19,7 @@ let state = {
   code: null,
   error: null,
   phones: [], // [{ id, team, name }]
+  sound: null, // what the host remote's microphone hears (a MediaStream), while it's on
   removed: [], // lowercased names the host took off the setup screen with ✕
   buzz: idleBuzz,
   wager: null, // Daily Double wager asked of a team's phones: { team, min, max, amount }
@@ -76,6 +77,7 @@ function emit(patch = {}) {
     ...patch,
     phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name, lang: langFor(c) })),
     remotes: [...conns.values()].filter((c) => c.role === 'host').length,
+    sound: [...conns.values()].findLast((c) => c.role === 'host' && c.sound)?.sound ?? null,
   };
   listeners.forEach((l) => l());
 }
@@ -214,7 +216,7 @@ function handle(id, msg) {
   } else if (msg.type === 'remote') {
     if (entry.role === 'host' && typeof msg.action === 'string') remoteListeners.forEach((l) => l(msg.action, msg.arg));
   } else if (msg.type === 'player') {
-    if (entry.team != null && typeof msg.action === 'string') playerListeners.forEach((l) => l(entry.team, msg.action, msg.arg));
+    if (entry.team != null && typeof msg.action === 'string') playerListeners.forEach((l) => l(entry.team, msg.action, msg.arg, entry.name));
   } else if (msg.type === 'join') {
     const t = msg.team;
     entry.name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 20) : '';
@@ -298,6 +300,21 @@ function connect(code, attempt) {
     conn.on('data', (msg) => handle(id, msg));
     conn.on('close', gone);
     conn.on('error', gone);
+  });
+  // A host remote can be the TV's microphone (Family Feud's Fast Money). Nobody else's call is answered.
+  p.on('call', (call) => {
+    const entry = [...conns.values()].find((c) => c.role === 'host' && c.conn.peer === call.peer);
+    if (!entry) return call.close();
+    call.on('stream', (sound) => {
+      Object.assign(entry, { sound, call });
+      emit();
+    });
+    call.on('close', () => {
+      if (entry.call !== call) return; // it called again in the meantime
+      entry.sound = null;
+      emit();
+    });
+    call.answer();
   });
   clearInterval(sweepTimer);
   sweepTimer = setInterval(sweep, 3000);
@@ -413,6 +430,10 @@ function openAfterDelay(buzz) {
 }
 
 export const openBuzzing = () => openAfterDelay(state.buzz);
+// Without the wait (Family Feud: the question coming up is the signal, for both players at once).
+export const openBuzzingNow = () => setBuzz({ ...idleBuzz, open: true });
+// Somebody buzzed in earlier (the TV was refreshed, or the host took a step back): show it again.
+export const showBuzz = (team, name) => setBuzz({ ...idleBuzz, winner: team, winnerName: name || null });
 
 // Who may buzz (Family Feud's face-off): { team index: player name } or null for anyone.
 // Names are shown on the phones, so each phone knows whether it's up.
@@ -526,7 +547,7 @@ export function sendLiveTo(team, data) {
   conns.forEach((c) => c.role !== 'host' && c.team === team && c.conn.open && c.conn.send({ type: 'live', data }));
 }
 
-// ...and from players' phones: callback(team, action, arg). The game decides what each player may do.
+// ...and from players' phones: callback(team, action, arg, name). The game decides what each player may do.
 export function onPlayer(callback) {
   playerListeners.add(callback);
   return () => playerListeners.delete(callback);

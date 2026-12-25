@@ -1,11 +1,20 @@
 // The host's phone: sees every answer and runs the Family Feud board.
 // Opened from the "Host remote" QR code (/?room=CODE&host=1).
+import { useEffect } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
+import { useAwake } from '../../shared/awake.js';
+import FastRemote from './FastRemote.jsx';
 import './feud.css';
 
 export default function HostRemote({ code }) {
-  const { status, info, buzz, press, reclaim } = useHostRemote(code);
+  const { status, info, buzz, press, send, mic, setMic, reclaim } = useHostRemote(code);
+  useAwake();
+  // The microphone is only for Fast Money.
+  const listening = mic !== 'off' && info != null && (info.phase !== 'fast' || info.step === 'done');
+  useEffect(() => {
+    if (listening) setMic(false);
+  }, [listening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status !== 'connected' || !info) return <RemoteWaiting className="phone remote" code={code} status={status} reclaim={reclaim} />;
 
@@ -17,144 +26,39 @@ export default function HostRemote({ code }) {
     </div>
   );
 
-  if (info.phase === 'setup' || !info.phase) {
+  if (info.phase === 'setup' || !info.phase || info.phase === 'over') {
     return (
       <div className="phone remote">
         {head}
-        <p className="phone-msg">Connected! Start the game on the TV. The answers will show up here.</p>
+        <p className="phone-msg">{info.phase === 'over' ? 'Game over! 🎉' : 'Connected! Start the game on the TV. The answers will show up here.'}</p>
       </div>
     );
   }
+  if (info.phase === 'fast') return <FastRemote info={info} press={press} send={send} mic={mic} setMic={setMic} head={head} />;
 
-  if (info.phase === 'fast' && info.review) {
-    return (
-      <div className="phone remote">
-        {head}
-        <div className="feud-logo remote-title">FAST MONEY</div>
-        <p className="muted">
-          Player {info.player + 1}'s answers. Tap "Show" to reveal it on the TV, then tap the matching survey answer.
-        </p>
-        {info.review.map((r, i) => (
-          <div key={i} className="remote-review">
-            <div className="remote-q">
-              {i + 1}. {r.question}
-            </div>
-            <div className="remote-said">
-              They said: <b>{r.said || '(nothing)'}</b>
-              {r.points != null ? (
-                <span className="remote-scored"> · {r.points} pts</span>
-              ) : (
-                !r.shown && (
-                  <button className="btn small" onClick={() => press('fastShow', i)}>
-                    Show on TV
-                  </button>
-                )
-              )}
-            </div>
-            <ol className="remote-answers">
-              {r.answers.map((a, k) => (
-                <li key={k}>
-                  <button
-                    className={`remote-answer ${r.points != null ? (r.points > 0 && a.points === r.points ? 'matched' : 'revealed') : ''}`}
-                    disabled={r.points != null || info.step !== 'reveal'}
-                    onClick={() => press('fastScore', { i, points: a.points })}
-                  >
-                    <span>
-                      {a.text}
-                      {a.es && <small className="remote-es">{a.es}</small>}
-                    </span>
-                    <b>{a.points}</b>
-                  </button>
-                </li>
-              ))}
-              {r.points == null && info.step === 'reveal' && (
-                <li>
-                  <button className="btn bad remote-answer" onClick={() => press('fastScore', { i, points: 0 })}>
-                    <span>Not on the board</span>
-                    <b>0</b>
-                  </button>
-                </li>
-              )}
-            </ol>
-          </div>
-        ))}
-        <button className="btn small" onClick={() => press('undo')}>
-          ↩ Undo
-        </button>
-      </div>
-    );
-  }
-
-  if (info.phase === 'fast') {
-    return (
-      <div className="phone remote">
-        {head}
-        <div className="feud-logo remote-title">FAST MONEY</div>
-        <p className="muted">Player {info.player + 1} · type the answers on the TV</p>
-        {info.question && (
-          <>
-            <div className="remote-q">{info.question}</div>
-            <ol className="remote-answers">
-              {info.answers.map((a, i) => (
-                <li key={i} className="remote-answer static">
-                  <span>
-                      {a.text}
-                      {a.es && <small className="remote-es">{a.es}</small>}
-                    </span>
-                  <b>{a.points}</b>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        <button className="btn small" onClick={() => press('undo')}>
-          ↩ Undo
-        </button>
-      </div>
-    );
-  }
-
-  if (info.phase === 'over') {
-    return (
-      <div className="phone remote">
-        {head}
-        <p className="phone-msg">Game over! 🎉</p>
-      </div>
-    );
-  }
-
-  const { stage, control } = info;
-  const buzzed = buzz?.winner != null ? (buzz.winnerName ? `${buzz.winnerName} (${teams[buzz.winner]?.name})` : teams[buzz.winner]?.name) : null;
-  const ups = (info.facing ?? []).map((f, i) => f?.up ?? teams[i]?.name);
-  const status2 =
-    stage === 'ready'
-      ? `Face-off: ${ups[0]} vs ${ups[1]} · question hidden on the TV`
-      : stage === 'faceoff'
-      ? buzzed
-        ? `🔔 ${buzzed} buzzed in`
-        : buzz?.open
-          ? 'Buzzing is open…'
-          : buzz?.opening
-            ? 'Get ready…'
-            : 'Face-off'
-      : stage === 'play'
-        ? `${teams[control]?.name} playing · ${'✗'.repeat(info.strikes) || 'no strikes'}`
-        : stage === 'steal'
-          ? `${teams[1 - control]?.name} can steal!`
-          : `${teams[info.roundWinner]?.name} won ${info.awarded} pts`;
-
+  const { stage, control, up, facing } = info;
   return (
     <div className="phone remote">
       {head}
       <div className="remote-status">
         Round {info.roundNum}
-        {info.mult > 1 ? ` (×${info.mult})` : ''} · bank {info.bank * info.mult} · {status2}
+        {info.mult > 1 ? ` (×${info.mult})` : ''} · bank {info.bank * info.mult}
+        {info.strikes > 0 && ` · ${'✗'.repeat(info.strikes)}`}
+      </div>
+      <div className="remote-up">
+        <b>{up.main}</b>
+        <span>{up.sub}</span>
+        {info.next && (
+          <button className="btn small" onClick={() => press('skip', { name: info.turn })}>
+            ⏭ Skip {info.turn}
+          </button>
+        )}
       </div>
       <div className="remote-q">{info.question}</div>
       <ol className="remote-answers">
         {info.answers.map((a, i) => (
           <li key={i}>
-            <button className={`remote-answer ${a.revealed ? 'revealed' : ''}`} disabled={a.revealed} onClick={() => press('reveal', i)}>
+            <button className={`remote-answer ${a.revealed ? 'revealed' : ''}`} disabled={a.revealed || stage === 'ready'} onClick={() => press('reveal', { i })}>
               <span>
                 {i + 1}. {a.text}
                 {a.es && <small className="remote-es">{a.es}</small>}
@@ -168,26 +72,25 @@ export default function HostRemote({ code }) {
       <div className="remote-buttons">
         {stage === 'ready' && (
           <>
+            {facing.map((f, i) => (
+              <div key={i} className="remote-facer">
+                <span>
+                  {teams[i].name}
+                  <small>{{ here: '✓ ready', on: '📱 not tapped yet', team: '📱 teammates can buzz' }[f.phone] ?? 'no phone'}</small>
+                </span>
+                {f.options.length > 0 && (
+                  <select aria-label={`Who faces off for ${teams[i].name}`} value={f.up ?? '*'} onChange={(e) => press('facer', { team: i, name: e.target.value })}>
+                    {f.options.map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                    <option value="*">Anyone on the team</option>
+                  </select>
+                )}
+              </div>
+            ))}
             <button className="btn primary remote-big" onClick={() => press('startFaceoff')}>
               ▶ Reveal question &amp; open buzzing
             </button>
-            {(info.facing ?? []).map(
-              (f, i) =>
-                f?.options?.length > 0 && (
-                  <label key={i} className="remote-facer">
-                    🎤 {teams[i]?.name}
-                    <select value={f.pick ?? ''} onChange={(e) => press('facer', { team: i, name: e.target.value || null })}>
-                      <option value="">Take turns ({f.options[(info.roundNum - 1) % f.options.length]})</option>
-                      {f.options.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                      <option value="*">Anyone on the team</option>
-                    </select>
-                  </label>
-                )
-            )}
             <button className="btn" onClick={() => press('swapQuestion')}>
               🔀 Different question
             </button>
@@ -198,16 +101,16 @@ export default function HostRemote({ code }) {
             ✗ {stage === 'faceoff' ? 'Not on the board' : stage === 'steal' ? 'Steal fails' : 'Strike'}
           </button>
         )}
-        {stage === 'faceoff' && (
-          <button className="btn remote-big" onClick={() => press('buzz')}>
-            🔔 {buzzed ? 'Reopen' : 'Open'} buzzing
+        {stage === 'faceoff' && buzz?.winner != null && (
+          <button className="btn" onClick={() => press('reopen')}>
+            🔔 That buzz didn’t count: buzz again
           </button>
         )}
         {(stage === 'faceoff' || stage === 'play') && (
-          <div className="row">
+          <div className="remote-two">
             {teams.map((t, i) => (
-              <button key={i} className={`btn ${control === i ? 'chosen' : ''}`} onClick={() => press('play', i)}>
-                {t.name} plays
+              <button key={i} className={`btn ${control === i ? 'chosen' : ''} ${info.won === i ? 'primary' : ''}`} onClick={() => press('play', { team: i })}>
+                {t.name} {control === i ? 'is playing' : 'plays'}
               </button>
             ))}
           </div>
@@ -227,7 +130,33 @@ export default function HostRemote({ code }) {
         <button className="btn small" onClick={() => press('undo')}>
           ↩ Undo
         </button>
+        <Players teams={teams} press={press} />
       </div>
     </div>
+  );
+}
+
+// Somebody has to leave the room for a while: their turns are skipped until they're back.
+function Players({ teams, press }) {
+  if (!teams.some((t) => t.members?.length)) return null;
+  return (
+    <details className="remote-players">
+      <summary>Players: who sits out?</summary>
+      {teams.map((t, i) => (
+        <div key={i}>
+          <span>{t.name}</span>
+          <div className="row">
+            {(t.members ?? []).map((m) => {
+              const out = (t.out ?? []).includes(m);
+              return (
+                <button key={m} className={`btn small ${out ? 'out' : ''}`} aria-pressed={!out} onClick={() => press('sit', { team: i, name: m, out: !out })}>
+                  {out ? '💤' : '✓'} {m}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </details>
   );
 }

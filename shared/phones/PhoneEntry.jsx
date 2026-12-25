@@ -3,6 +3,8 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Peer, hasRelay, keepAlive, loadRelay, peerIdFor } from './peer.js';
 import { fmt } from '../format.js';
 import { FeudEs, JeopardyEs, LangButton, PHONE_TEXT, SPANISH_KINDS } from './spanish.jsx';
+import { useAwake } from '../awake.js';
+import { feudPhone, mayRead } from '../../games/feud/phone.js';
 import Celebration from '../components/Celebration.jsx';
 import MillionairePhone from '../../games/millionaire/Phone.jsx';
 import ChainPhone from '../../games/chain/Phone.jsx';
@@ -170,6 +172,7 @@ function BuzzerPhone({ code }) {
     let peer = null;
     let stopAlive = () => {};
     let standAside = false;
+    let shook = false;
 
     const schedule = (ms = 2000) => {
       if (dead || standAside) return;
@@ -242,7 +245,8 @@ function BuzzerPhone({ code }) {
             else if (msg.me !== name) sendJoin(conn, { team: null, name, auto: true });
           }
         }
-        if (msg.buzz.winner != null && msg.buzz.winner === msg.you) navigator.vibrate?.(250);
+        if (msg.buzz.winner != null && msg.buzz.winner === msg.you && !shook) navigator.vibrate?.(250);
+        shook = msg.buzz.winner != null; // once per buzz, however many updates follow
       });
       conn.on('close', () => {
         if (connRef.current !== conn) return;
@@ -285,11 +289,21 @@ function BuzzerPhone({ code }) {
     };
   }, [code]);
 
+  // Family Feud says whose turn it is on every phone, and shakes the one that's up.
+  const feud = game?.kind === 'feud';
+  const turn = feud && game.you != null && game.teams.length ? feudPhone(game, t) : null;
+  useAwake(feud);
+  const moment = turn?.mine ? turn.label + turn.sub : null;
+  useEffect(() => {
+    if (moment) navigator.vibrate?.(250);
+  }, [moment]);
+
   // On unless the TV turned it off. Turning it off mid-lock frees the phone at once.
   const earlyLock = game?.extra?.earlyLock !== false;
   const locked = penalty && earlyLock;
   const buzz = (e) => {
     e.preventDefault();
+    if (turn?.here) send({ type: 'player', action: 'here' });
     const b = game?.buzz;
     if (!b || !BUZZ_PHASES.includes(game.phase) || game.wager || b.winner != null || b.lockedOut.includes(game.you)) return;
     // Feud face-off: only the player who's up for the team can buzz.
@@ -415,7 +429,6 @@ function BuzzerPhone({ code }) {
   }
 
   const me = game.teams[game.you];
-  const feud = game.kind === 'feud';
   const money = feud || ['chain', 'ladder'].includes(game.kind) ? (n) => `${n} pts` : game.kind === 'millionaire' ? (n) => `$${n.toLocaleString('en-US')}` : fmt;
   const b = game.buzz;
   const w = game.wager;
@@ -667,11 +680,6 @@ function BuzzerPhone({ code }) {
     );
   }
 
-  // Family Feud's face-off: is this phone's player the one up for the team?
-  const upName = game.buzzers?.[game.you];
-  const amUp = upName != null && upName.trim().toLowerCase() === (game.me || '').trim().toLowerCase();
-  const notUp = upName != null && !amUp;
-
   let look = 'wait';
   let label = t.getReady;
   let sub = earlyLock ? t.waitLock : t.wait;
@@ -680,18 +688,8 @@ function BuzzerPhone({ code }) {
     sub = t.isWagering(game.teams[w.team]?.name);
   } else if (game.phase === 'final') {
     sub = t.finalNoBuzz;
-  } else if (feud && game.phase === 'faceoffReady') {
-    // Face-off coming up: the two players go to the front; the question is still hidden.
-    const ups = game.teams.map((x, i) => game.buzzers?.[i] ?? x.name);
-    label = t.faceoff;
-    sub = amUp ? t.youreUp : `${ups[0]} vs ${ups[1]}`;
-    if (amUp) look = 'up';
-  } else if (feud && game.phase === 'faceoff' && notUp) {
-    label = t.watchTv;
-    sub = t.facingOff(game.buzzers[game.you]);
-  } else if (feud && game.phase !== 'faceoff') {
-    label = t.watchTv;
-    sub = game.phase === 'fast' ? t.fastNoBuzz : t.buzzOpens;
+  } else if (turn) {
+    ({ look, label, sub } = turn);
   } else if (game.phase === 'over') {
     label = t.gameOver;
     sub = '';
@@ -716,7 +714,7 @@ function BuzzerPhone({ code }) {
 
   // In Spanish: the question goes along with the buzzer.
   const x = game.extra ?? {};
-  const spanish = !es ? null : feud ? x.fast ? <FastEs key={x.fast.player} fast={x.fast} /> : <FeudEs question={x.question} answers={x.answers} /> : <JeopardyEs board={x.board} clue={x.clue} />;
+  const spanish = !es ? null : feud ? x.fast ? <FastEs key={x.fast.player} fast={x.fast} may={mayRead(game)} /> : <FeudEs question={x.question} answers={x.answers} /> : <JeopardyEs board={x.board} clue={x.clue} />;
   return (
     <div className={`phone ${spanish ? 'with-es' : ''}`}>
       {head}
@@ -733,12 +731,12 @@ function BuzzerPhone({ code }) {
   );
 }
 
-// Fast Money: Player 2 waits in another room with their phone, so the questions only show when the player
-// who's answering asks for them.
-function FastEs({ fast }) {
+// Fast Money: Player 2 waits in another room with their phone, so it doesn't show the questions. When the TV doesn't
+// know who's playing, the player who's answering has to ask for them.
+function FastEs({ fast, may }) {
   const [open, setOpen] = useState(false);
-  if (!fast.question) return null;
-  if (!open)
+  if (!fast.question || may === 'no') return null;
+  if (!open && may === 'ask')
     return (
       <div className="phone-es">
         <p>¿Estás respondiendo tú? Puedes ver las preguntas en español.</p>

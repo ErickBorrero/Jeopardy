@@ -65,9 +65,9 @@ describe('Spanish on a phone', () => {
     await tv.see('Sam');
     await tv.tap(/^Start/);
     await until('the game', () => saved('feud-save-v1'));
-    // Phones that aren't on a team yet pick one.
-    for (const [p, i] of [[abuela, 0], [sam, 1]]) if (p.box.querySelector('.phone-team')) p.box.querySelectorAll('.phone-team')[i].click();
-    await wait(60);
+    // Neither phone is on a team yet, so they pick one.
+    for (const [p, i] of [[abuela, 0], [sam, 1]]) (await until('the teams to pick from', () => p.box.querySelectorAll('.phone-team')[i])).click();
+    for (const p of [abuela, sam]) await until('the team on the phone', () => p.box.querySelector('.phone-head'));
     const { q } = saved('feud-save-v1');
     nobodyHeard(q.es, 'Feud, before the face-off');
     await key(' ');
@@ -78,6 +78,8 @@ describe('Spanish on a phone', () => {
     await abuela.see(q.answers[0].es);
     expect(sam.text()).not.toContain(q.es);
     await tv.tap('Go to Fast Money');
+    // The TV hasn't been told who's playing, so it could be the other player's phone: it asks first.
+    await tv.type('.fm-player select', '');
     await tv.tap('Start the clock');
     const first = saved('feud-save-v1').fast.questions[0];
     await abuela.see('Soy yo');
@@ -85,6 +87,42 @@ describe('Spanish on a phone', () => {
     await abuela.tap('Soy yo');
     await abuela.see(first.es);
     allSpanish(abuela, ['Team 1']);
+  });
+
+  it('Family Feud, Fast Money: only the player who answers reads along, not the one waiting in the other room', async () => {
+    await loadFeud();
+    const tv = show(<FeudApp />);
+    const phones = [];
+    for (const n of ['Abuela', 'Tía', 'Abuelo', 'Sam']) phones.push(await phone(n, { es: n !== 'Sam' }));
+    const [abuela, tia, abuelo, sam] = phones;
+    await tv.see('Sam');
+    await tv.tap(/^Start/);
+    for (const p of [abuela, tia, abuelo, sam]) {
+      (await until('the teams to pick from', () => p.box.querySelectorAll('.phone-team')[p === abuelo ? 1 : 0])).click();
+      await until('the team on the phone', () => p.box.querySelector('.phone-head'));
+    }
+    const read = async (player, other) => {
+      const { questions, idx } = saved('feud-save-v1').fast;
+      await tv.tap('Start the clock');
+      await player.see(questions[idx].es);
+      await player.see('¡Di lo primero');
+      await abuelo.see(questions[idx].es); // in the room, looking at the TV
+      await wait(30);
+      expect(other.text(), 'the other Fast Money player could read the question').not.toContain(questions[idx].es);
+      expect(other.text(), 'or ask for it').not.toContain('Soy yo');
+      for (const p of [player, other, abuelo]) allSpanish(p, ['Team 1', 'Team 2']);
+      expect(sam.text()).not.toContain(questions[idx].es);
+    };
+    await tv.tap('Go to Fast Money');
+    await abuela.see('pasa al frente');
+    await tia.see('sal del cuarto');
+    for (const p of [abuela, tia]) allSpanish(p, ['Team 1']);
+    await read(abuela, tia);
+    // The other way around.
+    await tv.tap('Undo');
+    await tv.type('.fm-player select', 'Tía');
+    await tia.see('pasa al frente');
+    await read(tia, abuela);
   });
 
   it('Millionaire: Fastest Finger, hot seat, audience vote', async () => {

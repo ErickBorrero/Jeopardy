@@ -194,6 +194,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .team-members { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; min-height: 1.8rem; }
 .team-chip { font: inherit; font-size: 0.9rem; color: #fff; cursor: pointer; padding: 0.2rem 0.7rem; border-radius: 999px; border: 1px solid #ffcc33; background: rgba(255, 255, 255, 0.08); }
 .team-chip:hover { border-color: #ff9a1f; }
+.team-add { display: flex; gap: 0.35rem; }
+.team-add input { flex: 1; min-width: 0; font: inherit; font-size: 0.9rem; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.25); color: #fff; }
 .team-unassigned { display: flex; flex-direction: column; gap: 0.4rem; }
 .team-unassigned h3 { margin: 0.4rem 0 0; font-size: 1rem; }
 .team-put { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-left: auto; }

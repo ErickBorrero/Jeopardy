@@ -1,21 +1,24 @@
 // Family Feud on the TV. The rules are in game.js; this file is the screens.
 //
-// Host keys: 1–8 reveal an answer · X strike · Space open buzzing (face-off)
-//            ← / → choose which team plays · Enter next round · U undo
+// Host keys: 1–8 reveal an answer · X strike · Space reveal the question / open buzzing again (face-off)
+//            ← / → choose which team plays · S skip the player who's up · Enter next round · U undo
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, fastQuestions, markUsed, pickQuestions, rounds, source } from './content.js';
-import { FAST_COUNT, fastTotal, leader, multiplier, reduce, startGame } from './game.js';
-import { feudIntroPlaying, playFeud, playFeudBed, playFeudIntro } from './sounds.js';
+import { FAST_COUNT, faceoffNow, fastSeconds, fastTotal, isOut, leader, lineup, multiplier, playerAfter, reduce, startGame } from './game.js';
+import { samePlayer } from '../../shared/match.js';
+import { celebrate, playFeud, playFeudBed, playFeudIntro } from './sounds.js';
 import { isMuted, setMuted } from '../../shared/sounds.js';
 import {
   buzzersWanted,
+  onPlayer,
   onRemote,
-  openBuzzing,
+  openBuzzingNow,
   setBuzzers,
   resetBuzz,
   setBuzzSound,
   setHostInfo,
   setPhoneTeams,
+  showBuzz,
   startHost,
   syncGame,
   useBuzzHost,
@@ -24,11 +27,24 @@ import { joinUrls } from '../../shared/phones/peer.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
+import FastMoney, { playerName } from './FastMoney.jsx';
+import { useEars } from './ears.js';
 import QRCode from 'qrcode';
 import './feud.css';
 
 const SAVE_KEY = 'feud-save-v1';
 const later = (fn, ms) => setTimeout(fn, ms);
+
+// Who's playing, and what was said, isn't something to undo: it stays when the host takes a step back.
+const LASTING = ['join', 'sit', 'fastType', 'fastHeard'];
+// Fast Money's clock ran out on this one, so there's no going back to it.
+const ranOut = (g) => g.phase === 'fast' && g.fast.step === 'answering' && g.fast.endsAt <= Date.now();
+
+// The host's phone sends the same actions the TV's own buttons do (game.js). These are the ones it may send.
+const FROM_REMOTE = [
+  ...['startFaceoff', 'reopen', 'facer', 'swapQuestion', 'reveal', 'revealRest', 'strike', 'play', 'skip', 'sit', 'next', 'endGame'],
+  ...['fastPlayer', 'fastStart', 'fastAnswer', 'fastPass', 'fastDuplicate', 'fastType', 'fastReveal', 'fastShow', 'fastScore', 'fastNextPlayer', 'fastDone'],
+];
 
 function loadSaved() {
   try {
@@ -54,17 +70,61 @@ function spanishFor(g) {
   return null;
 }
 
-// The face-off players: for each team, the players on its phones (named ones, in the order the
-// host put them on the team) and who's up. By default each team takes turns, one per round.
-export function faceoffPlayers(g, phones) {
-  if (!g || g.phase !== 'round') return null;
+// The face-off players, for the screens. For each team: who's up (null: anyone on it), who else could be, and
+// their phone: 'here' (they tapped it, so it works), 'on' (connected), 'team' (it isn't, or they have none, so
+// anyone on the team can buzz for them) or null (nobody on the team has a phone).
+export function faceoffPlayers(g, phones, here = []) {
+  if (g?.phase !== 'round') return null;
   return g.teams.map((t, i) => {
-    const live = phones.filter((p) => p.team === i && p.name).map((p) => p.name);
-    const order = [...(t.members ?? []).filter((m) => live.includes(m)), ...live.filter((n) => !(t.members ?? []).includes(n))];
-    const pick = g.facers?.[i] ?? null;
-    const up = pick === '*' ? null : pick ?? (order.length ? order[(g.roundNum - 1) % order.length] : null);
-    return { options: order, pick, up };
+    const up = g.facers?.[i] && g.facers[i] !== '*' ? g.facers[i] : null;
+    const team = phones.filter((p) => p.team === i);
+    const mine = up && team.some((p) => samePlayer(p.name, up));
+    return { up, options: lineup(t), phone: mine ? (here.some((n) => samePlayer(n, up)) ? 'here' : 'on') : team.length ? 'team' : null };
   });
+}
+
+// Who goes after the player whose turn it is, if there's anybody else.
+function nextUp(g) {
+  const next = g.stage === 'play' && g.turn ? playerAfter(g.teams[g.control], g.turn) : null;
+  return samePlayer(next, g.turn) ? null : next;
+}
+
+// Who's up right now, in words: on the TV and on the host's phone.
+export function upNow(g, facing) {
+  const { teams, stage, control, first, said = [] } = g;
+  const vs = facing.map((f, i) => f.up ?? teams[i].name).join(' vs ');
+  if (stage === 'ready') return { main: vs, sub: 'Bring them up front. The question is still hidden.' };
+  if (stage === 'faceoff') {
+    const now = faceoffNow(g);
+    if (!now) return { main: vs, sub: 'First to buzz answers!' };
+    if (now.won != null) return { main: `${teams[now.won].name} won the face-off!`, sub: 'Play or pass? Pick the team that plays.' };
+    const who = now.name ?? teams[now.team].name;
+    if (!said.length) return { main: `🔔 ${who}, your answer?`, sub: `${g.firstName ? `${g.firstName} (${teams[first].name})` : teams[first].name} buzzed in first` };
+    const best = Math.min(...said.map((a) => (a < 0 ? Infinity : a)));
+    return best < Infinity
+      ? { main: `${who}, can you beat that?`, sub: `Number ${best + 1} is up. A better answer wins the face-off.` }
+      : { main: `${who}, your answer?`, sub: said.length > 1 ? 'Nobody is on the board yet, so the next players get a try.' : 'That one isn’t on the board.' };
+  }
+  if (stage === 'play') {
+    const next = nextUp(g);
+    return { main: g.turn ? `${g.turn}, your turn!` : `${teams[control].name} is playing`, sub: next ? `Next: ${next}` : '' };
+  }
+  if (stage === 'steal') return { main: `${teams[1 - control].name} can STEAL!`, sub: 'Talk it over: one answer for the whole team.' };
+  const stole = control != null && g.roundWinner !== control && g.strikes >= 3;
+  return { main: `${teams[g.roundWinner].name} ${stole ? 'steal' : 'win'} ${g.awarded} points!`, sub: '' };
+}
+
+// The same for the players' phones, which work out for themselves what it means for them.
+function turnsFor(g, facing) {
+  if (g?.phase === 'fast') return { players: g.fast.players, step: g.fast.step, player: g.fast.player, team: g.fast.team };
+  if (g?.phase !== 'round') return null;
+  const now = g.stage === 'play' ? { team: g.control, name: g.turn, next: nextUp(g) } : faceoffNow(g);
+  return {
+    facing: ['ready', 'faceoff'].includes(g.stage) ? facing.map(({ up, phone }) => ({ up, phone })) : null,
+    turn: now?.name ? now : null, // the one who has to say something, and who's after them
+    won: now?.won ?? null, // the team that won the face-off
+    steal: g.stage === 'steal' ? 1 - g.control : null, // the team that can
+  };
 }
 
 // Sounds that go with a change in the game.
@@ -81,6 +141,8 @@ function soundsFor(prev, next, action) {
     playFeud(action.points > 0 ? 'ding' : 'strike');
   } else if (action.type === 'fastTimeUp') {
     playFeud('timeUp');
+  } else if (action.type === 'fastDuplicate') {
+    playFeud('duplicate');
   }
 }
 
@@ -90,6 +152,7 @@ export default function FeudApp() {
   const [history, setHistory] = useState([]);
   const [muted, setMutedState] = useState(isMuted());
   const [showPhones, setShowPhones] = useState(false);
+  const [here, setHere] = useState({ round: 0, names: [] }); // who tapped their phone to say they're up front
   const buzz = useBuzzHost();
 
   const dispatch = useCallback((action) => {
@@ -103,14 +166,15 @@ export default function FeudApp() {
     if (!next || next === prev) return;
     soundsFor(prev, next, action);
     gameRef.current = next;
-    setHistory((h) => [...h.slice(-40), prev]);
+    if (LASTING.includes(action.type)) setHistory((h) => h.map((g) => reduce(g, action)));
+    else if (action.type !== 'buzzed') setHistory((h) => [...h.slice(-40), prev]);
     setGame(next);
   }, []);
 
   const undo = useCallback(() => {
     setHistory((h) => {
-      if (!h.length) return h;
       const prev = h[h.length - 1];
+      if (!prev || ranOut(prev)) return h;
       gameRef.current = prev;
       setGame(prev);
       return h.slice(0, -1);
@@ -125,6 +189,7 @@ export default function FeudApp() {
     });
     gameRef.current = g;
     setHistory([]);
+    setHere({ round: 0, names: [] });
     setGame(g);
   };
 
@@ -160,9 +225,17 @@ export default function FeudApp() {
   useEffect(() => (inRound ? playFeudBed() : undefined), [inRound, game?.roundNum, muted]);
 
   const phase = phonePhase(game);
-  // Face-off: only the two players who are up can buzz (and their phones say so).
-  const facing = faceoffPlayers(game, buzz.phones);
-  const buzzersKey = ['ready', 'faceoff'].includes(game?.stage) ? JSON.stringify(facing?.map((f) => f.up) ?? null) : 'null';
+  // Phones that pick their team once the game is on get a place in its line.
+  useEffect(() => {
+    if (!game || game.phase === 'over') return;
+    buzz.phones.forEach((p) => p.team != null && p.name && dispatch({ type: 'join', team: p.team, name: p.name }));
+  }, [buzz.phones, game?.teams, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Face-off: only the two players who are up can buzz (and their phones say so). If one's phone isn't
+  // connected, or they have none, anyone on the team can buzz for them.
+  const facing = faceoffPlayers(game, buzz.phones, here.round === game?.roundNum ? here.names : []);
+  const facingKey = JSON.stringify(facing);
+  const buzzersKey = ['ready', 'faceoff'].includes(game?.stage) ? JSON.stringify(facing?.map((f) => (['here', 'on'].includes(f.phone) ? f.up : null)) ?? null) : 'null';
   useEffect(() => {
     const ups = JSON.parse(buzzersKey);
     const map = {};
@@ -172,37 +245,48 @@ export default function FeudApp() {
   useEffect(() => {
     // Phones the host put on a team land there (even after a refresh).
     setPhoneTeams(phoneTeamsOf(game?.teams));
-    syncGame(phase, game?.teams ?? [], 'feud', spanishFor(game));
-  }, [phase, game]);
-  // A fresh buzz for every face-off; no buzzing outside it.
+    // Buzzing opens together with the question, so there's no tapping too early.
+    syncGame(phase, game?.teams ?? [], 'feud', { ...spanishFor(game), turns: turnsFor(game, facing), earlyLock: false });
+  }, [phase, game, facingKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Buzzing opens at the same moment the question goes up, and it's closed outside the face-off.
   useEffect(() => {
-    resetBuzz();
-  }, [phase, game?.q?.id]);
-  // The question goes up and buzzing opens at the same moment.
+    if (phase !== 'faceoff') resetBuzz();
+    else if (game.first == null) openBuzzingNow();
+    else showBuzz(game.first, game.firstName);
+  }, [phase, game?.faceoffNum]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (game?.stage === 'faceoff' && game.faceoffNum) openBuzzing();
-  }, [game?.faceoffNum]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (buzz.buzz.winner != null) dispatch({ type: 'buzzed', team: buzz.buzz.winner, name: buzz.buzz.winnerName });
+  }, [buzz.buzz.winner, buzz.buzz.winnerName, dispatch]);
+  // Up front, the two players tap their phone: then everybody knows it works before the question is up.
+  useEffect(
+    () =>
+      onPlayer((team, action, _arg, name) => {
+        const g = gameRef.current;
+        if (action !== 'here' || g?.stage !== 'ready' || !samePlayer(g.facers?.[team], name)) return;
+        setHere((h) => ({ round: g.roundNum, names: [...(h.round === g.roundNum ? h.names : []), name] }));
+      }),
+    []
+  );
+
+  // Fast Money: a microphone that writes down what they say.
+  const ears = useEars(game, dispatch, buzz.sound);
+  const { able, source: hearing, lang, heard, testing, problem } = ears;
+  const earsRef = useRef(ears);
+  earsRef.current = ears;
 
   // Host remote: keep it up to date, and act on its buttons.
   useEffect(() => {
-    setHostInfo(game ? { ...hostInfo(game), facing } : { phase: 'setup' });
-  }, [game, JSON.stringify(facing)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const openBuzz = useCallback(() => {
-    if (phonePhase(gameRef.current) === 'faceoff') openBuzzing();
-  }, []);
+    setHostInfo(game ? { ...hostInfo(game, facing), ears: { able, source: hearing, lang, heard, testing, problem } } : { phase: 'setup' });
+  }, [game, facingKey, able, hearing, lang, heard, testing, problem]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () =>
       onRemote((action, arg) => {
         if (action === 'undo') undo();
-        else if (action === 'buzz') openBuzz();
-        else if (action === 'reveal') dispatch({ type: 'reveal', i: Number(arg) });
-        else if (action === 'play') dispatch({ type: 'play', team: Number(arg) });
-        else if (action === 'facer') dispatch({ type: 'facer', team: Number(arg?.team), name: arg?.name ?? null });
-        else if (action === 'fastShow') dispatch({ type: 'fastShow', i: Number(arg) });
-        else if (action === 'fastScore') dispatch({ type: 'fastScore', i: Number(arg?.i), points: Number(arg?.points) || 0 });
-        else if (['strike', 'next', 'revealRest', 'swapQuestion', 'startFaceoff'].includes(action)) dispatch({ type: action });
+        else if (action === 'earsTest') earsRef.current.test();
+        else if (action === 'earsLang') earsRef.current.setLang(arg?.lang);
+        else if (FROM_REMOTE.includes(action)) dispatch({ ...arg, type: action });
       }),
-    [dispatch, undo, openBuzz]
+    [dispatch, undo]
   );
 
   // Keyboard shortcuts for the host.
@@ -219,19 +303,22 @@ export default function FeudApp() {
       else if (g.phase === 'round') {
         if (/^[1-8]$/.test(k)) dispatch({ type: 'reveal', i: Number(k) - 1 });
         else if (k === 'x') dispatch({ type: 'strike' });
-        else if (k === ' ') g.stage === 'ready' ? dispatch({ type: 'startFaceoff' }) : openBuzz();
+        else if (k === ' ') dispatch({ type: g.stage === 'ready' ? 'startFaceoff' : 'reopen' });
+        else if (k === 's') dispatch({ type: 'skip' });
         else if (k === 'arrowleft') dispatch({ type: 'play', team: 0 });
         else if (k === 'arrowright') dispatch({ type: 'play', team: 1 });
         else if (k === 'enter') dispatch({ type: 'next' });
         else return;
       } else if (g.phase === 'fast' && k === ' ' && g.fast.step === 'ready') {
         dispatch({ type: 'fastStart' });
+      } else if (g.phase === 'fast' && k === 'enter' && g.fast.step === 'answering') {
+        dispatch({ type: 'fastAnswer' });
       } else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dispatch, undo, openBuzz]);
+  }, [dispatch, undo]);
 
   const toggleMute = () => {
     setMuted(!muted);
@@ -277,8 +364,8 @@ export default function FeudApp() {
       </header>
 
       {!game && <FeudSetup onStart={start} onPhones={() => setShowPhones(true)} />}
-      {game?.phase === 'round' && <Round game={game} dispatch={dispatch} buzz={buzz.buzz} onBuzz={openBuzz} facing={facing} />}
-      {game?.phase === 'fast' && <FastMoney game={game} dispatch={dispatch} />}
+      {game?.phase === 'round' && <Round game={game} dispatch={dispatch} facing={facing} />}
+      {game?.phase === 'fast' && <FastMoney game={game} dispatch={dispatch} ears={ears} remote={buzz.remotes > 0} />}
       {game?.phase === 'over' && <FeudResults game={game} onNewGame={newGame} />}
 
       {showPhones && (
@@ -291,7 +378,7 @@ export default function FeudApp() {
 }
 
 // What the host remote phone shows (it has the answers, so keep the phone hidden!).
-function hostInfo(g) {
+function hostInfo(g, facing) {
   const base = { phase: g.phase, teams: g.teams };
   if (g.phase === 'round') {
     return {
@@ -307,20 +394,36 @@ function hostInfo(g) {
       roundWinner: g.roundWinner,
       awarded: g.awarded,
       target: g.target,
+      fastMoney: g.fastMoney,
+      first: g.first,
+      won: faceoffNow(g)?.won ?? null,
+      turn: g.turn,
+      next: nextUp(g),
+      facing,
+      up: upNow(g, facing),
     };
   }
   if (g.phase === 'fast') {
     const f = g.fast;
-    const q = f.questions[f.idx];
-    // While going over the answers, the remote gets all 5 questions with what the player said.
-    const review =
-      f.step === 'reveal' || f.step === 'done'
-        ? f.questions.map((x, i) => {
-            const a = f.answers[f.player][i];
-            return { question: x.question, answers: x.answers, said: a.text, shown: a.shown, points: a.points };
-          })
-        : null;
-    return { ...base, step: f.step, player: f.player, question: q?.question, answers: q?.answers ?? [], review };
+    return {
+      ...base,
+      step: f.step,
+      team: f.team,
+      player: f.player,
+      players: f.players ?? [null, null],
+      names: [0, 1].map((p) => playerName(f.players, p)),
+      options: lineup(g.teams[f.team]),
+      seconds: fastSeconds(f.player),
+      idx: f.idx,
+      endsAt: f.endsAt,
+      total: fastTotal(f),
+      target: config.fastMoneyTarget ?? 200,
+      // All 5 questions, with what this player said. before: what player 1 said, to catch a repeat.
+      questions: f.questions.map((x, i) => {
+        const a = f.answers[f.player][i];
+        return { question: x.question, answers: x.answers, said: a.text, done: a.done, shown: a.shown, points: a.points, before: f.player === 1 ? f.answers[0][i].text : '' };
+      }),
+    };
   }
   return base;
 }
@@ -333,8 +436,12 @@ function FeudSetup({ onStart, onPhones }) {
   const [target, setTarget] = useState(config.targetScore ?? 300);
   const [fastMoney, setFastMoney] = useState(config.fastMoney !== false);
   const host = useBuzzHost();
-  const [assign, setAssign] = useState({}); // { lowercased phone name: team index }
+  const [assign, setAssign] = useState({}); // { lowercased player name: team index }
+  const [noPhone, setNoPhone] = useState([]); // players who take turns, but don't have a phone
   const phones = phoneNames(host);
+  // Their phone joined after all.
+  const extras = noPhone.filter((n) => !phones.some((p) => samePlayer(p, n)));
+  const players = [...phones, ...extras];
 
   useEffect(() => playFeudIntro(), []);
 
@@ -342,7 +449,7 @@ function FeudSetup({ onStart, onPhones }) {
     e.preventDefault();
     onStart({
       names: names.map((n, i) => n.trim() || `Team ${i + 1}`),
-      members: membersOf(assign, phones, 2),
+      members: membersOf(assign, players, 2),
       target: Number(target) || 300,
       fastMoney,
     });
@@ -356,20 +463,8 @@ function FeudSetup({ onStart, onPhones }) {
           ? `${rounds.length} rounds and ${fastQuestions.length} Fast Money questions from your Google Sheet`
           : `${rounds.length} built-in rounds. Add a "Feud" tab to your Google Sheet to use your own.`}
       </p>
-      {phones.length ? (
-        <TeamPicker teamNames={names} onTeamNames={setNames} phones={phones} assign={assign} onAssign={setAssign} fixed />
-      ) : (
-        names.map((n, i) => (
-          <div className="team-row" key={i}>
-            <input
-              value={n}
-              maxLength={24}
-              aria-label={`Team ${i + 1} name`}
-              onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))}
-            />
-          </div>
-        ))
-      )}
+      <TeamPicker teamNames={names} onTeamNames={setNames} phones={players} assign={assign} onAssign={setAssign} noPhone={extras} onNoPhone={setNoPhone} fixed />
+      <p className="muted">Everybody takes turns in the order they’re listed: in the face-offs, and while their team is playing.</p>
       <label className="feud-option">
         <span>Points to win</span>
         <select value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -391,8 +486,8 @@ function FeudSetup({ onStart, onPhones }) {
         Start the game
       </button>
       <p className="muted feud-keys">
-        Host keys: <b>1–8</b> reveal · <b>X</b> strike · <b>Space</b> open buzzing · <b>← →</b> pick the team that
-        plays · <b>Enter</b> next round · <b>U</b> undo
+        Host keys: <b>Space</b> show the question · <b>1–8</b> reveal · <b>X</b> strike · <b>← →</b> pick the team that
+        plays · <b>S</b> skip a player · <b>Enter</b> next round · <b>U</b> undo
       </p>
     </form>
   );
@@ -438,31 +533,13 @@ function StrikeFlash({ flash }) {
   );
 }
 
-function Round({ game, dispatch, buzz, onBuzz, facing }) {
+function Round({ game, dispatch, facing }) {
   const { q, revealed, stage, control, teams } = game;
   const mult = multiplier(game.roundNum);
   const half = Math.ceil(q.answers.length / 2);
-  const other = control == null ? null : 1 - control;
   const reachedTarget = stage === 'done' && teams.some((t) => t.score >= game.target);
-  const buzzTeam = buzz.winner;
-
-  const ups = facing?.map((f, i) => f.up ?? `someone from ${teams[i].name}`);
-  const titleUps = facing?.map((f, i) => f.up ?? teams[i].name);
-  let hint;
-  if (stage === 'ready') {
-    hint = `Face-off! Bring up ${ups[0]} and ${ups[1]}. When they're ready, reveal the question: buzzing opens with it.`;
-  } else if (stage === 'faceoff') {
-    hint =
-      buzzTeam != null
-        ? `🔔 ${buzz.winnerName ? `${buzz.winnerName} (${teams[buzzTeam]?.name})` : teams[buzzTeam]?.name} buzzed in!`
-        : `Face-off: ${ups[0]} vs ${ups[1]}. First to buzz answers. Reveal answers as they guess, then pick the team that plays.`;
-  } else if (stage === 'play') {
-    hint = `${teams[control].name} is playing. Reveal answers they get, ✗ the ones they miss.`;
-  } else if (stage === 'steal') {
-    hint = `${teams[other].name} can STEAL! Reveal their answer if it's up there, or ✗ if not.`;
-  } else {
-    hint = `${teams[game.roundWinner].name} ${game.roundWinner === other && control != null && game.strikes >= 3 ? 'steal' : 'win'} ${game.awarded} points!`;
-  }
+  const up = upNow(game, facing);
+  const won = faceoffNow(game)?.won;
 
   return (
     <main className="feud-round">
@@ -470,51 +547,52 @@ function Round({ game, dispatch, buzz, onBuzz, facing }) {
         <span className="feud-round-num">ROUND {game.roundNum}</span>
         {mult > 1 && <span className="feud-mult">{mult === 2 ? 'DOUBLE' : mult === 3 ? 'TRIPLE' : `×${mult}`} POINTS</span>}
       </div>
-      {stage === 'ready' ? (
-        <h2 className="feud-question feud-faceoff-title">
-          FACE-OFF
-          <small>
-            {titleUps[0]} <span>vs</span> {titleUps[1]}
-          </small>
-        </h2>
-      ) : (
-        <h2 className="feud-question">{q.question}</h2>
-      )}
+      <h2 className={`feud-question ${stage === 'ready' ? 'feud-faceoff-title' : ''}`}>{stage === 'ready' ? 'FACE-OFF' : q.question}</h2>
 
       <div className="feud-stage">
-        <TeamPanel team={teams[0]} i={0} game={game} buzzTeam={buzzTeam} dispatch={dispatch} facing={facing?.[0]} />
+        <TeamPanel team={teams[0]} i={0} game={game} dispatch={dispatch} facing={facing[0]} />
 
-        <div className="feud-center">
-          <div className="feud-bank">
-            {game.bank * mult}
-            {mult > 1 && game.bank > 0 && <small> ({game.bank} × {mult})</small>}
+        {stage === 'ready' ? (
+          <div className="feud-center feud-faces">
+            <FaceCard i={0} team={teams[0]} facing={facing} dispatch={dispatch} />
+            <span className="feud-vs">VS</span>
+            <FaceCard i={1} team={teams[1]} facing={facing} dispatch={dispatch} />
           </div>
-          <div className="feud-board" style={{ gridTemplateRows: `repeat(${Math.max(half, 1)}, 1fr)` }}>
-            {q.answers.map((a, i) => (
-              <button
-                key={i}
-                className={`feud-slot ${revealed[i] ? 'revealed' : ''}`}
-                onClick={() => dispatch({ type: 'reveal', i })}
-                disabled={revealed[i]}
-                title={revealed[i] ? '' : `Reveal answer ${i + 1} (key ${i + 1})`}
-              >
-                {revealed[i] ? (
-                  <>
-                    <span className="feud-answer">{a.text}</span>
-                    <span className="feud-points">{a.points}</span>
-                  </>
-                ) : (
-                  <span className="feud-num">{i + 1}</span>
-                )}
-              </button>
-            ))}
+        ) : (
+          <div className="feud-center">
+            <div className={`feud-now ${stage}`} role="status">
+              <div className="feud-now-main">{up.main}</div>
+              <div className="feud-now-sub">{up.sub}</div>
+            </div>
+            <div className="feud-board" style={{ gridTemplateRows: `repeat(${Math.max(half, 1)}, 1fr)` }}>
+              {q.answers.map((a, i) => (
+                <button
+                  key={i}
+                  className={`feud-slot ${revealed[i] ? 'revealed' : ''}`}
+                  onClick={() => dispatch({ type: 'reveal', i })}
+                  disabled={revealed[i]}
+                  title={revealed[i] ? '' : `Reveal answer ${i + 1} (key ${i + 1})`}
+                >
+                  {revealed[i] ? (
+                    <>
+                      <span className="feud-answer">{a.text}</span>
+                      <span className="feud-points">{a.points}</span>
+                    </>
+                  ) : (
+                    <span className="feud-num">{i + 1}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="feud-bank">
+              {game.bank * mult}
+              {mult > 1 && game.bank > 0 && <small> ({game.bank} × {mult})</small>}
+            </div>
           </div>
-        </div>
+        )}
 
-        <TeamPanel team={teams[1]} i={1} game={game} buzzTeam={buzzTeam} dispatch={dispatch} facing={facing?.[1]} />
+        <TeamPanel team={teams[1]} i={1} game={game} dispatch={dispatch} facing={facing[1]} />
       </div>
-
-      <p className={`feud-hint ${stage}`}>{hint}</p>
 
       <div className="row feud-controls">
         {stage === 'ready' && (
@@ -529,24 +607,36 @@ function Round({ game, dispatch, buzz, onBuzz, facing }) {
         )}
         {stage === 'faceoff' && (
           <>
-            <button className="btn" onClick={onBuzz}>
-              🔔 {buzzTeam != null ? 'Reopen' : 'Open'} buzzing <kbd>Space</kbd>
-            </button>
+            {game.first != null && (
+              <button className="btn" onClick={() => dispatch({ type: 'reopen' })}>
+                🔔 Buzz again <kbd>Space</kbd>
+              </button>
+            )}
             <button className="btn bad" onClick={() => dispatch({ type: 'strike' })}>
               ✗ Not on the board <kbd>X</kbd>
             </button>
-            {revealed.some(Boolean) || buzzTeam != null ? null : (
+            {revealed.some(Boolean) || game.first != null ? null : (
               <button className="btn" onClick={() => dispatch({ type: 'swapQuestion' })}>
                 🔀 Different question
               </button>
             )}
           </>
         )}
+        {nextUp(game) && (
+          <button className="btn" onClick={() => dispatch({ type: 'skip' })}>
+            ⏭ Skip {game.turn} <kbd>S</kbd>
+          </button>
+        )}
+        {(stage === 'play' || stage === 'steal') && (
+          <button className="btn bad" onClick={() => dispatch({ type: 'strike' })}>
+            ✗ {stage === 'steal' ? 'Steal fails' : 'Strike'} <kbd>X</kbd>
+          </button>
+        )}
         {(stage === 'faceoff' || stage === 'play') &&
           teams.map((t, i) => (
             <button
               key={i}
-              className={`btn ${control === i ? 'chosen' : ''} ${stage === 'faceoff' ? 'primary' : ''}`}
+              className={`btn ${control === i ? 'chosen' : ''} ${stage === 'faceoff' && (won ?? i) === i ? 'primary' : ''}`}
               onClick={() => dispatch({ type: 'play', team: i })}
             >
               {i === 0 ? '◀ ' : ''}
@@ -554,11 +644,6 @@ function Round({ game, dispatch, buzz, onBuzz, facing }) {
               {i === 1 ? ' ▶' : ''}
             </button>
           ))}
-        {(stage === 'play' || stage === 'steal') && (
-          <button className="btn bad" onClick={() => dispatch({ type: 'strike' })}>
-            ✗ {stage === 'steal' ? 'Steal fails' : 'Strike'} <kbd>X</kbd>
-          </button>
-        )}
         {stage === 'done' && (
           <>
             {revealed.some((r) => !r) && (
@@ -579,16 +664,67 @@ function Round({ game, dispatch, buzz, onBuzz, facing }) {
   );
 }
 
-function TeamPanel({ team, i, game, buzzTeam, dispatch, facing }) {
-  const playing = game.control === i && !['ready', 'faceoff'].includes(game.stage);
+// One of the two players coming up for the face-off, big enough to read across the room.
+function FaceCard({ i, team, facing, dispatch }) {
+  const f = facing[i];
+  const phones = facing.some((x) => x.phone);
+  const status = {
+    here: '✓ Ready to buzz',
+    on: '📱 Up front? Tap your phone',
+    team: f.up ? `📱 ${f.up}’s phone isn’t connected. Anyone on ${team.name} can buzz` : `📱 Anyone on ${team.name} can buzz`,
+  }[f.phone];
+  return (
+    <div className={`feud-face ${f.phone === 'here' ? 'here' : ''}`}>
+      <div className="feud-face-team">{team.name}</div>
+      <div className="feud-face-name">{f.up ?? 'Anyone'}</div>
+      {phones && <div className="feud-face-phone">{status ?? '📵 No phones on this team'}</div>}
+      {f.options.length > 0 && (
+        <label className="feud-face-pick">
+          Change player:
+          <select value={f.up ?? '*'} onChange={(e) => dispatch({ type: 'facer', team: i, name: e.target.value })}>
+            {f.options.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+            <option value="*">Anyone on the team</option>
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
+
+function TeamPanel({ team, i, game, dispatch, facing }) {
+  const facingOff = ['ready', 'faceoff'].includes(game.stage);
+  const playing = game.control === i && !facingOff;
   const stealing = game.stage === 'steal' && game.control === 1 - i;
   const strikes = game.control === i ? game.strikes : 0;
+  // Who has to answer: in the face-off whoever's up, then the player whose turn it is.
+  const answering = faceoffNow(game);
+  const up = facingOff ? (answering ? answering.team === i && answering.name : facing.up) : playing && game.turn;
+  const next = playing && nextUp(game);
   return (
-    <div className={`feud-team ${playing ? 'playing' : ''} ${stealing ? 'stealing' : ''} ${buzzTeam === i && game.stage === 'faceoff' ? 'buzzed' : ''}`}>
+    <div className={`feud-team ${playing ? 'playing' : ''} ${stealing ? 'stealing' : ''} ${(answering?.team ?? answering?.won) === i ? 'buzzed' : ''}`}>
       <div className="feud-team-name">{team.name}</div>
-      {team.members?.length > 0 && <div className="team-members-line">{team.members.join(', ')}</div>}
       <div className="feud-team-score">{team.score}</div>
-      {['ready', 'faceoff'].includes(game.stage) && <Facer i={i} game={game} facing={facing} dispatch={dispatch} />}
+      {team.members?.length > 0 && (
+        <ol className="feud-line">
+          {team.members.map((m) => {
+            const out = isOut(team, m);
+            const mark = samePlayer(m, up) ? 'up' : samePlayer(m, next) ? 'next' : out ? 'out' : '';
+            return (
+              <li key={m}>
+                <button className={`feud-player ${mark}`} title={out ? `${m} is back in` : `${m} sits out for now`} onClick={() => dispatch({ type: 'sit', team: i, name: m, out: !out })}>
+                  {m}
+                  {mark === 'next' && <small>next</small>}
+                  {out && <small>sitting out</small>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       <div className="feud-strikes" aria-label={`${strikes} strikes`}>
         {[0, 1, 2].map((s) => (
           <span key={s} className={s < strikes ? 'on' : ''}>
@@ -596,7 +732,6 @@ function TeamPanel({ team, i, game, buzzTeam, dispatch, facing }) {
           </span>
         ))}
       </div>
-      {stealing && <div className="feud-steal">STEAL!</div>}
       <div className="adjust">
         <button onClick={() => dispatch({ type: 'adjust', team: i, delta: -10 })} aria-label={`Subtract 10 from ${team.name}`}>
           −10
@@ -609,229 +744,7 @@ function TeamPanel({ team, i, game, buzzTeam, dispatch, facing }) {
   );
 }
 
-// ---------------------------------------------------------------- Fast Money
-
-function useCountdown(endsAt, onDone) {
-  const [left, setLeft] = useState(() => (endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)) : null));
-  const done = useRef(onDone);
-  done.current = onDone;
-  useEffect(() => {
-    if (!endsAt) return setLeft(null);
-    let last = null;
-    const tick = () => {
-      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-      if (s !== last) {
-        last = s;
-        setLeft(s);
-        if (s > 0 && s <= 5) playFeud('tick');
-        if (s === 0) done.current();
-      }
-    };
-    tick();
-    const id = setInterval(tick, 200);
-    return () => clearInterval(id);
-  }, [endsAt]);
-  return left;
-}
-
-function FastMoney({ game, dispatch }) {
-  const f = game.fast;
-  const team = game.teams[f.team];
-  const target = config.fastMoneyTarget ?? 200;
-  const totalPts = fastTotal(f);
-  const [typed, setTyped] = useState('');
-  const [picking, setPicking] = useState(null); // row being matched to a survey answer
-  const left = useCountdown(f.step === 'answering' ? f.endsAt : null, () => dispatch({ type: 'fastTimeUp' }));
-  const mine = f.answers[f.player];
-  const allScored = mine.every((a) => a.points != null);
-  const won = totalPts >= target;
-
-  useEffect(() => setTyped(''), [f.idx, f.player, f.step]);
-  useEffect(() => setPicking(null), [f.player, f.step]);
-  // A Fast Money win: the intro song starts with the confetti and fireworks and
-  // keeps going onto the winner screen.
-  useEffect(() => {
-    if (f.step !== 'done' || !won) return;
-    return celebrate();
-  }, [f.step, won]);
-
-  const submit = (e) => {
-    e.preventDefault();
-    dispatch({ type: 'fastAnswer', text: typed });
-  };
-
-  // Player 1's answers stay covered while player 2 is answering.
-  const covered = (p) => p === 0 && f.player === 1 && f.step !== 'reveal' && f.step !== 'done';
-  const cell = (p, i) => {
-    const a = f.answers[p][i];
-    if (covered(p)) return <div className="fm-cell covered" key={p} />;
-    const clickable = p === f.player && f.step === 'reveal' && a.points == null;
-    return (
-      <button
-        key={p}
-        className={`fm-cell ${a.shown ? 'shown' : ''} ${picking === i && p === f.player ? 'picking' : ''}`}
-        disabled={!clickable}
-        onClick={() => {
-          dispatch({ type: 'fastShow', i });
-          setPicking(i);
-        }}
-      >
-        <span className="fm-text">{a.shown ? a.text || '—' : ''}</span>
-        <span className="fm-pts">{a.shown && a.points != null ? a.points : ''}</span>
-      </button>
-    );
-  };
-
-  const nextUnscored = mine.findIndex((a) => a.points == null);
-
-  return (
-    <main className="feud-fast">
-      <h2 className="feud-logo fm-title">FAST MONEY</h2>
-      <div className="fm-sub">
-        {team.name} · Player {f.player + 1} · {target} points to win
-      </div>
-
-      {f.step === 'ready' && (
-        <div className="fm-ready">
-          <p className="fm-big">
-            {f.player === 0
-              ? 'Pick two players. Player 2, leave the room!'
-              : "Bring Player 2 back in. Player 1's answers are hidden."}
-          </p>
-          <p className="muted">
-            {config.fastMoneySeconds?.[f.player] ?? (f.player ? 25 : 20)} seconds for {FAST_COUNT} questions. Read
-            each question out loud and type what they say.
-            {f.player === 1 && ' If they repeat one of Player 1\'s answers, press "Duplicate" and they must try again.'}
-          </p>
-          <button className="btn primary splash-btn" onClick={() => dispatch({ type: 'fastStart' })} autoFocus>
-            Start the clock <kbd>Space</kbd>
-          </button>
-        </div>
-      )}
-
-      {f.step === 'answering' && (
-        <form className="fm-answering" onSubmit={submit}>
-          <div className={`fm-clock ${left <= 5 ? 'low' : ''}`}>{left}</div>
-          <div className="fm-q-num">
-            Question {f.idx + 1} of {FAST_COUNT}
-          </div>
-          <div className="feud-question">{f.questions[f.idx].question}</div>
-          <input
-            className="fm-input"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            placeholder="Type their answer, then Enter"
-            aria-label="Their answer"
-            autoFocus
-          />
-          <div className="row">
-            <button className="btn primary" type="submit">
-              Next ⏎
-            </button>
-            <button className="btn" type="button" onClick={() => dispatch({ type: 'fastPass' })}>
-              Pass (come back later)
-            </button>
-            {f.player === 1 && (
-              <button
-                className="btn bad"
-                type="button"
-                onClick={() => {
-                  playFeud('duplicate');
-                  setTyped('');
-                }}
-              >
-                ✗ Duplicate! Try again
-              </button>
-            )}
-          </div>
-          <div className="fm-dots">
-            {mine.map((a, i) => (
-              <span key={i} className={a.done ? 'done' : i === f.idx ? 'now' : ''} />
-            ))}
-          </div>
-        </form>
-      )}
-
-      {(f.step === 'reveal' || f.step === 'done' || (f.step === 'ready' && f.player === 1)) && (
-        <>
-          <div className="fm-board">
-            {f.questions.map((q, i) => (
-              <div className="fm-row" key={i}>
-                {cell(0, i)}
-                {cell(1, i)}
-              </div>
-            ))}
-          </div>
-          <div className="fm-total">
-            TOTAL <span>{totalPts}</span>
-          </div>
-        </>
-      )}
-
-      {f.step === 'reveal' && picking != null && mine[picking].points == null && (
-        <div className="fm-picker">
-          <div className="muted">
-            {f.questions[picking].question}: they said <b>“{mine[picking].text || 'nothing'}”</b>. Survey says…
-          </div>
-          <div className="row">
-            {f.questions[picking].answers.map((a, k) => (
-              <button key={k} className="btn" onClick={() => dispatch({ type: 'fastScore', i: picking, points: a.points })}>
-                {a.text} <b>{a.points}</b>
-              </button>
-            ))}
-            <button className="btn bad" onClick={() => dispatch({ type: 'fastScore', i: picking, points: 0 })}>
-              Not on the board (0)
-            </button>
-          </div>
-        </div>
-      )}
-
-      {f.step === 'reveal' && (
-        <div className="row">
-          {!allScored && picking == null && nextUnscored >= 0 && (
-            <span className="muted">Click each answer to reveal it.</span>
-          )}
-          {allScored && f.player === 0 && (
-            <button className="btn primary" onClick={() => dispatch({ type: 'fastNextPlayer' })}>
-              Player 2's turn ▶
-            </button>
-          )}
-          {allScored && f.player === 1 && (
-            <button className="btn primary" onClick={() => dispatch({ type: 'fastDone' })}>
-              Did they make it?
-            </button>
-          )}
-        </div>
-      )}
-
-      {f.step === 'done' && (
-        <div className="fm-result">
-          {won && <Celebration sound />}
-          <div className="final-title">{won ? `${team.name} WIN FAST MONEY!` : `So close! ${target - totalPts} points short`}</div>
-          <button className="btn primary" onClick={() => dispatch({ type: 'endGame' })}>
-            Final scores
-          </button>
-        </div>
-      )}
-    </main>
-  );
-}
-
 // ---------------------------------------------------------------- results
-
-// Winning: the fanfare (cheering) and the intro song start together, and the song
-// loops until the screen is left. If the song is already going (from a Fast Money
-// win), it just keeps going, with no second fanfare. Returns a stop function.
-function celebrate() {
-  if (!config.sounds?.intro) {
-    playFeud('fanfare');
-    return () => {};
-  }
-  const fresh = !feudIntroPlaying();
-  const stop = playFeudIntro();
-  if (fresh) playFeud('fanfare');
-  return stop;
-}
 
 function FeudResults({ game, onNewGame }) {
   const top = leader(game.teams);
@@ -871,29 +784,5 @@ function FeudResults({ game, onNewGame }) {
         </a>
       </div>
     </div>
-  );
-}
-
-// Who's facing off for a team: a picker before the question is up, then just the name.
-function Facer({ i, game, facing, dispatch }) {
-  if (!facing) return null;
-  const label = facing.up ?? 'Anyone on the team';
-  if (game.stage !== 'ready' || !facing.options.length) {
-    return <div className="feud-facer">🎤 {label}</div>;
-  }
-  const value = facing.pick ?? '';
-  return (
-    <label className="feud-facer">
-      🎤 Facing off
-      <select value={value} onChange={(e) => dispatch({ type: 'facer', team: i, name: e.target.value || null })}>
-        <option value="">Take turns ({facing.options[(game.roundNum - 1) % facing.options.length]})</option>
-        {facing.options.map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-        <option value="*">Anyone on the team</option>
-      </select>
-    </label>
   );
 }

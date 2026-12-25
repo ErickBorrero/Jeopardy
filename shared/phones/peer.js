@@ -50,6 +50,10 @@ export class Peer extends BasePeer {
 
 export const peerIdFor = (code) => PREFIX + code.toLowerCase();
 
+// A phone as the TV's microphone: people standing around it have to come through as clearly as the one holding it, so
+// none of the clean-up that's meant for phone calls.
+export const MIC_SOUND = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+
 // ---- keeping the phone count honest ----
 // A phone whose tab was closed, whose screen locked or whose Wi-Fi dropped often never tells
 // the TV it left. So phones check in every few seconds, and the TV forgets any phone it hasn't
@@ -79,16 +83,23 @@ export function keepAlive(conn, kind, onDead) {
   const hear = () => (heard = Date.now());
   conn.on('data', hear);
   conn.send({ type: 'hello', device: deviceId(), kind });
-  const timer = setInterval(() => {
+  const check = () => {
     if (!conn.open) return;
     if (Date.now() - heard > STALE_MS) {
-      clearInterval(timer);
+      stop();
       onDead();
       return;
     }
     conn.send({ type: 'ping' });
-  }, PING_MS);
-  return () => clearInterval(timer);
+  };
+  const timer = setInterval(check, PING_MS);
+  // Somebody picks the phone up again: don't wait for the next round to find out the TV has let go of it.
+  document.addEventListener('visibilitychange', check);
+  const stop = () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', check);
+  };
+  return stop;
 }
 
 export function newRoomCode() {

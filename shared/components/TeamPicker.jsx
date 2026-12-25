@@ -2,7 +2,7 @@
 // the phones that aren't on a team yet, and a shuffle. Used by Jeopardy, Family Feud and
 // Millionaire. Phones left off a team pick one on their phone when the game starts.
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import LangToggle from './LangToggle.jsx';
 import { restoreAllPhones, restorePhone, useBuzzHost } from '../phones/host.js';
 
@@ -58,7 +58,9 @@ export function RemovedPhones() {
 }
 
 // fixed: the number of teams can't change (Family Feud's two teams).
-export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onAssign, onRemovePhone, fixed = false, max = 12 }) {
+// noPhone, onNoPhone: players who take turns without a phone, when the game has a use for them. Their names are in
+// phones too, like everybody's.
+export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onAssign, onRemovePhone, noPhone, onNoPhone, fixed = false, max = 12 }) {
   const count = teamNames.length;
   const label = (i) => teamNames[i]?.trim() || `Team ${i + 1}`;
   const putOn = (n, t) => onAssign({ ...assign, [normName(n)]: t });
@@ -78,6 +80,11 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
     onAssign(next);
   };
   const unassigned = phones.filter((n) => teamOf(assign, n, count) == null);
+  const hasPhone = (n) => !noPhone?.includes(n);
+  const add = (name, i) => {
+    onNoPhone([...noPhone, name]);
+    putOn(name, i);
+  };
 
   return (
     <div className="team-picker">
@@ -101,14 +108,15 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
               .filter((m) => teamOf(assign, m, count) === i)
               .map((m) => (
                 <span key={m} className="team-chip-row">
-                  <button type="button" className="team-chip" title="Take off this team" onClick={() => putOn(m, null)}>
-                    📱 {m} ✕
+                  <button type="button" className="team-chip" title="Take off this team" onClick={() => (hasPhone(m) ? putOn(m, null) : onNoPhone(noPhone.filter((n) => n !== m)))}>
+                    {hasPhone(m) ? '📱' : '🙂'} {m} ✕
                   </button>
-                  <LangToggle name={m} />
+                  {hasPhone(m) && <LangToggle name={m} />}
                 </span>
               ))}
-            {!phones.some((m) => teamOf(assign, m, count) === i) && <span className="muted">No phones on this team yet</span>}
+            {!phones.some((m) => teamOf(assign, m, count) === i) && <span className="muted">{noPhone ? 'Nobody on this team yet' : 'No phones on this team yet'}</span>}
           </div>
+          {noPhone && <AddPlayer taken={phones} onAdd={(name) => add(name, i)} label={`Add a player without a phone to ${label(i)}`} />}
         </div>
       ))}
       <div className="row">
@@ -119,7 +127,7 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
         )}
         {phones.length > 1 && count > 1 && (
           <button type="button" className="btn small" onClick={shuffle}>
-            🔀 Shuffle phones into teams
+            🔀 Shuffle {noPhone ? 'everyone' : 'phones'} into teams
           </button>
         )}
       </div>
@@ -147,6 +155,36 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
           <p className="muted">Anyone left here picks their team on their phone when the game starts.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+function AddPlayer({ taken, onAdd, label }) {
+  const [name, setName] = useState('');
+  const n = name.trim();
+  const ok = n && !taken.some((x) => normName(x) === normName(n));
+  const add = () => {
+    if (!ok) return;
+    onAdd(n);
+    setName('');
+  };
+  return (
+    <div className="team-add">
+      <input
+        value={name}
+        maxLength={20}
+        placeholder="Add a player without a phone"
+        aria-label={label}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault(); // not "Start the game"
+          add();
+        }}
+      />
+      <button type="button" className="btn small" onClick={add} disabled={!ok}>
+        + Add
+      </button>
     </div>
   );
 }

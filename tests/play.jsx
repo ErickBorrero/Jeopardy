@@ -71,8 +71,9 @@ export const key = async (k) => {
   await wait(20);
 };
 
-// A player's phone. es: they tap the 🌐 button before joining.
-export async function phone(name, { es = false } = {}) {
+// A player's phone. es: they tap the 🌐 button before joining. The TV remembers that by name for the rest of the file, so
+// give them a name that nobody has in the other checks. late: the game is already on, and they still have to pick a team.
+export async function phone(name, { es = false, late = false } = {}) {
   // Every phone is its own device.
   ['buzz-device', 'phone-lang', 'jeopardy-phone-name', 'jeopardy-phone-team'].forEach((k) => {
     localStorage.removeItem(k);
@@ -85,8 +86,25 @@ export async function phone(name, { es = false } = {}) {
     await p.see('¿Quién juega?');
   }
   await p.type('.name-input', name);
-  p.box.querySelector('form').requestSubmit();
-  await p.see(es ? `¡Ya estás, ${name}!` : `You're in, ${name}!`);
+  if (!late) {
+    p.box.querySelector('form').requestSubmit();
+    await p.see(es ? `¡Ya estás, ${name}!` : `You're in, ${name}!`);
+  }
+  // The phone's screen goes dark: it's gone from the TV until somebody picks it up again.
+  p.sleep = () => {
+    const line = lines.findLast((l) => l.open && l.log.some((m) => m.me === name));
+    p.close();
+    line.close();
+  };
+  return p;
+}
+
+// The host's phone, running the game. Remote: the game's Remote.jsx.
+export async function hostPhone(Remote) {
+  localStorage.removeItem('buzz-device');
+  sessionStorage.removeItem('buzz-device');
+  const p = show(<Remote code={localStorage.getItem('jeopardy-room')} />);
+  await p.see('Host remote');
   return p;
 }
 

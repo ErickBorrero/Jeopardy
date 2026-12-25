@@ -9,6 +9,7 @@ import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from './bud.js';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
 import { play, wakeSound } from './sounds.js';
+import { useAwake } from '../../shared/awake.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import { secs, useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -20,37 +21,13 @@ const BRUSHES = { S: 0.02, M: 0.048, L: 0.096 };
 const ZOOM = { near: 0.6, start: 2, far: 4 };
 const shade = (c, k) => c.map((v) => Math.round(clamp(k > 0 ? v + (255 - v) * k : v * (1 + k), 0, 255)));
 
-// Hiders hold still for minutes without touching the screen: keep it from going dark (and dropping
-// the connection).
-function useAwake() {
-  useEffect(() => {
-    let lock = null;
-    let off = false;
-    const ask = async () => {
-      try {
-        if (document.visibilityState === 'visible') lock = await navigator.wakeLock?.request('screen');
-        if (off) lock?.release();
-      } catch {
-        /* not on this phone */
-      }
-    };
-    ask();
-    document.addEventListener('visibilitychange', ask);
-    return () => {
-      off = true;
-      document.removeEventListener('visibilitychange', ask);
-      lock?.release().catch(() => {});
-    };
-  }, []);
-}
-
 // stageRef: only when it's played right on the phone. The computer players are painted with its house.
 export default function WallflowersPhone({ game, send, live, onChangePlayer, stageRef }) {
   const x = game.extra ?? {};
   const me = game.you;
   const players = x.players ?? [];
   const mine = players[me];
-  useAwake();
+  useAwake(); // hiders hold still for minutes without touching the screen
   if (x.phase === 'hide' || x.phase === 'seek') return <Play key={me} game={game} x={x} me={me} send={send} live={live} stageRef={stageRef} />;
 
   const wrap = (body) => (
