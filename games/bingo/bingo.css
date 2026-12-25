@@ -21,6 +21,12 @@
 .menu-bingo { background: radial-gradient(circle at 20% 0%, #b02a57, var(--bg-deep) 75%); }
 .menu-bingo .menu-name { color: var(--bg-paper); }
 .bg-emoji { font-style: normal; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; line-height: 1.1; }
+/* a picture made of two or three emojis: as high as one, and no wider than its square (Windows draws them the widest) */
+.bg-emoji.of-2, .bg-emoji.of-3 { display: flex; align-items: center; justify-content: center; height: 1.1em; }
+.bg-emoji.of-2 > span { font-size: 0.76em; }
+.bg-emoji.of-3 > span { font-size: 0.58em; }
+.bg-emoji.of-2 > span + span { margin-left: -0.12em; }
+.bg-emoji.of-3 > span + span { margin-left: -0.3em; }
 
 /* BINGO on five balls */
 .bg-logo { display: flex; justify-content: center; gap: 0.12em; margin: 0; font-size: clamp(2.8rem, 8vw, 4.6rem); }
@@ -163,8 +169,10 @@ button.bg-cell { cursor: pointer; }
 /* ---- phones and the host remote */
 .phone.bg-phone { gap: 0.8rem; padding: 3.4rem 0.7rem 1rem; }
 .phone.bg-remote { padding-top: 1rem; }
-.bg-phone-top { min-height: 4.6rem; display: flex; flex-direction: column; justify-content: center; gap: 0.2rem; }
-.bg-phone-last { font-size: 1.9rem; font-weight: 800; color: var(--bg-gold); animation: bg-drop 0.35s ease-out; }
+/* room for the call and two lines of earlier ones, so the card stays where it is */
+.bg-phone-top { min-height: 4.85rem; display: flex; flex-direction: column; justify-content: center; gap: 0.2rem; }
+/* the longest call fits on one line on every phone */
+.bg-phone-last { font-size: min(1.9rem, 7.2vw); font-weight: 800; color: var(--bg-gold); animation: bg-drop 0.35s ease-out; }
 .bg-phone-before { font-size: 0.95rem; opacity: 0.85; }
 .bg-phone-won { font-size: 1.4rem; font-weight: 800; }
 .bg-phone-won small { display: block; font-size: 0.95rem; font-weight: 400; }

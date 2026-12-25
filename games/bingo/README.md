@@ -10,9 +10,13 @@ Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [ma
 
 A card on every player's phone, printed cards for anyone who'd rather have paper, and the TV calls.
 
-- **Cards**: Classic (1–75), Pictures (for kids), Christmas, and Disney (characters by name, with an
-  emoji hint). The picture sets are lists of `[emoji, name]` in `cards.json`; a set needs at
+- **Cards**: Classic (1–75), Pictures (for kids), Christmas, and Disney (characters by name, with
+  emojis for a picture). The picture sets are lists of `[picture, name]` in `cards.json`; a set needs at
   least 24 and is better with 40 or more.
+- **Pictures**: whoever can't read yet hears the word and looks for its picture, so the picture has to be what
+  the word says. If no emoji is, put two or three together with spaces in between, like `"🐻 🍯"` for Winnie the
+  Pooh, or take another word. Every word in a set needs a picture of its own. Only use emojis from 2019 or
+  before (Emoji 12): Windows 10 and older phones show an empty box for newer ones.
 - **Ways to win**: any line, four corners, big X, picture frame or blackout. Stop at 1st place or play on
   for 2nd and 3rd, or until everyone gets a BINGO. First places are tallied through **Play again**.
 - **Phones**: players tap the squares themselves, then hit **BINGO!**; the TV checks it, and the first one
@@ -41,13 +45,13 @@ A card on every player's phone, printed cards for anyone who'd rather have paper
 | `Phone.jsx` | the players' phones |
 | `Remote.jsx` | the host remote (the host's phone) |
 | `PrintCards.jsx` | the page with cards to print |
-| `parts.jsx` | the card and the called ball, shared by those |
+| `parts.jsx` | the card, its pictures and the called ball, shared by those |
 | `game.js` | the rules (no screens) |
 | `content.js` | the card sets, and making a card from its number |
 | `sounds.js` | built-in sounds and playing your own files |
 | `bingo.css` | styles |
 | `config.json` | settings and sounds |
-| `cards.json` | the picture sets |
+| `cards.json` | the picture sets: every word with its picture |
 
 ## Sounds
 

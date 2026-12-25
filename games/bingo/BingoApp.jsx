@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_PAPER, SETS, cardFor, config, itemOf, phoneNumbers, setOf, shuffle } from './content.js';
 import { PATTERNS, placeName, calledIds, hasWon, moreToWin, publicView, reduce, startGame } from './game.js';
 import { hasSound, hush, isCalling, loopBingo, playBingo, sayCall, setCalling, stopBingo } from './sounds.js';
-import { AutoPicker, Ball, Card, medal, PatternIcon, howTo } from './parts.jsx';
+import { AutoPicker, Ball, Card, medal, PatternIcon, Picture, howTo } from './parts.jsx';
 import { PaperForm } from './Remote.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
@@ -75,7 +75,8 @@ function loadSaved() {
   if (DEMO) return demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return g?.v === 1 && g.players?.length ? g : null;
+    // A game with a word that isn't in cards.json any more can't go on: that word would have to be called sometime.
+    return g?.v === 1 && g.players?.length && g.order.every((id) => itemOf(g.set, id)) ? g : null;
   } catch {
     return null;
   }
@@ -649,7 +650,7 @@ function Board({ game, act, auto, ticking, onAsk }) {
               ))
             : set.items.map((x) => (
                 <span key={x.id} className={`${done.has(x.id) ? 'on' : ''} ${x.id === last ? 'last' : ''}`}>
-                  <i className="bg-emoji">{x.emoji}</i>
+                  <Picture item={x} />
                   <small>{x.name}</small>
                 </span>
               ))}

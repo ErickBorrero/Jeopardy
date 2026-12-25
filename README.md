@@ -66,6 +66,7 @@ What they check (`tests/`):
 | `ladder.test.jsx` | In Word Ladder on one screen, a letter that somebody picked but never played isn't there for the next player |
 | `ladder-sounds.test.jsx` | Whole games of Word Ladder, listening: the notes climb, the songs wait for "go", and the winner song is heard over the cheer and stops when the sound is turned off |
 | `music-loops.test.jsx` | Background music starts over when it ends: every long song in every game, on the TV and right on a phone (Wavelength went quiet after 3 minutes). It fails when a new long song isn't in its list |
+| `bingo-cards.test.jsx` | In Bingo every word has a picture that nothing else on the card has, the FREE square included (on the Christmas cards it was a present, like Present). A game that was saved before a word was replaced doesn't get stuck |
 | `pyramid.test.js` | Pyramid's rules, clock and undo work, and only the clue-giver's phone gets the words |
 | `wallflowers.test.js` | Wallflowers' rules and both its places: every room can be reached, nobody runs through a wall, and no hider can disappear inside something. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |

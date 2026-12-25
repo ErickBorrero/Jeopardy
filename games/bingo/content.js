@@ -1,4 +1,5 @@
 // Bingo card sets. The pictures are in games/bingo/cards.json ([emoji, name]); Classic is the numbers 1–75.
+// A picture can be up to three emojis, with spaces in between: "🐻 🍯" is Winnie the Pooh.
 //
 // A card is made from its number: the same set and number always give the same card. That's how the
 // TV can check a printed card: the host types its number. (Editing a set in cards.json changes its
@@ -11,17 +12,21 @@ export const config = bingoConfig;
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-// item: { id, name, say, emoji } for pictures; { id, name, say, letter, col } for numbers.
+// item: { id, name, say, emoji, parts } for pictures (parts: the emojis one by one); { id, name, say, letter, col } for numbers.
 const numbers = Array.from({ length: 75 }, (_, i) => {
   const col = Math.floor(i / 15);
   return { id: `n${i + 1}`, name: String(i + 1), say: `${LETTERS[col]}. ${i + 1}`, letter: LETTERS[col], col };
 });
-const pictures = (list) => list.map(([emoji, name]) => ({ id: slug(name), emoji, name, say: name }));
+const pictures = (list) =>
+  list.map(([picture, name]) => {
+    const parts = picture.split(' ');
+    return { id: slug(name), emoji: parts.join(''), parts, name, say: name };
+  });
 
 export const SETS = {
   classic: { name: 'Classic', blurb: 'Numbers 1–75', icon: '🎱', free: '★', items: numbers, columns: true },
-  kids: { name: 'Pictures', blurb: 'Animals, food and toys', icon: '🦖', free: '🌟', items: pictures(cards.kids) },
-  christmas: { name: 'Christmas', blurb: 'Santa, snow and cookies', icon: '🎄', free: '🎁', items: pictures(cards.christmas) },
+  kids: { name: 'Pictures', blurb: 'Animals, food and toys', icon: '🦖', free: '❤️', items: pictures(cards.kids) },
+  christmas: { name: 'Christmas', blurb: 'Santa, snow and cookies', icon: '🎄', free: '❤️', items: pictures(cards.christmas) },
   disney: { name: 'Disney', blurb: 'Characters by name', icon: '🏰', free: '🏰', items: pictures(cards.disney) },
 };
 export const setOf = (key) => SETS[key] ?? SETS.classic;

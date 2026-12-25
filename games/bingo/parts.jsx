@@ -5,6 +5,18 @@ import { PATTERNS } from './game.js';
 
 const LETTERS = ['B', 'I', 'N', 'G', 'O'];
 
+// The picture of a word. Two or three emojis are drawn smaller, so they fit where one does.
+export function Picture({ item }) {
+  if (item.parts.length === 1) return <span className="bg-emoji">{item.emoji}</span>;
+  return (
+    <span className={`bg-emoji of-${item.parts.length}`}>
+      {item.parts.map((e, i) => (
+        <span key={i}>{e}</span>
+      ))}
+    </span>
+  );
+}
+
 // One bingo card. cells: 25 item ids (null = free). marks / line: square indexes.
 // hint: ids to point out (players with help). onTap(index): makes the squares tappable.
 export function Card({ set, cells, marks = [], line = null, hint = null, wrong = null, onTap, number, className = '' }) {
@@ -36,7 +48,7 @@ export function Card({ set, cells, marks = [], line = null, hint = null, wrong =
                   </>
                 ) : item?.emoji ? (
                   <>
-                    <span className="bg-emoji">{item.emoji}</span>
+                    <Picture item={item} />
                     <small>{item.name}</small>
                   </>
                 ) : (
@@ -58,7 +70,7 @@ export function Ball({ set, id, className = '' }) {
   if (!item) return null;
   return item.emoji ? (
     <div className={`bg-call picture ${className}`}>
-      <span className="bg-emoji">{item.emoji}</span>
+      <Picture item={item} />
       <b>{item.name}</b>
     </div>
   ) : (
