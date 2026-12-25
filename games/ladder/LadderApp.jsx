@@ -771,7 +771,8 @@ function TurnsBoard({ game, view, act }) {
             <p className="ld-under">Playing on {t.up && team.members.length > 1 ? `${t.up}’s` : 'their'} phone</p>
           </>
         ) : (
-          <LetterPicker word={word} to={view.to} keys disabled={!ready} nudge={wrong ? last.id : null} onPlay={(w) => act('play', { team: t.turn, word: w })} />
+          // key: the next team doesn't get the letter that this one picked but never played.
+          <LetterPicker key={t.turn} word={word} to={view.to} keys disabled={!ready} nudge={wrong ? last.id : null} onPlay={(w) => act('play', { team: t.turn, word: w })} />
         )}
       </Between>
       <div className={`ld-said ${said?.cls ?? ''}`} role="status" key={last?.id ?? 'none'}>
