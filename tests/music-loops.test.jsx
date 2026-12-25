@@ -62,6 +62,11 @@ const PLACES = [
   at('/?game=labyrinth&play=phone', 'labyrinth/intro-music'),
   at('/?game=labyrinth&demo=race&style=hedge', 'labyrinth/hedge-maze-music'),
   at('/?game=labyrinth&demo=race&style=stone', 'labyrinth/stone-maze-music'),
+  at('/?game=wallflowers', 'wallflowers/intro-music'),
+  at('/?game=wallflowers&play=phone', 'wallflowers/intro-music'),
+  at('/?game=wallflowers&demo=hide', 'wallflowers/hiding-music-1', 'wallflowers/hiding-music-2'),
+  via('wallflowers', 'the hunt', (s) => s.loop('hunt'), 'wallflowers/hunt-music-1', 'wallflowers/hunt-music-2', 'wallflowers/hunt-music-3'),
+  via('wallflowers', 'the hiding spots', (s) => s.loop('reveal'), 'wallflowers/reveal-music'),
   at('/?game=bingo', 'bingo/background-music'),
   at('/?game=bingo&demo=play', 'bingo/background-music'),
   at('/?game=ladder', 'ladder/intro-music-1', 'ladder/intro-music-2'),
@@ -91,7 +96,7 @@ const PLACES = [
 ];
 const SONGS = PLACES.flatMap(([, , songs]) => songs);
 // These come with the end of a game, and end by themselves.
-const ENDINGS = ['ladder/winner-music', 'pyramid/outro-music', 'millionaire/million-win', 'millionaire/walk-away'];
+const ENDINGS = ['ladder/winner-music', 'wallflowers/winner-music', 'pyramid/outro-music', 'millionaire/million-win', 'millionaire/walk-away'];
 
 const playing = (name) => players.find((a) => a.on && a.name === name);
 

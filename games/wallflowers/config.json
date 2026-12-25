@@ -12,12 +12,17 @@
 	"spray": { "tank": 5, "refill": 5, "reach": 3.6 },
 	"dare": { "wait": 8, "most": 5 },
 	"points": { "every": 15, "survived": 5, "find": 4, "disguise": 3, "dare": 1 },
-	"musicVolume": { "intro": 0.6, "hide": 0.5, "hunt": 0.5, "reveal": 0.6 },
+	"musicVolume": { "intro": 0.7, "hide": 0.6, "hunt": 0.7, "reveal": 0.7, "winner": 0.9, "cheer": 0.5, "fireworks": 0.2 },
+	"musicCredit": [
+		"\"Fun in a Bottle\", \"Le Grand Chase\" and \"Fluffing a Duck\" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0).",
+		"\"Village Tarantella\" and \"Hillbilly Swing\" by Kevin MacLeod, \"Managing Mischief\" and \"Busybody\" by Bryan Teoh, \"Lurking Sloth\" by Alexander Nakarada: public domain (CC0), from FreePD.",
+		"Shortened a little at the ends, and made quieter."
+	],
 	"sounds": {
-		"intro": "",
-		"hide": "",
-		"hunt": "",
-		"reveal": "",
+		"intro": "/sounds/wallflowers/intro-music.mp3",
+		"hide": ["/sounds/wallflowers/hiding-music-1.mp3", "/sounds/wallflowers/hiding-music-2.mp3"],
+		"hunt": ["/sounds/wallflowers/hunt-music-1.mp3", "/sounds/wallflowers/hunt-music-2.mp3", "/sounds/wallflowers/hunt-music-3.mp3"],
+		"reveal": "/sounds/wallflowers/reveal-music.mp3",
 		"count": "",
 		"go": "",
 		"ready": "",
@@ -29,6 +34,6 @@
 		"hidersWin": "",
 		"seekersWin": "",
 		"pick": "",
-		"winner": ""
+		"winner": "/sounds/wallflowers/winner-music.mp3"
 	}
 }

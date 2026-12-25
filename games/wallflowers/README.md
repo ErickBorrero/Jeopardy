@@ -64,14 +64,17 @@ Seekers 4 per hider. Best disguise 3.
 ## Your own sounds
 
 Put mp3s in `public/sounds/wallflowers/` and list them in `config.json` under `"sounds"`. Empty (`""`) uses the
-built-in sound; the music slots are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and
-`musicVolume` sets how loud each song is (0 to 1).
+built-in sound; the music slots are silent without a file. `"file.mp3#t=START,END"` plays part of a file.
+
+A music slot takes one song or a list: `["/sounds/wallflowers/song-1.mp3", "/sounds/wallflowers/song-2.mp3"]`. Songs in a list
+take turns: every round starts with the next one, and when a song ends, the next one starts. A song by itself starts over.
+Only `winner` plays once.
 
 | Slot | When it plays | Where |
 | --- | --- | --- |
 | `intro` | music: setup and How to play | TV |
 | `hide` | music: while hiders paint | TV |
-| `hunt` | music: during the hunt (keep it soft, so whistles can be heard) | TV |
+| `hunt` | music: during the hunt (use quiet files, see below) | TV |
 | `reveal` | music: visiting the hiding spots | TV |
 | `count` | the last 5 seconds of hiding | TV |
 | `go` | a round starts, the hunt starts | TV, seekers' phones |
@@ -83,7 +86,34 @@ built-in sound; the music slots are silent without a file. `"file.mp3#t=START,EN
 | `tick` | the last 10 seconds of the hunt | TV |
 | `hidersWin`, `seekersWin` | the end of a round | TV |
 | `pick` | a color is picked up | that phone |
-| `winner` | the final winner, along with the shared crowd cheer | TV |
+| `winner` | music: the final winner, once, along with the shared crowd cheer and fireworks | TV |
+
+Right on a phone, the phone plays what the TV would. The music stops when the phone is put away and carries on afterwards.
+
+`musicVolume` sets how loud each song is, from 0 to 1 (a slot without a number is 1). It has two more: `cheer` and
+`fireworks`, for the shared ones. They're turned down, because at full volume they drown out the winner song.
+
+**Whistles have to be heard.** When a hider whistles, the music gets quieter for a second. An iPhone doesn't let a page change
+the volume, so there the songs play as loud as their file is, whatever `musicVolume` says. That's why the hunt songs are
+made quieter in the files themselves, by about 5 dB. Do the same with your own.
+
+### The songs
+
+| File | Song |
+| --- | --- |
+| `intro-music.mp3` | ["Fun in a Bottle"](https://archive.org/details/fun-in-a-bottle), Kevin MacLeod |
+| `hiding-music-1.mp3`, `hiding-music-2.mp3` | "Managing Mischief", Bryan Teoh, and "Lurking Sloth", Alexander Nakarada |
+| `hunt-music-1.mp3` | ["Le Grand Chase"](https://archive.org/details/le-grand-chase), Kevin MacLeod |
+| `hunt-music-2.mp3`, `hunt-music-3.mp3` | "Busybody", Bryan Teoh, and "Village Tarantella", Kevin MacLeod |
+| `reveal-music.mp3` | ["Fluffing a Duck"](https://archive.org/details/kevin.macleod-fad), Kevin MacLeod |
+| `winner-music.mp3` | "Hillbilly Swing", Kevin MacLeod |
+
+The three with a link are free to use as long as the game says whose they are ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+[incompetech.com](https://incompetech.com)). The others are from [FreePD](https://archive.org/details/freepd) (CC0). All of them are cut
+where they're silent, and made quieter.
+
+**🎵 Music credits** at the bottom of the start screen shows `musicCredit` from `config.json`. When you swap a song, change its
+line there too. Without any lines, the credits are gone.
 
 ## How big hiders are
 
@@ -108,5 +138,5 @@ could disappear inside a piece of furniture.
 | `bud.js` | the characters: body, poses, paint |
 | `bots.js` | computer players |
 | `actor.js` | packing positions small for sending, and showing everybody smoothly where they are |
-| `sounds.js` | built-in sounds and playing your own files |
-| `config.json` | times, speeds, points, sounds |
+| `sounds.js` | built-in sounds, playing your own files, and the music |
+| `config.json` | times, speeds, points, sounds, music credits |

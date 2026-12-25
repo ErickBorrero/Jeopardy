@@ -3,7 +3,7 @@ Optional custom sound files go here (mp3 / wav / ogg), one folder per game:
   feud/         -> listed in games/feud/config.json
   millionaire/  -> listed in games/millionaire/config.json
   chain/        -> listed in games/chain/config.json
-  wavelength/, codenames/, labyrinth/, bingo/ -> listed in games/<game>/config.json (names in each folder's README.txt)
+  wavelength/, codenames/, labyrinth/, wallflowers/, bingo/ -> listed in games/<game>/config.json (names in each folder's README.txt)
 
 The game ships with built-in synthesized sounds, so this folder can stay empty.
 To override a sound, drop a file here and point to it in games/jeopardy/config.json, e.g.

@@ -68,6 +68,7 @@ What they check (`tests/`):
 | `pyramid.test.js` | Pyramid's rules, clock and undo work, and only the clue-giver's phone gets the words |
 | `wallflowers.test.js` | Wallflowers' rules and both its places: every room can be reached, nobody runs through a wall, and no hider can disappear inside something. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |
+| `wallflowers-music.test.jsx` | Whole games of Wallflowers, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
 | `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |
@@ -153,6 +154,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 - An empty name (`""`) uses the built-in sound. Music without a file is silent.
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
 - Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingles on the start screens of Codenames and Chain Reaction, play once.
+- Word Ladder and Wallflowers can have a list of songs that take turns, so they have a player of their own in their `sounds.js`.
 - The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`.
 
 ## How the repo is laid out

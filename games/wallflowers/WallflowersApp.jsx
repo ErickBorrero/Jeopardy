@@ -11,7 +11,7 @@ import { MIDDLE, SMALL, roomAt } from './map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
 import { Trail, eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
-import { loop, play as playSoundHere } from './sounds.js';
+import { loop, play as playSoundHere, volumeOf } from './sounds.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
@@ -223,8 +223,7 @@ export default function WallflowersApp() {
         else if (g.phase === 'round') {
           const done = G.withBonus(g);
           if (g.round >= g.rounds) {
-            playSound('fanfare');
-            play('winner');
+            playSound('fanfare', volumeOf('cheer')); // over the winner song (see "The music" below)
             commit(G.finish(done));
           } else startRound(done);
         } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, place: g.place });
@@ -432,9 +431,11 @@ export default function WallflowersApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, [act, howTo, showPhones]);
 
-  const music = !game || game.phase === 'intro' ? 'intro' : { hide: 'hide', seek: 'hunt', round: 'reveal' }[game.phase] ?? null;
+  // The music. The sound that starts or ends a part of the round comes first: wait for it.
+  const music = !game || game.phase === 'intro' ? 'intro' : { hide: 'hide', seek: 'hunt', round: 'reveal', over: 'winner' }[game.phase];
+  const round = music === 'intro' ? '' : game.rid;
   const away = useAway();
-  useEffect(() => (music && !away ? loop(music) : undefined), [music, muted, away]);
+  useEffect(() => (away ? undefined : loop(music, round, { wait: { hide: 600, hunt: 600, reveal: 1200 }[music], once: music === 'winner' })), [music, round, muted, away]);
 
   // Test screens: put everybody in place at once.
   useEffect(() => {
@@ -564,7 +565,23 @@ function WallflowersPhoneStart({ onStart }) {
         // When you seek, the computer doesn't need the whole time to hide.
         onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
       }}
-    />
+    >
+      <MusicCredit />
+    </PhoneStart>
+  );
+}
+
+// The songs are free to use as long as the game says whose they are.
+function MusicCredit() {
+  const lines = [config.musicCredit].flat().filter(Boolean);
+  if (!lines.length) return null;
+  return (
+    <details className="wf-credit">
+      <summary>🎵 Music credits</summary>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </details>
   );
 }
 
@@ -819,7 +836,7 @@ function Over({ game, act }) {
   const order = game.players.map((_, i) => i).sort((a, b) => game.scores[b] - game.scores[a]);
   return (
     <div className="wf-over">
-      <Celebration duration={12000} sound />
+      <Celebration duration={12000} sound volume={volumeOf('fireworks')} />
       <h1>
         {winLine(game.winners.map((i) => game.players[i].name))} 🏆
       </h1>
@@ -978,6 +995,7 @@ function Setup({ onStart, onPhones }) {
       <p className="muted">
         ✨ Paint helper is for little ones: a button that paints them like whatever is behind them.
       </p>
+      <MusicCredit />
     </form>
   );
 }
