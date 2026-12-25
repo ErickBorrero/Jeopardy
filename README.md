@@ -32,7 +32,7 @@ npm run dev
 
 Open the URL Vite prints (usually http://localhost:5173). Run `npm install` again after pulling changes that add a package.
 
-Phones can join while you test locally: they need to be on the same Wi-Fi, and the QR code on the TV uses this computer's network address.
+Phones can join while you test locally: they need to be on the same Wi-Fi, and the QR code on the TV uses this computer's network address. Some computers, like one from work, don't let phones in. The test version works there (see [Hosting on Netlify](#hosting-on-netlify)).
 
 ## Checks before every deploy
 
@@ -46,7 +46,7 @@ npm run check:sheet    # the real Google Sheet, read exactly like the games read
 They can't be forgotten:
 
 - **`git push`** runs both first and stops if one fails (`.githooks/pre-push`, turned on by `npm install`).
-- **Netlify** runs both before it builds (`npm run build`). If one fails, the site isn't updated and the live version stays as it is. A question the games would skip in the sheet stops the deploy too, with its tab and row number.
+- **Netlify** runs both before it builds (`npm run build`). If one fails, the site isn't updated and the live version stays as it is. A question the games would skip in the sheet stops the deploy too, with its tab and row number. The test version gets the same checks, so a problem shows up there first, for free.
 - If the sheet can't be reached from this computer, the answer is a yellow **NOT CHECKED**, which isn't a pass. On Netlify, not reaching it is a failure.
 - What's set up in Netlify, like the relay's login, doesn't change the answer. `npm test` puts a made-up relay in the settings, and `tests/setup.js` has to clear it away.
 
@@ -69,7 +69,7 @@ What they check (`tests/`):
 | `wallflowers.test.js` | Wallflowers' rules and both its places: every room can be reached, nobody runs through a wall, and no hider can disappear inside something. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |
 | `wallflowers-music.test.jsx` | Whole games of Wallflowers, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
-| `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone |
+| `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone. Their QR codes open the site they're on, so phones that join the test version don't end up on the live one |
 | `netlify-badge.test.jsx` | On a phone, the buttons at the bottom of the screen stay clear of Netlify's badge (it was in front of Wallflowers' Pose, Paint and Done painting) |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |
@@ -84,7 +84,14 @@ They run in a pretend browser: 3D speed, sound and real phones still need a try 
 
 `netlify.toml` already has the settings. In Netlify, choose **Add new site → Import an existing project → GitHub** and pick this repo. Netlify reads the build command (`npm run build`) and publish folder (`dist`) from the file. The build runs all the checks first (see above).
 
-After that, every push to `main` redeploys the site, and each deploy uses Netlify credits. Finish and test a change locally before pushing it.
+After that, every push to `main` redeploys the site, and each deploy uses 15 Netlify credits. Try a change on the test version first.
+
+**The test version** is at `https://pending-changes--family-game-night-863.netlify.app`. Every push to the `pending-changes` branch updates it within a couple of minutes, after the same checks and with the same settings (the relay too). That doesn't use any credits, and the live site stays as it is.
+
+- Its QR codes open the test version on the phones too, so a whole game can be tried with the real TV and real phones, microphone included.
+- Browsers see it as another site. It doesn't know the names and best scores that the live site has saved, and playing there doesn't change them.
+- Visits count like on the live site, at 20 credits per GB. All the games with all their music are about 0.1 GB.
+- It's a switch in Netlify: **Project configuration → Developer settings → Branches and deploy contexts → Configure → Let me add individual branches**, with `pending-changes` in the list. It isn't switched on yet.
 
 **The "Powered by Netlify" badge** in the bottom right corner is a switch in Netlify: **Project configuration → General → Powered by Netlify badge**. While it's on, every phone page keeps room for it at the bottom (`--badge` in `shared/styles.css`). Buttons that a game pins to the bottom of the phone itself need `var(--badge)` too.
 
