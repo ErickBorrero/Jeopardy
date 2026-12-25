@@ -1,7 +1,8 @@
 // Bug of 2026-12-23: a battle of only computer captains never left the "place your ships" step.
 import { describe, expect, it } from 'vitest';
 import { botOrder } from '../games/battleship/bots.js';
-import { area, reduce, shipCells, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
+import { area, publicView, reduce, shipCells, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
+import { describe as inWords } from '../games/battleship/parts.jsx';
 
 const settings = { level: 'regular', turns: 'all', powers: false, time: 0 };
 function finish(sides, s) {
@@ -121,5 +122,25 @@ describe('Battleship: Scorched Earth', () => {
       finish(bots, { who: 'ffa', turns, powers: true, scorched: true });
       finish(bots.slice(0, 3), { who: 'ffa', turns, level: 'kids', powers: false, scorched: true });
     }
+  });
+});
+
+// ---------------------------------------------------------------- the message after a shot
+
+// Bug of 2026-12-24: when a big bomb hit just one square, the message named the middle of the bomb.
+describe('Battleship: the message after a shot', () => {
+  const square = (name) => (Number(name.slice(1)) - 1) * 10 + name.charCodeAt(0) - 65;
+  const message = (name, o) => {
+    const view = publicView(landed(order(battle(2, { turns: 'one' }), 0, 1, { cell: square(name), ...o })));
+    return inWords(view, view.volley.shots[0]).text;
+  };
+  // Column E only has a ship in the top row.
+  it('names the square that was hit, not the one that was aimed at', () => {
+    expect(message('E2', { kind: 'bomb' })).toBe('🔥 Hit! P1 got P2 at E1');
+    expect(message('E7', { kind: 'torpedo', dir: 'col' })).toBe('🔥 Hit! P1 got P2 at E1');
+    expect(message('E1', { kind: 'shot' })).toBe('🔥 Hit! P1 got P2 at E1');
+  });
+  it('names the middle of a big bomb that missed', () => {
+    expect(message('I6', { kind: 'bomb' })).toBe('💦 P1 missed with the big bomb at I6');
   });
 });

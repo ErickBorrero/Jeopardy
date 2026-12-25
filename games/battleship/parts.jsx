@@ -66,7 +66,8 @@ export function describe(view, shot, me = null) {
   if (shot.kind === 'radar') return { tone: 'scan', text: `📡 ${who} scanned ${poss(target)} ocean` };
   if (shot.kind === 'scorched' && !hits) return { tone: 'miss', text: `☄️ ${start(poss(who))} Scorched Earth hit nothing but water` };
   if (shot.sunk?.length) return { tone: 'sunk', text: `💥 ${who} sank ${poss(target)} ${shot.sunk.map((s) => SHIPS[s.type].name).join(' and ')}!` };
-  const at = cellName(view, shot.kind === 'torpedo' && hits ? shot.cells[shot.cells.length - 1][0] : shot.cell);
+  // The square that was hit. For a big bomb or a torpedo that's often not the one it was aimed at.
+  const at = cellName(view, shot.cells?.find(([, h]) => h)?.[0] ?? shot.cell);
   if (shot.kind === 'scorched') return { tone: 'hit', text: `☄️ ${who} scorched ${them(target)}: ${hits} hit${hits === 1 ? '' : 's'}!` };
   if (hits > 1) return { tone: 'hit', text: `🔥 ${who} hit ${them(target)} ${hits} times!` };
   if (hits) return { tone: 'hit', text: `🔥 Hit! ${who} got ${them(target)} at ${at}` };
