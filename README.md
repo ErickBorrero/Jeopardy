@@ -91,7 +91,7 @@ After that, every push to `main` redeploys the site, and each deploy uses 15 Net
 - Its QR codes open the test version on the phones too, so a whole game can be tried with the real TV and real phones, microphone included.
 - Browsers see it as another site. It doesn't know the names and best scores that the live site has saved, and playing there doesn't change them.
 - Visits count like on the live site, at 20 credits per GB. All the games with all their music are about 0.1 GB.
-- It's a switch in Netlify: **Project configuration → Developer settings → Branches and deploy contexts → Configure → Let me add individual branches**, with `pending-changes` in the list. It isn't switched on yet.
+- It's a switch in Netlify: **Project configuration → Developer settings → Branches and deploy contexts → Configure → Let me add individual branches**, with `pending-changes` in the list.
 
 **The "Powered by Netlify" badge** in the bottom right corner is a switch in Netlify: **Project configuration → General → Powered by Netlify badge**. While it's on, every phone page keeps room for it at the bottom (`--badge` in `shared/styles.css`). Buttons that a game pins to the bottom of the phone itself need `var(--badge)` too.
 
