@@ -42,12 +42,15 @@ Seekers 4 per hider. Best disguise 3.
 ## On the phone
 
 - Left thumb walks, dragging anywhere else looks around, ⤴ jumps (beds, tables and counters too).
-- 🤸 poses: stand, tuck (small enough to crawl under a table), on the wall, on the floor, stretch, star. On the wall, ▲ ▼ slide up
+- Hiders are about two thirds the size of a seeker. They can walk under tables, and the camera ducks under there with them.
+- 🤸 poses: stand, tuck (small enough to crawl under a chair or a coffee table), on the wall, on the floor, stretch, star. On the wall, ▲ ▼ slide up
   and down; ↺ ↻ turn.
 - 🎨 paint: 💧 tap any color in the room to pick it up (the true color, without shadows), then rub it on. Thin,
   Brush, Wide; Part colors one body part, All everything; 🌑 ☀️ make the color darker or lighter; Undo.
   Moving the camera while painting: two fingers zoom and slide, one finger beside your body (or anywhere with ✋ Move or 💧 Pick) turns around you, and ＋ － ⟲ zoom and go back to the front. With 💧, hold still for a magnifier.
-- **✨ Paint helper** (next to a name in setup) is for little ones: a button that paints them like whatever is behind them.
+- **✨ Paint helper** (next to a name in setup) is for little ones: a button that paints them like whatever is behind them, as a
+  seeker right in front of them would see it. Pose first, then tap it. From the side the picture doesn't line up as well. The computer players paint
+  themselves the same way.
 - On a computer: arrow keys or WASD, space to jump, F to spray.
 
 ## On the TV
@@ -82,6 +85,12 @@ built-in sound; the music slots are silent without a file. `"file.mp3#t=START,EN
 | `pick` | a color is picked up | that phone |
 | `winner` | the final winner, along with the shared crowd cheer | TV |
 
+## How big hiders are
+
+`SMALL` in `map.js` is a hider's size next to a seeker's (0.64). Change that one number and the rest follows: the gaps they
+fit through, the brushes, the cameras, and the statues in the museum. Then run `npm test`: it looks for places where somebody that size
+could disappear inside a piece of furniture.
+
 ## Files in this folder
 
 | File | What it is |
@@ -93,9 +102,9 @@ built-in sound; the music slots are silent without a file. `"file.mp3#t=START,EN
 | `maps/house.js` | the house: rooms, furniture, cameras |
 | `maps/museum.js` | the museum: rooms, exhibits, cameras |
 | `maps/index.js` | the list of places. Add another map here |
-| `map.js` | building blocks for maps, walls and walking |
+| `map.js` | building blocks for maps, how big everybody is, walls and walking |
 | `textures.js` | wallpapers, floors, pictures |
-| `world.js` | the 3D scene and picking colors |
+| `world.js` | the 3D scene, picking colors and the paint helper |
 | `bud.js` | the characters: body, poses, paint |
 | `bots.js` | computer players |
 | `actor.js` | packing positions small for sending |

@@ -1,5 +1,5 @@
 // Computer players: finding their way through the map, picking somewhere to hide, and looking for people.
-import { RADIUS, TALL, canSee, fits, rayBoxes, roomAt, wallNear } from './map.js';
+import { MIDDLE, OFF_WALL, RADIUS, SMALL, TALL, canSee, fits, rayBoxes, roomAt, wallBehind, wallNear } from './map.js';
 
 const CELL = 0.3;
 const NOTICE = 0.3; // how quickly a computer seeker gets suspicious of somebody painted, holding still
@@ -93,14 +93,16 @@ export function hidingSpot(map, taken = []) {
     // Room for the arms on both sides, or they'd poke through a doorway.
     const side = [Math.cos(w.yaw), -Math.sin(w.yaw)];
     const back = [Math.sin(w.yaw), 0, Math.cos(w.yaw)];
-    const flat = [-0.36, 0.36].every((s) => {
-      const hit = rayBoxes(map.solid, [w.x + side[0] * s - back[0] * 0.3, 0.45, w.z + side[1] * s - back[2] * 0.3], back, 0.6);
-      return hit && Math.abs(hit.t - 0.36) < 0.06;
+    const flat = [-0.45 * SMALL, 0.45 * SMALL].every((s) => {
+      const hit = rayBoxes(map.solid, [w.x + side[0] * s - back[0] * 0.3, 0.56 * SMALL, w.z + side[1] * s - back[2] * 0.3], back, 0.6);
+      return hit && Math.abs(hit.t - 0.3 - OFF_WALL) < 0.06;
     });
     if (!flat) continue;
     const apart = Math.min(9, ...taken.map((t) => Math.hypot(t.x - w.x, t.z - w.z)));
     const score = apart + Math.random() * 3;
-    if (!best || score > best.score) best = { score, x: w.x, z: w.z, yaw: w.yaw, y: Math.random() < 0.4 ? rand(0.2, 1) : 0, pose: 'wall', roll: 0, from: [x, z] };
+    // Some climb up a bit, as far as there's wall behind them (a low cupboard ends sooner).
+    const y = Math.random() < 0.4 ? rand(0.2, 1) : 0;
+    if (!best || score > best.score) best = { score, x: w.x, z: w.z, yaw: w.yaw, y: wallBehind(map, w, y) ? y : 0, pose: 'wall', roll: 0, from: [x, z] };
   }
   if (best) return best;
   const [x, z] = randomSpot(map);
@@ -145,7 +147,7 @@ function lookAround(map, a, hiders, mind, dt) {
     const off = Math.atan2(-dx, -dz) - a.yaw;
     if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.95) return;
     // Look at a spot just in front of the body, since a flat one is right up against its wall.
-    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + 0.4, b.z - Math.cos(b.yaw) * 0.15];
+    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + MIDDLE, b.z - Math.cos(b.yaw) * 0.15];
     if (!canSee(map, [a.x, a.y + 0.72, a.z], front)) return;
     const odd = b.mv ? 1.4 : painted ? NOTICE : 0.9;
     mind.doubt[i] = (mind.doubt[i] ?? 0) + odd * (1.15 - d / 6) * dt;
@@ -165,7 +167,7 @@ export function seekerStep(map, a, hiders, mind, now, dt, speed) {
   const seen = lookAround(map, a, hiders, mind, dt);
   if (seen >= 0) {
     const b = hiders.find((h) => h.i === seen).a;
-    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + 0.4, b.z - Math.cos(b.yaw) * 0.15];
+    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + MIDDLE, b.z - Math.cos(b.yaw) * 0.15];
     if (Math.hypot(b.x - a.x, b.z - a.z) < 2.6 && canSee(map, [a.x, a.y + 0.72, a.z], front)) {
       a.yaw = Math.atan2(a.x - b.x, a.z - b.z);
       a.path = null;

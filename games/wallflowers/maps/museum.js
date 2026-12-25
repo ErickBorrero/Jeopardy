@@ -5,7 +5,7 @@
 //   modern art |  art studio    | portraits
 //   op art     | sculpture hall | ancient world
 //   gift shop  |  lobby         | space
-import { WALL, builder } from '../map.js';
+import { SMALL, WALL, builder } from '../map.js';
 
 const H = 3.2;
 const paper = (tex, color = '#ffffff') => ({ tex, color, world: true });
@@ -92,8 +92,8 @@ export default function museum() {
     });
     box((x0 + x1) / 2, 0.6, (z0 + z1) / 2, Math.max(0.04, Math.abs(x1 - x0)), 0.05, Math.max(0.04, Math.abs(z1 - z0)), c, { solid: false });
   };
-  // A statue of a Bud, about the size of a real one
-  const budStatue = (x, y, z, c = WHITE, s = 0.8) => {
+  // A statue of a Bud, the size of a real one (or a hider posing next to it would stand out)
+  const budStatue = (x, y, z, c = WHITE, s = SMALL) => {
     ball(x, y + 0.36 * s, z, 0.255 * s, c, { squash: 1.06 });
     ball(x, y + 0.54 * s, z, 0.19 * s, c, { squash: 1.38 });
     [-1, 1].forEach((k) => {
@@ -313,7 +313,7 @@ export default function museum() {
   // Rocket
   cyl(22.6, 0.35, 17.0, 0.5, 1.6, '#fff6e0', { r2: 0.46 });
   cyl(22.6, 1.95, 17.0, 0.46, 0.7, '#e4573d', { r2: 0.03, solid: false });
-  cyl(22.6, 0, 17.0, 0.3, 0.35, '#5d6b7a', { r2: 0.42, solid: false });
+  cyl(22.6, 0, 17.0, 0.3, 0.35, '#5d6b7a', { r2: 0.42 });
   [[0.62, 0], [-0.62, 0], [0, 0.62], [0, -0.62]].forEach(([a, b]) => box(22.6 + a, 0, 17.0 + b, a ? 0.34 : 0.08, 0.8, a ? 0.08 : 0.34, '#e4573d', { solid: false }));
   [1.0, 1.5].forEach((y) => ball(22.6, y, 17.44, 0.13, '#6aa6c9', { solid: false }));
   // Moon rocks, a control desk

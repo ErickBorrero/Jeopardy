@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
 import { MAPS, getMap, placeFor } from './maps/index.js';
-import { roomAt } from './map.js';
+import { MIDDLE, SMALL, roomAt } from './map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
@@ -177,7 +177,7 @@ export default function WallflowersApp() {
       const b = live.current[i];
       const close = b && Math.hypot(b.x - a.x, b.z - a.z) < config.spray.reach + 1.2;
       const next = close ? G.find(g, i, by) : null;
-      const [x, y, z] = next ? [b.x, b.y + 0.4, b.z] : at;
+      const [x, y, z] = next ? [b.x, b.y + MIDDLE, b.z] : at;
       const ev = { k: 'ev', e: 'splash', x, y, z, by, hit: next ? i : null };
       fx.current.push(ev);
       play('spray');
@@ -346,7 +346,8 @@ export default function WallflowersApp() {
           if (now < mind.paintAt) return;
           const st = stageRef.current;
           if (st?.buds[i]) {
-            st.blend(i, a, 7);
+            // Graphics that crashed usually come back in a second or two.
+            if (!st.blend(i, a) && now < mind.paintAt + 8000) return;
             a.skin = st.buds[i].save();
             tellSkin(i);
           }
@@ -357,7 +358,7 @@ export default function WallflowersApp() {
         dirty.current = true;
         const hiders = g.phase === 'seek' && now - g.seekAt > 1500 ? G.hidersLeft(g).map((j) => ({ i: j, a: all[j], painted: Boolean(all[j].skin) })) : [];
         const got = seekerStep(map, a, hiders, mind, now, dt, config.speed.seeker);
-        if (got >= 0) spray(i, got, [all[got].x, all[got].y + 0.4, all[got].z]);
+        if (got >= 0) spray(i, got, [all[got].x, all[got].y + MIDDLE, all[got].z]);
       });
 
       if (g.phase === 'seek') {
@@ -449,7 +450,7 @@ export default function WallflowersApp() {
         const spot = hidingSpot(map, taken);
         taken.push(spot);
         Object.assign(live.current[i], spot, { path: null, mv: 0 });
-        st.blend(i, live.current[i], 7);
+        st.blend(i, live.current[i]);
         live.current[i].skin = st.buds[i].save();
       });
       beginHunt();
@@ -661,7 +662,7 @@ function House({ game, live, spots, fx, stageRef, camera, camAt, act }) {
           const phase = ((t - shownAt) % 5500) / 5500;
           const at = spots.current[list[k]];
           // Far away first (can you spot them?), then closer.
-          view = viewOf(map, at, Math.sin((phase - 0.5) * 1.6) * 0.3, 3.6 - phase * 1.7);
+          view = viewOf(map, at, Math.sin((phase - 0.5) * 1.6) * 0.3, 3.6 - phase * (3.6 - 2.4 * SMALL));
           if (phase > 0.35) tags = [list[k]];
         } else view = lookFrom([map.size[0] / 2, 22, map.size[1] + 5], [map.size[0] / 2, 0, map.size[1] / 2], 50);
       } else {

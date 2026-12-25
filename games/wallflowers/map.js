@@ -9,12 +9,15 @@
 // Everything is in meters. x goes right, z goes down the floor plan, y is up.
 
 export const WALL = 0.16; // wall thickness
-export const SMALL = 0.8; // hiders are this much smaller than seekers
-export const RADIUS = 0.22; // how much room a character needs around it
+export const SMALL = 0.64; // a hider's size next to a seeker's. Change it here and everything about hiders follows
+export const RADIUS = 0.22; // how much room a seeker needs around it
+export const SLIM = 0.275 * SMALL; // and a hider
 export const TALL = 0.95; // a seeker, standing
 export const SHORT = TALL * SMALL; // a hider, standing
 export const LOW = 0.56 * SMALL; // a hider tucked into a ball
+export const MIDDLE = 0.5 * SMALL; // how high up a hider's middle is
 const STEP = 0.24; // small things you just walk up onto
+export const OFF_WALL = 0.06; // from the wall to the middle of a flat hider: in front of the pictures that hang there
 
 // Sides of a box, in this order everywhere.
 export const SIDES = [
@@ -179,13 +182,13 @@ const overlaps = (b, x, z, r) => {
 // Is there room for somebody this tall to be here?
 export const fits = (map, x, y, z, tall, r = RADIUS) => y + tall <= map.height && !map.solid.some((b) => b[1] < y + tall - 0.02 && b[4] > y + STEP && overlaps(b, x, z, r));
 
-export function groundAt(map, x, y, z) {
+export function groundAt(map, x, y, z, r = RADIUS) {
   let g = 0;
-  for (const b of map.solid) if (b[4] > g && b[4] <= y + STEP && overlaps(b, x, z, RADIUS * 0.6)) g = b[4];
+  for (const b of map.solid) if (b[4] > g && b[4] <= y + STEP && overlaps(b, x, z, r * 0.6)) g = b[4];
   return g;
 }
 
-function pushOut(map, p, tall, R = RADIUS) {
+function pushOut(map, p, tall, R) {
   for (let k = 0; k < 4; k++) {
     let moved = false;
     for (const b of map.solid) {
@@ -215,8 +218,8 @@ function pushOut(map, p, tall, R = RADIUS) {
   return fits(map, p.x, p.y, p.z, tall, R - 0.02);
 }
 
-// One moment of walking. p: { x, y, z, vy }, changed in place. vx, vz: meters per second.
-export function walk(map, p, vx, vz, dt, { tall = TALL, jump = false } = {}) {
+// One moment of walking. p: { x, y, z, vy }, changed in place. vx, vz: meters per second. tall, r: how big I am.
+export function walk(map, p, vx, vz, dt, { tall = TALL, r = RADIUS, jump = false } = {}) {
   const [W, D] = map.size;
   let left = Math.min(dt, 0.25);
   while (left > 0) {
@@ -225,15 +228,15 @@ export function walk(map, p, vx, vz, dt, { tall = TALL, jump = false } = {}) {
     const was = [p.x, p.z];
     p.x += vx * s;
     p.z += vz * s;
-    if (!pushOut(map, p, tall)) {
+    if (!pushOut(map, p, tall, r)) {
       // Wedged in a gap that's a bit too tight (dropped between two chairs): squeeze through it.
-      const wedged = !fits(map, was[0], p.y, was[1], tall, RADIUS - 0.02);
+      const wedged = !fits(map, was[0], p.y, was[1], tall, r - 0.02);
       [p.x, p.z] = [was[0] + vx * s, was[1] + vz * s];
-      if (!wedged || !pushOut(map, p, tall, 0.14)) [p.x, p.z] = was;
+      if (!wedged || !pushOut(map, p, tall, r * 0.64)) [p.x, p.z] = was;
     }
-    p.x = Math.max(RADIUS, Math.min(W - RADIUS, p.x));
-    p.z = Math.max(RADIUS, Math.min(D - RADIUS, p.z));
-    const ground = groundAt(map, p.x, p.y, p.z);
+    p.x = Math.max(r, Math.min(W - r, p.x));
+    p.z = Math.max(r, Math.min(D - r, p.z));
+    const ground = groundAt(map, p.x, p.y, p.z, r);
     if (jump && p.y <= ground + 0.02) {
       p.vy = 5.5;
       jump = false;
@@ -243,7 +246,7 @@ export function walk(map, p, vx, vz, dt, { tall = TALL, jump = false } = {}) {
     if (p.vy > 0) {
       // Bump your head
       for (const b of map.solid) {
-        if (b[1] >= p.y + tall - 0.05 && y + tall > b[1] && overlaps(b, p.x, p.z, RADIUS * 0.8)) {
+        if (b[1] >= p.y + tall - 0.05 && y + tall > b[1] && overlaps(b, p.x, p.z, r * 0.8)) {
           y = Math.min(y, b[1] - tall);
           p.vy = 0;
         }
@@ -271,14 +274,17 @@ export function wallNear(map, p, reach = 1.1) {
       [0, -1],
     ][i];
     // Both the chest and the feet have to touch the same flat thing.
-    const hits = [0.1, 0.4, 0.64].map((h) => rayBoxes(map.solid, [p.x, p.y + h, p.z], [d[0], 0, d[1]], reach));
+    const hits = [0.12, 0.5, 0.8].map((h) => rayBoxes(map.solid, [p.x, p.y + h * SMALL, p.z], [d[0], 0, d[1]], reach));
     if (hits.some((h) => !h)) continue;
     const t = Math.min(...hits.map((h) => h.t));
     if (Math.max(...hits.map((h) => h.t)) - t > 0.05) continue;
-    if (!best || t < best.t) best = { t, x: p.x + d[0] * (t - 0.06), z: p.z + d[1] * (t - 0.06), yaw: Math.atan2(d[0], d[1]) };
+    if (!best || t < best.t) best = { t, x: p.x + d[0] * (t - OFF_WALL), z: p.z + d[1] * (t - OFF_WALL), yaw: Math.atan2(d[0], d[1]) };
   }
   return best;
 }
+// Somebody pressed against a wall: is it still right behind them at height y, head to toe? (Up in the chimney the wall is
+// further back, and they'd be inside the bricks.)
+export const wallBehind = (map, p, y) => [0.12, 0.8].every((h) => rayBoxes(map.solid, [p.x, y + h * SMALL, p.z], [Math.sin(p.yaw), 0, Math.cos(p.yaw)], OFF_WALL * 2));
 // yaw 0 looks toward -z, like the 3D engine's cameras.
 export const ahead = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
 
@@ -293,7 +299,7 @@ export function openSide(map, p, pitch, far) {
     if (p.pose === 'wall' && Math.abs(off) > 1.2) break; // never from inside the wall
     const yaw = p.yaw + Math.PI + off;
     const [fx, fz] = ahead(yaw);
-    const hit = rayBoxes(map.solid, [p.x + ax * out, p.y + 0.4, p.z + az * out], [-fx * Math.cos(pitch), -Math.sin(pitch), -fz * Math.cos(pitch)], far + 0.2);
+    const hit = rayBoxes(map.solid, [p.x + ax * out, p.y + MIDDLE, p.z + az * out], [-fx * Math.cos(pitch), -Math.sin(pitch), -fz * Math.cos(pitch)], far + 0.2);
     const room = hit ? hit.t : far + 0.2;
     if (!best || room > best.room + 0.3) best = { yaw, room };
   }

@@ -115,46 +115,49 @@ function getKit() {
 }
 
 // ---- sending a skin over Wi-Fi: a short list of colors, then runs of "this color, this many pixels"
+const MOST = 255; // colors on the list
+const SPREAD = Array.from({ length: 64 }, (_, i) => [i >> 4, (i >> 2) & 3, i & 3].map((v) => 32 + v * 64)); // from all over
+const rgb = (key) => [key >> 16, (key >> 8) & 255, key & 255];
 export function packSkin(data) {
-  let step = 1;
-  for (;;) {
-    const colors = new Map();
-    const out = [];
-    let last = -1;
-    let run = 0;
-    const q = (v) => Math.min(255, Math.round(v / step) * step);
-    let ok = true;
-    for (let i = 0; i < SKIN * SKIN; i++) {
-      const key = (q(data[i * 4]) << 16) | (q(data[i * 4 + 1]) << 8) | q(data[i * 4 + 2]);
-      let c = colors.get(key);
-      if (c == null) {
-        c = colors.size;
-        if (c > 254) {
-          ok = false;
-          break;
-        }
-        colors.set(key, c);
-      }
-      if (c === last && run < 255) run++;
-      else {
-        if (run) out.push(last, run);
-        last = c;
-        run = 1;
-      }
-    }
-    if (!ok) {
-      // Too many different colors: round them off and try again.
-      step = step === 1 ? 6 : step * 2;
-      continue;
-    }
-    out.push(last, run);
-    const head = [colors.size];
-    colors.forEach((_, k) => head.push(k >> 16, (k >> 8) & 255, k & 255));
-    const bytes = Uint8Array.from([...head, ...out]);
-    let s = '';
-    for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    return btoa(s);
+  const used = new Map(); // color: how many pixels have it
+  const keys = new Uint32Array(SKIN * SKIN);
+  for (let i = 0; i < keys.length; i++) {
+    keys[i] = (data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2];
+    used.set(keys[i], (used.get(keys[i]) ?? 0) + 1);
   }
+  // Too many different colors: the most used ones stay exactly as they are, so big areas still match the wall. The
+  // others (soft edges, mostly) each become the nearest one on the list, and SPREAD makes sure that's never far.
+  const all = [...used.keys()].sort((a, b) => used.get(b) - used.get(a));
+  const exact = all.length > MOST ? MOST - SPREAD.length : all.length;
+  const list = all.slice(0, exact).map(rgb);
+  if (exact < all.length) list.push(...SPREAD);
+  const spot = new Map(all.map((k, i) => {
+    if (i < exact) return [k, i];
+    const [r, g, b] = rgb(k);
+    let best = 0;
+    let least = Infinity;
+    list.forEach((c, j) => {
+      const far = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2;
+      if (far < least) [best, least] = [j, far];
+    });
+    return [k, best];
+  }));
+  const bytes = [list.length, ...list.flat()];
+  let last = spot.get(keys[0]);
+  let run = 0;
+  keys.forEach((k) => {
+    const c = spot.get(k);
+    if (c === last && run < 255) run++;
+    else {
+      bytes.push(last, run);
+      last = c;
+      run = 1;
+    }
+  });
+  bytes.push(last, run);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.slice(i, i + 8192));
+  return btoa(s);
 }
 export function unpackSkin(text, data) {
   let s;
@@ -190,7 +193,6 @@ export const POSES = {
 };
 
 const tmp = new THREE.Vector3();
-const tmp2 = new THREE.Vector3();
 
 export class Bud {
   constructor({ color = '#ffffff' } = {}) {
@@ -331,33 +333,13 @@ export class Bud {
     const i = (Math.min(SKIN - 1, Math.floor(uv.y * SKIN)) * SKIN + Math.min(SKIN - 1, Math.floor(uv.x * SKIN))) * 4;
     return [...this.image.data.slice(i, i + 3)];
   }
-  // Blend in on its own (the paint helper and the computer players). look(point, normal) says what
-  // color to be there, or null. Works in little squares, so it comes out a bit blocky.
-  blend(look, cell = 6) {
-    const { pos, nor, part } = getKit();
+  // Blend in on its own (the paint helper and the computer players). look(spot) says what color to be there.
+  // Every pixel of the skin is asked about, or it would come out in squares.
+  blend(look) {
+    const { pos, part } = getKit();
     const { data } = this.image;
     this.group.updateMatrixWorld(true);
-    const nm = this.parts.map((m) => new THREE.Matrix3().getNormalMatrix(m.matrixWorld));
-    for (let y = 0; y < SKIN; y += cell)
-      for (let x = 0; x < SKIN; x += cell) {
-        const seen = {};
-        for (let b = y; b < Math.min(SKIN, y + cell); b++)
-          for (let a = x; a < Math.min(SKIN, x + cell); a++) {
-            const i = b * SKIN + a;
-            const k = part[i];
-            if (k < 0) continue;
-            if (seen[k] === undefined) {
-              tmp.fromArray(pos, i * 3).applyMatrix4(this.parts[k].matrixWorld);
-              tmp2.fromArray(nor, i * 3).applyMatrix3(nm[k]).normalize();
-              seen[k] = look(tmp, tmp2);
-            }
-            const c = seen[k];
-            if (!c) continue;
-            data[i * 4] = c[0];
-            data[i * 4 + 1] = c[1];
-            data[i * 4 + 2] = c[2];
-          }
-      }
+    for (let i = 0; i < SKIN * SKIN; i++) if (part[i] >= 0) data.set(look(tmp.fromArray(pos, i * 3).applyMatrix4(this.parts[part[i]].matrixWorld)), i * 4);
     this.painted();
   }
   save() {

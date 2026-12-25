@@ -171,7 +171,7 @@ export default function house() {
   arm.box(0, 0.42, -0.36, 1, 0.62, 0.2, '#8c2f39');
   [-0.42, 0.42].forEach((a) => arm.box(a, 0.42, 0.06, 0.18, 0.2, 0.75, '#7a2731'));
   lamp(9.35, 6.65, '#ffe1a0');
-  [[13.3, 6.3, 0, '#c9a227'], [13.25, 6.35, 0.12, '#8c2f39'], [13.32, 6.28, 0.24, '#2f4b7c'], [13.28, 6.33, 0.36, '#2f6b45']].forEach(([x, z, y, c]) => box(x, y, z, 0.5, 0.12, 0.38, '#f3ead7', { sides: { 0: c, 1: c, 2: c, 5: c }, solid: y === 0 }));
+  [[13.3, 6.3, 0, '#c9a227'], [13.25, 6.35, 0.12, '#8c2f39'], [13.32, 6.28, 0.24, '#2f4b7c'], [13.28, 6.33, 0.36, '#2f6b45']].forEach(([x, z, y, c]) => box(x, y, z, 0.5, 0.12, 0.38, '#f3ead7', { sides: { 0: c, 1: c, 2: c, 5: c } }));
   hang(9.4, 7, 2, 1.2, 1.1, 0.8, art(2), '#c9a227');
   hang(12.8, 7, 2, 1.25, 0.8, 0.95, art(3), '#c9a227');
   hang(8, 1.9, 3, 1.1, 1.1, 1.1, { tex: 'map', fit: true });
@@ -334,9 +334,9 @@ export default function house() {
   slide.box(0, 0, -0.55, 0.9, 1.0, 0.8, '#3f8fd2');
   [0.25, 0.5, 0.75].forEach((y, i) => slide.box(0, 0, 0.05 + (2 - i) * 0.3, 0.9, y, 0.3, '#ffd23f'));
   [-0.45, 0.45].forEach((a) => slide.box(a, 0, -0.55, 0.06, 1.5, 0.8, '#e4573d'));
-  // Tent
+  // Tent: solid in steps, narrower and narrower. It has no flat side to press against, or you'd end up inside it.
   cyl(19.0, 0, 16.6, 0.95, 1.9, { tex: 'tent', color: '#ffffff', fit: true }, { r2: 0.04, solid: false, sides: 6 });
-  m.solid.push([18.4, 0, 16.0, 19.6, 0.9, 17.2], [18.7, 0.9, 16.3, 19.3, 1.5, 16.9]);
+  [0.66, 0.52, 0.38, 0.24].forEach((s, i) => m.solid.push([19.0 - s, i * 0.4, 16.6 - s, 19.0 + s, (i + 1) * 0.4, 16.6 + s]));
   // Toy shelf with bins
   const bins = facing(21.6, 17.66, 2);
   bins.box(0, 0, 0, 2.4, 1.3, 0.46, PALE);

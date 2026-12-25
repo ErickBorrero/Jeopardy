@@ -2,7 +2,7 @@
 // wherever somebody is looking. The TV and the phones use the same Stage, so colors match everywhere.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { SIDES, boxUV, rayBoxes } from './map.js';
+import { SHORT, SIDES, SMALL, boxUV, rayBoxes } from './map.js';
 import { SCALE, colorAt, pattern } from './textures.js';
 import { Bud } from './bud.js';
 import painted from '../../shared/painted.js';
@@ -84,11 +84,13 @@ export class Stage {
     this.clearBuds();
     this.fx.forEach((f) => this.endFx(f));
     this.fx = [];
-    this.scene?.traverse((o) => {
-      o.geometry?.dispose();
-      if (o.isLight) o.dispose?.();
-      if (o.material) [].concat(o.material).forEach((m) => m.dispose());
-    });
+    [this.scene, this.empty].forEach((s) =>
+      s?.traverse((o) => {
+        o.geometry?.dispose();
+        if (o.isLight) o.dispose?.();
+        if (o.material) [].concat(o.material).forEach((m) => m.dispose());
+      })
+    );
     this.maps?.forEach((t) => t.dispose());
   }
   loadMap(map) {
@@ -148,9 +150,11 @@ export class Stage {
     const lid = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: map.ceiling ?? '#f6f0e2' }));
     lid.position.set(W / 2, map.height, D / 2);
     scene.add(lid);
-    // For quick looks along a line (blending in): boxes only
-    this.boxParts = map.parts.filter((p) => p.k === 'box');
-    this.boxes = this.boxParts.map((p) => p.b);
+    // The same place once more for blending in: only its true colors, without light, shadows or anybody in it.
+    this.empty = new THREE.Scene();
+    this.empty.background = scene.background;
+    this.house.forEach((m) => this.empty.add(new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ map: m.material.map, vertexColors: true }))));
+    this.empty.add(lid.clone());
     this.renderer.shadowMap.needsUpdate = true;
   }
 
@@ -212,33 +216,38 @@ export class Stage {
     const wall = ray.intersectObjects(this.house, false)[0];
     return wall && wall.distance < best.distance - 0.02 ? null : best;
   }
-  // The color of the first flat thing along a line.
-  colorAlong(from, dir) {
-    const o = [from.x, from.y, from.z];
-    const d = [dir.x, dir.y, dir.z];
-    const hit = rayBoxes(this.boxes, o, d, 12);
-    if (!hit) return null;
-    const p = this.boxParts[hit.i];
-    const look = p.looks[hit.side];
-    const [u, v] = boxUV(p, hit.side, o[0] + d[0] * hit.t, o[1] + d[1] * hit.t, o[2] + d[2] * hit.t, SCALE[look.tex] ?? 1);
-    return mix(look.tex, u, v, linear(look.color));
-  }
-  // Paint a Bud like what's behind it, as seen by somebody standing in front of it.
-  blend(i, a, cell = 6) {
+  // Paint a Bud like what's behind it: take a picture of the empty room from where a seeker would stand,
+  // and give every bit of skin the color it covers up in that picture. Returns whether that worked: not while the
+  // graphics are down after a crash (the picture would be all black).
+  blend(i, a) {
     const b = this.buds[i];
-    if (!b || !this.map) return;
+    if (!b || !this.map || this.renderer.getContext().isContextLost()) return false;
     b.place(a);
-    const back = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw));
-    const down = new THREE.Vector3(0, -1, 0);
-    const eye = new THREE.Vector3(a.x, a.y + 0.72, a.z).addScaledVector(back, -3);
-    const dir = new THREE.Vector3();
-    b.blend((p) => {
-      if (a.pose === 'wall') dir.copy(back);
-      else if (a.pose === 'rug') dir.copy(down);
-      else dir.copy(p).sub(eye).normalize();
-      const start = p.clone().addScaledVector(dir, a.pose === 'wall' || a.pose === 'rug' ? -0.02 : 0.02);
-      return this.colorAlong(start, dir);
-    }, cell);
+    b.blend(this.photo(behind(b, a)));
+    return true;
+  }
+  // A picture of the empty room. Returns a function from a spot in the room to the color that's in the
+  // picture there: [r, g, b] 0–255.
+  photo(camera) {
+    const { renderer } = this;
+    const film = new THREE.WebGLRenderTarget(PHOTO, PHOTO, { colorSpace: THREE.SRGBColorSpace });
+    const dots = new Uint8Array(PHOTO * PHOTO * 4);
+    renderer.setRenderTarget(film);
+    renderer.render(this.empty, camera);
+    renderer.readRenderTargetPixels(film, 0, 0, PHOTO, PHOTO, dots);
+    renderer.setRenderTarget(null);
+    film.dispose();
+    const at = new THREE.Vector3();
+    const inside = (v) => Math.max(1, Math.min(PHOTO - 2, Math.floor((v * 0.5 + 0.5) * PHOTO)));
+    return (spot) => {
+      at.copy(spot).project(camera);
+      const [x, y] = [inside(at.x), inside(at.y)];
+      // A dab of 3 x 3 dots, about as big as a pixel of skin: slanted edges come out smooth. (Light adds up
+      // in squares, near enough. Plain averages would leave dark lines between two bright colors.)
+      const c = [0, 0, 0];
+      for (let j = y - 1; j <= y + 1; j++) for (let k = x - 1; k <= x + 1; k++) for (let n = 0; n < 3; n++) c[n] += dots[(j * PHOTO + k) * 4 + n] ** 2;
+      return c.map((v) => Math.round(Math.sqrt(v / 9)));
+    };
   }
 
   // ---- effects
@@ -324,7 +333,7 @@ export class Stage {
     view.hide?.forEach((i) => this.buds[i] && (this.buds[i].group.visible = false));
     this.tags.forEach((t, i) => {
       t.visible = Boolean(view.tags?.includes(i)) && this.buds[i].group.visible;
-      if (t.visible) t.position.copy(this.buds[i].group.position).y += this.buds[i].seeker ? 1.3 : 1.05;
+      if (t.visible) t.position.copy(this.buds[i].group.position).y += this.buds[i].seeker ? 1.3 : SHORT + 0.29;
     });
     this.renderer.render(this.scene, c);
     this.buds.forEach((b, i) => (b.group.visible = was[i]));
@@ -357,10 +366,44 @@ function nameTag(name, color) {
   return s;
 }
 
+// The camera for blending in: three meters in front of a Bud, at the height of a seeker's eyes, close-up and with
+// nothing in the picture that's nearer than the Bud. For somebody lying on the floor it's straight above them,
+// because a seeker can come from any side.
+const PHOTO = 512; // dots across: about three for each pixel of skin
+function behind(bud, a) {
+  const box = new THREE.Box3();
+  bud.group.updateMatrixWorld(true);
+  bud.parts.forEach((m) => box.expandByObject(m, true));
+  const lying = a.pose === 'rug';
+  const camera = lying ? new THREE.OrthographicCamera() : new THREE.PerspectiveCamera();
+  box.getCenter(camera.position);
+  const middle = camera.position.clone();
+  if (lying) {
+    camera.position.y = box.max.y + 1;
+    camera.up.set(0, 0, -1);
+  } else camera.position.set(a.x - Math.sin(a.yaw) * 3, 0.74, a.z - Math.cos(a.yaw) * 3);
+  camera.lookAt(middle);
+  camera.updateMatrixWorld();
+  // Zoom in until the Bud just fits.
+  let near = Infinity;
+  let wide = 0;
+  for (let k = 0; k < 8; k++) {
+    const corner = new THREE.Vector3(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(camera.matrixWorldInverse);
+    near = Math.min(near, -corner.z);
+    wide = Math.max(wide, Math.abs(corner.x) / (lying ? 1 : -corner.z), Math.abs(corner.y) / (lying ? 1 : -corner.z));
+  }
+  wide *= 1.02;
+  if (lying) Object.assign(camera, { left: -wide, right: wide, top: wide, bottom: -wide });
+  else camera.fov = THREE.MathUtils.radToDeg(Math.atan(wide)) * 2;
+  Object.assign(camera, { near: near - 0.02, far: 40 });
+  camera.updateProjectionMatrix();
+  return camera;
+}
+
 // Where to look at a hiding spot from: in front of it, somewhere with nothing in the way.
 export function viewOf(map, a, spin = 0, far = 2.6) {
   const cx = a.x;
-  const cy = a.y + (a.pose === 'rug' ? 0.08 : 0.36);
+  const cy = a.y + (a.pose === 'rug' ? 0.1 : 0.45) * SMALL;
   const cz = a.z;
   let best = null;
   for (let k = 0; k < 16; k++) {

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
 import { getMap } from './maps/index.js';
-import { LOW, SHORT, TALL, ahead, fits, groundAt, openSide, rayBoxes, roomAt, walk, wallNear } from './map.js';
+import { LOW, RADIUS, SHORT, SLIM, SMALL, TALL, ahead, fits, groundAt, openSide, rayBoxes, roomAt, walk, wallBehind, wallNear } from './map.js';
 import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from './bud.js';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
@@ -17,8 +17,9 @@ import './wallflowers.css';
 
 const css = ([r, g, b]) => `rgb(${r},${g},${b})`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const BRUSHES = { S: 0.02, M: 0.048, L: 0.096 };
-const ZOOM = { near: 0.6, start: 2, far: 4 };
+// The brushes and the painting camera go by the hiders' size, so there's always as much of you on the screen.
+const BRUSHES = { S: 0.025 * SMALL, M: 0.06 * SMALL, L: 0.12 * SMALL };
+const ZOOM = { near: 0.75 * SMALL, start: 2.5 * SMALL, far: 4 };
 const shade = (c, k) => c.map((v) => Math.round(clamp(k > 0 ? v + (255 - v) * k : v * (1 + k), 0, 255)));
 
 // stageRef: only when it's played right on the phone. The computer players are painted with its house.
@@ -162,6 +163,7 @@ function Play({ game, x, me, send, live, stageRef }) {
       skins: [],
       undo: [],
       orbit: { yaw: 0, pitch: -0.15, dist: ZOOM.start, x: 0, y: 0 },
+      duck: 0, // is the camera down under a table with me? 0 to 1, so it gets there smoothly
       sentAt: 0,
       sentAs: '',
       rid: null,
@@ -246,7 +248,7 @@ function Play({ game, x, me, send, live, stageRef }) {
         p.z += az * 0.25;
       }
       const tall = POSES[id].tall;
-      if (id !== 'wall' && id !== 'rug' && !fits(map, p.x, p.y, p.z, Math.min(tall, SHORT), 0.17)) {
+      if (id !== 'wall' && id !== 'rug' && !fits(map, p.x, p.y, p.z, Math.min(tall, SHORT), SLIM * 0.77)) {
         say('Not enough room for that here');
         if (p.pose !== 'wall') return;
         id = 'tuck';
@@ -267,9 +269,8 @@ function Play({ game, x, me, send, live, stageRef }) {
       const { p } = c;
       if (!p) return;
       if (dy && p.pose === 'wall') {
-        const y = clamp(p.y + dy, groundAt(map, p.x, 0, p.z), map.height - 0.9);
-        const w = [0.1, 0.64].every((h) => rayBoxes(map.solid, [p.x, y + h, p.z], [Math.sin(p.yaw), 0, Math.cos(p.yaw)], 0.2));
-        if (w) p.y = y;
+        const y = clamp(p.y + dy, groundAt(map, p.x, 0, p.z, SLIM), map.height - SHORT - 0.14);
+        if (wallBehind(map, p, y)) p.y = y;
         else say('Nothing to hold on to there');
       }
       if (turn) {
@@ -337,7 +338,7 @@ function Play({ game, x, me, send, live, stageRef }) {
     c.help = () => {
       if (!c.p) return;
       c.keep();
-      stage.blend(me, { ...c.p, moving: false }, 8);
+      stage.blend(me, { ...c.p, moving: false });
       c.skinSoon();
     };
     c.spray = () => {
@@ -401,7 +402,7 @@ function Play({ game, x, me, send, live, stageRef }) {
         if (moving && p.pose !== 'stand' && p.pose !== 'tuck' && push > 0.35) c.setPose('stand');
         const free = p.pose === 'stand' || p.pose === 'tuck';
         const speed = p.pose === 'tuck' ? config.speed.tucked : r === 's' ? config.speed.seeker : config.speed.hider;
-        const tall = r === 's' ? TALL : p.pose === 'tuck' ? LOW : SHORT;
+        const size = r === 's' ? { tall: TALL, r: RADIUS } : { tall: p.pose === 'tuck' ? LOW : SHORT, r: SLIM };
         if (free) {
           let vx = 0;
           let vz = 0;
@@ -418,7 +419,7 @@ function Play({ game, x, me, send, live, stageRef }) {
             }
           }
           if (r === 's') p.yaw = c.yaw;
-          walk(map, p, vx, vz, dt, { tall, jump: c.jump && !painting });
+          walk(map, p, vx, vz, dt, { ...size, jump: c.jump && !painting });
           p.mv = moving ? 1 : 0;
         } else p.mv = 0;
         c.jump = false;
@@ -442,7 +443,7 @@ function Play({ game, x, me, send, live, stageRef }) {
         view = eyes({ ...p, yaw: c.yaw, pitch: c.pitch, bob: p.mv ? Math.sin(t / 95) * 0.018 : 0 });
         hide.push(me);
       } else {
-        const o = painting ? c.orbit : { yaw: c.yaw, pitch: c.pitch - 0.22, dist: 2.1, x: 0, y: 0 };
+        const o = painting ? c.orbit : { yaw: c.yaw, pitch: c.pitch - 0.22, dist: 1.3 + SMALL, x: 0, y: 0 };
         if (p.pose === 'wall') {
           // Nothing to see behind a wall: stay on this side of it.
           const front = p.yaw + Math.PI;
@@ -452,8 +453,16 @@ function Play({ game, x, me, send, live, stageRef }) {
             if (!painting) c.yaw = o.yaw;
           }
         }
-        const low = p.pose === 'rug' ? 0.1 : p.pose === 'tuck' ? 0.28 : 0.4;
-        const eye = [p.x, p.y + (painting ? low : low + 0.3), p.z];
+        const low = (p.pose === 'rug' ? 0.12 : p.pose === 'tuck' ? 0.35 : 0.5) * SMALL;
+        let lift = 0;
+        if (!painting) {
+          // Under a table: look from under it too, or the table top is all you'd see.
+          const roof = rayBoxes(map.solid, [p.x, p.y + low, p.z], [0, 1, 0], 0.8);
+          c.duck = roof ? c.duck + (1 - c.duck) * Math.min(1, dt * 10) : 0;
+          lift = roof ? 0.3 + (Math.min(0.3, roof.t - 0.06) - 0.3) * c.duck : 0.3;
+          o.pitch += (Math.max(o.pitch, 0) - o.pitch) * c.duck;
+        }
+        const eye = [p.x, p.y + low + lift, p.z];
         const [fx, fz] = ahead(o.yaw);
         const back = [-fx * Math.cos(o.pitch), -Math.sin(o.pitch), -fz * Math.cos(o.pitch)];
         // Flat against a wall, start from just in front of it.

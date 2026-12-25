@@ -27,6 +27,11 @@ vi.mock('three', async (original) => {
     forceContextLoss() {
       this.freed = true;
     }
+    getContext() {
+      return { isContextLost: () => false };
+    }
+    setRenderTarget() {}
+    readRenderTargetPixels() {}
     setSize() {}
     setViewport() {}
     setScissor() {}
