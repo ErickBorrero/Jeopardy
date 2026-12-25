@@ -52,7 +52,7 @@ const synth = {
     run([72, 76, 79, 84], 0.07, { gain: 0.1 });
   },
   hurry: () => run([79, 76, 79, 76, 79], 0.12, { type: 'square', gain: 0.07 }),
-  tick: () => tone({ freq: 1300, dur: 0.04, type: 'square', gain: 0.04 }),
+  tick: () => tone({ freq: 2100, dur: 0.05, type: 'square', gain: 0.12 }), // over the hunt songs
   hidersWin: () => run([60, 64, 67, 72, 71, 72], 0.14),
   seekersWin: () => run([72, 67, 72, 76, 79], 0.13, { type: 'square', gain: 0.08 }),
   pick: () => tone({ midi: 88, dur: 0.08, type: 'sine', gain: 0.1 }),
