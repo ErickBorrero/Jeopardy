@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { checkLines, useBuzzHost } from '../phones/host.js';
 import { tryRelay, wantsRelay } from '../phones/peer.js';
 import { lastPicture } from '../sharpness.js';
+import { graphicsChip } from '../start3d.js';
 
 const light = (bad, slow, slower) => (bad < slow ? '🟢' : bad < slower ? '🟡' : '🔴');
 const WAYS = { relay: 'through the relay', around: 'not straight over the Wi-Fi' };
@@ -23,6 +24,7 @@ function Lines() {
   const [lines, setLines] = useState({});
   const [rate, setRate] = useState(null); // how often this page gets drawn, per second
   const [relay, setRelay] = useState(null); // does it work?
+  const [chip] = useState(graphicsChip);
 
   useEffect(() => {
     let on = true;
@@ -53,8 +55,8 @@ function Lines() {
       <div className="phone-count">
         <span>This computer</span>
         <span>
-          {rate == null ? 'Checking…' : `${light(60 - rate, 15, 35)} ${rate} pictures a second`}
-          {picture && <small> {[`${picture.width} × ${picture.height}`, picture.card].filter(Boolean).join(', ')}</small>}
+          {rate == null ? 'Checking…' : `${chip == null ? '🔴' : light(60 - rate, 15, 35)} ${rate} pictures a second`}
+          <small> {[picture && `${picture.width} × ${picture.height}`, chip ?? 'no graphics chip'].filter(Boolean).join(', ')}</small>
         </span>
       </div>
       {phones.map((p) => {
@@ -77,6 +79,12 @@ function Lines() {
             <small> for phones that can't get here by themselves</small>
           </span>
         </div>
+      )}
+      {chip == null && (
+        <p>
+          The browser draws without this computer's graphics chip, and that's slow. Restart it: in Chrome, type chrome://restart in the address
+          bar. Still no graphics chip? Search its settings for “graphics acceleration” and turn that on.
+        </p>
       )}
       <ul className="muted">
         <li>A phone can't get in? After a few seconds it says what to do.</li>

@@ -10,6 +10,7 @@ import WallflowersApp from '../games/wallflowers/WallflowersApp.jsx';
 import { Walker } from '../games/labyrinth/walker.js';
 import { Trail, glide, pack } from '../games/wallflowers/actor.js';
 import { Cushion, Trips } from '../shared/phones/smooth.js';
+import Connections from '../shared/components/Connections.jsx';
 
 const FRAME = 1000 / 60;
 
@@ -201,5 +202,33 @@ describe('on the TV', () => {
       const msg = await until(`the ${type} on the TV`, () => lines[0].other.log.find((m) => m.type === type));
       expect(Math.abs(msg.at - Date.now()), type).toBeLessThan(2000);
     }
+  });
+});
+
+// After its graphics crash a few times, Chrome does without the graphics chip until it's restarted (that happened on the
+// laptop on 2026-12-24). Every game is slow then.
+describe('the 📱 panel tells what draws this computer’s pictures', () => {
+  const panel = async (name) => {
+    const gl = name && { getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1, loseContext() {} }), getParameter: () => name };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl);
+    const tv = show(<Connections />);
+    const box = await until('the panel', () => tv.box.querySelector('details'));
+    box.open = true;
+    box.dispatchEvent(new Event('toggle'));
+    return until('the computer’s own speed', () => /This computer .* a second .*/.exec(tv.text())?.[0]);
+  };
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await closeAll();
+  });
+  it('the graphics chip', async () => {
+    const text = await panel('ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)');
+    expect(text).toMatch(/a second Intel\(R\) Iris\(R\) Xe Graphics /);
+    expect(text).not.toContain('chrome://restart');
+  });
+  it.each([['no 3D at all', null], ['drawing by itself', 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)']])('none: %s', async (_, name) => {
+    const text = await panel(name);
+    expect(text).toMatch(/🔴 \d+ pictures a second no graphics chip/);
+    expect(text).toContain('chrome://restart');
   });
 });

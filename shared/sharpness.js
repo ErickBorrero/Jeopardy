@@ -13,7 +13,7 @@ const known = {
   pace: GOOD, // it doesn't get quicker than this, however soft: a TV cable or a battery saver can stop at 30 a second
   picture: null, // for the 📱 panel
 };
-// { rate (pictures a second), width, height, card, at }, or null when nothing was drawn in the last few seconds.
+// { rate (pictures a second), width, height, at }, or null when nothing was drawn in the last few seconds.
 export const lastPicture = () => (known.picture && Date.now() - known.picture.at < 5000 ? known.picture : null);
 
 export class Sharpness {
@@ -23,7 +23,6 @@ export class Sharpness {
     Object.assign(this, { renderer, phone, most });
     // A step sharper than last time, in case the computer was only busy for a moment.
     this.part = Math.min(1, known.part * 1.2);
-    this.card = phone ? null : cardName(renderer);
   }
 
   // Call this first, and again when the canvas gets another size (in points).
@@ -63,7 +62,7 @@ export class Sharpness {
     const time = this.times.reduce((a, b) => a + b);
     if (time < 0.6 || n < 8) return;
     const ratio = this.full * this.part;
-    known.picture = { rate: Math.round(n / time), width: Math.round(this.w * ratio), height: Math.round(this.h * ratio), card: this.card, at: Date.now() };
+    known.picture = { rate: Math.round(n / time), width: Math.round(this.w * ratio), height: Math.round(this.h * ratio), at: Date.now() };
     // A hiccup now and then has nothing to do with sharpness, so the slowest few don't count.
     const usual = this.times.sort((a, b) => a - b).slice(0, Math.ceil((n * 5) / 6));
     this.times = [];
@@ -83,16 +82,5 @@ export class Sharpness {
       known.pace = took * 1.25;
       this.use(this.best.part);
     } else this.spent = true;
-  }
-}
-
-// The graphics chip that does the drawing, like "Intel(R) Iris(R) Xe Graphics". Laptops often have two.
-function cardName(renderer) {
-  try {
-    const gl = renderer.getContext();
-    const all = String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL));
-    return (all.match(/^ANGLE \([^,]*, (.+?)(?: \(0x| Direct3D| Vulkan| OpenGL|,|\)$)/)?.[1] ?? all).slice(0, 60);
-  } catch {
-    return null; // the browser doesn't tell
   }
 }

@@ -139,7 +139,7 @@ The relay's login ends up in the site's code, where anybody who digs can find it
 
 Open the 📱 panel on the TV, then **📶 Laggy, or a phone can't get in?** It shows who is slow:
 
-- **This computer**: how many pictures a second it draws (60 is best, under 25 is red), how big the 3D picture is right now, and which graphics chip draws it. Laptops are slower without their charger.
+- **This computer**: how many pictures a second it draws (60 is best, under 25 is red), how big the 3D picture is right now, and which graphics chip draws it. Laptops are slower without their charger. "No graphics chip" makes everything slow: after its graphics crash a few times, Chrome does without until it's restarted (`chrome://restart`).
 - **Every phone**: how long its messages take, whether there are hiccups, and whether it goes through the relay.
 - **All green, and the TV is still behind the phones?** Then it's the way from the computer to the TV. Use a cable: a picture that's sent to the TV over Wi-Fi comes late.
 
@@ -168,7 +168,7 @@ shared/                 what the games have in common
   match.js              is a typed answer right? (solo Jeopardy and Family Feud), and is it the same player?
   play.js               playing right on a phone (`&play=phone`)
   awake.js              keeps a phone's screen on, so it doesn't drop off the TV
-  start3d.js            for the 3D games: a browser that won't draw 3D, graphics that crash, and giving the memory back
+  start3d.js            for the 3D games: a browser that won't draw 3D, graphics that crash, giving the memory back, and which chip draws
   painted.js            for the 3D games: textures that survive a graphics crash
   sharpness.js          for the 3D games: how sharp to draw, so the TV computer or phone can keep up
   depth.js              for the 3D games: no work on walls that are hidden behind other ones (TV only)
@@ -192,6 +192,7 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
 3. `shared/components/GameMenu.jsx`: add its card to the menu.
 4. `shared/phones/PhoneEntry.jsx`: show the game's `Phone.jsx` when `game.kind` is `<name>`.
 5. Show `shared/components/HowToPlay.jsx` after setup, and again from a ❓ button. Each game passes its own steps.
+   A 3D game also uses `start3d.js`, `painted.js`, `sharpness.js` and `depth.js` from `shared/`, and `shared/phones/smooth.js` when the TV shows moves that come from phones.
 6. Put its sounds in `public/sounds/<name>/`, and its questions in a new tab of the Google Sheet if it has any.
 7. Add it to the table at the top of this page.
    Also add it to the checks: `tests/games-open.test.jsx`, a test of a whole game, and a rule for its sheet tab in `tests/sheet-rules.js`.

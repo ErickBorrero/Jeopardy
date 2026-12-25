@@ -62,3 +62,20 @@ export function bringBack3D(why = '') {
   if (/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)) return 'To get 3D back, close the browser and open it again.';
   return 'To get 3D back, restart the browser: in Chrome, type chrome://restart in the address bar. Still no 3D? Search its settings for “graphics acceleration” and turn that on.';
 }
+
+// The graphics chip that draws this page, like "Intel(R) Iris(R) Xe Graphics" (laptops often have two), or null when the
+// browser does without one. Chrome does that once its graphics have crashed a few times, until it's restarted. Then
+// everything on the TV is slow, not only the 3D games.
+export function graphicsChip() {
+  const gl = document.createElement('canvas').getContext('webgl');
+  if (!gl) return null;
+  let name = '';
+  try {
+    name = String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL));
+    gl.getExtension('WEBGL_lose_context').loseContext(); // hand the memory back
+  } catch {
+    /* it doesn't tell */
+  }
+  if (/SwiftShader|llvmpipe|Basic Render/i.test(name)) return null;
+  return (name.match(/^ANGLE \([^,]*, (.+?)(?: \(0x| Direct3D| Vulkan| OpenGL|,|\)$)/)?.[1] ?? name).slice(0, 60);
+}
