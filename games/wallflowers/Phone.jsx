@@ -168,11 +168,17 @@ function Play({ game, x, me, send, live, stageRef }) {
       sentAt: 0,
       sentAs: '',
       rid: null,
+      tank: config.spray.tank, // sprays left in my bottle
+      unheard: [], // when I sprayed, until the TV says that it heard
     };
     ctl.current = c;
     if (stageRef) stageRef.current = stage;
     window.__wf = c; // for tests
     const tell = (action, arg) => latest.current.send({ type: 'player', action, arg });
+    const fill = (n) => {
+      c.tank = n;
+      setTank(n);
+    };
 
     c.sendSkin = () => {
       clearTimeout(c.skinTimer);
@@ -203,7 +209,11 @@ function Play({ game, x, me, send, live, stageRef }) {
           }
         });
         if (msg.w !== undefined) c.whistleIn = msg.w == null ? null : performance.now() + msg.w;
-        if (msg.t !== undefined) setTank(msg.t);
+        if (msg.t !== undefined) {
+          // The TV's count leaves out the sprays it hasn't heard of yet. After 3 seconds it never will.
+          c.unheard = c.unheard.filter((at) => performance.now() - at < 3000);
+          fill(msg.t - c.unheard.length);
+        }
       } else if (msg.k === 'skin') {
         c.skins[msg.i] = msg.s;
         stage.buds[msg.i]?.load(msg.s);
@@ -220,6 +230,7 @@ function Play({ game, x, me, send, live, stageRef }) {
             if (latest.current.x.arrows) setHeard({ at: Date.now(), from, near: d < 5 ? 2 : d < 11 ? 1 : 0 });
           }
         } else if (msg.e === 'splash') {
+          if (msg.by === me) c.unheard.shift();
           stage.splash(msg.x, msg.y, msg.z, msg.hit != null ? '#ffd23f' : '#7fd3ff', msg.hit != null ? 60 : 24);
           if (msg.hit === me) {
             navigator.vibrate?.([120, 60, 240]);
@@ -344,7 +355,10 @@ function Play({ game, x, me, send, live, stageRef }) {
     };
     c.spray = () => {
       const { x: g, role: r } = latest.current;
-      if (r !== 's') return;
+      // An empty bottle does nothing and makes no sound. (Its button is off, but a tap still gets through to here.)
+      if (r !== 's' || c.tank < 1) return;
+      fill(c.tank - 1);
+      c.unheard.push(performance.now());
       const hiders = g.phase === 'seek' ? g.roles.map((q, i) => (q === 'h' ? i : -1)).filter((i) => i >= 0) : [];
       // A little forgiving: five spots close to the middle of the screen
       const spots = [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.04], [0, -0.04]];
@@ -373,12 +387,13 @@ function Play({ game, x, me, send, live, stageRef }) {
         c.drawn = [];
         c.skins = [];
         c.undo = [];
+        c.unheard = [];
         c.phase = null;
         stage.setPlayers(g.players);
         setPaint(false);
         setPoses(false);
         setPose('stand');
-        setTank(config.spray.tank);
+        fill(config.spray.tank);
       }
       if (c.phase !== g.phase) {
         // Also after a refresh: ask for everybody's paint (a seeker only gets the hiders' once the hunt is on).

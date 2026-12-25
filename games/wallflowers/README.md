@@ -27,7 +27,8 @@ Pick one in setup, or **A different place every round**.
    around the empty rooms meanwhile; their phones aren't told where the hiders are until the hunt starts.
    When every hider taps 👍, the hunt starts early.
 2. **Hunt** (2 to 5 minutes). Seekers look through their own eyes and spray 💦. Five sprays in the bottle, one
-   back every 5 seconds. A sprayed hider is out and watches through the cameras.
+   back every 4 seconds (`spray` in `config.json`). An empty bottle does nothing and makes no sound. A sprayed hider is
+   out and watches through the cameras.
 3. **Reveal.** The TV visits every hiding spot, and the phones vote for the best disguise.
 
 Seekers change every round. By default there are enough rounds for everybody to seek once.

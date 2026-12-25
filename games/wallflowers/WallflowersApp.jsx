@@ -329,7 +329,11 @@ export default function WallflowersApp() {
       if (g.phase === 'hide' && s > 4 && G.allReady(g)) commit({ ...g, endsAt: now + 4000 });
 
       all.forEach((a, i) => {
-        if (g.roles[i] === 's') a.tank = Math.min(config.spray.tank, a.tank + dt / config.spray.refill);
+        if (g.roles[i] === 's') {
+          const had = Math.floor(a.tank);
+          a.tank = Math.min(config.spray.tank, a.tank + dt / config.spray.refill);
+          if (Math.floor(a.tank) > had) dirty.current = true; // the phone can't spray until it hears about it
+        }
         if (!g.players[i].bot || g.roles[i] === 'x') return;
         const mind = (minds.current[i] ??= {});
         if (g.roles[i] === 'h') {
@@ -379,7 +383,7 @@ export default function WallflowersApp() {
             k: 'at',
             p: packed.map((p, i) => (i === j || G.maySee(cur, j, i) ? p : 0)),
             w: cur.phase === 'seek' && cur.roles[j] === 'h' ? Math.max(0, whistles.current[j] - now) : null,
-            ...(cur.roles[j] === 's' ? { t: Math.round(all[j].tank * 10) / 10 } : {}),
+            ...(cur.roles[j] === 's' ? { t: Math.floor(all[j].tank) } : {}),
           })
         );
       }

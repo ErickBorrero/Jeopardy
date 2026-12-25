@@ -9,7 +9,7 @@
 		"rare": { "label": "Rarely (every 35–45 seconds)", "every": [35, 45] }
 	},
 	"lastWhistles": { "seconds": 30, "every": [8, 10] },
-	"spray": { "tank": 5, "refill": 5, "reach": 3.6 },
+	"spray": { "tank": 5, "refill": 4, "reach": 3.6 },
 	"dare": { "wait": 8, "most": 5 },
 	"points": { "every": 15, "survived": 5, "find": 4, "disguise": 3, "dare": 1 },
 	"musicVolume": { "intro": 0.7, "hide": 0.6, "hunt": 0.7, "reveal": 0.7, "winner": 0.9, "cheer": 0.5, "fireworks": 0.2 },
