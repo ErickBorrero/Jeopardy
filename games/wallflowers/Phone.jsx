@@ -109,6 +109,7 @@ export default function WallflowersPhone({ game, send, live, onChangePlayer, sta
 function Play({ game, x, me, send, live, stageRef }) {
   const canvasRef = useRef(null);
   const loupeRef = useRef(null);
+  const paintRef = useRef(null);
   const ctl = useRef(null);
   const role = x.roles[me];
   const seeker = role === 's';
@@ -477,7 +478,7 @@ function Play({ game, x, me, send, live, stageRef }) {
         c.dist = c.dist == null || d < c.dist ? d : c.dist + (d - c.dist) * Math.min(1, dt * 5);
         view = { x: from[0] + back[0] * c.dist, y: Math.max(0.08, from[1] + back[1] * c.dist), z: from[2] + back[2] * c.dist, yaw: o.yaw, pitch: o.pitch, fov: painting ? 48 : 60 };
         // Keep me in the part of the screen the paint box doesn't cover.
-        if (painting) Object.assign(view, window.innerWidth > window.innerHeight ? { shift: 152 / window.innerWidth } : { lift: 0.12 });
+        if (painting) Object.assign(view, window.innerWidth > window.innerHeight ? { shift: 152 / window.innerWidth } : { lift: (paintRef.current?.offsetHeight ?? 0) / 2 / window.innerHeight });
         if (c.dist < 0.4 && !painting) hide.push(me);
       }
       c.view = view;
@@ -804,7 +805,7 @@ function Play({ game, x, me, send, live, stageRef }) {
         </div>
       )}
       {role === 'h' && paint && (
-        <div className="wf-paint">
+        <div ref={paintRef} className="wf-paint">
           {!hiding && whistle != null && whistle <= 6 && <div className="wf-paint-warn">🎵 You whistle in {whistle}</div>}
           <div className="wf-tip">
             {{ move: 'Drag to turn around. Two fingers zoom and slide.', pick: 'Tap a color in the room. Drag to look around.', part: 'Tap a part of your body to color all of it', brush: 'Rub to paint. Two fingers zoom and slide.' }[tool]}

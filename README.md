@@ -70,6 +70,7 @@ What they check (`tests/`):
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |
 | `wallflowers-music.test.jsx` | Whole games of Wallflowers, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
 | `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone |
+| `netlify-badge.test.jsx` | On a phone, the buttons at the bottom of the screen stay clear of Netlify's badge (it was in front of Wallflowers' Pose, Paint and Done painting) |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |
 | `lag.test.jsx` | On the TV, people in Labyrinth and Wallflowers walk smoothly, also when their messages come in unevenly over a busy Wi-Fi. The 📱 panel tells whose phone is slow |
@@ -84,6 +85,8 @@ They run in a pretend browser: 3D speed, sound and real phones still need a try 
 `netlify.toml` already has the settings. In Netlify, choose **Add new site → Import an existing project → GitHub** and pick this repo. Netlify reads the build command (`npm run build`) and publish folder (`dist`) from the file. The build runs all the checks first (see above).
 
 After that, every push to `main` redeploys the site, and each deploy uses Netlify credits. Finish and test a change locally before pushing it.
+
+**The "Powered by Netlify" badge** in the bottom right corner is a switch in Netlify: **Project configuration → General → Powered by Netlify badge**. While it's on, every phone page keeps room for it at the bottom (`--badge` in `shared/styles.css`). Buttons that a game pins to the bottom of the phone itself need `var(--badge)` too.
 
 ## The Google Sheet (change questions without a redeploy)
 

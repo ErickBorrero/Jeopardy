@@ -59,7 +59,7 @@
 
 /* ---- a player's phone */
 .bs-play { position: fixed; inset: 0; background: #0b2233; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
-.here .bs-play { position: relative; inset: auto; flex: 1; min-height: 0; }
+.here .bs-play { position: relative; inset: auto; flex: 1; min-height: 0; --badge: 0px; } /* the page around it already has room for the badge */
 .bs-top { position: absolute; top: 0; left: 0; right: 0; padding: max(0.45rem, env(safe-area-inset-top)) 0.5rem 0; display: flex; flex-direction: column; gap: 0.4rem; align-items: center; pointer-events: none; }
 .bs-top button { pointer-events: auto; }
 .bs-line { width: 100%; display: flex; justify-content: space-between; align-items: center; }
@@ -74,7 +74,7 @@
 .bs-tabs .bs-fleet { font-size: 0.72rem; gap: 0.3em; }
 .bs-left { padding: 0.25rem 0.8rem; border-radius: 999px; background: var(--bs-glass); font-size: 0.95rem; }
 .bs-top .bs-clock { padding: 0.1rem 0.9rem; border-radius: 999px; background: var(--bs-glass); font-size: 1.4rem; }
-.bs-panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.7rem 0.8rem max(0.8rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; min-height: 11.5rem; text-align: center; background: linear-gradient(transparent, rgba(6, 19, 31, 0.85) 1.6rem); }
+.bs-panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.7rem 0.8rem max(0.8rem, env(safe-area-inset-bottom), var(--badge)); display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; min-height: 11.5rem; text-align: center; background: linear-gradient(transparent, rgba(6, 19, 31, 0.85) 1.6rem); }
 .bs-note { margin: 0; font-size: 1.05rem; line-height: 1.35; min-height: 1.4em; }
 .bs-say { font-size: 1.5rem; font-weight: 800; }
 .bs-say.big { font-family: Impact, 'Arial Narrow Bold', sans-serif; font-weight: 400; font-size: 2.1rem; color: var(--bs-gold); letter-spacing: 0.02em; }

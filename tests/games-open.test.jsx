@@ -11,6 +11,10 @@ describe('every game opens', () => {
   });
   for (const g of GAMES) {
     it(`${g} on the TV`, () => open(`/?game=${g}`));
-    it(`${g} right on a phone`, () => open(`/?game=${g}&play=phone`));
+    it(`${g} right on a phone`, async () => {
+      const root = await open(`/?game=${g}&play=phone`);
+      // This page keeps room at the bottom for Netlify's badge (netlify-badge.test.jsx).
+      expect(root.querySelector(':scope > .here')).toBeTruthy();
+    });
   }
 });

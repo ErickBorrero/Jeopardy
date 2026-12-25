@@ -81,9 +81,9 @@
 .lab-flash.small { font-size: 1rem; }
 .lab-hint { position: absolute; left: 50%; top: 30%; width: 5.5rem; height: 5.5rem; display: grid; place-items: center; font-size: 3.4rem; line-height: 1; color: var(--lab-ink); background: var(--lab-gold); border-radius: 50%; box-shadow: 0 0 24px var(--lab-gold); transition: transform 0.2s; pointer-events: none; }
 .lab-hint::first-letter { color: inherit; }
-.lab-done { position: absolute; left: 1rem; right: 1rem; bottom: max(2rem, env(safe-area-inset-bottom)); padding: 1.2rem; border-radius: 18px; background: rgba(8, 16, 10, 0.85); border: 3px solid var(--me); display: flex; flex-direction: column; gap: 0.4rem; text-align: center; font-weight: 700; }
+.lab-done { position: absolute; left: 1rem; right: 1rem; bottom: max(2rem, env(safe-area-inset-bottom), var(--badge)); padding: 1.2rem; border-radius: 18px; background: rgba(8, 16, 10, 0.85); border: 3px solid var(--me); display: flex; flex-direction: column; gap: 0.4rem; text-align: center; font-weight: 700; }
 .lab-done b { font-size: 1.6rem; color: var(--lab-gold); }
-.lab-pad { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0.8rem max(1rem, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; justify-content: center; gap: 0.8rem; max-width: 520px; margin: 0 auto; }
+.lab-pad { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 0.8rem max(1rem, env(safe-area-inset-bottom), var(--badge)); display: flex; align-items: flex-end; justify-content: center; gap: 0.8rem; max-width: 520px; margin: 0 auto; }
 .lab-pad-mid { flex: 1.25; display: flex; flex-direction: column; gap: 0.6rem; }
 .lab-btn { font: inherit; font-weight: 800; color: rgba(255, 255, 255, 0.75); border: 3px solid rgba(255, 255, 255, 0.28); background: rgba(8, 16, 10, 0.6); border-radius: 22px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; display: grid; place-items: center; line-height: 1; padding: 0; }
 .lab-btn:active { transform: scale(0.95); background: rgba(255, 216, 115, 0.5); }
