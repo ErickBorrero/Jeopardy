@@ -807,7 +807,7 @@ function scenery({ box, cyl, ball, roof }, R) {
   }
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + 0.2;
-    ball(14 + Math.cos(a) * 22, -1.2, 10 + Math.sin(a) * 18, 4.5 + r() * 2, '#f4f9fd', { far: true, squash: 0.62 });
+    ball(14 + Math.cos(a) * 25.5, -1.2, 10 + Math.sin(a) * 21, 4.5 + r() * 2, '#f4f9fd', { far: true, squash: 0.62 });
   }
   // Trees all around, a few steps behind the walls
   for (let i = 0; i < 34; i++) {

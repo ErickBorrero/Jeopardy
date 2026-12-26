@@ -6,7 +6,7 @@
 //   farm       | gift shop | way in        | animal doctor
 import { building } from './building.js';
 import { outdoors } from './outdoors.js';
-import { N, addPatterns, across, checks, cloud, dice, disc, fill, poly, star, word, wrap } from './textures.js';
+import { N, addPatterns, across, checks, cloud, dice, disc, fill, leaf, poly, smile, star, stare, sun, word, wrap } from './textures.js';
 import * as T from './things.js';
 
 const H = 3.2;
@@ -1154,7 +1154,7 @@ function scenery({ box, cyl, ball, roof }, R) {
   ['monkeys', 'birds', 'reptiles', 'aquarium', 'shop', 'doctor'].forEach((id) => {
     const r = R[id];
     const color = { monkeys: '#6f9f4c', birds: '#cfeef5', reptiles: '#c9a868', aquarium: '#3f8fd2', shop: '#f2a35c', doctor: '#e9f6f1' }[id];
-    box((r.x0 + r.x1) / 2, H, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.12, r.z1 - r.z0, color, far);
+    box((r.x0 + r.x1) / 2, H + 0.06, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.06, r.z1 - r.z0, color, far);
   });
   const monkeys = R.monkeys;
   roof((monkeys.x0 + monkeys.x1) / 2, H + 0.1, 4, monkeys.x1 - monkeys.x0 + 0.6, 1.5, 8.5, 'x', { tex: 'straw', color: '#ffffff', fit: [6, 2] }, { ...far, end: '#8a5a33' });
@@ -1220,30 +1220,12 @@ const paw = (g, c, x, y, s = 1) => {
   disc(g, c, x, y + 8 * s, 17 * s, 14 * s);
   [[-21, -5], [-8, -17], [8, -17], [21, -5]].forEach(([a, b]) => disc(g, c, x + a * s, y + b * s, 6.5 * s, 8.5 * s));
 };
-// A pointed leaf that starts at x, y. a: which way it grows.
-const leaf = (g, c, x, y, long, wide, a) => {
-  const at = (t, k) => [x + t * long * Math.cos(a) - k * Math.sin(t * Math.PI) * wide * Math.sin(a), y + t * long * Math.sin(a) + k * Math.sin(t * Math.PI) * wide * Math.cos(a)];
-  const steps = Array.from({ length: 13 }, (_, k) => k / 12);
-  poly(g, c, [...steps.map((t) => at(t, 1)), ...steps.reverse().map((t) => at(t, -1))]);
-};
 const fish = (g, c, x, y, s = 1, way = 1, band = '#ffffff') => {
   poly(g, c, [[x - way * 24 * s, y], [x - way * 50 * s, y - 20 * s], [x - way * 50 * s, y + 20 * s]]);
   disc(g, c, x, y, 33 * s, 21 * s);
   fill(g, band, x - 5 * s, y - 20 * s, 10 * s, 40 * s);
   disc(g, '#ffffff', x + way * 18 * s, y - 5 * s, 7 * s);
   disc(g, INK, x + way * 19 * s, y - 5 * s, 3.6 * s);
-};
-const sun = (g, c, x, y, r) => {
-  for (let k = 0; k < 12; k++) poly(g, c, [[x + Math.cos(k * 0.5236 - 0.13) * r * 1.1, y + Math.sin(k * 0.5236 - 0.13) * r * 1.1], [x + Math.cos(k * 0.5236) * r * 1.55, y + Math.sin(k * 0.5236) * r * 1.55], [x + Math.cos(k * 0.5236 + 0.13) * r * 1.1, y + Math.sin(k * 0.5236 + 0.13) * r * 1.1]]);
-  disc(g, c, x, y, r);
-};
-const stare = (g, x, y, s, apart, r = 6) => sides.forEach((a) => (disc(g, '#ffffff', x + a * apart * s, y, r * 1.5 * s), disc(g, INK, x + a * apart * s, y + s, r * s)));
-const smile = (g, c, x, y, r, thick = 0.62) => {
-  g.fillStyle = c;
-  g.beginPath();
-  g.arc(x, y, r, 0.35, Math.PI - 0.35);
-  g.arc(x, y - r * (1 - thick) * 0.9, r * 0.98, Math.PI - 0.42, 0.42, true);
-  g.fill();
 };
 // Faces of animals, big and flat. At s = 1 they're about 120 wide.
 const FACES = {

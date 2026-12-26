@@ -374,6 +374,33 @@ const DRAW = {
 // ---- the museum: floors, walls and a collection of our own
 export const star = (g, c, x, y, r, points = 5) =>
   poly(g, c, Array.from({ length: points * 2 }, (_, i) => [x + Math.sin((i * Math.PI) / points) * (i % 2 ? r * 0.45 : r), y - Math.cos((i * Math.PI) / points) * (i % 2 ? r * 0.45 : r)]));
+// A pointed leaf that starts at x, y. a: which way it grows.
+export const leaf = (g, c, x, y, long, wide, a) => {
+  const at = (t, k) => [x + t * long * Math.cos(a) - k * Math.sin(t * Math.PI) * wide * Math.sin(a), y + t * long * Math.sin(a) + k * Math.sin(t * Math.PI) * wide * Math.cos(a)];
+  const steps = Array.from({ length: 13 }, (_, k) => k / 12);
+  poly(g, c, [...steps.map((t) => at(t, 1)), ...steps.reverse().map((t) => at(t, -1))]);
+};
+// A sun with twelve rays
+export const sun = (g, c, x, y, r) => {
+  for (let k = 0; k < 12; k++) poly(g, c, [[x + Math.cos(k * 0.5236 - 0.13) * r * 1.1, y + Math.sin(k * 0.5236 - 0.13) * r * 1.1], [x + Math.cos(k * 0.5236) * r * 1.55, y + Math.sin(k * 0.5236) * r * 1.55], [x + Math.cos(k * 0.5236 + 0.13) * r * 1.1, y + Math.sin(k * 0.5236 + 0.13) * r * 1.1]]);
+  disc(g, c, x, y, r);
+};
+// Two eyes that look at you, and a mouth
+export const stare = (g, x, y, s, apart, r = 6) => [-1, 1].forEach((a) => (disc(g, '#ffffff', x + a * apart * s, y, r * 1.5 * s), disc(g, '#2b2b2f', x + a * apart * s, y + s, r * s)));
+export const smile = (g, c, x, y, r, thick = 0.62) => {
+  g.fillStyle = c;
+  g.beginPath();
+  g.arc(x, y, r, 0.35, Math.PI - 0.35);
+  g.arc(x, y - r * (1 - thick) * 0.9, r * 0.98, Math.PI - 0.42, 0.42, true);
+  g.fill();
+};
+// For a picture that isn't square: draws in units of w by h, so what's round in there is round on the wall too.
+export const sized = (w, h, draw) => (g) => {
+  g.save();
+  g.scale(N / w, N / h);
+  draw(g);
+  g.restore();
+};
 export const bud = (g, x, y, s, skin, dark) => {
   disc(g, skin, x, y, 44 * s, 60 * s);
   disc(g, skin, x - 16 * s, y - 70 * s, 11 * s, 24 * s, -0.6);

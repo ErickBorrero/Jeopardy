@@ -12,7 +12,7 @@ import { viewOf as prophuntView } from '../../games/prophunt/world.js';
 import { Bud } from '../../shared/hideseek/bud.js';
 import { getMap } from '../../shared/hideseek/index.js';
 import * as M from '../../shared/hideseek/map.js';
-import { blocksOf } from '../../shared/hideseek/parts.js';
+import { blocksOf, boxAround } from '../../shared/hideseek/parts.js';
 import { randomSpot, route } from '../../shared/hideseek/paths.js';
 import { SCALE } from '../../shared/hideseek/textures.js';
 import { dice as diceFrom } from '../play.jsx';
@@ -47,6 +47,22 @@ function wallflowers(id) {
       expect(M.roomAt(map, x, z)?.id).toBe(r.id);
       expect(route(map, map.spawn.x, map.spawn.z, x, z).length).toBeGreaterThan(0);
     });
+  });
+  // Hills, towers and roofs are only scenery: one that sticks into a room can be walked through, and one that starts right at the
+  // ceiling covers up the ceiling.
+  test('nothing of the scenery shows inside a room', () => {
+    const [high, step] = [map.height + 0.01, 0.2];
+    const sticksOut = (p) => {
+      const [x0, y0, z0, x1, y1, z1] = boxAround(p);
+      if (y1 < 0.05 || y0 > high) return false;
+      return map.rooms.some((r) => {
+        for (let x = Math.max(x0, r.x0 + 0.1); x <= Math.min(x1, r.x1 - 0.1); x += step)
+          for (let z = Math.max(z0, r.z0 + 0.1); z <= Math.min(z1, r.z1 - 0.1); z += step)
+            if ((r.open ? [0.05, 1, 2] : [0.05, 1, 2, 3, high]).some((y) => holds(p, x, y, z))) return true;
+        return false;
+      });
+    };
+    expect((map.far ?? []).filter(sticksOut).map((p) => `${p.k} at ${boxAround(p).map((v) => v.toFixed(2)).join(' ')}`)).toEqual([]);
   });
   test('nobody runs through a wall', () => {
     const walls = map.solid.filter((b) => b[4] - b[1] > 2.05 && b[4] > 2.2);
