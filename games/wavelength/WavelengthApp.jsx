@@ -11,7 +11,6 @@ import Dial, { Ends } from './Dial.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
 import { useNow } from '../../shared/time.js';
@@ -340,9 +339,7 @@ export default function WavelengthApp() {
       {game?.phase === 'over' && <Over game={game} onPlayAgain={playAgain} onNewGame={newGame} />}
 
       {showPhones && (
-        <PhonesPanel teams={teams} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzz.code} remotes={buzz.remotes ?? 0} game="wavelength" />
-        </PhonesPanel>
+        <PhonesPanel game="wavelength" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

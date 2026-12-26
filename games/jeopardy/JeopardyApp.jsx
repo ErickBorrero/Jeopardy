@@ -9,7 +9,6 @@ import ClueModal from './ClueModal.jsx';
 import FinalJeopardy from './FinalJeopardy.jsx';
 import Results from './Results.jsx';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import { buzzersWanted, onRemote, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import { phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import './jeopardy.css';
@@ -247,9 +246,7 @@ export default function JeopardyApp() {
       )}
 
       {showPhones && (
-        <PhonesPanel teams={game?.teams ?? []} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzzHost.code} remotes={buzzHost.remotes ?? 0} game="jeopardy" />
-        </PhonesPanel>
+        <PhonesPanel game="jeopardy" teams={game?.teams ?? []} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

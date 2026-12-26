@@ -12,7 +12,6 @@ import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import LangToggle from '../../shared/components/LangToggle.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
@@ -364,9 +363,7 @@ export default function CodenamesApp() {
       {howTo && howToProps && <HowToPlay className="cn-howto" title="How to play Codenames" {...howToProps} overlay onClose={() => setHowTo(false)} />}
       {peek && game?.key && <Peek game={game} peek={peek} setPeek={setPeek} />}
       {showPhones && (
-        <PhonesPanel teams={teams} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzz.code} remotes={buzz.remotes ?? 0} game="codenames" />
-        </PhonesPanel>
+        <PhonesPanel game="codenames" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

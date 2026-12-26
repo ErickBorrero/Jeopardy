@@ -5,6 +5,7 @@
 		"buzz": "/sounds/jeopardy/jeopardy-buzz.mp3",
 		"pop": "/sounds/jeopardy/fireworks-pop.mp3",
 		"wheelTick": "",
-		"wheelStop": ""
+		"wheelStop": "",
+		"joinIn": ""
 	}
 }

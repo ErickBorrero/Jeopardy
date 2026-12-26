@@ -11,7 +11,6 @@ import { PaperForm } from './Remote.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, normName, phoneNames } from '../../shared/components/TeamPicker.jsx';
@@ -379,9 +378,7 @@ export default function BingoApp() {
       )}
       {rules && how && <HowToPlay className="bg-howto" {...how} overlay onClose={() => setRules(false)} />}
       {showPhones && (
-        <PhonesPanel teams={teams} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzz.code} remotes={buzz.remotes ?? 0} game="bingo" label="call from the couch" note="The host remote calls the next ball and checks printed cards, so only the host should scan this. Players use the code above." />
-        </PhonesPanel>
+        <PhonesPanel game="bingo" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

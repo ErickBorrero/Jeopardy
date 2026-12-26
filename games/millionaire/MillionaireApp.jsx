@@ -41,7 +41,6 @@ import {
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import LangToggle from '../../shared/components/LangToggle.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import HereBar from '../../shared/components/HereBar.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
@@ -451,9 +450,7 @@ export default function MillionaireApp() {
       {game?.phase === 'over' && <Results game={game} act={act} onNewGame={newGame} />}
 
       {showPhones && (
-        <PhonesPanel teams={game ? teams : []} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzz.code} remotes={buzz.remotes ?? 0} game="millionaire" />
-        </PhonesPanel>
+        <PhonesPanel game="millionaire" teams={game ? teams : []} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

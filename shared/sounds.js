@@ -62,6 +62,7 @@ export const synth = {
     });
   },
   wheelTick: () => tone({ freq: 1900, dur: 0.045, type: 'triangle', gain: 0.22, slideTo: 800 }),
+  joinIn: () => tone({ freq: 420, dur: 0.12, type: 'sine', gain: 0.25, slideTo: 900 }),
   wheelStop: () => {
     const notes = [[67, 0, 0.14], [72, 0.13, 0.14], [76, 0.26, 0.14], [79, 0.39, 0.7]];
     notes.forEach(([m, s, d]) => {

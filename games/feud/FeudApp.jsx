@@ -23,13 +23,11 @@ import {
   syncGame,
   useBuzzHost,
 } from '../../shared/phones/host.js';
-import { joinUrls } from '../../shared/phones/peer.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import FastMoney, { playerName } from './FastMoney.jsx';
 import { useEars } from './ears.js';
-import QRCode from 'qrcode';
 import './feud.css';
 
 const SAVE_KEY = 'feud-save-v1';
@@ -383,9 +381,7 @@ export default function FeudApp() {
       {game?.phase === 'over' && <FeudResults game={game} onNewGame={newGame} />}
 
       {showPhones && (
-        <PhonesPanel teams={game?.teams ?? []} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzz.code} remotes={buzz.remotes ?? 0} />
-        </PhonesPanel>
+        <PhonesPanel game="feud" teams={game?.teams ?? []} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );
@@ -502,25 +498,6 @@ function FeudSetup({ onStart, onPhones }) {
         plays · <b>S</b> skip a player · <b>Enter</b> next round · <b>U</b> undo
       </p>
     </form>
-  );
-}
-
-function HostRemoteQr({ code, remotes }) {
-  const url = code ? `${joinUrls(code)[0]}&host=1` : null;
-  const [qr, setQr] = useState(null);
-  useEffect(() => {
-    if (url) QRCode.toDataURL(url, { margin: 1, width: 220 }).then(setQr, () => setQr(null));
-  }, [url]);
-  if (!url) return null;
-  return (
-    <details className="host-remote-qr">
-      <summary>🎤 Host remote{remotes ? ` (${remotes} connected)` : ''}: run the game from your phone</summary>
-      <p className="muted">
-        The host remote shows every answer, so only the host should scan this. Players use the code above.
-      </p>
-      {qr && <img className="qr" src={qr} alt="QR code for the host remote" />}
-      <div className="join-url">{url}</div>
-    </details>
   );
 }
 

@@ -5,6 +5,9 @@ import { fmt } from '../format.js';
 import { FeudEs, JeopardyEs, LangButton, PHONE_TEXT, SPANISH_KINDS } from './spanish.jsx';
 import { useAwake } from '../awake.js';
 import { feudPhone, mayRead } from '../../games/feud/phone.js';
+import { GAMES, picture } from '../home/games.js';
+import { wide } from '../home/letters.js';
+import './join-phone.css';
 import CantReach from '../components/CantReach.jsx';
 import Celebration from '../components/Celebration.jsx';
 import MillionairePhone from '../../games/millionaire/Phone.jsx';
@@ -356,36 +359,53 @@ function BuzzerPhone({ code }) {
   }
 
   if (!game.teams.length) {
+    const g = GAMES.find((x) => x.id === game.kind) ?? GAMES[0];
     if (!registered) {
       return (
-        <form className="phone" onSubmit={register}>
-          <h1 className="phone-title">{t.who}</h1>
-          <input
-            className="name-input"
-            value={player}
-            maxLength={20}
-            placeholder={t.name}
-            aria-label={t.name}
-            autoComplete="off"
-            onChange={(e) => setPlayer(e.target.value)}
-            autoFocus
-          />
-          <button className="btn primary phone-team" type="submit" disabled={!player.trim()}>
-            {t.join}
-          </button>
-          {langButton}
-        </form>
+        <div className="phone join-phone">
+          <form className="join-pstage" onSubmit={register}>
+            <h1 style={{ color: g.ink, fontSize: size(Math.min(60, 344 / wide(g.name))) }}>{g.name}</h1>
+            <p className="join-sr">{t.who}</p>
+            <img className="join-ptoy" src={picture(g)} alt="" />
+            <div className="join-pplate" />
+            <input
+              className="name-input"
+              value={player}
+              maxLength={20}
+              placeholder={t.typeName}
+              aria-label={t.name}
+              autoComplete="off"
+              onChange={(e) => setPlayer(e.target.value)}
+              autoFocus
+            />
+            <button className="join-go" type="submit" disabled={!player.trim()}>
+              {t.join}
+            </button>
+            {langButton}
+          </form>
+        </div>
       );
     }
+    const name = player.trim();
+    // "You're in, Sam!": the name is read out with the heading, and seen on the plate.
+    const [before, after] = t.youreIn('\u0000').split('\u0000');
     return (
-      <div className="phone">
-        <h1 className="phone-title">{t.youreIn(player.trim())}</h1>
-        <p className="phone-msg">{t.waitStart}</p>
-        {game.shared && <p className="notice">{t.sameName(player.trim())}</p>}
-        <button className="btn small" onClick={() => setRegistered(false)}>
-          {t.changeName}
-        </button>
-        {langButton}
+      <div className="phone join-phone">
+        <div className="join-pstage">
+          <h1 style={{ color: '#ffcc33', fontSize: size(Math.min(66, 344 / wide(before.replace(/,\s*$/, '') + after))) }}>
+            <span className="join-sr">{t.youreIn(name)}</span>
+            <span aria-hidden="true">{before.replace(/,\s*$/, '')}{after}</span>
+          </h1>
+          {game.color && <img className="join-ppiece" src={`/join/${game.color}-front.webp`} alt="" />}
+          <div className="join-pplate" />
+          <div className="join-pname" style={{ fontSize: size(Math.min(30, 270 / Math.max(1, wide(name.toUpperCase())))) }}>{name}</div>
+          <p>{t.waitStart}</p>
+          {game.shared && <p className="notice">{t.sameName(name)}</p>}
+          <button className="join-change" onClick={() => setRegistered(false)}>
+            {t.changeName}
+          </button>
+          {langButton}
+        </div>
       </div>
     );
   }
@@ -737,6 +757,9 @@ function BuzzerPhone({ code }) {
     </div>
   );
 }
+
+// One dot of the 390 x 844 drawing behind the name screen (join-phone.css).
+const size = (n) => `calc(${Math.round(n * 100) / 100} * var(--u))`;
 
 // Fast Money: Player 2 waits in another room with their phone, so it doesn't show the questions. When the TV doesn't
 // know who's playing, the player who's answering has to ask for them.
