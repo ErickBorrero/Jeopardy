@@ -51,6 +51,14 @@ function sizeOf(file) {
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
 
+// How well a color stands out on another one, the way accessibility rules count it: 1 is not at all, 21 is black on white.
+const light = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+const WALL = '#1427a1'; // behind the closet on the TV, where it's at its lightest
+
 describe('every game is on the home screen', () => {
   const folders = readdirSync('games', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 
@@ -78,6 +86,9 @@ describe('every game is on the home screen', () => {
     expect(g.name).toBe(g.name.toUpperCase());
     // Big enough to read from the couch: the wheel is drawn 880 wide.
     expect(nameOn(g.name, GAMES.length).size, `“${g.name}” is too small on the wheel`).toBeGreaterThanOrEqual(24);
+    // On the TV its name is on the blue wall too, so dark letters that look fine on a light box can't be read there.
+    expect(contrast(g.ink, WALL), `“${g.name}” in ${g.ink} can’t be read on the TV’s blue wall. Take a light "ink"`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(g.ink, g.color), `“${g.name}” in ${g.ink} can’t be read on its slice (${g.color})`).toBeGreaterThanOrEqual(2);
   });
 
   it.each([['the TV', false], ['a phone', true]])('a box for every game, and a slice, on %s', async (_, upright) => {

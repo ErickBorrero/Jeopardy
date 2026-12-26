@@ -1,7 +1,8 @@
 // The games on the home screen. Each one is a box in the closet and a slice of the prize wheel, in this order.
 // On the TV a game lives at /?game=<id>, and right on a phone, without a TV, at /?game=<id>&play=phone.
 //   blurb: what it is. phone: what it's like to play it alone.
-//   ink: its lettering. print: what's printed on its box. color: its slice of the wheel, and its card on a phone.
+//   ink: its lettering. Always light, because it's on the TV's blue wall too.
+//   print: what's printed on its box. color: its slice of the wheel, and its card on a phone. Ink and color are #rrggbb.
 // Its picture is in public/home/. How to make one: art/README.md.
 export const GAMES = [
   {
