@@ -36,6 +36,9 @@ Pick one in setup, or **A different place every round**.
 - **The subway**, with 69: a train seat, a suitcase, a fire hydrant, a parking meter, a stack of donuts, a box of noodles, a giant
   sock, an accordion, a cool rat, a bed made of a sardine tin, a matchbox, a pigeon with a cap, an alligator from the sewer, the
   station cat, a button that says do not press.
+- **The small town**, with 82: a giant burger, a jukebox, a toy dinosaur, a movie camera, a fire hydrant, a pineapple that's
+  surprised, a barber pole, a giant letter, a happy bowling pin, a gas pump, a lemonade stand, a scarecrow, a prize pie, a raccoon in
+  a trash can, a snail with the mail, the mayor.
 
 Everything that's loose is somewhere else every round: about 75 to 120 things, shuffled by the TV and the same on every phone. So
 it's no use knowing where the chairs were last time. Big furniture, like beds and bookcases, stays where it is, and nobody can turn

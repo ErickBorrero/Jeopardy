@@ -410,6 +410,71 @@ export const sized = (w, h, draw) => (g) => {
   draw(g);
   g.restore();
 };
+// A thick line through some points
+export const path = (g, c, pts, w) =>
+  pts.forEach(([x, y], i) => {
+    disc(g, c, x, y, w / 2);
+    if (!i) return;
+    const [a, b] = pts[i - 1];
+    const long = Math.hypot(x - a, y - b) || 1;
+    const [nx, ny] = [((b - y) / long) * (w / 2), ((x - a) / long) * (w / 2)];
+    poly(g, c, [[a + nx, b + ny], [x + nx, y + ny], [x - nx, y - ny], [a - nx, b - ny]]);
+  });
+export const rounded = (g, c, x, y, w, h, r) => {
+  fill(g, c, x + r, y, w - 2 * r, h);
+  fill(g, c, x, y + r, w, h - 2 * r);
+  [[x + r, y + r], [x + w - r, y + r], [x + r, y + h - r], [x + w - r, y + h - r]].forEach(([a, b]) => disc(g, c, a, b, r));
+};
+// Words around the middle x, with square dots. h: how tall they are. most: how wide they can get
+export const say = (g, text, c, x, y, h, most = 9999) => {
+  const w = Math.min(most, ([...text].reduce((n, l) => n + ('MNW'.includes(l) ? 6 : 4), 0) - 1) * (h / 5));
+  word(g, text, c, x - w / 2, y, w, h);
+};
+// Around something round, a picture begins at the front. This way its middle is there
+export const frontal = (draw) => (g) =>
+  [-N / 2, N / 2].forEach((x) => {
+    g.save();
+    g.translate(x, 0);
+    draw(g);
+    g.restore();
+  });
+export const arrow = (g, c, x, y, s, turn = 0) => {
+  const at = ([a, b]) => [x + (a * Math.cos(turn) - b * Math.sin(turn)) * s, y + (a * Math.sin(turn) + b * Math.cos(turn)) * s];
+  poly(g, c, [[-26, -8], [2, -8], [2, -22], [28, 0], [2, 22], [2, 8], [-26, 8]].map(at));
+};
+export const note = (g, c, x, y, s) => {
+  disc(g, c, x, y, 11 * s, 8 * s, -0.4);
+  fill(g, c, x + 7 * s, y - 42 * s, 4.5 * s, 42 * s);
+  poly(g, c, [[x + 7 * s, y - 42 * s], [x + 28 * s, y - 28 * s], [x + 28 * s, y - 16 * s], [x + 7 * s, y - 28 * s]]);
+};
+// A piece of cheese, w by h, with its lower left corner at x, y
+export const wedge = (g, x, y, w, h, c = '#ffc93c', dark = '#e89f1f') => {
+  poly(g, c, [[x, y], [x + w, y], [x + w, y - h * 0.55], [x, y - h * 0.4]]);
+  poly(g, '#ffe28a', [[x, y - h * 0.4], [x + w, y - h * 0.55], [x + w * 0.55, y - h]]);
+  [[0.2, 0.18, 0.09], [0.5, 0.3, 0.07], [0.78, 0.2, 0.1], [0.42, 0.1, 0.05]].forEach(([a, b, r]) => disc(g, dark, x + w * a, y - h * b, w * r));
+};
+export const sock = (g, c, light, x, y, s, flip = 1) => {
+  const at = (pts) => pts.map(([a, b]) => [x + a * s * flip, y + b * s]);
+  poly(g, c, at([[-15, -44], [15, -44], [15, 8], [34, 18], [40, 32], [30, 44], [6, 44], [-15, 28]]));
+  poly(g, light, at([[-15, -44], [15, -44], [15, -34], [-15, -34]]));
+  poly(g, light, at([[-15, -20], [15, -20], [15, -10], [-15, -10]]));
+  poly(g, light, at([[34, 18], [40, 32], [30, 44], [22, 44], [22, 12]]));
+};
+export const donut = (g, x, y, r, icing, hole) => {
+  disc(g, '#dc9c4c', x, y, r);
+  disc(g, icing, x, y, r * 0.88);
+  const candy = icing === '#ffffff' ? ['#e0433a', '#2f6fd0', '#2fa35f'] : ['#ffffff', '#ffc62e', '#3fb3e0'];
+  for (let i = 0; i < 9; i++) path(g, candy[i % 3], [[x + Math.cos(i * 0.7) * r * 0.62, y + Math.sin(i * 0.7) * r * 0.62], [x + Math.cos(i * 0.7 + 0.16) * r * 0.7, y + Math.sin(i * 0.7 + 0.16) * r * 0.7]], r * 0.08);
+  disc(g, '#dc9c4c', x, y, r * 0.38);
+  disc(g, hole, x, y, r * 0.3);
+};
+export const mug = (g, c, x, y, s) => {
+  disc(g, c, x + 24 * s, y + 4 * s, 13 * s);
+  disc(g, '#ffffff', x + 24 * s, y + 4 * s, 6 * s);
+  poly(g, c, [[x - 24 * s, y - 16 * s], [x + 24 * s, y - 16 * s], [x + 17 * s, y + 24 * s], [x - 17 * s, y + 24 * s]]);
+  disc(g, '#6b3a22', x, y - 16 * s, 24 * s, 6 * s);
+  [-9, 7].forEach((a) => path(g, '#ffffff', [[x + a * s, y - 28 * s], [x + (a + 4) * s, y - 35 * s], [x + a * s, y - 42 * s]], 4 * s));
+};
 export const bud = (g, x, y, s, skin, dark) => {
   disc(g, skin, x, y, 44 * s, 60 * s);
   disc(g, skin, x - 16 * s, y - 70 * s, 11 * s, 24 * s, -0.6);

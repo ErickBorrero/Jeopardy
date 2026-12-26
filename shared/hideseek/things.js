@@ -490,6 +490,17 @@ export const searchlight = (color) => (f) => {
   f.cyl(0, 0.56, 0, 0.18, 0.38, color, { solid: false, r2: 0.24, tilt: [0, 1.25], cap: { tex: 'plain', color: '#fff6c9', glow: true } });
   f.bump(0, 0.48, 0, 0.44, 0.44, 0.4);
 };
+// dark: its foot and the rim of its hat. cap: its lids
+export const hydrant = (color, dark, cap) => (f) => {
+  f.cyl(0, 0, 0, 0.21, 0.06, dark);
+  f.cyl(0, 0.06, 0, 0.15, 0.44, color);
+  f.cyl(0, 0.48, 0, 0.19, 0.05, dark);
+  f.ball(0, 0.53, 0, 0.16, color, { squash: 0.9 });
+  f.cyl(0, 0.66, 0, 0.045, 0.07, cap, { ...unseen, sides: 6 });
+  f.log(0, 0.34, 0, 0.075, 0.46, 'x', color, { cap: { tex: 'plain', color: cap } });
+  f.log(0, 0.28, 0.12, 0.09, 0.14, 'z', color, { cap: { tex: 'plain', color: cap } });
+  sides.forEach((a) => f.ball(a * 0.055, 0.56, 0.145, 0.022, INK, unseen));
+};
 export const hayBale = (f) => {
   f.box(0, 0, 0, 0.86, 0.46, 0.5, { tex: 'straw', color: '#ffffff', fit: [2, 1] });
   [-0.22, 0.22].forEach((x) => f.box(x, 0, 0, 0.04, 0.466, 0.506, '#b8622f', unseen));

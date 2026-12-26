@@ -7,7 +7,7 @@
 //   street corner | ticket hall | café
 import { building } from './building.js';
 import { outdoors } from './outdoors.js';
-import { N, across, addPatterns, bricks, checks, dice, disc, fill, poly, shelves, sized, smile, star, stare, sun, word, wrap } from './textures.js';
+import { N, across, addPatterns, arrow, bricks, checks, dice, disc, donut, fill, frontal, mug, note, path, poly, rounded, say, shelves, sized, smile, sock, star, stare, sun, wedge, word, wrap } from './textures.js';
 import * as T from './things.js';
 
 const H = 3.2;
@@ -144,16 +144,6 @@ const shoppingCart = (f) => {
   f.bump(0, 0, 0, 0.4, 0.08, 0.3);
 };
 
-const hydrant = (f) => {
-  f.cyl(0, 0, 0, 0.21, 0.06, '#b8322b');
-  f.cyl(0, 0.06, 0, 0.15, 0.44, RED);
-  f.cyl(0, 0.48, 0, 0.19, 0.05, '#b8322b');
-  f.ball(0, 0.53, 0, 0.16, RED, { squash: 0.9 });
-  f.cyl(0, 0.66, 0, 0.045, 0.07, YELLOW, { ...unseen, sides: 6 });
-  f.log(0, 0.34, 0, 0.075, 0.46, 'x', RED, { cap: { tex: 'plain', color: YELLOW } });
-  f.log(0, 0.28, 0.12, 0.09, 0.14, 'z', RED, { cap: { tex: 'plain', color: YELLOW } });
-  eyes(f, 0.56, 0.145, 0.055);
-};
 const mailbox = (f) => {
   sides.forEach((a) => sides.forEach((c) => f.box(a * 0.19, 0, c * 0.15, 0.06, 0.14, 0.06, NAVY, unseen)));
   f.box(0, 0.12, 0, 0.5, 0.56, 0.42, BLUE, { sides: { [f.front]: picture('mailfront') } });
@@ -593,7 +583,7 @@ export const THINGS = {
   'bag-case': { name: 'briefcase', make: briefcase, more: [0, 1], at: 'open' },
   'bag-shopping': { name: 'bag of groceries', make: shoppingBag, more: [0, 1], at: 'open' },
   'bag-cart': { name: 'shopping cart', make: shoppingCart, more: [0, 1], at: 'open' },
-  'street': { name: 'fire hydrant', make: hydrant, more: [0, 1], at: 'open' },
+  'street': { name: 'fire hydrant', make: T.hydrant(RED, '#b8322b', YELLOW), more: [0, 1], at: 'open' },
   'street-mail': { name: 'mailbox', make: mailbox, more: [0, 1], at: 'wall' },
   'street-news': { name: 'newspaper box', make: newsBox, more: [0, 1], at: 'wall' },
   'street-meter': { name: 'parking meter', make: parkingMeter, more: [0, 1], at: 'open' },
@@ -1248,26 +1238,6 @@ function scenery({ box, cyl, ball, roof, line }, R) {
 
 // ---------------------------------------------------------------- what's drawn on it all
 
-// A thick line through some points
-const path = (g, c, pts, w) =>
-  pts.forEach(([x, y], i) => {
-    disc(g, c, x, y, w / 2);
-    if (!i) return;
-    const [a, b] = pts[i - 1];
-    const long = Math.hypot(x - a, y - b) || 1;
-    const [nx, ny] = [((b - y) / long) * (w / 2), ((x - a) / long) * (w / 2)];
-    poly(g, c, [[a + nx, b + ny], [x + nx, y + ny], [x - nx, y - ny], [a - nx, b - ny]]);
-  });
-const rounded = (g, c, x, y, w, h, r) => {
-  fill(g, c, x + r, y, w - 2 * r, h);
-  fill(g, c, x, y + r, w, h - 2 * r);
-  [[x + r, y + r], [x + w - r, y + r], [x + r, y + h - r], [x + w - r, y + h - r]].forEach(([a, b]) => disc(g, c, a, b, r));
-};
-// Words around the middle x, with square dots. h: how tall they are. most: how wide they can get
-const say = (g, text, c, x, y, h, most = 9999) => {
-  const w = Math.min(most, ([...text].reduce((n, l) => n + ('MNW'.includes(l) ? 6 : 4), 0) - 1) * (h / 5));
-  word(g, text, c, x - w / 2, y, w, h);
-};
 // The sign of a train line: a letter or a number in a circle
 const bullet = (g, t, c, x, y, r) => {
   const ink = c === YELLOW ? INK : '#ffffff';
@@ -1279,10 +1249,6 @@ const question = (g, c, x, y, s) => {
   path(g, c, [[-12, -14], [-6, -24], [6, -24], [13, -14], [10, -4], [1, 4], [0, 12]].map(([a, b]) => [x + a * s, y + b * s]), 9 * s);
   disc(g, c, x, y + 26 * s, 6 * s);
 };
-const arrow = (g, c, x, y, s, turn = 0) => {
-  const at = ([a, b]) => [x + (a * Math.cos(turn) - b * Math.sin(turn)) * s, y + (a * Math.sin(turn) + b * Math.cos(turn)) * s];
-  poly(g, c, [[-26, -8], [2, -8], [2, -22], [28, 0], [2, 22], [2, 8], [-26, 8]].map(at));
-};
 const gear = (g, c, x, y, r, teeth, hole) => {
   for (let i = 0; i < teeth; i++) {
     const [a, k] = [(i / teeth) * Math.PI * 2, 0.55 / teeth];
@@ -1290,17 +1256,6 @@ const gear = (g, c, x, y, r, teeth, hole) => {
   }
   disc(g, c, x, y, r);
   disc(g, hole, x, y, r * 0.42);
-};
-const note = (g, c, x, y, s) => {
-  disc(g, c, x, y, 11 * s, 8 * s, -0.4);
-  fill(g, c, x + 7 * s, y - 42 * s, 4.5 * s, 42 * s);
-  poly(g, c, [[x + 7 * s, y - 42 * s], [x + 28 * s, y - 28 * s], [x + 28 * s, y - 16 * s], [x + 7 * s, y - 28 * s]]);
-};
-// A piece of cheese, w by h, with its lower left corner at x, y
-const wedge = (g, x, y, w, h, c = '#ffc93c', dark = '#e89f1f') => {
-  poly(g, c, [[x, y], [x + w, y], [x + w, y - h * 0.55], [x, y - h * 0.4]]);
-  poly(g, '#ffe28a', [[x, y - h * 0.4], [x + w, y - h * 0.55], [x + w * 0.55, y - h]]);
-  [[0.2, 0.18, 0.09], [0.5, 0.3, 0.07], [0.78, 0.2, 0.1], [0.42, 0.1, 0.05]].forEach(([a, b, r]) => disc(g, dark, x + w * a, y - h * b, w * r));
 };
 // The face of a rat, about 100 wide. cool: it wears sunglasses
 const ratFace = (g, x, y, s = 1, cool = true, fur = '#8d93a6') => {
@@ -1319,13 +1274,6 @@ const pickle = (g, x, y, s = 1) => {
   disc(g, '#4f9a3c', x, y, 30 * s, 58 * s);
   [[-14, -34], [12, -24], [-18, 6], [17, 12], [-8, 34], [10, 40]].forEach(([a, b]) => disc(g, '#3d7f2e', x + a * s, y + b * s, 4.5 * s));
   disc(g, '#79c25c', x - 12 * s, y - 14 * s, 5 * s, 26 * s);
-};
-const sock = (g, c, light, x, y, s, flip = 1) => {
-  const at = (pts) => pts.map(([a, b]) => [x + a * s * flip, y + b * s]);
-  poly(g, c, at([[-15, -44], [15, -44], [15, 8], [34, 18], [40, 32], [30, 44], [6, 44], [-15, 28]]));
-  poly(g, light, at([[-15, -44], [15, -44], [15, -34], [-15, -34]]));
-  poly(g, light, at([[-15, -20], [15, -20], [15, -10], [-15, -10]]));
-  poly(g, light, at([[34, 18], [40, 32], [30, 44], [22, 44], [22, 12]]));
 };
 const mitten = (g, c, light, x, y, s, flip = 1) => {
   disc(g, c, x, y - 10 * s, 22 * s, 30 * s);
@@ -1346,29 +1294,6 @@ const doorKey = (g, c, x, y, s) => {
   fill(g, c, x - 4 * s, y - 12 * s, 8 * s, 52 * s);
   [[24, 14], [34, 10]].forEach(([b, w]) => fill(g, c, x, y + b * s, w * s, 6 * s));
 };
-const donut = (g, x, y, r, icing, hole) => {
-  disc(g, '#dc9c4c', x, y, r);
-  disc(g, icing, x, y, r * 0.88);
-  const candy = icing === '#ffffff' ? [RED, BLUE, GREEN] : ['#ffffff', YELLOW, '#3fb3e0'];
-  for (let i = 0; i < 9; i++) path(g, candy[i % 3], [[x + Math.cos(i * 0.7) * r * 0.62, y + Math.sin(i * 0.7) * r * 0.62], [x + Math.cos(i * 0.7 + 0.16) * r * 0.7, y + Math.sin(i * 0.7 + 0.16) * r * 0.7]], r * 0.08);
-  disc(g, '#dc9c4c', x, y, r * 0.38);
-  disc(g, hole, x, y, r * 0.3);
-};
-const mug = (g, c, x, y, s) => {
-  disc(g, c, x + 24 * s, y + 4 * s, 13 * s);
-  disc(g, '#ffffff', x + 24 * s, y + 4 * s, 6 * s);
-  poly(g, c, [[x - 24 * s, y - 16 * s], [x + 24 * s, y - 16 * s], [x + 17 * s, y + 24 * s], [x - 17 * s, y + 24 * s]]);
-  disc(g, '#6b3a22', x, y - 16 * s, 24 * s, 6 * s);
-  [-9, 7].forEach((a) => path(g, '#ffffff', [[x + a * s, y - 28 * s], [x + (a + 4) * s, y - 35 * s], [x + a * s, y - 42 * s]], 4 * s));
-};
-// Around something round, a picture begins at the front. This way its middle is there
-const frontal = (draw) => (g) =>
-  [-N / 2, N / 2].forEach((x) => {
-    g.save();
-    g.translate(x, 0);
-    draw(g);
-    g.restore();
-  });
 const RAINBOW = [RED, ORANGE, YELLOW, LIME, TEAL, '#3fb3e0', PURPLE, PINK];
 
 addPatterns({

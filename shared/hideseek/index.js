@@ -7,6 +7,7 @@ import museum from './museum.js';
 import prison from './prison.js';
 import school from './school.js';
 import subway from './subway.js';
+import town from './town.js';
 import winter from './winter.js';
 import zoo from './zoo.js';
 
@@ -20,6 +21,7 @@ export const MAPS = {
   castle: { name: 'The castle', make: castle },
   school: { name: 'The school', make: school },
   subway: { name: 'The subway', make: subway },
+  town: { name: 'The small town', make: town },
 };
 
 // Which map this round is in. 'switch' in setup: a different one every round.

@@ -1,6 +1,6 @@
 # Wallflowers
 
-Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, a castle, a school, a subway station, at the fair or the zoo.
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, a castle, a school, a subway station, a small town, at the fair or the zoo.
 Hiders paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
 looking with a spray bottle.
 
@@ -35,6 +35,9 @@ Pick one in setup, or **A different place every round**.
 - **The subway:** a street corner in the big city, a ticket hall, a café, a passage where an octopus plays the music, a platform with a
   new and an old train to walk through, a tunnel, a workshop where a train is asleep, a control room, the lost and found, and the
   secret disco of the rats who live down there.
+- **The small town:** Acorn Hill in the fall, on the day of the acorn festival. The mayor is a squirrel. Main Street with a truck full of
+  pumpkins, a diner, a toy store, a movie theater, a fire station, a town square with the biggest pumpkin of the year, a backyard,
+  a car wash, a grocery store, a barbershop, a post office, and a bowling alley.
 
 ## How a round goes
 

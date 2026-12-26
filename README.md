@@ -40,7 +40,7 @@ Phones can join while you test locally: they need to be on the same Wi-Fi, and t
 One command, one answer: a green **PASS** or a red **FAIL. DO NOT DEPLOY** with the name of each check that failed.
 
 ```
-npm test               # the games (about a minute)
+npm test               # the games (about two minutes)
 npm run check:sheet    # the real Google Sheet, read exactly like the games read it
 ```
 
