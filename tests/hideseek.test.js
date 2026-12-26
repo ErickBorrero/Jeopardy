@@ -1,12 +1,12 @@
 // What Wallflowers and Prop Hunt share: the camera that shows where everybody was, and the way around the furniture.
 // (Their places are checked in places/, and their music in hideseek-music.test.jsx.)
 import { existsSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { viewOf as wallflowersView } from '../games/wallflowers/world.js';
 import { bareOf } from '../games/prophunt/place.js';
 import { MAPS } from '../shared/hideseek/index.js';
-import { MIDDLE, SLIM } from '../shared/hideseek/map.js';
-import { route } from '../shared/hideseek/paths.js';
+import { MIDDLE, SLIM, roomAt } from '../shared/hideseek/map.js';
+import { randomSpot, route } from '../shared/hideseek/paths.js';
 import { inSight } from './sight.js';
 
 test('every place has its checks', () => {
@@ -37,4 +37,21 @@ test('the way to a closed-in spot goes as near to it as you can get', () => {
   const [ex, ez] = way.at(-1);
   expect(way.length).toBeGreaterThan(1);
   expect(Math.hypot(ex - x, ez - z)).toBeLessThan(1.8);
+});
+
+// Bug: a computer player on the way to a small room, like the prison's tunnel, now and then went back to the start instead. It
+// drew 200 spots from the whole place, and none of them was in that room.
+test('a computer player who wants to go to a room gets a spot in that room', () => {
+  const random = vi.spyOn(Math, 'random');
+  try {
+    Object.keys(MAPS).forEach((id) => {
+      const map = bareOf(id);
+      map.rooms.forEach((r) => [0, 0.5, 0.999].forEach((v) => {
+        random.mockReturnValue(v);
+        expect(roomAt(map, ...randomSpot(map, r.id))?.id, `${r.name} in the ${id}`).toBe(r.id);
+      }));
+    });
+  } finally {
+    random.mockRestore();
+  }
 });

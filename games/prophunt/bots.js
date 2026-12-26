@@ -45,7 +45,7 @@ export function hiderStep(place, a, mind, now, dt, speed, wait) {
   if (a.kind) a.yaw = yaw; // things don't turn around when they walk
   if (!copied) {
     if (!reaches(place, t, a, 0.7)) {
-      if (there) mind.plan = null; // can't get to it: something else, then
+      if (there) a.path = mind.plan = null; // can't get to it: something else, then
       return false;
     }
     a.mv = 0;

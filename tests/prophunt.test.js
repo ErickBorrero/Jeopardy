@@ -1,8 +1,10 @@
 // Prop Hunt: the rules. (Everything you can turn into, where it stands, and the computer players: see places/.)
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { hiderStep } from '../games/prophunt/bots.js';
 import config from '../games/prophunt/config.json';
 import * as G from '../games/prophunt/game.js';
+import { bareOf } from '../games/prophunt/place.js';
 import { freeze } from './play.jsx';
 
 const S = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', zaps: 2 };
@@ -75,4 +77,30 @@ describe('Prop Hunt rules', () => {
     const texts = readdirSync('games/prophunt').map((f) => [f, readFileSync(`games/prophunt/${f}`, 'utf8').match(newer)]);
     expect(texts.filter(([, found]) => found)).toEqual([]);
   });
+});
+
+// Bug: a computer hider who couldn't get to the thing it wanted, like a present in the middle of a big table, stood there for the
+// rest of the round. It did pick something else, but never set off again.
+test('a computer hider who can’t get to a thing goes for another one', () => {
+  const map = bareOf('house');
+  const { x, z } = map.spawn;
+  const [kind, cx, cz] = [map.kinds.findIndex((k) => k?.name === 'stool'), 5, 15.9];
+  const fence = [[-1, -1, 1, -0.8], [-1, 0.8, 1, 1], [-1, -1, -0.8, 1], [0.8, -1, 1, 1]].map(([x0, z0, x1, z1]) => [cx + x0, 0, cz + z0, cx + x1, 1, cz + z1]);
+  const loose = [{ kind, x: cx, y: 0, z: cz, turn: 0 }, { kind, x, y: 0, z, turn: 0 }];
+  const place = { ...map, loose, solid: [...map.solid, ...fence] };
+  const spot = { kind, x: x + 0.5, y: 0, z, turn: 0 };
+  const a = { x, y: 0, z, yaw: 0, kind: 0, mv: 0, changeAt: 0 };
+  const mind = {};
+  const goFor = (copy) => {
+    mind.plan = { copy, spot };
+    for (let now = 0; now < 60000; now += 50) {
+      if (hiderStep(place, a, mind, now, 0.05, config.speed.hider, 2)) return 'there';
+      if (!mind.plan) return 'can’t get to it';
+    }
+    return 'nothing happened';
+  };
+  expect(goFor(0)).toBe('can’t get to it');
+  expect(Math.hypot(a.x - x, a.z - z)).toBeGreaterThan(2);
+  expect(goFor(1)).toBe('there');
+  expect([a.kind, a.x, a.z]).toEqual([kind, spot.x, spot.z]);
 });

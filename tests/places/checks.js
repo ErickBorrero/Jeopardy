@@ -1,6 +1,6 @@
 // Everything that has to be true of every place to hide in: checkPlace('house') is all there is in house.test.js. Each has a
 // file of its own, so they're checked at the same time, and you can check just one: npx vitest run tests/places/house
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import * as WB from '../../games/wallflowers/bots.js';
 import { viewOf as wallflowersView } from '../../games/wallflowers/world.js';
@@ -15,10 +15,16 @@ import * as M from '../../shared/hideseek/map.js';
 import { blocksOf } from '../../shared/hideseek/parts.js';
 import { randomSpot, route } from '../../shared/hideseek/paths.js';
 import { SCALE } from '../../shared/hideseek/textures.js';
-import { dice } from '../play.jsx';
+import { dice as diceFrom } from '../play.jsx';
 import { holds, inSight, inside, nearby } from '../sight.js';
 
+// The same random numbers every time, so what passes here passes on Netlify too. To go through everything with other ones:
+// SEED=1 npx vitest run tests/places (or 2, or 3…)
+const SEED = Number(process.env.SEED ?? 0);
+const dice = (n) => diceFrom(SEED * 100 + n);
+
 export function checkPlace(id) {
+  beforeEach(() => void vi.spyOn(Math, 'random').mockImplementation(dice(4)));
   afterEach(() => vi.restoreAllMocks());
   describe(`Wallflowers in the ${id}`, () => wallflowers(id));
   describe(`Prop Hunt in the ${id}`, () => prophunt(id));

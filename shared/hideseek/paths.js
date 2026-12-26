@@ -38,7 +38,7 @@ export function gridOf(map) {
     return [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w].filter((j) => j >= 0 && j < open.length && open[j]);
   };
   for (let q = 0; q < queue.length; q++) next(queue[q]).forEach((j) => !reach[j] && ((reach[j] = 1), queue.push(j)));
-  const g = { w, h, at, open, near, next, cells: queue };
+  const g = { w, h, at, open, near, next, cells: queue, inRoom: {} };
   grids.set(map, g);
   return g;
 }
@@ -76,13 +76,11 @@ function clear(map, [ax, az], [bx, bz]) {
   return true;
 }
 
+// Somewhere you can walk to, anywhere or in a room.
 export function randomSpot(map, roomId = null) {
   const g = gridOf(map);
-  for (let k = 0; k < 200; k++) {
-    const [x, z] = g.at(any(g.cells));
-    if (!roomId || roomAt(map, x, z)?.id === roomId) return [x, z];
-  }
-  return [map.spawn.x, map.spawn.z];
+  const cells = roomId ? (g.inRoom[roomId] ??= g.cells.filter((c) => roomAt(map, ...g.at(c))?.id === roomId)) : g.cells;
+  return cells.length ? g.at(any(cells)) : [map.spawn.x, map.spawn.z];
 }
 
 // Walk a along its path. Returns true once there.
