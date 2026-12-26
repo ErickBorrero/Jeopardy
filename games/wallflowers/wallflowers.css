@@ -28,6 +28,7 @@
 .wf-side { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .wf-stage .wf-side { position: absolute; top: 2.4rem; left: 2.4rem; }
 .wf-side li { padding: 0.3rem 0.9rem; border-radius: 10px; background: rgba(43, 38, 34, 0.82); border-left: 6px solid var(--me); font-weight: 700; font-size: clamp(1rem, 1.3vw, 1.3rem); }
+.wf-side em { font-style: normal; }
 .wf-side li.out { opacity: 0.6; text-decoration: line-through; }
 .wf-clock { position: absolute; top: 2.4rem; right: 2.4rem; padding: 0.35rem 1.2rem; border-radius: 16px; background: rgba(43, 38, 34, 0.82); font: 800 clamp(2rem, 3.6vw, 3.4rem) / 1.05 var(--wf-round); color: var(--wf-cream); text-align: center; font-variant-numeric: tabular-nums; }
 .wf-clock small { display: block; font: 700 0.9rem system-ui, sans-serif; color: #fff; }

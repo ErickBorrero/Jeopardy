@@ -92,6 +92,7 @@ export default function WallflowersRemote({ code }) {
         {v.players.map((p, i) => (
           <li key={i} className={v.found[i] ? 'out' : ''} style={{ '--me': p.color }}>
             {v.first[i] === 's' ? '🔎' : v.found[i] ? '💦' : hide ? (v.ready[i] ? '✅' : '🎨') : '🌱'} {p.name}
+            {!v.found[i] && v.hits?.[i] > 0 && <em>{` 💧${v.hits[i]}/${v.sprays}`}</em>}
           </li>
         ))}
       </ul>

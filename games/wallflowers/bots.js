@@ -32,21 +32,32 @@ export function hidingSpot(map, taken = []) {
   return { x, y: 0, z, yaw: rand(-3, 3), pose: 'tuck', roll: 0, from: [x, z] };
 }
 
+// How far away a computer seeker sees a hider, or Infinity if it doesn't.
+function sees(map, a, b) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const d = Math.hypot(dx, dz);
+  if (d > 6) return Infinity;
+  const off = Math.atan2(-dx, -dz) - a.yaw;
+  if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.95) return Infinity;
+  // Look at a spot just in front of the body, since a flat one is right up against its wall.
+  const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + MIDDLE, b.z - Math.cos(b.yaw) * 0.15];
+  return canSee(map, [a.x, a.y + 0.72, a.z], front) ? d : Infinity;
+}
+
 // One look around by a computer seeker. hiders: [{ i, a, painted }]. mind: what it remembers.
 // Returns the hider it wants to spray, or -1.
 function lookAround(map, a, hiders, mind, dt) {
   mind.doubt ??= {};
+  mind.wet ??= {}; // whom it sprayed and hasn't lost sight of since
   let pick = -1;
   hiders.forEach(({ i, a: b, painted }) => {
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const d = Math.hypot(dx, dz);
-    if (d > 6) return;
-    const off = Math.atan2(-dx, -dz) - a.yaw;
-    if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.95) return;
-    // Look at a spot just in front of the body, since a flat one is right up against its wall.
-    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + MIDDLE, b.z - Math.cos(b.yaw) * 0.15];
-    if (!canSee(map, [a.x, a.y + 0.72, a.z], front)) return;
+    const d = sees(map, a, b);
+    if (d === Infinity) {
+      // Sprayed, but not out, and got away: it has to find them all over again.
+      if (mind.wet[i]) mind.wet[i] = mind.doubt[i] = 0;
+      return;
+    }
     const odd = b.mv ? 1.4 : painted ? NOTICE : 0.9;
     mind.doubt[i] = (mind.doubt[i] ?? 0) + odd * (1.15 - d / 6) * dt;
     if (mind.doubt[i] > 1 && (pick < 0 || mind.doubt[i] > mind.doubt[pick])) pick = i;
@@ -70,8 +81,9 @@ export function seekerStep(map, a, hiders, mind, now, dt, speed) {
       a.yaw = Math.atan2(a.x - b.x, a.z - b.z);
       a.path = null;
       a.mv = 0;
-      if (now < (mind.next ?? 0) || a.tank < 1) return -1;
+      if (now < Math.max(mind.next ?? 0, b.safeUntil ?? 0) || a.tank < 1) return -1;
       mind.next = now + 900;
+      mind.wet[seen] = 1;
       return seen;
     }
     if (mind.chase !== seen || !a.path?.length) {

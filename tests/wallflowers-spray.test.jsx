@@ -1,13 +1,15 @@
-// A seeker's spray bottle in Wallflowers. At game night on 2026-12-24 one seeker seemed to spray without end. Nothing
-// came out of the empty bottle, but the phone hissed and shook at every tap.
+// A seeker's spray bottle in Wallflowers, and what a spray does to a hider. At game night on 2026-12-24 one seeker seemed to
+// spray without end. Nothing came out of the empty bottle, but the phone hissed and shook at every tap.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import config from '../games/wallflowers/config.json';
 
 const noises = vi.hoisted(() => []);
 vi.mock('../games/wallflowers/sounds.js', async (original) => ({ ...(await original()), play: (name) => noises.push({ name, at: Date.now() }) }));
 
-// Stands in for the 3D engine, because nothing can be drawn in here. Nobody is ever in front of the bottle.
+// Stands in for the 3D engine, because nothing can be drawn in here. Nobody is in front of the bottle, unless a test puts
+// somebody there.
 const splashes = vi.hoisted(() => []);
+const front = vi.hoisted(() => ({ who: null }));
 vi.mock('../games/wallflowers/world.js', async (original) => {
   const { Raycaster } = await import('three');
   const { Bud } = await import('../shared/hideseek/bud.js');
@@ -20,14 +22,15 @@ vi.mock('../games/wallflowers/world.js', async (original) => {
     setPlayers(players) {
       this.buds = players.map((p) => new Bud(p));
     }
-    blend() {
+    blend(i, a) {
+      this.buds[i].fill([a.x, a.z, 0].map((v) => Math.round(v * 9) % 256)); // another color in every spot
       return true;
     }
     aim() {
       return new Raycaster();
     }
-    budUnder() {
-      return null;
+    budUnder(x, y, reach, among) {
+      return among.includes(front.who) ? { i: front.who, distance: 1 } : null;
     }
     splash(...at) {
       splashes.push(at);
@@ -45,6 +48,7 @@ const buzzes = [];
 let t; // the helpers in play.jsx, fresh for every test, like the game itself
 beforeEach(() => {
   noises.length = splashes.length = buzzes.length = 0;
+  front.who = null;
   // Time passes as usual, but it can also be put forward: see later().
   vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   navigator.vibrate = (ms) => buzzes.push(ms);
@@ -135,4 +139,134 @@ it('is silent when it’s empty, also when the TV is slow to answer', async () =
   expect(came).toBe(tank);
   // Every spray hisses twice: on that phone and on the TV.
   expect([shakes(), hisses().length]).toEqual([came, 2 * came]);
+});
+
+// ---- how many sprays it takes to get somebody out is up to setup
+
+// A game with a phone for everybody: { tv, phones, game (what the phones know about it), who (everybody with that role) }.
+const names = ['Riley', 'Ana', 'Ben'];
+async function together(settings) {
+  if (settings) localStorage.setItem('wallflowers-settings-v1', JSON.stringify({ map: 'house', seekers: 1, rounds: 1, hide: 60, seek: 120, ...settings }));
+  const tv = await open('/?game=wallflowers', () => t.phonesOn());
+  const { lines } = await import('./fake-peer.js');
+  const phones = [];
+  for (const name of names) phones.push(await t.phone(name));
+  const game = () => lines.find((l) => l.log.some((m) => m.me === names[0])).log.findLast((m) => m.type === 'state').extra;
+  const who = (role) => names.map((_, i) => i).filter((i) => game().roles[i] === role);
+  return { tv, phones, game, who };
+}
+// Everybody hides right where they start, so the seeker is close enough to all of them.
+async function hunt({ tv, phones, who }) {
+  await tv.tap('Start round 1');
+  await t.until('everybody in the house', () => phones.every((p) => p.box.querySelector('.wf-play')));
+  for (const i of who('h')) await phones[i].tap('[aria-label="I\'m hidden"]');
+  await later(4500);
+  await tv.see('2 still hidden');
+}
+async function spray(phone, i) {
+  front.who = i;
+  tap(phone.box.querySelector('.spray'));
+  await later(150);
+}
+const count = (name) => noises.filter((n) => n.name === name).length;
+
+it('out after as many sprays as setup says, with a moment to run after each one', { timeout: 60000 }, async () => {
+  const all = await together();
+  const { tv, phones, game, who } = all;
+  const select = [...tv.box.querySelectorAll('.wf-option')].find((o) => o.textContent.startsWith('A hider is out after')).querySelector('select');
+  expect(select.selectedOptions[0].textContent, 'how it always was').toBe('1 spray');
+  expect([...select.options].map((o) => Number(o.value))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, '3');
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  await later(50);
+  await tv.tap('Next: how to play');
+  await tv.see('3 sprays and you’re out');
+  expect(tv.text()).not.toContain('Whoever gets sprayed is out');
+  const { default: Remote } = await import('../games/wallflowers/Remote.jsx');
+  const host = await t.hostPhone(Remote);
+  await hunt(all);
+
+  const [s] = who('s');
+  const [h, other] = who('h');
+  expect(phones[h].text()).toContain('Hider ❤️❤️❤️');
+  await phones[h].tap('Paint');
+  await phones[h].see('Done painting');
+  noises.length = 0;
+  await spray(phones[s], h);
+  await phones[h].see('Sprayed! Run, and hide somewhere else! 2 more and you’re out');
+  expect(phones[h].text()).toContain('Hider ❤️❤️🖤');
+  expect(phones[h].text(), 'nobody can run with the paints open').not.toContain('Done painting');
+  expect(phones[s].text()).toContain(`You sprayed ${names[h]}! 2 more to go`);
+  await tv.see(`💦 ${names[h]} got sprayed! 2 more to go`);
+  expect(tv.text()).toContain('💧1/3');
+  await host.see('💧1/3');
+  expect([game().roles[h], game().found, count('hit'), count('found')]).toEqual(['h', {}, 3, 0]); // both phones and the TV
+
+  // The rest of the bottle right away doesn't count. Only one of them, so there's something left for later.
+  await spray(phones[s], h);
+  expect(phones[s].text()).toContain(`${names[h]} just got sprayed. Wait a second!`);
+  expect(game().hits).toEqual({ [h]: 1 });
+
+  await later(config.spray.shield * 1000);
+  await spray(phones[s], h);
+  await phones[h].see('One more and you’re out');
+  expect(game().hits).toEqual({ [h]: 2 });
+  await later(config.spray.shield * 1000);
+  await spray(phones[s], h);
+  await phones[h].see(`You were found by ${names[s]}`);
+  expect(phones[s].text()).toContain(`You got ${names[h]}!`);
+  await tv.see(`💦 ${names[h]} is out!`);
+  expect([game().roles[h], game().roles[other], game().found[h].by]).toEqual(['x', 'h', s]);
+
+  // Sprayed once, and that's how it stays: never found.
+  await later(4000);
+  await spray(phones[s], other);
+  await later(181000);
+  await tv.see('The hiders win!');
+  const { find, survived, every } = config.points;
+  expect(game().gained[s], 'nothing for somebody who got away').toBe(find);
+  expect(game().gained[other]).toBe(180 / every + survived);
+});
+
+it('one spray and you’re out, unless setup says something else', async () => {
+  const all = await together({ sprays: undefined });
+  const { tv, phones, game, who } = all;
+  await tv.tap('Next: how to play');
+  await tv.see('Whoever gets sprayed is out and watches.');
+  await hunt(all);
+  const [s] = who('s');
+  const [h] = who('h');
+  expect(phones[h].text()).toContain('🌱 Hider');
+  await spray(phones[s], h);
+  await phones[h].see(`You were found by ${names[s]}`);
+  expect([game().roles[h], count('hit')]).toEqual(['x', 0]);
+  await tv.see('1 still hidden');
+});
+
+it('a computer hider who gets sprayed runs, hides somewhere else and paints itself again', async () => {
+  localStorage.setItem('wallflowers-phone-choices', JSON.stringify({ role: 's', bots: 2, map: 'house', sprays: 5 }));
+  localStorage.setItem('wallflowers-rules-seen', '1');
+  const game = await open('/?game=wallflowers&play=phone');
+  (await t.until('the start button', () => game.box.querySelector('.phone-start-go'))).click();
+  await t.until('the bottle', () => game.box.querySelector('.spray'));
+  for (let i = 0; i < 80 && !game.text().includes('hidden'); i++) await later(1000);
+  const me = await t.until('me', () => window.__wf?.p && window.__wf);
+  const who = await t.until('the hiders', () => Math.max(0, me.far.findIndex((a, i) => i > 0 && a)));
+  const at = { ...me.far[who] };
+  const skin = me.skins[who];
+  // Up to them in a few hops: the TV doesn't believe anybody who's suddenly at the other end of the house.
+  for (let far = Infinity; far > 1; await later(400)) {
+    far = Math.hypot(at.x - me.p.x, at.z - me.p.z);
+    const hop = Math.min(1, 2 / far);
+    Object.assign(me.p, { x: me.p.x + (at.x - me.p.x) * hop, z: me.p.z + (at.z - me.p.z) * hop, y: 0, vy: 0 });
+  }
+  await spray(game, who);
+  await game.see('4 more to go');
+  await later(400);
+  expect(me.far[who].mv, 'on the run').toBe(1);
+  for (let i = 0; i < 40 && (me.far[who].mv || me.skins[who] === skin); i++) await later(1000);
+  expect(me.far[who].mv).toBe(0);
+  expect(me.far[who].pose).not.toBe('stand');
+  expect(Math.hypot(me.far[who].x - at.x, me.far[who].z - at.z)).toBeGreaterThan(4);
+  expect(me.skins[who], 'the paint from before').not.toBe(skin);
 });

@@ -47,6 +47,11 @@ Pick one in setup, or **A different place every round**.
 2. **Hunt** (2 to 5 minutes). Seekers look through their own eyes and spray 💦. Five sprays in the bottle, one
    back every 4 seconds (`spray` in `config.json`). An empty bottle does nothing and makes no sound. A sprayed hider is
    out and watches through the cameras.
+
+   **A hider is out after** 1 to 10 sprays, up to setup. One is the usual. With more, a hider who gets sprayed has 3 seconds in which
+   no spray counts (`shield` under `spray` in `config.json`). Their paints close, so they can run, hide somewhere else and paint themselves
+   again. Hearts at the top of their phone show how many sprays they can still take. The TV and the host remote show 💧1/3, and the TV
+   watches them run. The last spray is the one that finds them: only that one gives points, to whoever did it. Computer players run and hide again too.
 3. **Reveal.** The TV visits every hiding spot, and the phones vote for the best disguise.
 
 Seekers change every round. By default there are enough rounds for everybody to seek once.
@@ -102,7 +107,8 @@ Only `winner` plays once.
 | `ready` | a hider says they're hidden | TV |
 | `whistle` | a hider whistles | seekers' phones, softly on the TV |
 | `spray` | a seeker sprays | TV, that seeker's phone |
-| `found` | a hider is sprayed | TV, both phones |
+| `hit` | a hider is sprayed, but not out yet | TV, both phones |
+| `found` | a hider is out | TV, both phones |
 | `hurry` | 30 seconds left | TV |
 | `tick` | the last 10 seconds of the hunt | TV |
 | `hidersWin`, `seekersWin` | the end of a round | TV |
@@ -164,7 +170,7 @@ behind a curtain.
 | `bots.js` | computer players |
 | `actor.js` | packing positions small for sending |
 | `sounds.js` | built-in sounds |
-| `config.json` | times, speeds, points, sounds, music credits |
+| `config.json` | times, speeds, sprays (`sprayOptions`: what setup offers), points, sounds, music credits |
 
 What [Prop Hunt](../prophunt/README.md) uses too is in `shared/hideseek/`: the places (a file for each: rooms, furniture, cameras; its
 [README](../../shared/hideseek/README.md) says how to make one), wallpapers and pictures (`textures.js`), how big everybody is, walls

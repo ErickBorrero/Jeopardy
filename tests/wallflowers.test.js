@@ -1,6 +1,8 @@
 // Wallflowers: the rules, how a hider is built, and the paint helper. (The places you hide in are checked in places/.)
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
+import { seekerStep } from '../games/wallflowers/bots.js';
+import config from '../games/wallflowers/config.json';
 import * as G from '../games/wallflowers/game.js';
 import * as M from '../shared/hideseek/map.js';
 import { BLANK, Bud, packSkin, unpackSkin } from '../shared/hideseek/bud.js';
@@ -34,6 +36,23 @@ describe('Wallflowers rules', () => {
     expect(after.roles.filter((r) => r === 's')).toHaveLength(1);
     expect(G.find(after, h, s)).toBe(null);
   });
+  test.each(config.sprayOptions)('out after %i sprays, and not before', (sprays) => {
+    let g = G.startSeek(G.nextRound(G.newGame(people(5), { ...S, sprays })), 0);
+    const [s, h] = [g.roles.indexOf('s'), g.roles.indexOf('h')];
+    for (let n = 1; n < sprays; n++) {
+      g = G.spray(g, h, s, 20000);
+      expect([g.roles[h], g.hits[h], g.found[h]]).toEqual(['h', n, undefined]);
+    }
+    g = G.spray(g, h, s, 61000);
+    expect([g.roles[h], g.found[h]]).toEqual(['x', { by: s, at: 61000 }]);
+    expect(G.spray(g, h, s), 'out is out').toBe(null);
+    expect(G.nextRound(G.endRound(g, 90000)).hits, 'a fresh start every round').toEqual({});
+  });
+  test('one spray is enough in a game from before there was a choice', () => {
+    const g = G.startSeek(G.nextRound(G.newGame(people(3), S)), 0);
+    const h = g.roles.indexOf('h');
+    expect(G.spray({ ...g, hits: undefined }, h, g.roles.indexOf('s'), 5000).roles[h]).toBe('x');
+  });
   test('"a different place every round" really changes the place', () => {
     let at = placeFor('switch', null);
     for (let i = 0; i < 6; i++) {
@@ -44,6 +63,37 @@ describe('Wallflowers rules', () => {
     }
     expect(placeFor('museum', 'house')).toBe('museum');
     expect(placeFor('gone', null)).toBe('house');
+  });
+});
+
+describe('A computer seeker, when it takes a few sprays', () => {
+  const map = getMap('museum');
+  const { x, z } = map.spawn;
+  const setup = () => ({ a: { x, y: 0, z, yaw: Math.PI, tank: 5, mv: 0 }, b: { x, y: 0, z: z + 1.5, yaw: 0, pose: 'stand', mv: 0 }, mind: { doubt: { 1: 0.99 } } }); // it's nearly sure
+  // Let it look for that long. Returns when it sprayed, in ms.
+  const look = ({ a, b, mind }, from, to) => {
+    const at = [];
+    for (let now = from; now < to; now += 50) {
+      if (seekerStep(map, a, [{ i: 1, a: b, painted: false }], mind, now, 0.05, 3.2) < 0) continue;
+      at.push(now);
+      a.tank -= 1;
+      b.safeUntil = now + 3000;
+    }
+    return at;
+  };
+  test('waits until a spray counts again, and doesn’t waste its water', () => {
+    const at = look(setup(), 0, 9000);
+    expect(at.length).toBeGreaterThan(1);
+    at.slice(1).forEach((now, i) => expect(now - at[i]).toBeGreaterThanOrEqual(3000));
+  });
+  test('has to find somebody who got away all over again', () => {
+    const it = setup();
+    const [first] = look(it, 0, 3000);
+    const suspicious = it.mind.doubt[1];
+    expect(suspicious).toBeGreaterThan(1);
+    Object.assign(it.b, { x: x + 30 });
+    look(it, first + 50, first + 100);
+    expect(it.mind.doubt[1]).toBe(0);
   });
 });
 

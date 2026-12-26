@@ -33,6 +33,11 @@ const synth = {
   ready: () => run([76, 83], 0.09),
   whistle,
   spray: hiss,
+  hit: () => {
+    tone({ freq: 420, dur: 0.16, type: 'sine', gain: 0.2, slideTo: 900 });
+    tone({ freq: 900, start: 0.15, dur: 0.22, type: 'sine', gain: 0.18, slideTo: 300 });
+    run([79, 75], 0.1, { gain: 0.1 });
+  },
   found: () => {
     tone({ freq: 700, dur: 0.35, type: 'sine', gain: 0.18, slideTo: 170 });
     run([72, 76, 79, 84], 0.07, { gain: 0.1 });

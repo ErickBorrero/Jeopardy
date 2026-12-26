@@ -74,7 +74,7 @@ What they check (`tests/`):
 | `wavelength.test.jsx` | Wavelength's rules: the points, the family dial, bonus cards, the clock and the family best. Only the hinter's phone gets the target before the reveal, and cards from the last game don't come right back |
 | `wallflowers.test.js` | Wallflowers' rules. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |
-| `wallflowers-spray.test.jsx` | An empty spray bottle in Wallflowers is silent, however fast somebody taps and however slow the Wi-Fi is, and it fills up on time |
+| `wallflowers-spray.test.jsx` | An empty spray bottle in Wallflowers is silent, however fast somebody taps and however slow the Wi-Fi is, and it fills up on time. A hider is out after as many sprays as setup says, with a moment to run after each one, and a computer hider runs and hides again |
 | `prophunt.test.js` | Prop Hunt's rules: who can zap whom and when, points, whistles, and how long changing takes. A computer hider who can't get to a thing goes for another one |
 | `prophunt-play.test.jsx` | A whole game of Prop Hunt with four phones: hiding, zaps, running away, votes and a winner. A hider can only turn into what's really there, and has to wait before changing again. The blaster takes as long to load after a hit and after a miss as setup says, also when the Wi-Fi is slow |
 | `places/` | Every place of Wallflowers and Prop Hunt, in a file of its own. Every room can be reached, nobody runs through a wall, and no hider can disappear inside something. However the things are shuffled, nothing sticks into anything else, doorways stay free and every room can be reached. A hider who stops walking is put down neatly, and nobody can turn into something on the other side of a wall. Computer hiders and seekers find their way. Nothing is in front of the camera that shows the hiding spots at the end |
@@ -213,7 +213,7 @@ shared/                 what the games have in common
     map.js, paths.js      building blocks for places, walls and walking, and how the computer finds its way
     bud.js                the characters
     stage.js              the 3D scene and its cameras, with textures.js for the wallpapers and pictures
-    rules.js              rounds, seekers, points, whistles, votes
+    rules.js              rounds, seekers, hits, points, whistles, votes
     FirstSeekers.jsx      "Who seeks first?", on the TV and on the host's phone
     moves.js, Stick.jsx, whistle.js   smooth moves, the thumb stick, and the built-in whistle
   components/           phones panel, team picker, How to play, winner celebration, the phone start screen

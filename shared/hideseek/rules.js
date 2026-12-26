@@ -24,6 +24,7 @@ export function newGame(players, settings) {
     first: players.map(() => 'h'),
     ready: {},
     found: {},
+    hits: {},
     dares: {},
     votes: {},
     gained: null,
@@ -65,6 +66,7 @@ export function nextRound(g, now = Date.now()) {
     picked: [],
     ready: {},
     found: {},
+    hits: {},
     dares: {},
     votes: {},
     gained: null,
@@ -84,6 +86,15 @@ export const allReady = (g) => hidersLeft(g).every((i) => g.ready[i]);
 export function find(g, i, by, now = Date.now()) {
   if (g.phase !== 'seek' || g.roles[i] !== 'h' || g.roles[by] !== 's') return null;
   return { ...g, roles: g.roles.map((r, j) => (j === i ? 'x' : r)), found: { ...g.found, [i]: { by, at: now - g.seekAt } } };
+}
+
+// It can take a few hits to get somebody out, so they get to run. needed: how many. Returns the game with this one in it
+// (hits: { hider: how many so far }), or null if it doesn't count. The last one is the one that finds them.
+export function hit(g, i, by, needed, now = Date.now()) {
+  const found = find(g, i, by, now);
+  if (!found) return null;
+  const hits = { ...g.hits, [i]: (g.hits?.[i] ?? 0) + 1 };
+  return { ...(hits[i] >= needed ? found : g), hits };
 }
 
 // ---- best hiding spot: everyone votes for somebody else's

@@ -34,7 +34,7 @@ import './wallflowers.css';
 const SAVE_KEY = saveKey('wallflowers-save-v1');
 // Right on a phone, the phone's own screen makes some of the sounds: don't play those twice.
 const play = (name, opt) => {
-  if (!HERE || !['spray', 'found'].includes(name)) playSoundHere(name, opt);
+  if (!HERE || !['spray', 'hit', 'found'].includes(name)) playSoundHere(name, opt);
 };
 const SETTINGS_KEY = 'wallflowers-settings-v1';
 const BOTS = ['🤖 Fern', '🤖 Moss', '🤖 Clover', '🤖 Basil', '🤖 Juniper', '🤖 Sage'];
@@ -45,12 +45,12 @@ const medal = (k) => ['🥇', '🥈', '🥉'][k] ?? `${k + 1}.`;
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
 
-const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', arrows: true, cams: true };
+const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', sprays: 1, arrows: true, cams: true };
 
 function publicView(g) {
   if (!g) return null;
-  const { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, settings } = g;
-  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows };
+  const { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, settings } = g;
+  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, sprays: G.spraysToWin(g) };
 }
 
 function startSpot(map, k) {
@@ -174,22 +174,35 @@ export default function WallflowersApp() {
     (by, i, at) => {
       const g = gameRef.current;
       const a = live.current[by];
+      const now = Date.now();
       if (!g || !['hide', 'seek'].includes(g.phase) || g.roles[by] !== 's' || a.tank < 1) return;
       a.tank -= 1;
       dirty.current = true;
-      const b = live.current[i];
-      const close = b && Math.hypot(b.x - a.x, b.z - a.z) < config.spray.reach + 1.2;
-      const next = close ? G.find(g, i, by) : null;
-      const [x, y, z] = next ? [b.x, b.y + MIDDLE, b.z] : at;
-      const ev = { k: 'ev', e: 'splash', x, y, z, by, hit: next ? i : null };
+      const b = g.phase === 'seek' && g.roles[i] === 'h' ? live.current[i] : null;
+      const there = b && Math.hypot(b.x - a.x, b.z - a.z) < config.spray.reach + 1.2;
+      // Sprayed, but not out: there's a moment to get away, or a full bottle would do it all in a second.
+      const again = Boolean(there && now < b.safeUntil);
+      const next = there && !again ? G.spray(g, i, by, now) : null;
+      const out = next?.roles[i] === 'x';
+      const [x, y, z] = there ? [b.x, b.y + MIDDLE, b.z] : at;
+      const ev = { k: 'ev', e: 'splash', x, y, z, by, hit: there ? i : null, again, out, left: next ? G.spraysToWin(g) - next.hits[i] : 0 };
       fx.current.push(ev);
       play('spray');
       if (g.phase === 'seek') tellAll(ev);
       else people(g).forEach((j) => g.first[j] === 's' && tell(j, ev));
       if (!next) return;
-      const { path, ...spot } = b;
-      spots.current[i] = { ...spot, mv: 0 };
-      play('found');
+      play(out ? 'found' : 'hit');
+      if (out) {
+        const { path, ...spot } = b;
+        spots.current[i] = { ...spot, mv: 0 };
+      } else {
+        b.safeUntil = now + config.spray.shield * 1000;
+        // A computer player runs, and hides somewhere else.
+        if (g.players[i].bot) {
+          Object.assign(b, { y: 0, pose: 'stand', roll: 0, path: null });
+          minds.current[i] = { runs: true };
+        }
+      }
       commit(next);
       if (!G.hidersLeft(next).length) setTimeout(() => gameRef.current?.rid === next.rid && closeRound(), 1800);
     },
@@ -340,9 +353,13 @@ export default function WallflowersApp() {
         if (!g.players[i].bot || g.roles[i] === 'x') return;
         const mind = (minds.current[i] ??= {});
         if (g.roles[i] === 'h') {
-          if (g.phase !== 'hide' || g.ready[i]) return;
+          // Sprayed, but not out: it's on the run, also when the TV was refreshed in the meantime.
+          mind.runs ??= g.phase === 'seek' && a.pose === 'stand' && g.hits?.[i] > 0;
+          if (g.phase === 'hide' ? g.ready[i] : !mind.runs) return;
           if (!mind.spot) {
-            mind.spot = hidingSpot(map, minds.current.filter((m, j) => j !== i && m?.spot).map((m) => m.spot));
+            // On the run it's as far as possible from everybody, the seekers too.
+            const taken = g.phase === 'hide' ? minds.current.filter((m, j) => j !== i && m?.spot).map((m) => m.spot) : all.filter((b, j) => j !== i && g.roles[j] !== 'x');
+            mind.spot = hidingSpot(map, taken);
             a.path = route(map, a.x, a.z, ...mind.spot.from);
           }
           dirty.current = true;
@@ -359,7 +376,8 @@ export default function WallflowersApp() {
             a.skin = st.buds[i].save();
             tellSkin(i);
           }
-          commit({ ...gameRef.current, ready: { ...gameRef.current.ready, [i]: true } });
+          if (g.phase === 'hide') commit({ ...gameRef.current, ready: { ...gameRef.current.ready, [i]: true } });
+          else mind.runs = false;
           return;
         }
         // A computer seeker
@@ -559,12 +577,13 @@ function WallflowersPhoneStart({ onStart }) {
       game="wallflowers"
       title="WALLFLOWERS"
       blurb="Hide and seek with paint. Color yourself like the wallpaper, or go looking for the ones who did."
-      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, rounds: 1, helper: 'no' }}
+      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, sprays: 1, rounds: 1, helper: 'no' }}
       options={(c) => [
         { key: 'role', label: 'You', choices: [['h', '🌱 Hide'], ['s', '🔎 Seek'], ['both', '🔄 Take turns']] },
         { key: 'bots', label: 'Computer players', choices: [2, 4, 6].map((n) => [n, n]) },
         ...(Object.keys(MAPS).length > 1 ? [{ key: 'map', label: 'Where', choices: Object.entries(MAPS).map(([k, m]) => [k, m.name]) }] : []),
         ...(c.role !== 's' ? [{ key: 'hide', label: 'Time to hide and paint', choices: [[60, '1:00'], [90, '1:30'], [180, '3:00']] }, { key: 'helper', label: 'Paint helper', choices: [['no', 'Off'], ['yes', '✨ A button that paints me']] }] : []),
+        { key: 'sprays', label: 'Sprays until a hider is out', choices: [1, 2, 3, 5, 10].map((n) => [n, n]) },
         { key: 'rounds', label: 'Rounds', choices: (c.role === 'both' ? [2, 4] : [1, 3]).map((n) => [n, n]) },
       ]}
       onStart={(c) => {
@@ -572,7 +591,7 @@ function WallflowersPhoneStart({ onStart }) {
         // Whoever has been a seeker the fewest times is next, so this decides when it's you.
         const mine = { h: 1000, s: -1000, both: 0.6 }[c.role];
         // When you seek, the computer doesn't need the whole time to hide.
-        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
+        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, sprays: c.sprays, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
       }}
     >
       <MusicCredit lines={config.musicCredit} />
@@ -582,6 +601,7 @@ function WallflowersPhoneStart({ onStart }) {
 
 function howToSteps(s) {
   const [a, b] = (config.whistles[s.whistle] ?? config.whistles.normal).every;
+  const sprays = G.spraysToWin({ settings: s });
   return {
     tagline: 'Hide and seek with paint. Blend in, hold still, and hope nobody looks twice!',
     steps: [
@@ -589,7 +609,8 @@ function howToSteps(s) {
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
       { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Then hold still.' },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
-      { icon: '💦', title: 'Seekers spray', text: `Look around, point and spray. The bottle holds ${config.spray.tank} and refills slowly, so don’t spray everything! Whoever gets sprayed is out and watches.` },
+      { icon: '💦', title: 'Seekers spray', text: `Look around, point and spray. The bottle holds ${config.spray.tank} and refills slowly, so don’t spray everything!${sprays === 1 ? ' Whoever gets sprayed is out and watches.' : ''}` },
+      ...(sprays === 1 ? [] : [{ icon: '🏃', title: `${sprays} sprays and you’re out`, text: `Sprayed? Run! Nobody can spray you again for ${config.spray.shield} seconds. Hide somewhere else, and paint yourself again. After ${sprays} sprays you’re out and watch.` }]),
       { icon: '🏆', title: 'Points', text: `Hiders: 1 for every ${config.points.every} seconds, ${config.points.survived} more if nobody finds you. Seekers: ${config.points.find} for each hider.${HERE ? '' : ` Best disguise, by vote: ${config.points.disguise}.`}` },
     ],
     tips: [
@@ -607,6 +628,7 @@ function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) 
   const canvasRef = useRef(null);
   const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [showing, setShowing] = useState({ kind: 'cam', i: 0 });
+  const [news, setNews] = useState(null); // somebody got sprayed: { at, text }. Only when it takes more than one.
   const now = useNow(200);
   const latest = useRef({});
   latest.current = { game, camera, camAt };
@@ -663,7 +685,16 @@ function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) 
         const way = there && !over && !g.players[i].bot ? trails.current[i]?.show(a.fix) : null;
         drawn[i] = way ? glide(drawn[i], way, dt, 30) : there ? glide(drawn[i], there, dt) : null;
       });
-      fx.current.splice(0).forEach((e) => stage.splash(e.x, e.y, e.z, e.hit != null ? '#ffd23f' : '#7fd3ff', e.hit != null ? 60 : 24));
+      fx.current.splice(0).forEach((e) => {
+        stage.splash(e.x, e.y, e.z, e.out ? '#ffd23f' : '#7fd3ff', e.hit != null ? 60 : 24);
+        if (e.hit == null || e.again || G.spraysToWin(g) === 1) return;
+        setNews({ at: Date.now(), text: `💦 ${g.players[e.hit].name} ${e.out ? 'is out!' : `got sprayed! ${e.left} more to go`}` });
+        // See them run, through the eyes of whoever did it.
+        if (!e.out && want === 'auto') {
+          shot = { kind: 'seeker', i: e.by };
+          cut = t + 5000;
+        }
+      });
 
       let view;
       let hide = [];
@@ -759,6 +790,7 @@ function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) 
             {hiders.map((i) => (
               <li key={i} className={game.found[i] ? 'out' : ''} style={{ '--me': game.players[i].color }}>
                 {game.found[i] ? '💦' : game.phase === 'hide' ? (game.ready[i] ? '✅' : '🎨') : '🌱'} {game.players[i].name}
+                {!game.found[i] && game.hits?.[i] > 0 && <em>{` 💧${game.hits[i]}/${G.spraysToWin(game)}`}</em>}
               </li>
             ))}
           </ul>
@@ -771,7 +803,7 @@ function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) 
           <div className="wf-label" key={label}>
             {label}
           </div>
-          <div className="wf-banner">{game.phase === 'hide' ? `Hiders are painting! ${hiders.filter((i) => game.ready[i]).length} of ${hiders.length} hidden` : `${hidden.length} still hidden`}</div>
+          <div className="wf-banner">{news && Date.now() - news.at < 3000 ? news.text : game.phase === 'hide' ? `Hiders are painting! ${hiders.filter((i) => game.ready[i]).length} of ${hiders.length} hidden` : `${hidden.length} still hidden`}</div>
           {game.phase === 'seek' && now - game.seekAt < 2500 && (
             <div className="wf-big">
               <b>The hunt is on!</b>
@@ -888,6 +920,7 @@ function Setup({ onStart, onPhones }) {
     hide: config.hideOptions.map((n) => [n, secs(n * 1000) + (n < 60 ? ' seconds' : ' minutes')]),
     seek: config.seekOptions.map((n) => [n, `${n / 60} minutes`]),
     whistle: Object.entries(config.whistles).map(([k, w]) => [k, w.label]),
+    sprays: config.sprayOptions.map((n) => [n, n === 1 ? '1 spray' : `${n} sprays`]),
   };
   const pick = (label, key) => (
     <label className="wf-option">
@@ -980,6 +1013,7 @@ function Setup({ onStart, onPhones }) {
         {pick('Rounds', 'rounds')}
         {pick('Time to hide and paint', 'hide')}
         {pick('Time to hunt', 'seek')}
+        {pick('A hider is out after', 'sprays')}
         {pick('Hiders whistle', 'whistle')}
         {check('Show seekers which way a whistle came from (easier)', 'arrows')}
         {check('Security cameras on the TV during the hunt', 'cams')}

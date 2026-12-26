@@ -1,8 +1,11 @@
-// The rules of Wallflowers, with no screens in it. They're the hide and seek ones from shared/hideseek/rules.js, with
-// the numbers from config.json.
+// The rules of Wallflowers, with no screens in it: the hide and seek ones from shared/hideseek/rules.js with the numbers
+// from config.json, plus spraying. Setup says how many sprays it takes to get somebody out.
 import config from './config.json';
-import { byTheNumbers } from '../../shared/hideseek/rules.js';
+import { byTheNumbers, hit } from '../../shared/hideseek/rules.js';
 
 export * from '../../shared/hideseek/rules.js';
 export const { gains, endRound, withBonus, whistleGap } = byTheNumbers(config);
+export const spraysToWin = (g) => Number(g.settings.sprays) || 1;
+// Hider i got sprayed. Returns the game with that in it, or null if it doesn't count.
+export const spray = (g, i, by, now) => hit(g, i, by, spraysToWin(g), now);
 export const POSE_IDS = ['stand', 'tuck', 'wall', 'rug', 'tall', 'star'];

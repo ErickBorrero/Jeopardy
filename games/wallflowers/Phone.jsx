@@ -128,6 +128,7 @@ function Play({ game, x, me, send, live, stageRef }) {
   const [cam, setCam] = useState(0); // found: which camera to watch
   const [tank, setTank] = useState(config.spray.tank);
   const [danger, setDanger] = useState(false);
+  const [ouch, setOuch] = useState(0); // when I got sprayed, but I'm not out yet
   const skew = (game.got ?? Date.now()) - (game.now ?? Date.now());
   const clock = useMemo(() => () => Date.now() - skew, [skew]);
   const now = useNow(200, true, clock);
@@ -176,6 +177,7 @@ function Play({ game, x, me, send, live, stageRef }) {
     if (stageRef) stageRef.current = stage;
     window.__wf = c; // for tests
     const tell = (action, arg) => latest.current.send({ type: 'player', action, arg });
+    const name = (i) => latest.current.x.players[i]?.name;
     const fill = (n) => {
       c.tank = n;
       setTank(n);
@@ -232,13 +234,23 @@ function Play({ game, x, me, send, live, stageRef }) {
           }
         } else if (msg.e === 'splash') {
           if (msg.by === me) c.unheard.shift();
-          stage.splash(msg.x, msg.y, msg.z, msg.hit != null ? '#ffd23f' : '#7fd3ff', msg.hit != null ? 60 : 24);
-          if (msg.hit === me) {
-            navigator.vibrate?.([120, 60, 240]);
-            play('found');
-          } else if (msg.by === me && msg.hit != null) {
+          stage.splash(msg.x, msg.y, msg.z, msg.out ? '#ffd23f' : '#7fd3ff', msg.hit != null ? 60 : 24);
+          if (msg.hit == null) return;
+          if (msg.again) {
+            if (msg.by === me) say(`${name(msg.hit)} just got sprayed. Wait a second!`);
+          } else if (msg.hit === me) {
+            navigator.vibrate?.(msg.out ? [120, 60, 240] : [90, 50, 90]);
+            play(msg.out ? 'found' : 'hit');
+            if (!msg.out) {
+              // Run! Nobody can walk with the paints open.
+              setPaint(false);
+              setPoses(false);
+              setOuch(Date.now());
+            }
+          } else if (msg.by === me) {
             navigator.vibrate?.(80);
-            play('found');
+            play(msg.out ? 'found' : 'hit');
+            if (latest.current.x.sprays > 1) say(msg.out ? `You got ${name(msg.hit)}!` : `You sprayed ${name(msg.hit)}! ${msg.left} more to go`);
           }
         }
       }
@@ -697,6 +709,10 @@ function Play({ game, x, me, send, live, stageRef }) {
   const whistle = ctl.current?.whistleIn != null ? Math.max(0, Math.ceil((ctl.current.whistleIn - performance.now()) / 1000)) : null;
   const ready = Boolean(x.ready?.[me]);
   const here = ctl.current?.p ? roomAt(map, ctl.current.p.x, ctl.current.p.z)?.name : '';
+  // How many sprays I can still take: hearts, or a number when there are too many for a small screen.
+  const lives = x.sprays - (x.hits?.[me] ?? 0);
+  const hearts = x.sprays > 3 ? `❤️ ${lives}` : `${'❤️'.repeat(Math.max(0, lives))}${'🖤'.repeat(x.sprays - Math.max(0, lives))}`;
+  const running = role === 'h' && Date.now() - ouch < 2600;
 
   if (no3d != null) {
     return (
@@ -723,7 +739,7 @@ function Play({ game, x, me, send, live, stageRef }) {
       <canvas ref={canvasRef} className="wf-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
       <div ref={loupeRef} className="wf-loupe" />
       <div className="wf-hud">
-        <span className="wf-chip">{role === 'x' ? '💦 Found' : seeker ? '🔎 Seeker' : '🌱 Hider'}</span>
+        <span className="wf-chip">{role === 'x' ? '💦 Found' : seeker ? '🔎 Seeker' : x.sprays > 1 ? `Hider ${hearts}` : '🌱 Hider'}</span>
         <span className="wf-chip">{hiding ? (seeker ? 'Hunt in' : 'Hide!') : `${left} hidden`}</span>
         <span className={`wf-chip ${toStart < 15000 ? 'low' : ''}`}>⏱ {secs(toStart)}</span>
       </div>
@@ -891,7 +907,13 @@ function Play({ game, x, me, send, live, stageRef }) {
           </div>
         </div>
       )}
-      {!hiding && x.seekAt && now - x.seekAt < 2500 && role !== 'x' && (
+      {running && (
+        <div className="wf-big" key={ouch}>
+          <b>Sprayed!</b>
+          <span>Run, and hide somewhere else! {lives === 1 ? 'One more and you’re out' : `${lives} more and you’re out`}</span>
+        </div>
+      )}
+      {!hiding && !running && x.seekAt && now - x.seekAt < 2500 && role !== 'x' && (
         <div className="wf-big">
           <b>{seeker ? 'Go find them!' : 'Hold still!'}</b>
           <span>{seeker ? `${left} hiding in ${map.where}` : `${seekersN} ${seekersN === 1 ? 'seeker is' : 'seekers are'} coming`}</span>
