@@ -40,7 +40,7 @@ Phones can join while you test locally: they need to be on the same Wi-Fi, and t
 One command, one answer: a green **PASS** or a red **FAIL. DO NOT DEPLOY** with the name of each check that failed.
 
 ```
-npm test               # the games (about half a minute)
+npm test               # the games (about a minute)
 npm run check:sheet    # the real Google Sheet, read exactly like the games read it
 ```
 
@@ -81,6 +81,7 @@ What they check (`tests/`):
 | `soundbox.test.js` | What plays the sounds and songs of those two: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
 | `home.test.jsx` | Every game in `games/` has its own picture, a box in the closet and a slice on the prize wheel, on the TV and on a phone, and its name can be read everywhere. The wheel stops at the game it says, and every game has the same chance |
 | `games-open.test.jsx` | The home screen and all the games open, on the TV and right on a phone. Their QR codes open the site they're on, so phones that join the test version don't end up on the live one |
+| `how-to-play.test.js` | On a small phone, the steps of "How to play" stay inside their box |
 | `netlify-badge.test.jsx` | On a phone, the buttons at the bottom of the screen stay clear of Netlify's badge (it was in front of Wallflowers' Pose, Paint and Done painting). The home screen's do that on the TV too |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |
