@@ -1,7 +1,7 @@
 # Wallflowers
 
-Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, at the fair or the zoo. Hiders
-paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, a castle, at the fair or the zoo.
+Hiders paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
 looking with a spray bottle.
 
 **Open it:** `/?game=wallflowers`
@@ -28,6 +28,8 @@ Pick one in setup, or **A different place every round**.
   booths along the midway, an arcade, a circus train, a food tent, a fortune teller, and the room where the clowns get dressed.
 - **The zoo:** a savanna with a lion rock, a monkey house with a giant tree, a bird house made of glass, a reptile house with walls
   like a snake, a beach for the penguins, an aquarium, a farm, a gift shop, an animal doctor, and a plaza with an elephant fountain.
+- **The castle:** a great hall with a throne, an armory, a royal bedroom, a wizard's tower, a stable with a pumpkin coach, a courtyard
+  with a giant chessboard, a rose garden, a kitchen, a gate with guards who never laugh, a treasury, and a cave where a dragon sleeps on its gold.
 
 ## How a round goes
 

@@ -13,7 +13,10 @@ is made of boxes, cylinders, balls and roofs, with patterns that are drawn in co
    - The furniture, the pictures on the walls, and `loose(...)` for the usual places of the things.
    - `cams`: what the TV shows during a round. A camera's name starts with the name of its room.
    - Market stalls, ticket booths, lampposts, strings of lights and painted walls for outdoors: `outdoors.js`.
-   - `addPatterns` at the bottom: its own wallpapers and pictures. Every name can be used once, over all the places.
+   - `addPatterns` at the bottom: its own wallpapers and pictures. Every name can be used once, over all the places. What helps to draw
+     them (stripes, stars, leaves, eyes, a smile, a picture that isn't square) is in `textures.js`.
+   - `scenery`: what's behind the walls and on top of the rooms, all with `far: true`. A roof starts a few centimeters above the
+     ceiling (`H + 0.06`), or it covers up the ceiling.
 2. Add it to the list in `index.js`, and make a file for it in `tests/places/`. Its name shows up in the setup of both games by itself.
 3. Run `npx vitest run tests/places/<name>.test.js`, and then `npm test`.
 4. Add it to the lists in the READMEs of [Wallflowers](../../games/wallflowers/README.md) and [Prop Hunt](../../games/prophunt/README.md).
@@ -33,7 +36,9 @@ For Prop Hunt, where about 90 things are shuffled every round:
 - Passages of 1.2 m and more, and better two ways around everything than one. A corner that one crate can close off gets closed off.
 - Two ways around a desk or a counter: put it in the middle of the room, not against the wall.
 - About 90 usual places on the floor, at least a meter away from a doorway. Things with the same word at the start of their id
-  (`food-pot`, `food-cake`) take each other's places, so make groups of three to eight.
+  (`food-pot`, `food-cake`) take each other's places, so make groups of three to eight. Plants are in a group called `plant`.
+- A thing that can stand against a wall needs its place 0.46 m from that wall, or more than 0.92 m. In between, it closes off a strip
+  where somebody could get stuck behind it.
 - `more` adds up to about 35 on average.
 
 For the TV and the phones: up to about 1,700 parts, and no more than about 120,000 triangles. Balls cost the most, so tiny ones like
