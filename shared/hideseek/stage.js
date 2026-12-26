@@ -3,7 +3,7 @@
 // to it (world.js in its folder).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { SHORT, SIDES, boxUV, rayBoxes } from './map.js';
+import { SHORT, SIDES, boxUV, rayBoxes, turned } from './map.js';
 import { SCALE, pattern } from './textures.js';
 import { Bud } from './bud.js';
 import painted from '../painted.js';
@@ -327,47 +327,68 @@ const sides = new WeakMap(); // the side picked last in every place: it stays th
 export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28, wide = 0, front = 0.25 }) {
   const at = [a.x, a.y + mid, a.z];
   const stand = (side, near) => {
-    const ang = side.ang + Math.sin((near - 0.5) * Math.PI) * SWAY;
+    const ang = side.ang + Math.sin((near - 0.5) * Math.PI) * side.sway;
     const dist = Math.min(side.room, far + (close - far) * near);
     const flat = Math.cos(side.up) * dist;
     return { x: at[0] - Math.sin(ang) * flat, y: at[1] + Math.sin(side.up) * dist, z: at[2] - Math.cos(ang) * flat, yaw: ang + Math.PI, pitch: -side.up, fov: 55 };
   };
-  // How much of it is out of sight at some point, 0 to 4: a bit to the left and the right of its middle, higher and lower.
-  const hidden = (side) => {
-    const views = [0, 0.25, 0.5, 0.75, 1].map((k) => stand(side, k));
-    const spots = [[-wide / 4, 0], [wide / 4, 0], [0, mid / 2], [0, -mid / 2]];
-    return Math.max(
-      ...views.map(
-        (v) =>
-          spots.filter(([aside, high]) => {
-            const to = [at[0] + Math.cos(v.yaw) * aside - v.x, at[1] + high - v.y, at[2] - Math.sin(v.yaw) * aside - v.z];
-            const len = Math.hypot(...to);
-            return rayBoxes(map.solid, [v.x, v.y, v.z], to.map((d) => d / len), len - 0.05);
-          }).length
-      )
-    );
-  };
   const key = [...at, a.yaw, far, up].join();
-  if (sides.get(map)?.key !== key) sides.set(map, { key, ...bestSide(map, at, a.yaw, { far, up, front }, hidden) });
+  if (sides.get(map)?.key !== key) {
+    const blocks = sightOf(map).filter((b) => b[0] < a.x + far + 1 && b[3] > a.x - far - 1 && b[2] < a.z + far + 1 && b[5] > a.z - far - 1);
+    // How much of it is out of sight at some point, 0 to 4: a bit to the left and the right of its middle, higher and lower.
+    // From there to the camera, so a camera in the middle of a bush sees nothing, but somebody who's in one doesn't mind it.
+    const hidden = (side) => {
+      const views = [0, 0.25, 0.5, 0.75, 1].map((k) => stand(side, k));
+      const spots = [[-wide / 4, 0], [wide / 4, 0], [0, mid / 2], [0, -mid / 2]];
+      return Math.max(
+        ...views.map(
+          (v) =>
+            spots.filter(([aside, high]) => {
+              const from = [at[0] + Math.cos(v.yaw) * aside, at[1] + high, at[2] - Math.sin(v.yaw) * aside];
+              const to = [v.x - from[0], v.y - from[1], v.z - from[2]];
+              const len = Math.hypot(...to);
+              return rayBoxes(blocks, from, to.map((d) => d / len), len);
+            }).length
+        )
+      );
+    };
+    sides.set(map, { key, ...bestSide(blocks, map.height, at, a.yaw, { far, up, front }, hidden) });
+  }
   return stand(sides.get(map), near);
 }
-// The side with the most room to stand back, rather in front than around the back: { ang, up, room }.
-function bestSide(map, at, yaw, { far, up, front }, hidden) {
+// The side with the most room to stand back, rather in front than around the back: { ang, up, sway, room }.
+function bestSide(blocks, height, at, yaw, { far, up, front }, hidden) {
   let best = null;
-  // Boxed in, like behind a cupboard in a corner? Then from higher and higher up.
-  for (const steep of [up, 0.75, 1.1]) {
-    const ceiling = (map.height - 0.15 - at[1]) / Math.sin(steep);
-    const roomAt = (ang) => (rayBoxes(map.solid, at, [-Math.sin(ang) * Math.cos(steep), Math.sin(steep), -Math.cos(ang) * Math.cos(steep)], far + 0.15)?.t ?? far + 0.15) - 0.15;
-    for (let i = 0; i < 16; i++) {
+  // Boxed in, like behind a plant in a corner? Then from higher and higher up, or through a gap without moving sideways.
+  for (const [steep, sway] of [[up, SWAY], [0.75, SWAY], [1.1, SWAY], [up, 0], [0.75, 0], [1.1, 0]]) {
+    const ceiling = (height - 0.15 - at[1]) / Math.sin(steep);
+    const roomAt = (ang) => (rayBoxes(blocks, at, [-Math.sin(ang) * Math.cos(steep), Math.sin(steep), -Math.cos(ang) * Math.cos(steep)], far + 0.15)?.t ?? far + 0.15) - 0.15;
+    const steps = sway ? 16 : 32; // a gap can be narrow
+    for (let i = 0; i < steps; i++) {
       // Straight in front first, then further and further around.
-      const off = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 8;
-      const side = { ang: yaw + off, up: steep, room: Math.max(0.3, Math.min(ceiling, ...LOOKS.map((k) => roomAt(yaw + off + k * SWAY)))) };
-      side.score = side.room - Math.abs(off) * front - hidden(side);
+      const off = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2 * Math.PI) / steps;
+      const side = { ang: yaw + off, up: steep, sway, room: Math.max(0.3, Math.min(ceiling, ...(sway ? LOOKS : [0]).map((k) => roomAt(yaw + off + k * sway)))) };
+      side.score = side.room - Math.abs(off) * front - hidden(side) - (sway ? 0 : 0.5) - (side.room < 0.9 ? 3 : 0); // too close to see much
       if (!best || side.score > best.score) best = side;
     }
     if (best.score > 1) break;
   }
   return best;
+}
+// What a camera can't look through: everything you can see, so leaves, coats and curtains too. Boxes, like map.solid. Round
+// parts count as the ones that fit inside them. loose: the same for things that aren't part of the place (Prop Hunt).
+const sights = new WeakMap();
+function sightOf({ parts, loose = [], kinds }) {
+  if (!sights.has(parts)) sights.set(parts, parts.flatMap(blocksOf));
+  return [...sights.get(parts), ...loose.flatMap((t) => kinds[t.kind].parts.flatMap(blocksOf).map((b) => turned(b, t, t.turn)))];
+}
+function blocksOf(p) {
+  if (p.k === 'box') return [p.b];
+  const block = (y, h, r) => [p.x - r, y, p.z - r, p.x + r, y + h, p.z + r];
+  if (p.k === 'ball') return [block(p.y - p.r * p.sy * 0.8, p.r * p.sy * 1.6, p.r * 0.8)];
+  // A cone: four slices
+  const n = p.r === p.r2 ? 1 : 4;
+  return Array.from({ length: n }, (_, i) => block(p.y + (p.h * i) / n, p.h / n, (p.r + ((p.r2 - p.r) * (i + 0.5)) / n) * 0.86));
 }
 export function lookFrom(at, to, fov = 70) {
   const d = [to[0] - at[0], to[1] - at[1], to[2] - at[2]];

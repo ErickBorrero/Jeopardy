@@ -7,9 +7,10 @@ import { plan } from '../games/prophunt/bots.js';
 import { bareOf, packLoose, placeOf, shuffle } from '../games/prophunt/place.js';
 import { viewOf as prophuntView } from '../games/prophunt/world.js';
 import { MAPS, getMap } from '../shared/hideseek/index.js';
-import { MIDDLE, SHORT, SLIM, ahead, fits, rayBoxes, roomAt, wallBehind, wallNear } from '../shared/hideseek/map.js';
+import { MIDDLE, SHORT, SLIM, ahead, fits, roomAt, wallBehind, wallNear } from '../shared/hideseek/map.js';
 import { route } from '../shared/hideseek/paths.js';
 import { dice } from './play.jsx';
+import { inSight, inside } from './sight.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,16 +33,12 @@ describe.each(Object.keys(HIDERS))('The reveal in %s', (game) => {
   test.each(Object.keys(MAPS))('always shows the hider, with a camera that doesn’t jump (%s)', (id) => {
     vi.spyOn(Math, 'random').mockImplementation(dice(2));
     HIDERS[game](id).forEach(({ map, a, view, what, middle, wide }) => {
+      const seen = inSight(map, a, middle, wide);
       let last = null;
       for (let near = 0; near <= 1; near += 0.05) {
         const v = view(map, a, near);
-        // The middle of it, and a bit to the left and right of that. A thin pole in front of one of them is fine.
-        const seen = [-0.25, 0, 0.25].filter((k) => {
-          const to = [a.x + Math.cos(v.yaw) * wide * k - v.x, a.y + middle - v.y, a.z - Math.sin(v.yaw) * wide * k - v.z];
-          const far = Math.hypot(...to);
-          return !rayBoxes(map.solid, [v.x, v.y, v.z], to.map((d) => d / far), far - 0.05);
-        });
-        expect(seen.length, `${what} at ${a.x} ${a.z}, ${near}`).toBeGreaterThan(1);
+        // A thin pole in front of a bit of it is fine.
+        expect(seen(v), `${what} at ${a.x} ${a.y} ${a.z}, ${near}`).toBeGreaterThan(2);
         if (last) expect(Math.hypot(v.x - last.x, v.z - last.z)).toBeLessThan(0.5);
         last = v;
       }
@@ -59,20 +56,41 @@ test.each(Object.keys(MAPS))('the reveal never films somebody through the wall t
     for (let z = 0.4; z < map.size[1]; z += 0.9) {
       const w = roomAt(map, x, z) && fits(map, x, 0, z, SHORT, SLIM) && wallNear(map, { x, y: 0, z }, 0.7);
       [0, 1.2].forEach((y) => {
-        if (!w || !wallBehind(map, w, y)) return;
+        // Behind a curtain there's only the curtain to see, with two hands sticking out.
+        if (!w || !wallBehind(map, w, y) || inside(map, w.x, y + MIDDLE, w.z)) return;
         spots++;
+        const a = { ...w, y, pose: 'wall', roll: 0 };
+        const seen = inSight(map, a, MIDDLE, SLIM * 2);
+        const [ax, az] = ahead(w.yaw);
         for (const near of [0, 0.5, 1]) {
-          const v = wallflowersView(map, { ...w, y, pose: 'wall', roll: 0 }, near);
-          const to = [w.x - v.x, y + MIDDLE - v.y, w.z - v.z];
-          const far = Math.hypot(...to);
-          const [ax, az] = ahead(w.yaw);
-          // At least a bit from the front: from the side there's next to nothing of them to see.
-          if (-(to[0] * ax + to[2] * az) < far * 0.2 || rayBoxes(map.solid, [v.x, v.y, v.z], to.map((d) => d / far), far - 0.05)) wrong.push([w.x, y, w.z, near]);
+          const v = wallflowersView(map, a, near);
+          if ((v.x - w.x) * ax + (v.z - w.z) * az < -0.05 || !seen(v)) wrong.push([w.x, y, w.z, near]);
         }
       });
     }
   }
   expect(spots).toBeGreaterThan(100);
+  expect(wrong).toEqual([]);
+});
+
+// Bug: the camera didn't know that you can't look through a plant, so next to one it often showed nothing but leaves.
+test.each(Object.keys(MAPS))('the reveal shows somebody next to a plant (%s)', (id) => {
+  const map = getMap(id);
+  const wrong = [];
+  let spots = 0;
+  map.usual.filter((u) => u.group === 'plant').forEach((plant) => {
+    for (let k = 0; k < 24; k++) {
+      const [x, z] = [plant.x + Math.sin(k) * (0.4 + (k % 3) * 0.12), plant.z + Math.cos(k) * (0.4 + (k % 3) * 0.12)];
+      if (!roomAt(map, x, z) || !fits(map, x, 0, z, SHORT, SLIM)) continue;
+      const wall = wallNear(map, { x, y: 0, z }, 0.7);
+      [{ x, y: 0, z, yaw: k, pose: 'star' }, wall && { ...wall, y: 0, pose: 'wall' }].filter(Boolean).forEach((a) => {
+        spots++;
+        const seen = inSight(map, a, MIDDLE, SLIM * 2);
+        for (const near of [0, 0.5, 1]) if (!seen(wallflowersView(map, a, near))) wrong.push([a.pose, a.x, a.z, near]);
+      });
+    }
+  });
+  expect(spots).toBeGreaterThan(40);
   expect(wrong).toEqual([]);
 });
 
@@ -84,13 +102,10 @@ test.each([
   const bare = bareOf('house');
   const a = { x: 5, y: 0, z: 15.9, yaw: 0, pose: 'stand' };
   around(a.x, a.z).forEach((things) => {
-    const map = { ...bare, solid: [...bare.solid, ...things.map(([x0, z0, x1, z1]) => [x0, 0, z0, x1, things.length > 1 ? 0.8 : 2, z1])] };
-    for (let near = 0; near <= 1; near += 0.05) {
-      const v = wallflowersView(map, a, near);
-      const to = [a.x - v.x, MIDDLE - v.y, a.z - v.z];
-      const far = Math.hypot(...to);
-      expect(rayBoxes(map.solid, [v.x, v.y, v.z], to.map((d) => d / far), far - 0.05), `${things[0]} at ${near}`).toBe(null);
-    }
+    const boxes = things.map(([x0, z0, x1, z1]) => ({ k: 'box', b: [x0, 0, z0, x1, things.length > 1 ? 0.8 : 2, z1] }));
+    const map = { ...bare, parts: [...bare.parts, ...boxes] };
+    const seen = inSight(map, a, MIDDLE, SLIM * 2);
+    for (let near = 0; near <= 1; near += 0.05) expect(seen(wallflowersView(map, a, near)), `${things[0]} at ${near}`).toBeGreaterThan(2);
   });
 });
 

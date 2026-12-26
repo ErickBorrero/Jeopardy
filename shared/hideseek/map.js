@@ -150,6 +150,16 @@ export function boxUV(part, s, x, y, z, scale) {
   return [u / scale, v / scale];
 }
 
+// The box around a box that's been turned, lined up with the walls again. A bit tighter when it's at an angle, or you'd
+// bump into thin air at its corners.
+export function turned(b, { x, y, z }, turn) {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  const [mx, mz, w, d] = [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2, (b[3] - b[0]) / 2, (b[5] - b[2]) / 2];
+  const tight = 1 - 0.18 * Math.abs(2 * c * s);
+  const [cx, cz] = [x + mx * c + mz * s, z - mx * s + mz * c];
+  const [hw, hd] = [(w * Math.abs(c) + d * Math.abs(s)) * tight, (w * Math.abs(s) + d * Math.abs(c)) * tight];
+  return [cx - hw, y + b[1], cz - hd, cx + hw, y + b[4], cz + hd];
+}
 // First thing a ray meets among boxes b = [x0,y0,z0,x1,y1,z1]: { t, i, side } or null.
 export function rayBoxes(boxes, o, d, far = Infinity) {
   let best = null;

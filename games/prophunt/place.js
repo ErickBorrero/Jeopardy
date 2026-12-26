@@ -4,7 +4,7 @@
 // A loose thing is { kind, x, y, z, turn }. kind: which one from the place's list, 1 is the first. x, y, z: the middle of
 // its underside. turn: which way it faces, 0 is +z (three.js calls it rotation.y). A hider who looks like one is the same,
 // with yaw for turn. Their kind is 0 when they don't look like anything yet.
-import { WALL, ahead, cleared, rayBoxes } from '../../shared/hideseek/map.js';
+import { WALL, ahead, cleared, rayBoxes, turned } from '../../shared/hideseek/map.js';
 import { getMap } from '../../shared/hideseek/index.js';
 import { boxAround, modelOf } from '../../shared/hideseek/things.js';
 import { gridOf } from '../../shared/hideseek/paths.js';
@@ -40,16 +40,6 @@ export const aThing = (name) => `${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name}`;
 
 // ---------------------------------------------------------------- the place of a round
 
-// The box around a box that's been turned, lined up with the walls again. A bit tighter when it's at an angle, or you'd
-// bump into thin air at its corners.
-function turned(b, { x, y, z }, turn) {
-  const [c, s] = [Math.cos(turn), Math.sin(turn)];
-  const [mx, mz, w, d] = [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2, (b[3] - b[0]) / 2, (b[5] - b[2]) / 2];
-  const tight = 1 - 0.18 * Math.abs(2 * c * s);
-  const [cx, cz] = [x + mx * c + mz * s, z - mx * s + mz * c];
-  const [hw, hd] = [(w * Math.abs(c) + d * Math.abs(s)) * tight, (w * Math.abs(s) + d * Math.abs(c)) * tight];
-  return [cx - hw, y + b[1], cz - hd, cx + hw, y + b[4], cz + hd];
-}
 // What you bump into when thing stands at a.
 export const solidsOf = (thing, a, turn = a.turn) => thing.solid.map((b) => turned(b, a, turn));
 
