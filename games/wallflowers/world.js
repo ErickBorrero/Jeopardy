@@ -130,5 +130,5 @@ function behind(bud, a) {
   return camera;
 }
 
-// Where to look at a hiding spot from. Somebody lying on the floor is best seen from higher up.
-export const viewOf = (map, a, spin, far) => shared.viewOf(map, a, { spin, far, ...(a.pose === 'rug' ? { mid: 0.1 * SMALL, up: 0.75 } : { mid: 0.45 * SMALL }) });
+// Where to look at a hiding spot from. Somebody lying on the floor is best seen from higher up. near: 0 far off, 1 close up.
+export const viewOf = (map, a, near) => shared.viewOf(map, a, { near, far: 3.75, close: 1.7, ...(a.pose === 'rug' ? { mid: 0.1 * SMALL, up: 0.75 } : { mid: 0.45 * SMALL }) });

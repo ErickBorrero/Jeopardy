@@ -192,10 +192,30 @@ export const POSES = {
   star: { name: 'Star', icon: '⭐', squash: [1, 1, 0.8], arm: [1.75, 0], foot: 0.12, tall: 0.95 * SMALL },
 };
 
+// A seeker's straw hat and spray bottle, with a ribbon and a tank in their color.
+export function strawHat(color) {
+  const straw = new THREE.MeshLambertMaterial({ color: '#e9c46a' });
+  const band = new THREE.MeshLambertMaterial({ color });
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.025, 24), straw);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.15, 20), straw);
+  const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.178, 0.05, 20), band);
+  brim.position.y = 0.73;
+  top.position.y = 0.81;
+  ribbon.position.y = 0.765;
+  const bottle = new THREE.Group();
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.16, 12), band);
+  const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.14), straw);
+  nozzle.position.set(0, 0.11, -0.04);
+  bottle.add(tank, nozzle);
+  bottle.position.set(0.3, 0.42, -0.2);
+  return new THREE.Group().add(brim, top, ribbon, bottle);
+}
+
 const tmp = new THREE.Vector3();
 
 export class Bud {
-  constructor({ color = '#ffffff' } = {}) {
+  // gear: what it wears as a seeker, see strawHat().
+  constructor({ color = '#ffffff' } = {}, gear = strawHat) {
     const { geos } = getKit();
     this.color = color;
     this.image = { data: new Uint8Array(SKIN * SKIN * 4) };
@@ -224,23 +244,7 @@ export class Bud {
       this.shape.add(e);
       return e;
     });
-    // A seeker's straw hat and spray bottle
-    this.gear = new THREE.Group();
-    const straw = new THREE.MeshLambertMaterial({ color: '#e9c46a' });
-    const band = new THREE.MeshLambertMaterial({ color });
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.025, 24), straw);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.15, 20), straw);
-    const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.178, 0.05, 20), band);
-    brim.position.y = 0.73;
-    top.position.y = 0.81;
-    ribbon.position.y = 0.765;
-    this.bottle = new THREE.Group();
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.16, 12), band);
-    const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.14), straw);
-    nozzle.position.set(0, 0.11, -0.04);
-    this.bottle.add(tank, nozzle);
-    this.bottle.position.set(0.3, 0.42, -0.2);
-    this.gear.add(brim, top, ribbon, this.bottle);
+    this.gear = gear(color);
     this.shape.add(this.gear);
     // Soft shadow under the feet
     this.blob = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.16, depthWrite: false }));
@@ -258,10 +262,12 @@ export class Bud {
     this.mat.dispose();
     this.dark.dispose();
     this.eyes.forEach((e) => e.geometry.dispose());
-    [...this.gear.children, ...this.bottle.children, this.blob].forEach((o) => {
-      o.geometry?.dispose();
-      o.material?.dispose();
-    });
+    [this.gear, this.blob].forEach((g) =>
+      g.traverse((o) => {
+        o.geometry?.dispose();
+        o.material?.dispose();
+      })
+    );
   }
 
   setSeeker(on) {

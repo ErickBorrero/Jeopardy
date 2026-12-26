@@ -85,7 +85,7 @@ function emit(patch = {}) {
 
 // Is another phone on the same player? Only matters when every phone is one player; before the
 // game starts, it's two phones with the same name.
-const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship', 'pyramid'];
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship', 'pyramid', 'prophunt'];
 function isShared(entry) {
   // extra.teams: this time the phones are on teams (Battleship's Two teams).
   if (!SOLO_KINDS.includes(game.kind) || game.extra?.teams) return false;

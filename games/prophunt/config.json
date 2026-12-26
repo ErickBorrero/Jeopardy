@@ -1,0 +1,40 @@
+{
+	"title": "PROP HUNT",
+	"speed": { "hider": 2.8, "seeker": 3.2 },
+	"hideOptions": [60, 90, 120, 180],
+	"seekOptions": [120, 180, 240, 300],
+	"zapOptions": [1, 2, 3],
+	"whistles": {
+		"often": { "label": "Often (every 12–18 seconds)", "every": [12, 18] },
+		"normal": { "label": "Normal (every 20–30 seconds)", "every": [20, 30] },
+		"rare": { "label": "Rarely (every 35–45 seconds)", "every": [35, 45] }
+	},
+	"lastWhistles": { "seconds": 30, "every": [8, 10] },
+	"change": { "hide": 2, "hunt": 10, "reach": 0.8 },
+	"laser": { "hit": 5, "miss": 8, "reach": 16, "shield": 1.5 },
+	"dare": { "wait": 8, "most": 5 },
+	"points": { "every": 15, "survived": 5, "find": 4, "disguise": 3, "dare": 1 },
+	"musicVolume": { "intro": 0.7, "hide": 0.6, "hunt": 0.7, "reveal": 0.7, "winner": 0.9, "cheer": 0.5, "fireworks": 0.2 },
+	"musicCredit": [],
+	"sounds": {
+		"intro": "",
+		"hide": "",
+		"hunt": "",
+		"reveal": "",
+		"count": "",
+		"go": "",
+		"ready": "",
+		"change": "",
+		"zap": "",
+		"miss": "",
+		"loaded": "",
+		"hit": "",
+		"found": "",
+		"whistle": "",
+		"hurry": "",
+		"tick": "",
+		"hidersWin": "",
+		"seekersWin": "",
+		"winner": ""
+	}
+}

@@ -19,13 +19,14 @@ import PyramidPhone from '../../games/pyramid/Phone.jsx';
 const LabyrinthPhone = lazy(() => import('../../games/labyrinth/Phone.jsx'));
 const WallflowersPhone = lazy(() => import('../../games/wallflowers/Phone.jsx'));
 const BattleshipPhone = lazy(() => import('../../games/battleship/Phone.jsx'));
+const PropHuntPhone = lazy(() => import('../../games/prophunt/Phone.jsx'));
 
 // Phases where phones can buzz in (Jeopardy board, Family Feud face-off).
 const BUZZ_PHASES = ['board', 'faceoff'];
 
 // Games where every phone is one player (not a member of a team). extra.teams: this time they are on
 // teams after all (Battleship's Two teams).
-const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship', 'pyramid'];
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship', 'pyramid', 'prophunt'];
 const isSolo = (game) => SOLO_KINDS.includes(game.kind) && !game.extra?.teams;
 
 const TEAM_KEY = 'jeopardy-phone-team';
@@ -491,6 +492,14 @@ function BuzzerPhone({ code }) {
     return solo(
       <Suspense fallback={<div className="phone"><p className="phone-msg">Opening the doors…</p></div>}>
         <WallflowersPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
+      </Suspense>
+    );
+
+  // Prop Hunt: each phone is one hider or seeker.
+  if (game.kind === 'prophunt')
+    return solo(
+      <Suspense fallback={<div className="phone"><p className="phone-msg">Moving the furniture…</p></div>}>
+        <PropHuntPhone game={game} send={send} live={liveRef.current} onChangePlayer={() => joinTeam(null, '')} />
       </Suspense>
     );
 

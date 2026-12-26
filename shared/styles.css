@@ -187,9 +187,16 @@ a.btn { text-decoration: none; display: inline-block; }
 .menu-labyrinth .menu-name { color: #ffe39a; }
 .menu-wallflowers { background: repeating-linear-gradient(90deg, #c4573f 0 26px, #a9452f 26px 52px); }
 .menu-wallflowers .menu-name { color: #ffe9d6; font-size: 1.95rem; letter-spacing: 0.02em; }
+.menu-prophunt { background: repeating-linear-gradient(-45deg, #ff7420 0 16px, #fff6e0 16px 32px) top / 100% 11px no-repeat, linear-gradient(160deg, #57409f, #241b4a); }
+.menu-prophunt .menu-name { color: #fff6e0; text-shadow: 3px 3px 0 #c4480a; }
 
 .menu-battleship { background: linear-gradient(180deg, #6d8597 0%, #38566a 38%, #0d3048 40%, #051a2a 100%); }
 .menu-battleship .menu-name { color: #eaf6ff; }
+
+/* Who made the music, on the start screens of games whose songs need a credit */
+.music-credit { font-size: 0.85rem; line-height: 1.45; opacity: 0.75; overflow-wrap: anywhere; }
+.music-credit summary { cursor: pointer; }
+.music-credit p { margin: 0.4rem 0 0; }
 
 /* The "Host remote" code in the phones panel */
 .host-remote-qr, .connections { width: 100%; text-align: center; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.6rem; }

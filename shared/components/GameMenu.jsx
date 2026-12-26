@@ -9,6 +9,7 @@ const GAMES = [
   { id: 'codenames', name: 'CODENAMES', blurb: 'Spymasters give one-word clues: Red vs Blue, or the whole family against the board', className: 'menu-codenames', phone: 'The computer is your spymaster' },
   { id: 'labyrinth', name: 'LABYRINTH', blurb: 'Your phone is your eyes: race through a 3D maze while everyone else watches', className: 'menu-labyrinth', phone: 'Race computer explorers' },
   { id: 'wallflowers', name: 'WALLFLOWERS', blurb: 'Hide and seek with paint: color yourself like the wallpaper and hope nobody looks twice', className: 'menu-wallflowers', phone: 'Hide from the computer, or go seeking' },
+  { id: 'prophunt', name: 'PROP HUNT', blurb: 'Hide and seek as a chair, a cake or a traffic cone. Hold still, or run before the second zap', className: 'menu-prophunt', phone: 'Hide from the computer, or grab the blaster' },
   { id: 'bingo', name: 'BINGO', blurb: 'Numbers, pictures, Christmas or Disney: a card on every phone, or print them', className: 'menu-bingo', phone: 'Your card against the computer’s' },
   { id: 'ladder', name: 'WORD LADDER', blurb: 'Change one letter at a time: turn COLD into WARM before the other team does', className: 'menu-ladder', phone: 'Solo, or pass the phone' },
   { id: 'battleship', name: 'BATTLESHIP', blurb: 'Hide your fleet on your phone, then watch the missiles fly in 3D on the TV', className: 'menu-battleship', phone: 'Hunt down the computer’s fleet' },

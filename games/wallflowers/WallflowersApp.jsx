@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
 import { MAPS, getMap, placeFor } from '../../shared/hideseek/index.js';
-import { MIDDLE, SMALL, roomAt } from '../../shared/hideseek/map.js';
+import { MIDDLE, roomAt } from '../../shared/hideseek/map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
 import { Trail, eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
@@ -18,6 +18,7 @@ import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
+import MusicCredit from '../../shared/components/MusicCredit.jsx';
 import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
 import { winLine } from '../../shared/format.js';
 import { secs, useNow } from '../../shared/time.js';
@@ -570,22 +571,8 @@ function WallflowersPhoneStart({ onStart }) {
         onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
       }}
     >
-      <MusicCredit />
+      <MusicCredit lines={config.musicCredit} />
     </PhoneStart>
-  );
-}
-
-// The songs are free to use as long as the game says whose they are.
-function MusicCredit() {
-  const lines = [config.musicCredit].flat().filter(Boolean);
-  if (!lines.length) return null;
-  return (
-    <details className="wf-credit">
-      <summary>🎵 Music credits</summary>
-      {lines.map((line) => (
-        <p key={line}>{line}</p>
-      ))}
-    </details>
   );
 }
 
@@ -686,7 +673,7 @@ function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) 
           const phase = ((t - shownAt) % 5500) / 5500;
           const at = spots.current[list[k]];
           // Far away first (can you spot them?), then closer.
-          view = viewOf(map, at, Math.sin((phase - 0.5) * 1.6) * 0.3, 3.6 - phase * (3.6 - 2.4 * SMALL));
+          view = viewOf(map, at, phase);
           if (phase > 0.35) tags = [list[k]];
         } else view = lookFrom([map.size[0] / 2, 22, map.size[1] + 5], [map.size[0] / 2, 0, map.size[1] / 2], 50);
       } else {
@@ -999,7 +986,7 @@ function Setup({ onStart, onPhones }) {
       <p className="muted">
         ✨ Paint helper is for little ones: a button that paints them like whatever is behind them.
       </p>
-      <MusicCredit />
+      <MusicCredit lines={config.musicCredit} />
     </form>
   );
 }

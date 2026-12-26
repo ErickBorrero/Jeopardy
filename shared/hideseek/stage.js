@@ -317,25 +317,29 @@ function nameTag(name, color) {
   return s;
 }
 
-// Where to look at a hiding spot from: in front of it, somewhere with nothing in the way.
-// mid: how high up its middle is. up: how steeply to look down on it.
-export function viewOf(map, a, { spin = 0, far = 2.6, mid, up = 0.28 }) {
+// Where to look at a hiding spot from: in front of it, somewhere with nothing in the way, moving in and around it a bit.
+// near: how far along that is, 0 to 1. far, close: how many meters off to start and to end. mid: how high up its middle is.
+// up: how steeply to look down on it.
+const SWAY = 0.22;
+export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28 }) {
   const cx = a.x;
   const cy = a.y + mid;
   const cz = a.z;
-  let best = null;
-  for (let k = 0; k < 16; k++) {
-    // Straight in front first, then further and further around.
-    const off = ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 8;
-    const ang = a.yaw + off;
+  const roomAt = (ang) => {
     const d = [-Math.sin(ang) * Math.cos(up), Math.sin(up), -Math.cos(ang) * Math.cos(up)];
-    const hit = rayBoxes(map.solid, [cx + d[0] * 0.3, cy + d[1] * 0.3, cz + d[2] * 0.3], d, far);
-    const room = hit ? hit.t : far;
+    return (rayBoxes(map.solid, [cx, cy, cz], d, far + 0.15)?.t ?? far + 0.15) - 0.15;
+  };
+  let best = null;
+  for (let i = 0; i < 16; i++) {
+    // Straight in front first, then further and further around.
+    const off = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 8;
+    const ang = a.yaw + off;
+    const room = Math.min(...[-1, -0.5, 0, 0.5, 1].map((k) => roomAt(ang + k * SWAY)));
     const score = room - Math.abs(off) * 0.25;
     if (!best || score > best.score) best = { score, ang, room };
   }
-  const ang = best.ang + spin;
-  const dist = Math.max(0.6, best.room - 0.15) + 0.3;
+  const ang = best.ang + Math.sin((near - 0.5) * Math.PI) * SWAY;
+  const dist = Math.max(0.9, Math.min(best.room, far + (close - far) * near));
   const y = Math.min(map.height - 0.15, cy + Math.sin(up) * dist);
   const flat = Math.cos(up) * dist;
   return { x: cx - Math.sin(ang) * flat, y, z: cz - Math.cos(ang) * flat, yaw: ang + Math.PI, pitch: -Math.atan2(y - cy, flat), fov: 55 };

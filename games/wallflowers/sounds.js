@@ -6,26 +6,11 @@
 // The README lists every slot and when it plays.
 import { getCtx, tone } from '../../shared/sounds.js';
 import { soundbox } from '../../shared/soundbox.js';
+import whistle from '../../shared/hideseek/whistle.js';
 import config from './config.json';
 
 const run = (notes, step, opts) => notes.forEach((m, i) => tone({ midi: m, start: i * step, dur: step * 1.8, type: 'triangle', gain: 0.14, ...opts }));
 
-// A two-note whistle; everybody's is a little higher or lower. pan: -1 left to 1 right.
-function whistle({ volume = 1, pan = 0, voice = 0 } = {}) {
-  const c = getCtx();
-  const out = c.createGain();
-  out.gain.value = Math.max(0.02, volume);
-  let end = out;
-  if (c.createStereoPanner) {
-    end = c.createStereoPanner();
-    end.pan.value = Math.max(-1, Math.min(1, pan));
-    out.connect(end);
-  }
-  end.connect(c.destination);
-  const base = 1250 * 2 ** (((voice * 5) % 12) / 24);
-  tone({ freq: base, dur: 0.22, gain: 0.3, slideTo: base * 1.35, dest: out });
-  tone({ freq: base * 1.5, start: 0.24, dur: 0.38, gain: 0.3, slideTo: base * 1.05, dest: out });
-}
 function hiss() {
   const c = getCtx();
   const len = 0.28;

@@ -43,16 +43,20 @@ export function gridOf(map) {
   return g;
 }
 
-// A walk from one spot to another: [[x, z], …] or [] if there's no way.
+// A walk from one spot to another, or to as close as you can get: [[x, z], …].
 export function route(map, x, z, tx, tz) {
   const g = gridOf(map);
   const from = g.near(x, z);
-  const to = g.near(tx, tz);
+  let to = g.near(tx, tz);
   const came = new Int32Array(g.open.length).fill(-2);
   came[from] = -1;
   const queue = [from];
   for (let q = 0; q < queue.length && came[to] === -2; q++) g.next(queue[q]).forEach((j) => came[j] === -2 && ((came[j] = queue[q]), queue.push(j)));
-  if (came[to] === -2) return [];
+  if (came[to] === -2) {
+    // Closed in by furniture. The nearest spot that can be reached will have to do.
+    const far = (i) => Math.hypot(g.at(i)[0] - tx, g.at(i)[1] - tz);
+    to = queue.reduce((best, i) => (far(i) < far(best) ? i : best));
+  }
   const steps = [];
   for (let i = to; i >= 0; i = came[i]) steps.unshift(g.at(i));
   // Cut the corners the grid makes, wherever there's clear floor straight across.

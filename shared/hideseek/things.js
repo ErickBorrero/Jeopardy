@@ -287,6 +287,14 @@ export const woodenBox = (size, h) => (f) => f.box(0, 0, 0, size, h, size, { tex
 
 // ---------------------------------------------------------------- how big they are
 
+// The box around something you can see.
+export function boxAround(p) {
+  if (p.k === 'box') return p.b;
+  const r = p.k === 'ball' ? p.r : Math.max(p.r, p.r2);
+  const [low, high] = p.k === 'ball' ? [p.y - p.r * p.sy, p.y + p.r * p.sy] : [p.y, p.y + p.h];
+  return [p.x - r, low, p.z - r, p.x + r, high, p.z + r];
+}
+
 const models = new Map();
 // A thing by itself: { parts, solid, w, d, h, round, off }. Its middle is at 0, 0, also when it was drawn a bit to one
 // side: off is where that middle was. shape: boxes that a laser can hit, all of it and not only what you bump into.
@@ -294,11 +302,7 @@ export function modelOf(make) {
   if (models.has(make)) return models.get(make);
   const m = builder();
   make(m.facing(0, 0));
-  const boxes = m.parts.map((p) => {
-    if (p.k === 'box') return p.b;
-    const r = p.k === 'ball' ? p.r : Math.max(p.r, p.r2);
-    return [p.x - r, p.k === 'ball' ? p.y - p.r * p.sy : p.y, p.z - r, p.x + r, p.k === 'ball' ? p.y + p.r * p.sy : p.y + p.h, p.z + r];
-  });
+  const boxes = m.parts.map(boxAround);
   const [x0, , z0] = [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b[i])));
   const [x1, h, z1] = [3, 4, 5].map((i) => Math.max(...boxes.map((b) => b[i])));
   const off = [(x0 + x1) / 2, (z0 + z1) / 2];
