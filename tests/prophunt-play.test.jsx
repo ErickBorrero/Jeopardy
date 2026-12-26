@@ -208,7 +208,7 @@ it('a seeker’s blaster has one shot: 8 seconds after a miss, 5 after a hit, an
   expect(game.text()).toContain('Loading');
 
   await later(8000);
-  const who = me.far.findIndex((a, i) => i > 0 && a?.kind);
+  const who = await t.until('the hiders', () => Math.max(0, me.far.findIndex((a, i) => i > 0 && a?.kind)));
   const name = `🤖 ${['Bolt', 'Pixel'][who - 1]}`;
   await goTo(me, me.far[who].x, me.far[who].z);
   noises.length = 0;
@@ -245,7 +245,7 @@ it('how long the blaster loads is up to setup, on the TV and on a phone by itsel
 
   const { game, me } = await solo({ role: 's', reloadHit: 3, reloadMiss: 12 });
   for (let i = 0; i < 70 && !game.text().includes('Go get them!'); i++) await later(1000);
-  const who = me.far.findIndex((a, i) => i > 0 && a?.kind);
+  const who = await t.until('the hiders', () => Math.max(0, me.far.findIndex((a, i) => i > 0 && a?.kind)));
   await goTo(me, me.far[who].x, me.far[who].z);
   noises.length = 0;
   me.stage.next = { who };
