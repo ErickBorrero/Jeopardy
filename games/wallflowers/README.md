@@ -1,6 +1,6 @@
 # Wallflowers
 
-Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, a castle, at the fair or the zoo.
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, a castle, a school, at the fair or the zoo.
 Hiders paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
 looking with a spray bottle.
 
@@ -30,6 +30,8 @@ Pick one in setup, or **A different place every round**.
   like a snake, a beach for the penguins, an aquarium, a farm, a gift shop, an animal doctor, and a plaza with an elephant fountain.
 - **The castle:** a great hall with a throne, an armory, a royal bedroom, a wizard's tower, a stable with a pumpkin coach, a courtyard
   with a giant chessboard, a rose garden, a kitchen, a gate with guards who never laugh, a treasury, and a cave where a dragon sleeps on its gold.
+- **The school:** a hallway full of lockers, a classroom, an art room with paint running down the walls, a music room, a science lab, a
+  library with a tree to read under, a cafeteria, a gym with a climbing wall, the principal's office, and a playground with the school bus.
 
 ## How a round goes
 

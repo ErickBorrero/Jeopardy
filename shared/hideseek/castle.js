@@ -6,7 +6,7 @@
 //   kitchen | castle gate | treasury | dragon's cave
 import { building } from './building.js';
 import { outdoors } from './outdoors.js';
-import { N, across, addPatterns, checks, cloud, dice, disc, fill, leaf, poly, sized, smile, star, stare, word, wrap } from './textures.js';
+import { N, across, addPatterns, checks, cloud, dice, disc, fill, leaf, poly, shelves, sized, smile, spot, star, stare, word, wrap } from './textures.js';
 import * as T from './things.js';
 
 const H = 3.2;
@@ -1357,7 +1357,6 @@ function scenery({ box, cyl, ball, roof, line }, R) {
 
 // ---------------------------------------------------------------- its patterns
 
-const spot = (pts, x, y, s = 1) => pts.map(([a, c]) => [x + a * s, y + c * s]);
 // A fleur-de-lis, about 60 high
 const lily = (g, c, x, y, s = 1) => {
   leaf(g, c, x, y + 12 * s, 44 * s, 10 * s, -Math.PI / 2);
@@ -1431,13 +1430,6 @@ const blocks = (g, y, rows, high, colors, joint, seed = 3, wide = 64, gap = 2.5)
       const c = colors[Math.floor(r() * colors.length)];
       [0, -N].forEach((dx) => fill(g, c, dx + k * wide + (j % 2) * wide * 0.5 + gap, y + j * high + gap, wide - gap * 2, high - gap * 2));
     }
-};
-// Boards with things on them, w by h. rows: how far down each board is
-const boards = (g, w, h, back, wood, rows) => {
-  fill(g, back, 0, 0, w, h);
-  rows.forEach((y) => fill(g, wood, 0, y, w, 7));
-  fill(g, wood, 0, 0, w, 6);
-  [0, w - 6].forEach((x) => fill(g, wood, x, 0, 6, h));
 };
 // The same stones for a picture of w by h
 const blocksIn = (g, w, h, colors, joint, high = 29, wide = 54) => {
@@ -2159,7 +2151,7 @@ addPatterns({
   // The wizard's tower
   spellbooks: [0, sized(260, 216, (g) => {
     const r = dice(77);
-    boards(g, 260, 216, '#2a1f4a', '#7a4a2c', [54, 108, 162, 213]);
+    shelves(g, 260, 216, '#2a1f4a', '#7a4a2c', [54, 108, 162, 213]);
     [54, 108, 162, 213].forEach((y, j) => {
       let x = 9;
       while (x < 240) {
@@ -2413,7 +2405,7 @@ addPatterns({
     [64, 128, 192].forEach((v) => (fill(g, '#e8b56e', v - 11, 24, 22, 208), fill(g, '#e8b56e', 24, v - 11, 208, 22)));
   }],
   cheeseshelf: [0, sized(220, 200, (g) => {
-    boards(g, 220, 200, '#5a3a26', '#9a633c', [46, 96, 146, 193]);
+    shelves(g, 220, 200, '#5a3a26', '#9a633c', [46, 96, 146, 193]);
     // Wheels of cheese, hams, bread and jam
     [[34, RED], [88, '#ffd35a'], [142, '#e57a2c'], [190, '#ffd35a']].forEach(([x, c]) => (fill(g, c, x - 21, 20, 42, 26), fill(g, 'rgba(255,255,255,0.35)', x - 21, 20, 42, 6)));
     [[40, 78], [180, 78]].forEach(([x, y]) => (disc(g, '#e58a7a', x, y, 25, 16), disc(g, '#f7c0b0', x - 6, y - 3, 12, 8), fill(g, '#fff3dc', x + 22, y - 4, 13, 7), disc(g, '#fff3dc', x + 36, y - 3, 5)));
@@ -2523,7 +2515,7 @@ addPatterns({
 
   // The treasury
   gobletshelf: [0, sized(290, 200, (g) => {
-    boards(g, 290, 200, '#7a2140', GOLD, [62, 128, 193]);
+    shelves(g, 290, 200, '#7a2140', GOLD, [62, 128, 193]);
     [[28, 1], [76, 1.05], [214, 1.05], [262, 1]].forEach(([x, s]) => cup(g, x, 62, s));
     royal(g, '#ffd35a', 145, 44, 0.95);
     [[34, '#4a90e2', '#a5cbf5'], [256, '#46c98f', '#a3ecc8']].forEach(([x, c, d]) => gem(g, c, d, x, 104, 19));

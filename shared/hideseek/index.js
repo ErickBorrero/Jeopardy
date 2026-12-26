@@ -2,6 +2,7 @@
 // same kind of map, a line here, and a file in tests/places/.
 import carnival from './carnival.js';
 import castle from './castle.js';
+import school from './school.js';
 import house from './house.js';
 import museum from './museum.js';
 import prison from './prison.js';
@@ -16,6 +17,7 @@ export const MAPS = {
   carnival: { name: 'The carnival', make: carnival },
   zoo: { name: 'The zoo', make: zoo },
   castle: { name: 'The castle', make: castle },
+  school: { name: 'The school', make: school },
 };
 
 // Which map this round is in. 'switch' in setup: a different one every round.

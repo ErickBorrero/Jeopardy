@@ -31,6 +31,8 @@ Pick one in setup, or **A different place every round**.
   a treasure chest, a toy panda, a frog that eats trash, a giant baby bottle.
 - **The castle**, with 61: a suit of armor, a catapult, a crown on a cushion, a giant goblet, chess pieces, a roast turkey, a witch's
   cauldron, a flying broom, a rocking horse, a garden gnome, a frog king, a glass slipper, a baby dragon.
+- **The school**, with 62: a giant pencil, a box of crayons, a bottle of glue, a skeleton, a volcano, a robot, a tuba, a drum, a lunchbox,
+  a milk carton, a giant sandwich, a space hopper, a bookworm, an owl with a graduation hat, a sandcastle.
 
 Everything that's loose is somewhere else every round: about 75 to 110 things, shuffled by the TV and the same on every phone. So
 it's no use knowing where the chairs were last time. Big furniture, like beds and bookcases, stays where it is, and nobody can turn

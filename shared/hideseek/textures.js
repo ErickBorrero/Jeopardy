@@ -394,6 +394,15 @@ export const smile = (g, c, x, y, r, thick = 0.62) => {
   g.arc(x, y - r * (1 - thick) * 0.9, r * 0.98, Math.PI - 0.42, 0.42, true);
   g.fill();
 };
+// The points of a shape somewhere else: moved to x, y, and s times as big
+export const spot = (pts, x, y, s = 1) => pts.map(([a, c]) => [x + a * s, y + c * s]);
+// The inside of a cupboard of w by h. rows: how far down each of its boards is
+export const shelves = (g, w, h, back, wood, rows) => {
+  fill(g, back, 0, 0, w, h);
+  rows.forEach((y) => fill(g, wood, 0, y, w, 7));
+  fill(g, wood, 0, 0, w, 6);
+  [0, w - 6].forEach((x) => fill(g, wood, x, 0, 6, h));
+};
 // For a picture that isn't square: draws in units of w by h, so what's round in there is round on the wall too.
 export const sized = (w, h, draw) => (g) => {
   g.save();
