@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
-import { MAPS, getMap, placeFor } from './maps/index.js';
-import { MIDDLE, SMALL, roomAt } from './map.js';
+import { MAPS, getMap, placeFor } from '../../shared/hideseek/index.js';
+import { MIDDLE, SMALL, roomAt } from '../../shared/hideseek/map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
 import { Trail, eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';

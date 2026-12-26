@@ -3,10 +3,11 @@
 // decides what counts (who was found, whose whistle, when it's over).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { getMap } from './maps/index.js';
-import { LOW, RADIUS, SHORT, SLIM, SMALL, TALL, ahead, fits, groundAt, openSide, rayBoxes, roomAt, walk, wallBehind, wallNear } from './map.js';
+import { getMap } from '../../shared/hideseek/index.js';
+import { LOW, RADIUS, SHORT, SLIM, SMALL, TALL, ahead, fits, groundAt, openSide, rayBoxes, roomAt, walk, wallBehind, wallNear } from '../../shared/hideseek/map.js';
 import { Stage, lookFrom } from './world.js';
-import { BLANK, POSES } from './bud.js';
+import { BLANK, POSES } from '../../shared/hideseek/bud.js';
+import Stick from '../../shared/hideseek/Stick.jsx';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
 import { play, wakeSound } from './sounds.js';
 import { useAwake } from '../../shared/awake.js';
@@ -748,7 +749,7 @@ function Play({ game, x, me, send, live, stageRef }) {
             </div>
           )}
           {hiding && <div className="wf-note still">Learn your way around! You won't see the hiders until the hunt starts.</div>}
-          <Stick ctl={ctl} />
+          <Stick ctl={ctl} className="wf-stick" onTouch={wakeSound} />
           <div className="wf-right">
             <button type="button" className="wf-round" aria-label="Jump" onPointerDown={() => ctl.current && (ctl.current.jump = true)}>
               ⤴
@@ -764,7 +765,7 @@ function Play({ game, x, me, send, live, stageRef }) {
       {role === 'h' && !paint && (
         <>
           {!hiding && whistle != null && <div className={`wf-whistle ${whistle <= 4 ? 'soon' : ''}`}>🎵 You whistle in {whistle}</div>}
-          <Stick ctl={ctl} />
+          <Stick ctl={ctl} className="wf-stick" onTouch={wakeSound} />
           {poses && (
             <div className="wf-poses">
               {Object.entries(POSES).map(([id, p]) => (
@@ -902,48 +903,6 @@ function Play({ game, x, me, send, live, stageRef }) {
           <span>{seeker ? 'Look around while they paint' : 'Find a spot, strike a pose, paint yourself'}</span>
         </div>
       )}
-    </div>
-  );
-}
-
-
-// The walking stick: put a thumb anywhere in the corner and push.
-function Stick({ ctl }) {
-  const ref = useRef(null);
-  const knob = useRef(null);
-  const from = useRef(null);
-  const set = (dx, dy) => {
-    const R = 48;
-    const d = Math.hypot(dx, dy) || 1;
-    const k = Math.min(1, R / d);
-    if (knob.current) knob.current.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
-    if (ctl.current) ctl.current.joy = { x: (dx * k) / R, y: (dy * k) / R };
-  };
-  const end = () => {
-    from.current = null;
-    set(0, 0);
-  };
-  useEffect(() => () => ctl.current && (ctl.current.joy = { x: 0, y: 0 }), [ctl]);
-  return (
-    <div
-      ref={ref}
-      className="wf-stick"
-      role="application"
-      aria-label="Walk"
-      onPointerDown={(e) => {
-        wakeSound();
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        const b = ref.current.getBoundingClientRect();
-        from.current = [b.left + b.width / 2, b.top + b.height / 2];
-        set(e.clientX - from.current[0], e.clientY - from.current[1]);
-      }}
-      onPointerMove={(e) => from.current && set(e.clientX - from.current[0], e.clientY - from.current[1])}
-      onPointerUp={end}
-      onPointerCancel={end}
-      onLostPointerCapture={end}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <i ref={knob} />
     </div>
   );
 }

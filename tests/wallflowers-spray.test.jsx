@@ -10,7 +10,7 @@ vi.mock('../games/wallflowers/sounds.js', async (original) => ({ ...(await origi
 const splashes = vi.hoisted(() => []);
 vi.mock('../games/wallflowers/world.js', async (original) => {
   const { Raycaster } = await import('three');
-  const { Bud } = await import('../games/wallflowers/bud.js');
+  const { Bud } = await import('../shared/hideseek/bud.js');
   class Stage {
     buds = [];
     house = [];

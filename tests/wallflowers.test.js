@@ -2,11 +2,11 @@
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
 import * as G from '../games/wallflowers/game.js';
-import * as M from '../games/wallflowers/map.js';
+import * as M from '../shared/hideseek/map.js';
 import * as B from '../games/wallflowers/bots.js';
-import { BLANK, Bud, packSkin, unpackSkin } from '../games/wallflowers/bud.js';
-import { MAPS, getMap, placeFor } from '../games/wallflowers/maps/index.js';
-import { SCALE } from '../games/wallflowers/textures.js';
+import { BLANK, Bud, packSkin, unpackSkin } from '../shared/hideseek/bud.js';
+import { MAPS, getMap, placeFor } from '../shared/hideseek/index.js';
+import { SCALE } from '../shared/hideseek/textures.js';
 import { Stage } from '../games/wallflowers/world.js';
 
 const S = { map: 'house', seekers: 'auto', rounds: 'all', hide: 90, seek: 180, whistle: 'normal' };

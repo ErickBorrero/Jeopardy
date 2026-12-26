@@ -4,7 +4,8 @@
 //   kitchen | study | bath | bedroom
 //   ------------ hallway ------------
 //   living room | dining  | playroom
-import { WALL, builder } from '../map.js';
+import { WALL, builder } from './map.js';
+import * as T from './things.js';
 
 const H = 2.8;
 const paper = (tex, color = '#ffffff') => ({ tex, color, world: true });
@@ -23,9 +24,61 @@ const ROOMS = [
   { id: 'playroom', name: 'Playroom', x0: 17, x1: 26, z0: 10, z1: 18, wall: paper('hills'), floor: paper('foam') },
 ];
 
+// Everything loose in the house: what Prop Hunt puts somewhere else every round, and what its hiders can turn into.
+//   name   what the players see
+//   make   how it's drawn (things.js)
+//   group  what it can take the place of: the first word of its id, unless it says so
+//   more   how many extra ones to put anywhere in the house, besides the usual places further down: [least, most]
+//   at     where those go: 'wall' (its back against one), 'open' (on the floor, away from everything), or 'top' (up on
+//          a table or a cupboard too)
+//   stays  there's only one, and it never moves. You can still turn into it.
+export const THINGS = {
+  'chair': { name: 'chair', make: T.chair(PALE), more: [1, 3], at: 'wall' },
+  'chair-red': { name: 'red chair', make: T.chair('#8c2f39'), more: [1, 2], at: 'wall' },
+  'stool': { name: 'stool', make: T.stool('#e4573d'), more: [2, 4], at: 'open' },
+  'armchair': { name: 'armchair', make: T.armchair('#8c2f39', '#7a2731'), more: [0, 1], at: 'wall' },
+  'armchair-orange': { name: 'orange armchair', make: T.sofa(1.3, '#d9694a', '#bd5538', [[0, '#fff6e0']]), more: [0, 1], at: 'wall' },
+  'table': { name: 'coffee table', make: T.coffeeTable(WOOD, '#d9694a'), more: [0, 1], at: 'open' },
+  'bench': { name: 'bench', make: T.longBox(1.8, 0.45, 0.45, '#ff8c6b'), more: [0, 1], at: 'wall' },
+  'lamp': { name: 'lamp', make: T.lamp('#ffe1a0'), more: [1, 3], at: 'wall' },
+  'nightstand': { name: 'nightstand', make: T.nightstand(DARK, '#f7a6b7'), more: [1, 2], at: 'wall' },
+  'plant-yellow': { name: 'plant', make: T.plant('#f2b134'), more: [0, 2], at: 'wall' },
+  'plant-teal': { name: 'plant', make: T.plant('#2f8f8b'), more: [0, 2], at: 'wall' },
+  'plant-blue': { name: 'big plant', make: T.plant('#2f4b7c', 1.25), more: [0, 1], at: 'wall' },
+  'crate-oranges': { name: 'crate of oranges', make: T.crate('#e08a35'), more: [0, 2], at: 'wall' },
+  'crate-apples': { name: 'crate of apples', make: T.crate('#7fae3b'), more: [0, 2], at: 'wall' },
+  'books': { name: 'stack of books', make: T.books, more: [2, 3], at: 'top' },
+  'basket': { name: 'basket', make: T.basket, more: [1, 2], at: 'wall' },
+  'basket-laundry': { name: 'laundry basket', make: T.laundry, more: [1, 2], at: 'wall' },
+  'pillows': { name: 'pile of pillows', make: T.pillows, more: [0, 1], at: 'wall' },
+  'pillows-low': { name: 'cushions', make: T.cushions, more: [0, 1], at: 'open' },
+  'chest': { name: 'toy chest', make: T.chest('#c99cd6'), more: [0, 1], at: 'wall' },
+  'block-red': { name: 'toy block', make: T.block(0.7, 1, '#e4573d'), more: [0, 1], at: 'open' },
+  'block-blue': { name: 'toy block', make: T.block(0.7, 2, '#3f8fd2'), more: [0, 1], at: 'open' },
+  'block-yellow': { name: 'toy block', make: T.block(0.7, 3, '#f2b134'), more: [0, 1], at: 'open' },
+  'block-green': { name: 'toy block', make: T.block(0.7, 4, '#5bb450'), more: [0, 1], at: 'open' },
+  'pencil-yellow': { name: 'giant pencil', make: T.pencil('#f2b134'), more: [0, 1], at: 'wall' },
+  'pencil-blue': { name: 'giant pencil', make: T.pencil('#3f8fd2'), more: [0, 1], at: 'wall' },
+  'drum': { name: 'drum', make: T.drum('#3f8fd2'), more: [0, 1], at: 'open' },
+  'ball-beach': { name: 'beach ball', make: T.roundBall(0.36, { tex: 'beach', color: '#ffffff' }), more: [1, 2], at: 'open' },
+  'ball-green': { name: 'green ball', make: T.roundBall(0.24, '#5bb450'), more: [1, 2], at: 'top' },
+  'duck': { name: 'giant rubber duck', make: T.duck, more: [1, 2], at: 'top' },
+  'teddy': { name: 'teddy bear', make: T.teddy('#a86f3d', '#e8c79b'), more: [2, 3], at: 'top' },
+  'cone': { name: 'traffic cone', make: T.trafficCone, more: [3, 5], at: 'open' },
+  'box': { name: 'cardboard box', make: T.cardboardBox, more: [3, 5], at: 'wall' },
+  'trash': { name: 'trash can', make: T.trashCan('#7a8794', '#5d6b7a'), more: [2, 3], at: 'wall' },
+  'present-red': { name: 'present', make: T.present('#e4573d', '#ffd23f'), more: [1, 2], at: 'top' },
+  'present-blue': { name: 'present', make: T.present('#3f8fd2', '#fff6e0'), more: [1, 2], at: 'top' },
+  'suitcase': { name: 'suitcase', make: T.suitcase('#2f8f8b', '#f2b134'), more: [1, 3], at: 'wall' },
+  'gumballs': { name: 'gumball machine', make: T.gumballs('#d8402f'), more: [1, 2], at: 'wall' },
+  'cake': { name: 'birthday cake', make: T.cake, more: [1, 2], at: 'top' },
+  'toilet': { name: 'toilet', make: T.toilet, stays: true },
+  'fridge': { name: 'fridge', make: T.fridge('#e4573d', '#8d2f1f'), stays: true },
+};
+
 export default function house() {
   const m = builder();
-  const { box, cyl, ball, facing, wall } = m;
+  const { box, cyl, ball, facing, put, wall } = m;
   const R = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
   const out = '#d8cdb8';
 
@@ -75,26 +128,8 @@ export default function house() {
     [-1, 1].forEach((s) => f.box(s * (w / 2 + 0.2), 0.12, inset + 0.1, 0.55, 2.3, 0.12, curtain, { solid: false }));
     f.box(0, 2.42, inset + 0.1, w + 1.2, 0.06, 0.06, DARK, { solid: false });
   };
-  const table = (x, z, w, d, h, look) => {
-    box(x, h - 0.07, z, w, 0.07, d, look);
-    [-1, 1].forEach((a) => [-1, 1].forEach((b) => box(x + a * (w / 2 - 0.08), 0, z + b * (d / 2 - 0.08), 0.09, h - 0.07, 0.09, look)));
-  };
-  const chair = (x, z, dir, look) => {
-    const f = facing(x, z, dir);
-    f.box(0, 0.4, 0, 0.5, 0.07, 0.5, look);
-    f.box(0, 0.47, -0.22, 0.5, 0.6, 0.06, look);
-    [-1, 1].forEach((a) => [-1, 1].forEach((b) => f.box(a * 0.21, 0, b * 0.21, 0.06, 0.4, 0.06, look, { solid: false })));
-  };
-  const plant = (x, z, pot = '#d9694a', big = 1) => {
-    cyl(x, 0, z, 0.2 * big, 0.42 * big, pot, { r2: 0.27 * big });
-    ball(x, 0.82 * big, z, 0.42 * big, { tex: 'bush', color: '#ffffff' }, { solid: false });
-    ball(x + 0.16 * big, 1.2 * big, z - 0.08, 0.3 * big, { tex: 'bush', color: '#ffffff' }, { solid: false });
-  };
-  const lamp = (x, z, shade) => {
-    cyl(x, 0, z, 0.17, 0.04, '#5b4636', { solid: false });
-    cyl(x, 0.04, z, 0.025, 1.4, '#5b4636');
-    cyl(x, 1.4, z, 0.27, 0.34, shade, { r2: 0.17, solid: false });
-  };
+  const plant = (x, z, pot, big = 1) => put('plant', T.plant(pot, big), x, z);
+  const lamp = (x, z, shade) => put('lamp', T.lamp(shade), x, z);
   // A bookcase: open shelves with rows of books in between.
   const bookcase = (x, z, dir, w, h, wood) => {
     const f = facing(x, z, dir);
@@ -103,16 +138,7 @@ export default function house() {
     const tall = (h - 0.1) / rows;
     for (let i = 0; i < rows; i++) f.box(0, 0.08 + i * tall, 0.17, w - 0.12, tall - 0.06, 0.05, { tex: i % 2 ? 'books2' : 'books', fit: [Math.max(1, Math.round(w / 1.1)), 1] }, { solid: false });
   };
-  const cabinet = (x, z, dir, w, h, d, look, knob = '#4a4a4a', doorsN = Math.round(w / 0.6)) => {
-    const f = facing(x, z, dir);
-    f.box(0, 0, 0, w, h, d, look);
-    const dw = w / doorsN;
-    for (let i = 0; i < doorsN; i++) {
-      const cx = -w / 2 + dw * (i + 0.5);
-      f.box(cx, 0.1, d / 2, dw - 0.06, h - 0.16, 0.03, look, { solid: false });
-      f.box(cx + (i % 2 ? -1 : 1) * (dw / 2 - 0.1), h * 0.55, d / 2 + 0.02, 0.04, 0.12, 0.04, knob, { solid: false });
-    }
-  };
+  const cabinet = (x, z, dir, w, h, d, look, knob, doorsN) => T.cabinet(w, h, d, look, knob, doorsN)(facing(x, z, dir));
 
   // ---- kitchen: yellow gingham, teal checkerboard floor
   const TEAL = '#2f8f8b';
@@ -123,11 +149,7 @@ export default function house() {
   uppers.box(0, 1.6, 0, 2.8, 0.8, 0.36, TEAL);
   [-1.05, -0.35, 0.35, 1.05].forEach((a) => uppers.box(a, 1.65, 0.18, 0.62, 0.7, 0.03, TEAL, { solid: false }));
   // Fridge and stove
-  const fridge = facing(0.5, 2.1, 3);
-  fridge.box(0, 0, 0, 0.9, 1.85, 0.75, '#e4573d');
-  fridge.box(0, 1.2, 0.38, 0.86, 0.02, 0.02, '#8d2f1f', { solid: false });
-  fridge.box(0.33, 0.75, 0.4, 0.05, 0.36, 0.05, '#f6efe0', { solid: false });
-  fridge.box(0.33, 1.32, 0.4, 0.05, 0.3, 0.05, '#f6efe0', { solid: false });
+  put('fridge', THINGS.fridge.make, 0.5, 2.1, 3);
   box(6.3, 0, 0.45, 0.9, 0.93, 0.7, '#f3f1ea');
   box(6.3, 0.2, 0.81, 0.66, 0.42, 0.03, '#2b2b2f', { solid: false });
   [-0.2, 0.2].forEach((a) => [-0.16, 0.16].forEach((b) => cyl(6.3 + a, 0.93, 0.45 + b, 0.12, 0.015, '#2b2b2f', { solid: false })));
@@ -135,15 +157,10 @@ export default function house() {
   // Island with stools, crates of fruit
   cabinet(4.1, 3.6, 0, 2.2, 0.9, 0.9, '#f2b134', '#7a4a13', 4);
   box(4.1, 0.9, 3.6, 2.35, 0.06, 1.05, PALE);
-  [3.4, 4.1, 4.8].forEach((x) => {
-    cyl(x, 0, 4.55, 0.2, 0.55, '#e4573d', { r2: 0.17 });
-  });
+  [3.4, 4.1, 4.8].forEach((x) => put('stool', THINGS.stool.make, x, 4.55));
   cyl(4.5, 0.96, 3.6, 0.24, 0.1, '#6aa6c9', { r2: 0.3, solid: false });
   [[4.42, 3.52, '#d8402f'], [4.6, 3.6, '#f2b134'], [4.47, 3.72, '#7fae3b']].forEach(([x, z, c]) => ball(x, 1.09, z, 0.085, c, { solid: false }));
-  [[0.55, 4.2, '#e08a35'], [0.55, 5.0, '#7fae3b'], [0.55, 4.6, '#d8402f', 0.42]].forEach(([x, z, c, y = 0]) => {
-    box(x, y, z, 0.7, 0.42, 0.72, { tex: 'crate', color: '#ffffff', fit: true });
-    [-0.17, 0.08, 0.2].forEach((a, i) => ball(x + a, y + 0.43, z + [0.1, -0.14, 0.17][i], 0.13, c, { solid: false }));
-  });
+  [[0.55, 4.2, '#e08a35'], [0.55, 5.0, '#7fae3b'], [0.55, 4.6, '#d8402f', 0.42]].forEach(([x, z, c, y]) => put('crate', T.crate(c), x, z, 0, y));
   rug(6.6, 3.7, 1.3, 2.4, 'zebra');
   plant(7.4, 6.4, '#f2b134');
   hang(8, 2.3, 1, 1.15, 1.2, 0.85, art(1));
@@ -163,15 +180,12 @@ export default function house() {
   cyl(11.3, 0.8, 3.35, 0.02, 0.3, '#c9a227', { solid: false });
   cyl(11.3, 1.05, 3.35, 0.17, 0.13, '#2f6b45', { r2: 0.1, solid: false });
   ball(9.95, 0.98, 3.6, 0.17, { tex: 'globe', color: '#ffffff' }, { solid: false });
-  chair(10.6, 2.6, 0, { tex: 'plain', color: '#8c2f39' });
+  put('chair', THINGS['chair-red'].make, 10.6, 2.6);
   rug(10.8, 3.7, 3.4, 2.6, 'diamonds');
   // Reading corner
-  const arm = facing(8.54, 6.1, 3);
-  arm.box(0, 0, 0, 1, 0.42, 0.9, '#8c2f39');
-  arm.box(0, 0.42, -0.36, 1, 0.62, 0.2, '#8c2f39');
-  [-0.42, 0.42].forEach((a) => arm.box(a, 0.42, 0.06, 0.18, 0.2, 0.75, '#7a2731'));
+  put('armchair', THINGS.armchair.make, 8.54, 6.1, 3);
   lamp(9.35, 6.65, '#ffe1a0');
-  [[13.3, 6.3, 0, '#c9a227'], [13.25, 6.35, 0.12, '#8c2f39'], [13.32, 6.28, 0.24, '#2f4b7c'], [13.28, 6.33, 0.36, '#2f6b45']].forEach(([x, z, y, c]) => box(x, y, z, 0.5, 0.12, 0.38, '#f3ead7', { sides: { 0: c, 1: c, 2: c, 5: c } }));
+  put('books', T.books, 13.3, 6.3);
   hang(9.4, 7, 2, 1.2, 1.1, 0.8, art(2), '#c9a227');
   hang(12.8, 7, 2, 1.25, 0.8, 0.95, art(3), '#c9a227');
   hang(8, 1.9, 3, 1.1, 1.1, 1.1, { tex: 'map', fit: true });
@@ -191,18 +205,14 @@ export default function house() {
   cyl(16.7, 0.84, 0.36, 0.2, 0.08, '#ffffff', { r2: 0.25, solid: false });
   hang(16.7, 0, 0, 1.2, 1.0, 1.0, '#bfe0e6', '#c9a227');
   // Toilet
-  const wc = facing(18.0, 1.75, 1);
-  wc.box(0, 0, -0.2, 0.46, 0.85, 0.2, '#ffffff');
-  wc.box(0, 0, 0.12, 0.38, 0.4, 0.5, '#ffffff');
-  wc.box(0, 0.4, 0.12, 0.42, 0.05, 0.54, '#f0b7c3', { solid: false });
+  put('toilet', T.toilet, 18.0, 1.75, 1);
   // Towels, laundry basket, bath mat
   hang(18.5, 3.3, 1, 0.75, 0.6, 0.95, { tex: 'towel', fit: true }, '#fbfbf7', 0.06);
-  cyl(14.5, 0, 4.4, 0.27, 0.62, { tex: 'wicker', color: '#ffffff' }, { r2: 0.32 });
-  ball(14.5, 0.64, 4.4, 0.24, '#f0b7c3', { squash: 0.6, solid: false });
+  put('basket', T.laundry, 14.5, 4.4);
   rug(15.8, 2.6, 0.9, 1.5, 'zebra', '#f0b7c3');
   cabinet(14.4, 5.9, 3, 1.4, 1.75, 0.5, '#3b8ea5', '#f6efe0', 2);
   hang(18.5, 6.2, 1, 1.2, 0.7, 0.7, art(5), '#fbfbf7');
-  ball(16.2, 0.12, 5.6, 0.12, '#ffd23f', { solid: false });
+  put('duck', (f) => f.ball(0, 0.12, 0, 0.12, '#ffd23f', { solid: false }), 16.2, 5.6);
 
   // ---- bedroom: lilac with dots
   const bed = facing(24.6, 2.2, 1);
@@ -210,11 +220,7 @@ export default function house() {
   bed.box(0, 0.32, 0, 1.92, 0.26, 2.1, '#fbf7ec', { sides: { 2: { tex: 'quilt', fit: true }, 0: { tex: 'quilt', fit: [1, 0.2] }, 1: { tex: 'quilt', fit: [1, 0.2] }, 4: { tex: 'quilt', fit: [1, 0.2] }, 5: { tex: 'quilt', fit: [1, 0.2] } } });
   bed.box(0, 0, -1.2, 2.1, 1.15, 0.1, DARK);
   [-0.48, 0.48].forEach((a) => bed.box(a, 0.58, -0.8, 0.78, 0.16, 0.5, a < 0 ? '#f7a6b7' : '#fff6e0', { solid: false }));
-  [0.75, 3.65].forEach((z) => {
-    cabinet(25.62, z, 1, 0.5, 0.5, 0.5, DARK, '#ffd873', 1);
-    cyl(25.62, 0.5, z, 0.09, 0.2, '#f7a6b7', { solid: false });
-    cyl(25.62, 0.68, z, 0.17, 0.2, '#fff6e0', { r2: 0.11, solid: false });
-  });
+  [0.75, 3.65].forEach((z) => put('nightstand', THINGS.nightstand.make, 25.62, z, 1));
   cabinet(20.4, 0.42, 0, 2.2, 2.1, 0.66, '#f7a6b7', '#7b4a2d', 4);
   const dresser = facing(25.62, 5.4, 1);
   dresser.box(0, 0, 0, 1.7, 0.95, 0.52, '#8e7cc3');
@@ -222,8 +228,8 @@ export default function house() {
   hang(26, 5.4, 1, 1.2, 1.0, 1.0, '#bfe0e6', '#f7a6b7');
   rug(22.3, 2.6, 2.6, 2.6, 'rings');
   // A tent of pillows and a chest
-  [[19.1, 2.7, 0, '#ffd23f'], [19.15, 2.65, 0.24, '#7bc8a4'], [19.1, 2.75, 0.48, '#f7a6b7']].forEach(([x, z, y, c]) => box(x, y, z, 0.8, 0.24, 0.8, c));
-  box(20.2, 0, 6.45, 1.3, 0.5, 0.6, { tex: 'crate', color: '#c99cd6', fit: [2, 1] });
+  put('pillows', T.pillows, 19.1, 2.7);
+  put('chest', THINGS.chest.make, 20.2, 6.45, 2);
   window(23.0, 0, 0, 1.4, { tex: 'curtain', color: '#e8c9f2', fit: [2, 1] });
   hang(18.5, 1.6, 3, 1.2, 0.9, 0.9, art(6), '#fbf7ec');
   hang(24.5, 7, 2, 1.1, 1.2, 0.9, art(3), '#fbf7ec');
@@ -247,7 +253,7 @@ export default function house() {
   box(12.6, 0.35, 7.49, 0.3, 0.95, 0.02, '#c9a227', { solid: false });
   [[9.2, 1], [14.7, 5], [19.6, 2], [24.4, 6]].forEach(([x, n]) => hang(x, 7, 0, 1.15, 0.95, 0.95, art(n), '#fbf7ec'));
   [[1.8, 3], [11.4, 4], [15.8, 6], [19.2, 1]].forEach(([x, n]) => hang(x, 10, 2, 1.15, 0.95, 0.95, art(n), '#c9a227'));
-  box(24.4, 0, 9.65, 1.8, 0.45, 0.45, '#ff8c6b');
+  put('bench', THINGS.bench.make, 24.4, 9.65, 2);
   plant(25.4, 7.6, '#fbf7ec', 1.15);
   plant(17.6, 7.55, '#2f8f8b');
 
@@ -260,19 +266,11 @@ export default function house() {
   fire.box(0, 1.25, 0, 2.4, 0.1, 0.72, DARK);
   fire.box(0, 1.35, -0.1, 1.5, H - 1.35, 0.4, { tex: 'brick', world: true });
   [[-0.15, 0], [0.15, 0], [0, 0.14]].forEach(([a, y]) => fire.box(a, y, 0, 0.7, 0.14, 0.14, DARK, { solid: false }));
-  const sofa = (x, z, dir, w, c, c2, pillows) => {
-    const f = facing(x, z, dir);
-    f.box(0, 0, 0, w, 0.42, 0.95, c);
-    f.box(0, 0.42, -0.36, w, 0.5, 0.24, c);
-    [-1, 1].forEach((a) => f.box(a * (w / 2 - 0.12), 0.42, 0.05, 0.24, 0.2, 0.85, c2));
-    pillows.forEach(([a, p]) => f.box(a, 0.44, -0.14, 0.42, 0.38, 0.15, p, { solid: false }));
-  };
-  sofa(4.7, 13.2, 0, 2.8, '#e5a823', '#cf9318', [[-0.85, '#2f8f8b'], [0.85, { tex: 'dots', fit: [1, 1] }]]);
-  sofa(0.57, 15.6, 3, 1.8, '#2f8f8b', '#26776f', [[0, '#e5a823']]);
-  sofa(8.5, 16.6, 2, 1.3, '#d9694a', '#bd5538', [[0, '#fff6e0']]);
+  T.sofa(2.8, '#e5a823', '#cf9318', [[-0.85, '#2f8f8b'], [0.85, { tex: 'dots', fit: [1, 1] }]])(facing(4.7, 13.2, 0));
+  T.sofa(1.8, '#2f8f8b', '#26776f', [[0, '#e5a823']])(facing(0.57, 15.6, 3));
+  put('armchair', THINGS['armchair-orange'].make, 8.5, 16.6, 2);
   rug(4.7, 15.3, 4, 2.7, 'rings');
-  table(4.7, 15.1, 1.3, 0.75, 0.42, WOOD);
-  box(4.5, 0.42, 15.1, 0.34, 0.05, 0.26, '#d9694a', { solid: false });
+  put('table', THINGS.table.make, 4.7, 15.1);
   // TV corner
   cabinet(1.7, 10.45, 0, 2.2, 0.5, 0.5, WOOD, '#333', 3);
   box(1.7, 0.56, 10.4, 1.5, 0.86, 0.08, '#24242a');
@@ -287,16 +285,15 @@ export default function house() {
   hang(1.7, 18, 2, 1.1, 1.3, 1.0, art(2));
   hang(10, 11.2, 1, 1.2, 0.9, 0.9, art(5));
   // Stack of cushions and a big basket
-  box(7.7, 0, 13.2, 0.75, 0.22, 0.75, '#d9694a');
-  box(7.68, 0.22, 13.22, 0.72, 0.22, 0.72, '#7bc8a4');
-  cyl(2.0, 0, 13.0, 0.28, 0.4, { tex: 'wicker', color: '#ffffff' }, { r2: 0.34 });
+  put('pillows', T.cushions, 7.7, 13.2);
+  put('basket', T.basket, 2.0, 13.0);
 
   // ---- dining room: brick, blue zigzag floor
-  table(13.4, 13.9, 1.3, 2.9, 0.78, DARK);
+  T.table(1.3, 2.9, 0.78, DARK)(facing(13.4, 13.9));
   box(13.4, 0.78, 13.9, 0.5, 0.012, 2.9, '#e4573d', { solid: false });
   [12.9, 13.9, 14.9].forEach((z) => {
-    chair(12.45, z, 3, PALE);
-    chair(14.35, z, 1, PALE);
+    put('chair', THINGS.chair.make, 12.45, z, 3);
+    put('chair', THINGS.chair.make, 14.35, z, 1);
     [13.05, 13.75].forEach((x) => cyl(x, 0.78, z, 0.13, 0.02, z === 13.9 ? '#6aa6c9' : '#fbf7ec', { solid: false }));
   });
   cyl(13.4, 0.79, 13.4, 0.08, 0.24, '#2f4b7c', { r2: 0.05, solid: false });
@@ -315,13 +312,10 @@ export default function house() {
   hang(10, 16.6, 3, 1.15, 1.2, 0.9, art(1), '#c9a227');
   plant(10.5, 17.4, '#2f4b7c', 1.25);
   plant(16.4, 17.4, '#e4573d', 1.1);
-  [[10.6, 10.55, '#e08a35'], [11.35, 10.55, '#7fae3b']].forEach(([x, z, c]) => {
-    box(x, 0, z, 0.7, 0.45, 0.7, { tex: 'crate', fit: true });
-    [-0.17, 0.1].forEach((a) => ball(x + a, 0.46, z + a, 0.14, c, { solid: false }));
-  });
+  [[10.6, 10.55, '#e08a35'], [11.35, 10.55, '#7fae3b']].forEach(([x, z, c]) => put('crate', T.crate(c), x, z));
 
   // ---- playroom: painted hills, foam floor, giant blocks
-  const block = (x, y, z, s, n, c) => box(x, y, z, s, s, s, { tex: `block${n}`, color: c, fit: true });
+  const block = (x, y, z, s, n, c) => put('block', T.block(s, n, c), x, z, 0, y);
   block(18.0, 0, 11.0, 0.9, 1, '#e4573d');
   block(18.95, 0, 11.05, 0.9, 2, '#3f8fd2');
   block(18.45, 0.9, 11.0, 0.9, 3, '#f2b134');
@@ -348,14 +342,10 @@ export default function house() {
   let k = 0;
   for (let a = -0.7; a <= 0.71; a += 0.28) for (let b = -0.7; b <= 0.71; b += 0.28) ball(pit[0] + a + (k % 2) * 0.05, 0.22 + (k % 3) * 0.03, pit[1] + b, 0.13, ['#e4573d', '#3f8fd2', '#ffd23f', '#5bb450', '#8e5bc2'][(k++ * 7) % 5], { solid: false });
   // Giant pencils leaning on the wall, a drum, bouncy balls
-  [[25.6, 14.6, '#f2b134'], [25.6, 14.95, '#3f8fd2'], [25.6, 15.3, '#e4573d']].forEach(([x, z, c]) => {
-    cyl(x, 0, z, 0.14, 1.5, c, { sides: 6 });
-    cyl(x, 1.5, z, 0.14, 0.28, '#f3d9b1', { r2: 0.03, solid: false, sides: 6 });
-  });
-  cyl(17.7, 0, 13.6, 0.36, 0.5, '#3f8fd2');
-  cyl(17.7, 0.5, 13.6, 0.38, 0.05, '#fff6e0', { solid: false });
-  ball(20.3, 0.36, 15.4, 0.36, { tex: 'beach', color: '#ffffff' });
-  ball(23.6, 0.24, 15.7, 0.24, '#5bb450');
+  [[25.6, 14.6, '#f2b134'], [25.6, 14.95, '#3f8fd2'], [25.6, 15.3, '#e4573d']].forEach(([x, z, c]) => put('pencil', T.pencil(c), x, z));
+  put('drum', THINGS.drum.make, 17.7, 13.6);
+  put('ball', THINGS['ball-beach'].make, 20.3, 15.4);
+  put('ball', THINGS['ball-green'].make, 23.6, 15.7);
   rug(20.2, 13.0, 1.8, 1.8, 'rings');
   window(26, 16.2, 1, 1.2);
   window(23.4, 18, 2, 1.2);
@@ -368,6 +358,8 @@ export default function house() {
     height: H,
     parts: m.parts,
     solid: m.solid,
+    usual: m.usual,
+    things: THINGS,
     rooms: ROOMS.map(({ id, name, x0, x1, z0, z1 }) => ({ id, name, x0, x1, z0, z1, busy: id === 'hall' })),
     doors,
     // Everybody starts by the front door.

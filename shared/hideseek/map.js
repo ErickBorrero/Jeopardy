@@ -1,11 +1,13 @@
 // Building blocks for a place to hide in, and moving around inside it. No 3D engine in here, so the
 // TV, the phones and the computer players all agree on where the walls are.
 //
-// A map is { name, size: [w, d], height, parts, solid, rooms, cams, doors, spawn }.
+// A map is { name, size: [w, d], height, parts, solid, rooms, cams, doors, spawn, things, usual }.
 //   parts  what you see: boxes, cylinders and balls, each with a "look" { tex, color, fit }
 //   solid  what you bump into: [x0, y0, z0, x1, y1, z1]
 //   rooms  { id, name, x0, x1, z0, z1, busy }. busy: everybody walks through it, so computer players don't hide there
 //   where  how to say it in a sentence ("the house")
+//   things what's loose in there: Prop Hunt moves it around, and its hiders can turn into it (see things.js)
+//   usual  where the loose things stand in Wallflowers: { group, x, y, z, dir }
 // Everything is in meters. x goes right, z goes down the floor plan, y is up.
 
 export const WALL = 0.16; // wall thickness
@@ -34,6 +36,7 @@ const asLook = (l) => (typeof l === 'string' ? { tex: 'plain', color: l } : { te
 export function builder() {
   const parts = [];
   const solid = [];
+  const usual = [];
   // A box standing at height y, centered on x, z. opt: solid (bump into it?), sides { index: look }.
   const box = (x, y, z, w, h, d, look, opt = {}) => {
     const b = [x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2];
@@ -54,8 +57,8 @@ export function builder() {
     const s = r * 0.8;
     if (opt.solid !== false) solid.push([x - s, y - r * sy, z - s, x + s, y + r * sy * 0.9, z + s]);
   };
-  // Furniture that can face any way: dir 0 faces +z, 1 faces -x, 2 faces -z, 3 faces +x.
-  const facing = (x, z, dir) => {
+  // Furniture that can face any way: dir 0 faces +z, 1 faces -x, 2 faces -z, 3 faces +x. up: how high it stands.
+  const facing = (x, z, dir = 0, up = 0) => {
     const at = (lx, lz) => [[lx, lz], [-lz, lx], [-lx, -lz], [lz, -lx]][dir];
     const front = [4, 1, 5, 0][dir];
     return {
@@ -63,17 +66,29 @@ export function builder() {
       back: [5, 0, 4, 1][dir],
       box: (lx, y, lz, w, h, d, look, opt) => {
         const [ax, az] = at(lx, lz);
-        box(x + ax, y, z + az, dir % 2 ? d : w, h, dir % 2 ? w : d, look, opt);
+        box(x + ax, up + y, z + az, dir % 2 ? d : w, h, dir % 2 ? w : d, look, opt);
       },
       cyl: (lx, y, lz, r, h, look, opt) => {
         const [ax, az] = at(lx, lz);
-        cyl(x + ax, y, z + az, r, h, look, opt);
+        cyl(x + ax, up + y, z + az, r, h, look, opt);
       },
       ball: (lx, y, lz, r, look, opt) => {
         const [ax, az] = at(lx, lz);
-        ball(x + ax, y, z + az, r, look, opt);
+        ball(x + ax, up + y, z + az, r, look, opt);
+      },
+      // Something to bump into that can't be seen, for shapes the others don't have.
+      bump: (lx, y, lz, w, h, d) => {
+        const [ax, az] = at(lx, lz);
+        const [a, b] = dir % 2 ? [d / 2, w / 2] : [w / 2, d / 2];
+        solid.push([x + ax - a, up + y, z + az - b, x + ax + a, up + y + h, z + az + b]);
       },
     };
+  };
+  // Put something loose somewhere. group: what sort of thing it is; make: how to draw it (from things.js).
+  const put = (group, make, x, z, dir = 0, y = 0) => {
+    const from = [parts.length, solid.length];
+    make(facing(x, z, dir, y));
+    usual.push({ group, x, y, z, dir, parts: [from[0], parts.length], solid: [from[1], solid.length] });
   };
   // A straight wall with openings. along: 'x' or 'z'. a and b: the looks of its two sides (toward
   // smaller and larger numbers). gaps: [[from, to, height]] doorways, 2.1 m high unless they say otherwise.
@@ -102,7 +117,13 @@ export function builder() {
     });
     put(at, to, 0, H);
   };
-  return { parts, solid, box, cyl, ball, facing, wall };
+  return { parts, solid, usual, box, cyl, ball, facing, put, wall };
+}
+
+// The same place with nothing loose in it.
+export function cleared(map) {
+  const left = (key) => map[key].filter((_, i) => !map.usual.some((u) => i >= u[key][0] && i < u[key][1]));
+  return { ...map, parts: left('parts'), solid: left('solid') };
 }
 
 // Where a point on side s of a box lands in its pattern (in repeats). scale: meters per repeat.

@@ -2,12 +2,12 @@
 // picture instead: where the camera was, and who was left out.
 import { afterEach, expect, it, vi } from 'vitest';
 import { openPage, until, wait } from './play.jsx';
-import { MIDDLE, canSee } from '../games/wallflowers/map.js';
-import { getMap } from '../games/wallflowers/maps/index.js';
+import { MIDDLE, canSee } from '../shared/hideseek/map.js';
+import { getMap } from '../shared/hideseek/index.js';
 
 const pictures = vi.hoisted(() => []);
 vi.mock('../games/wallflowers/world.js', async (original) => {
-  const { Bud } = await import('../games/wallflowers/bud.js');
+  const { Bud } = await import('../shared/hideseek/bud.js');
   class Stage {
     buds = [];
     constructor(canvas) {
