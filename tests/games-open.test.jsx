@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { closeAll, openPage as open, until } from './play.jsx';
 
-const GAMES = ['jeopardy', 'feud', 'millionaire', 'chain', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'bingo', 'ladder', 'battleship', 'pyramid'];
+const GAMES = ['jeopardy', 'feud', 'millionaire', 'chain', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'prophunt', 'bingo', 'ladder', 'battleship', 'pyramid'];
 
 const codes = vi.hoisted(() => []);
 vi.mock('qrcode', () => ({ default: { toDataURL: async (link) => codes.push(link) && 'data:image/png;base64,' } }));

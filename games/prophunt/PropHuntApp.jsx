@@ -162,7 +162,7 @@ export default function PropHuntApp() {
     minds.current = g.players.map(() => ({}));
     whistles.current = Object.fromEntries(G.hidersLeft(g).map((i) => [i, now + G.whistleGap(next, now)]));
     dirty.current = true;
-    play('go');
+    play('huntStart');
     commit(next);
   }, [commit]);
 
@@ -446,7 +446,10 @@ export default function PropHuntApp() {
   const music = !game || game.phase === 'intro' ? 'intro' : { hide: 'hide', seek: 'hunt', round: 'reveal', over: 'winner' }[game.phase];
   const round = music === 'intro' ? '' : game.rid;
   const away = useAway();
-  useEffect(() => (away ? undefined : loop(music, round, { wait: { hide: 600, hunt: 600, reveal: 1200 }[music], once: music === 'winner' })), [music, round, muted, away]);
+  useEffect(
+    () => (away ? undefined : loop(music, round, { wait: { hide: 600, hunt: 600, reveal: 1200 }[music], after: ['go', 'huntStart', 'hidersWin', 'seekersWin'], once: music === 'winner' })),
+    [music, round, muted, away]
+  );
 
   // Test screens: put everybody in place at once.
   useEffect(() => {

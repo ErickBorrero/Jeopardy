@@ -2,6 +2,7 @@
 //   sounds       { slot: file }. A file can be part of one ("/a.mp3#t=1.5,2.25"), and a slot can have a list of them,
 //                which take turns. An empty slot plays the built-in sound.
 //   musicVolume  { slot: 0 to 1 }, and soundVolume the same for the sounds that aren't music
+// The small sounds are loaded ahead of time, so a laser is heard the moment it's fired.
 // Wallflowers and Prop Hunt use it. (The older games have their own.)
 import { getCtx, isMuted } from './sounds.js';
 
@@ -15,6 +16,14 @@ function parseSound(spec) {
 }
 const files = (spec) => [spec].flat().filter(Boolean).map(parseSound);
 
+// A whole file, ready to be played at once.
+async function load(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  // (One that's offline may be made before anybody has tapped the screen.)
+  return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(await res.arrayBuffer());
+}
+
 // synth: { slot: (opt) => play the built-in sound }. over: slots that the music steps back for.
 export function soundbox(config, synth, { over = [] } = {}) {
   const turns = {}; // for each slot, which of its files is next
@@ -23,7 +32,44 @@ export function soundbox(config, synth, { over = [] } = {}) {
     return list[turns[name]];
   };
 
-  // opt: { volume, pan (-1 left to 1 right), voice (whose it is, for the built-in ones) }
+  const loaded = {}; // file → the sound, or null while it isn't there
+  Object.keys(synth)
+    .flatMap((name) => files(config.sounds?.[name]))
+    .forEach(({ url }) => {
+      if (url in loaded) return;
+      loaded[url] = null;
+      load(url).then(
+        (sound) => (loaded[url] = sound),
+        () => {} // then it's played the slow way
+      );
+    });
+  const until = {}; // for each slot, when the sound that's on is over
+
+  function playLoaded(name, sound, { start, end }, { volume, pan, voice }) {
+    const c = getCtx();
+    const src = c.createBufferSource();
+    src.buffer = sound;
+    // Everybody whistles a little higher or lower than the others.
+    const rate = voice == null ? 1 : 2 ** ((((voice * 5) % 12) - 5.5) / 24);
+    src.playbackRate.value = rate;
+    const long = (end ?? sound.duration) - start;
+    // (Not with an <audio>'s volume: an iPhone doesn't let a page change that, and far away has to be quiet.)
+    const g = c.createGain();
+    g.gain.value = volume;
+    let out = src.connect(g);
+    if (pan != null && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      out = out.connect(p);
+    }
+    out.connect(c.destination);
+    src.start(0, start, long);
+    until[name] = performance.now() + (long / rate) * 1000;
+    // Nobody has tapped the screen yet? Then it can't be heard, and by the time somebody does, it's too late for it.
+    setTimeout(() => c.state === 'suspended' && src.stop(), 1000);
+  }
+
+  // opt: { volume, pan (-1 left to 1 right), voice (whose it is) }
   function play(name, opt = {}) {
     if (isMuted()) return;
     if (over.includes(name)) dip();
@@ -36,11 +82,17 @@ export function soundbox(config, synth, { over = [] } = {}) {
       }
       return;
     }
-    const { url, start, end } = next(name, list);
+    const part = next(name, list);
+    const { url, start, end } = part;
+    const volume = Math.max(0, Math.min(1, (opt.volume ?? 1) * (config.soundVolume?.[name] ?? 1)));
+    if (loaded[url]) {
+      playLoaded(name, loaded[url], part, { ...opt, volume });
+      return;
+    }
     const audio = new Audio(url);
     if (start) audio.addEventListener('loadedmetadata', () => (audio.currentTime = start), { once: true });
     if (end != null) audio.addEventListener('playing', () => setTimeout(() => audio.pause(), Math.max(0, (end - audio.currentTime) * 1000)));
-    audio.volume = Math.max(0, Math.min(1, (opt.volume ?? 1) * (config.soundVolume?.[name] ?? 1)));
+    audio.volume = volume;
     if (opt.pan != null) {
       try {
         const c = getCtx();
@@ -85,8 +137,9 @@ export function soundbox(config, synth, { over = [] } = {}) {
   // Music from files, over and over (or once). Returns a stop function. Does nothing without a file.
   // when: which round it's for. Every round starts with the next song of the list, from the top. Asked again for the same
   // round, because the sound was off for a bit or the phone was put away, it carries on where it was.
-  // wait: how many ms to hold back a new song, so the sound that starts a round isn't played over.
-  function loop(name, when = '', { wait = 0, once = false } = {}) {
+  // wait: how many ms to hold back a new song, so the sound that starts a round isn't played over. after: slots with a
+  // sound that may take longer than that. The song waits until it's over (but not forever).
+  function loop(name, when = '', { wait = 0, after = [], once = false } = {}) {
     const list = files(config.sounds?.[name]);
     if (!list.length || isMuted()) return () => {};
     const again = song?.name === name && song.when === when;
@@ -106,7 +159,7 @@ export function soundbox(config, synth, { over = [] } = {}) {
       detach();
       audio.play().catch(() => !stopped && events.forEach((e) => window.addEventListener(e, retry)));
     };
-    const load = () => {
+    const begin = () => {
       const { url, start: from, end } = list[mine.i];
       upNext[name] = mine.i + 1;
       audio.src = url;
@@ -124,7 +177,7 @@ export function soundbox(config, synth, { over = [] } = {}) {
         start();
       } else {
         mine.i = (mine.i + 1) % list.length;
-        load();
+        begin();
       }
     };
     on = {
@@ -135,7 +188,8 @@ export function soundbox(config, synth, { over = [] } = {}) {
       timeupdate: () => begun && list[mine.i].end != null && audio.currentTime >= list[mine.i].end && finished(),
       ended: () => begun && finished(),
     };
-    const timer = wait && !again ? setTimeout(load, wait) : load();
+    const rest = Math.max(wait, ...after.map((slot) => Math.min(8000, (until[slot] ?? 0) - performance.now())));
+    const timer = rest > 0 && !again ? setTimeout(begin, rest) : begin();
     return () => {
       stopped = true;
       clearTimeout(timer);

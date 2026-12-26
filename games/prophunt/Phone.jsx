@@ -56,7 +56,7 @@ export default function PropHuntPhone({ game, send, live, onChangePlayer }) {
             <b>Drag</b> anywhere else to look
           </p>
           <p>
-            <b>🪄</b> turns you into the thing that glows. Walk up to it first
+            <b>✨</b> turns you into the thing that glows. Walk up to it first
           </p>
           <p>
             <b>⚡</b> is for seekers: aim and zap
@@ -310,7 +310,7 @@ function Play({ game, x, me, send, live }) {
       const { place } = c;
       if (c.phase !== g.phase) {
         c.phase = g.phase;
-        if (g.phase === 'seek' && r === 's') play('go');
+        if (g.phase === 'seek' && r === 's') play('loaded'); // here we go
       }
       stage.buds.forEach((b, i) => {
         const s = g.roles[i] === 's';
@@ -606,7 +606,7 @@ function Play({ game, x, me, send, live }) {
               ↻<em>Turn</em>
             </button>
             <button type="button" className="ph-round big become" aria-label={target ? `Turn into ${aThing(map.kinds[target].name)}` : 'Turn into something'} disabled={!target || again > 0} onClick={() => ctl.current?.become()}>
-              {target > 0 ? <img src={picture(target)} alt="" /> : '🪄'}
+              {target > 0 ? <img src={picture(target)} alt="" /> : '✨'}
               {again > 0 && <b>{again}</b>}
               <em>{target ? map.kinds[target].name : 'Walk up to a thing'}</em>
             </button>

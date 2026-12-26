@@ -76,7 +76,7 @@ beforeEach(() => {
   Object.defineProperties(HTMLCanvasElement.prototype, { clientWidth: { configurable: true, value: box.width }, clientHeight: { configurable: true, value: box.height }, getBoundingClientRect: { configurable: true, value: () => box } });
   // The seconds of waiting for 3D to come back go by quickly.
   globalThis.setTimeout = (fn, ms, ...rest) => realTimeout(fn, ms === 1000 ? 20 : ms, ...rest);
-  ['battleship', 'labyrinth', 'wallflowers'].forEach((g) => localStorage.setItem(`${g}-rules-seen`, '1'));
+  ['battleship', 'labyrinth', 'wallflowers', 'prophunt'].forEach((g) => localStorage.setItem(`${g}-rules-seen`, '1'));
 });
 afterEach(async () => {
   await leave();
@@ -92,6 +92,8 @@ const SCREENS = [
   ['Labyrinth on a phone', '/?game=labyrinth&play=phone', '.lab-canvas'],
   ['Wallflowers on the TV', '/?game=wallflowers&demo=hide', '.wf-canvas'],
   ['Wallflowers on a phone', '/?game=wallflowers&play=phone', '.wf-canvas'],
+  ['Prop Hunt on the TV', '/?game=prophunt&demo=hide', '.ph-canvas'],
+  ['Prop Hunt on a phone', '/?game=prophunt&play=phone', '.ph-canvas'],
 ];
 let page = null; // the game that's open
 async function play(address) {

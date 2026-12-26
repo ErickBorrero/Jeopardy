@@ -91,6 +91,16 @@ it('Wallflowers: a seeker too', async () => {
   await clear(await play('wallflowers', { role: 's', bots: 2, map: 'house', hide: 180 }), 'Spray', 'Jump');
 });
 
+it('Prop Hunt: a hider can get to every button', async () => {
+  const root = await play('prophunt', { role: 'h', bots: 2, map: 'house', hide: 120 });
+  await until('the hider', () => window.__ph?.p);
+  await clear(root, 'Turn into something', 'Turn', 'Jump', "I'm hidden");
+});
+
+it('Prop Hunt: a seeker too', async () => {
+  await clear(await play('prophunt', { role: 's', bots: 2, map: 'house' }), 'Zap', 'Jump');
+});
+
 it('Labyrinth: everybody who walks', async () => {
   await clear(await play('labyrinth'), 'Turn right', 'Turn around', 'Walk');
 });

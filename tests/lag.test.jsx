@@ -7,8 +7,11 @@ import { lines } from './fake-peer.js';
 import LabyrinthApp from '../games/labyrinth/LabyrinthApp.jsx';
 import MillionaireApp from '../games/millionaire/MillionaireApp.jsx';
 import WallflowersApp from '../games/wallflowers/WallflowersApp.jsx';
+import PropHuntApp from '../games/prophunt/PropHuntApp.jsx';
 import { Walker } from '../games/labyrinth/walker.js';
-import { Trail, glide, pack } from '../games/wallflowers/actor.js';
+import * as Wallflowers from '../games/wallflowers/actor.js';
+import * as PropHunt from '../games/prophunt/actor.js';
+import { Trail, glide } from '../shared/hideseek/moves.js';
 import { Cushion, Trips } from '../shared/phones/smooth.js';
 import Connections from '../shared/components/Connections.jsx';
 
@@ -50,7 +53,7 @@ describe('walking on the TV, with messages that come in unevenly', () => {
     expect(stops).toBe(0);
   });
 
-  it('Wallflowers: everybody goes at the pace they really went', () => {
+  it('Wallflowers and Prop Hunt: everybody goes at the pace they really went', () => {
     const trips = new Trips();
     const trail = new Trail();
     const spots = send(300, 100);
@@ -73,7 +76,7 @@ describe('walking on the TV, with messages that come in unevenly', () => {
     expect(pace.at(-1)).toBeLessThan(1.6);
   });
 
-  it('Wallflowers: standing still, starting again, and being moved by the TV', () => {
+  it('Wallflowers and Prop Hunt: standing still, starting again, and being moved by the TV', () => {
     const trail = new Trail();
     const spot = (x, fix = 0) => ({ x, y: 0, z: 0, yaw: 0, pitch: 0, pose: 'stand', roll: 0, mv: 1, fix });
     trail.add(spot(1), 0, 1000);
@@ -143,20 +146,23 @@ describe('on the TV', () => {
     expect(await turn(4, 0), 'after a late one it waits longer').toBeGreaterThan(0.2);
   });
 
-  it('Wallflowers follows everybody’s trail', async () => {
+  it.each([
+    ['Wallflowers', WallflowersApp, Wallflowers],
+    ['Prop Hunt', PropHuntApp, PropHunt],
+  ])('%s follows everybody’s trail', async (_, App, { pack, unpack }) => {
     const add = vi.spyOn(Trail.prototype, 'add');
-    const tv = show(<WallflowersApp />);
+    const tv = show(<App />);
     await phone('Riley');
     await phone('Ana');
     await tv.tap('Next: how to play');
     await tv.tap('Start round 1');
     const line = lines[0];
     const { extra, you } = await until('the round on the phone', () => (heard(line, 'state')?.extra?.phase === 'hide' && heard(line, 'state').you != null ? heard(line, 'state') : null));
-    const { fix, ...me } = await until('my place', () => {
+    const me = await until('my place', () => {
       const p = line.log.findLast((m) => m.type === 'live' && m.data.k === 'at')?.data.p[you];
-      return p && { x: p[0], y: p[1], z: p[2], yaw: p[3], pitch: 0, pose: 'stand', roll: 0, mv: 1, fix: p[8] };
+      return p && unpack(p);
     });
-    const say = (late) => line.send({ type: 'player', action: 'at', arg: { r: extra.rid, p: pack({ ...me, x: me.x + 0.1, fix }) }, at: Date.now() - late });
+    const say = (late) => line.send({ type: 'player', action: 'at', arg: { r: extra.rid, p: pack({ ...me, x: me.x + 0.1, mv: 1 }) }, at: Date.now() - late });
     say(0);
     say(120);
     await until('both on the TV', () => add.mock.calls.length >= 2);

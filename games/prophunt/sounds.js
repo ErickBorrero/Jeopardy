@@ -32,6 +32,7 @@ function puff(volume, long, from, to) {
 const synth = {
   count: () => tone({ freq: 520, dur: 0.16, type: 'square', gain: 0.08 }),
   go: () => run([60, 67, 72, 79], 0.09, { type: 'square', gain: 0.09 }),
+  huntStart: () => run([58, 58, 62, 65, 70], 0.13, { type: 'sawtooth', gain: 0.07 }),
   ready: () => run([76, 83], 0.09),
   change: () => {
     puff(0.3, 0.35, 4000, 400);

@@ -67,6 +67,11 @@ const PLACES = [
   at('/?game=wallflowers&demo=hide', 'wallflowers/hiding-music-1', 'wallflowers/hiding-music-2'),
   via('wallflowers', 'the hunt', (s) => s.loop('hunt'), 'wallflowers/hunt-music-1', 'wallflowers/hunt-music-2', 'wallflowers/hunt-music-3'),
   via('wallflowers', 'the hiding spots', (s) => s.loop('reveal'), 'wallflowers/reveal-music'),
+  at('/?game=prophunt', 'prophunt/intro-music-1', 'prophunt/intro-music-2'),
+  at('/?game=prophunt&play=phone', 'prophunt/intro-music-1', 'prophunt/intro-music-2'),
+  at('/?game=prophunt&demo=hide', 'prophunt/hiding-music-1', 'prophunt/hiding-music-2'),
+  via('prophunt', 'the hunt', (s) => s.loop('hunt'), 'prophunt/hunt-music-1', 'prophunt/hunt-music-2', 'prophunt/hunt-music-3'),
+  via('prophunt', 'the hiding spots', (s) => s.loop('reveal'), 'prophunt/reveal-music'),
   at('/?game=bingo', 'bingo/background-music'),
   at('/?game=bingo&demo=play', 'bingo/background-music'),
   at('/?game=ladder', 'ladder/intro-music-1', 'ladder/intro-music-2'),
@@ -100,7 +105,7 @@ const PLACES = [
 ];
 const SONGS = PLACES.flatMap(([, , songs]) => songs);
 // These come with the end of a game, and end by themselves.
-const ENDINGS = ['ladder/winner-music', 'wallflowers/winner-music', 'pyramid/outro-music', 'millionaire/million-win', 'millionaire/walk-away'];
+const ENDINGS = ['ladder/winner-music', 'wallflowers/winner-music', 'prophunt/winner-music', 'pyramid/outro-music', 'millionaire/million-win', 'millionaire/walk-away'];
 
 const playing = (name) => players.find((a) => a.on && a.name === name);
 
@@ -130,7 +135,7 @@ describe('Every song starts over when it ends', () => {
 
 // Chain Reaction isn't here: its theme song is a 13-second jingle, which plays once.
 describe('A new song on the start screens loops, also when it’s just a part of a file', () => {
-  const GAMES = ['jeopardy', 'feud', 'millionaire', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'bingo', 'battleship', 'pyramid'];
+  const GAMES = ['jeopardy', 'feud', 'millionaire', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'prophunt', 'bingo', 'battleship', 'pyramid'];
   for (const game of GAMES) {
     it.each([['on the TV', ''], ['right on a phone', '&play=phone']])(`${game} %s`, async (where, phone) => {
       const name = `/${game}${phone}`; // a different one every time: the screens of the last test are still there
