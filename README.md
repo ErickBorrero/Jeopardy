@@ -181,7 +181,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
 - Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingle on Chain Reaction's start screen, play once.
 - Word Ladder, Wallflowers and Prop Hunt can have a list of songs that take turns. Word Ladder has a player of its own for that in its `sounds.js`; the other two share `shared/soundbox.js`.
-- The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`. The prize wheel's two sounds are there too (`wheelTick` and `wheelStop`), and their files go in `public/sounds/home/`.
+- The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`. The prize wheel's two sounds are there too (`wheelTick` and `wheelStop`), and their files go in `public/sounds/home/`. So is the join screen's (`joinIn`: a player's game piece lands on the shelf).
 
 ## How the repo is laid out
 

@@ -5,6 +5,7 @@ import { Peer, STALE_MS, loadRelay, newRoomCode, peerIdFor } from './peer.js';
 import { playSound } from '../sounds.js';
 import { SPANISH_KINDS } from './langs.js';
 import { Trips } from './smooth.js';
+import { PAWNS, TEAM_PAWNS } from './pawns.js';
 
 const CODE_KEY = 'jeopardy-room';
 const ON_KEY = 'jeopardy-buzzers-on';
@@ -76,11 +77,24 @@ function emit(patch = {}) {
   state = {
     ...state,
     ...patch,
-    phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name, lang: langFor(c) })),
+    phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name, lang: langFor(c), color: pawnOf(c) })),
     remotes: [...conns.values()].filter((c) => c.role === 'host').length,
     sound: [...conns.values()].findLast((c) => c.role === 'host' && c.sound)?.sound ?? null,
   };
   listeners.forEach((l) => l());
+}
+
+// Are the phones on teams (and not each one a player of its own)?
+export const onTeams = () => game.teams.length > 0 && (!SOLO_KINDS.includes(game.kind) || Boolean(game.extra?.teams));
+
+// Each player's game piece, by name: the first free color, and the same one from then on.
+const pawns = new Map();
+function pawnOf(entry) {
+  const key = nameKey(entry.name);
+  if (!key) return null;
+  if (onTeams() && entry.team != null) return TEAM_PAWNS[entry.team % TEAM_PAWNS.length];
+  if (!pawns.has(key)) pawns.set(key, PAWNS.find((c) => ![...pawns.values()].includes(c)) ?? PAWNS[pawns.size % PAWNS.length]);
+  return pawns.get(key);
 }
 
 // Is another phone on the same player? Only matters when every phone is one player; before the
@@ -133,6 +147,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
   secret: entry.team != null ? game.secrets?.[entry.team] ?? null : null,
   you: entry.team,
   me: entry.name,
+  color: pawnOf(entry),
   lang: langFor(entry),
   shared: isShared(entry),
   buzzers: buzzerNames,

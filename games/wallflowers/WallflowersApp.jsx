@@ -16,7 +16,6 @@ import { loop, play as playSoundHere, volumeOf } from './sounds.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import MusicCredit from '../../shared/components/MusicCredit.jsx';
@@ -556,15 +555,7 @@ export default function WallflowersApp() {
 
       {howTo && rules && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} overlay onClose={() => setHowTo(false)} />}
       {showPhones && (
-        <PhonesPanel teams={teams} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr
-            code={buzz.code}
-            remotes={buzz.remotes ?? 0}
-            game="wallflowers"
-            label="run the game from your phone"
-            note="The host remote switches the TV's cameras and moves the game along. It doesn't show where anybody is hiding, so the host can play too (with another phone). Players use the code above."
-          />
-        </PhonesPanel>
+        <PhonesPanel game="wallflowers" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

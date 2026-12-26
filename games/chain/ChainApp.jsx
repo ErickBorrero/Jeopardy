@@ -15,7 +15,6 @@ import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, setHostInfo, setPhoneTeams, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
@@ -336,9 +335,7 @@ export default function ChainApp() {
       {game?.phase === 'over' && <Results game={game} act={act} onNewGame={newGame} />}
 
       {showPhones && (
-        <PhonesPanel teams={game ? teams : []} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzz.code} remotes={buzz.remotes ?? 0} game="chain" />
-        </PhonesPanel>
+        <PhonesPanel game="chain" teams={game ? teams : []} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

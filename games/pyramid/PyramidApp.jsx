@@ -11,7 +11,6 @@ import { Clock, NEXT, Pips, Pyramid, dollars, howToSteps, teamColor, useOld } fr
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, normName, phoneNames } from '../../shared/components/TeamPicker.jsx';
@@ -329,15 +328,7 @@ export default function PyramidApp() {
 
       {howTo && rules && <HowToPlay {...rules} overlay onClose={() => setHowTo(false)} />}
       {showPhones && (
-        <PhonesPanel teams={names} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr
-            code={buzz.code}
-            remotes={buzz.remotes ?? 0}
-            game="pyramid"
-            label="run the clock and mark the words"
-            note="The host remote shows every word, so only the host should scan this. Players use the code above."
-          />
-        </PhonesPanel>
+        <PhonesPanel game="pyramid" teams={names} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

@@ -14,7 +14,6 @@ import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, normName, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
@@ -326,15 +325,7 @@ export default function LadderApp() {
 
       {howTo && game && <HowToPlay className="ld-howto" {...howToFor(game)} overlay onClose={() => setHowTo(false)} />}
       {showPhones && (
-        <PhonesPanel teams={teams} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr
-            code={buzz.code}
-            remotes={buzz.remotes ?? 0}
-            game="ladder"
-            label="see the way through on your phone"
-            note="You don’t need a host for this game. The remote shows the shortest way on from here, and can let in a word that isn’t on the list, so players shouldn’t scan it."
-          />
-        </PhonesPanel>
+        <PhonesPanel game="ladder" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

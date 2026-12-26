@@ -19,9 +19,6 @@
 .feud-keys { line-height: 1.6; }
 kbd { font: inherit; font-size: 0.75em; padding: 0.05rem 0.35rem; border-radius: 4px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.35); margin-left: 0.3rem; }
 
-.host-remote-qr { width: 100%; text-align: center; background: rgba(0, 0, 0, 0.25); border-radius: 8px; padding: 0.6rem; }
-.host-remote-qr summary { cursor: pointer; font-weight: 700; }
-.host-remote-qr .qr { width: 180px; margin: 0.5rem auto; display: block; }
 
 /* A round */
 .feud-round { align-items: center; position: relative; }

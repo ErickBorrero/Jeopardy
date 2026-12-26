@@ -1,125 +1,192 @@
-// TV pop-up for turning phone buzzers on, showing the QR code and who's connected.
-import { useEffect, useState } from 'react';
+// The TV's join screen, for turning phones on: the game's box with the QR code on it, everybody who's in as game
+// pieces on a shelf, and behind the drawer the host remote's code. It's a picture of the game closet (public/join/),
+// so everything is placed in --u, one dot of a 1920 x 1080 drawing (join.css).
+import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { joinUrls } from '../phones/peer.js';
+import { GAMES, picture } from '../home/games.js';
+import { wide } from '../home/letters.js';
+import { TEAM_PAWNS } from '../phones/pawns.js';
 import Connections from './Connections.jsx';
-import LangToggle from './LangToggle.jsx';
-import { speaksSpanish, startHost, stopHost, useBuzzHost } from '../phones/host.js';
+import { playSound } from '../sounds.js';
+import { langOfPhone, onTeams, setPhoneLang, speaksSpanish, startHost, stopHost, useBuzzHost } from '../phones/host.js';
+import './join.css';
 
-export default function PhonesPanel({ teams, onClose, children }) {
+const at = (left, top, width, height, more) => ({ left: u(left), top: u(top), width: width && u(width), height: height && u(height), ...more });
+const u = (n) => `calc(${Math.round(n * 100) / 100} * var(--u))`;
+const piece = (color) => `/join/${color}.webp`;
+const DOT = { sky: '#35a7ff', red: '#e8342b', green: '#2fb344', yellow: '#ffcc33', purple: '#8b3fe0', orange: '#ff8a1f', pink: '#ff6fae', teal: '#19c3b2', lime: '#9be22d', white: '#f4f4f4', black: '#2a2d36', brown: '#9a6434' };
+const FEET = 0.0036; // how far above its lower edge a toy's stand ends, in parts of the picture
+// The box's cover is wider than its side: a print that needs another cut there.
+const COVERS = { prophunt: 'repeating-linear-gradient(-55deg, #ff7420 0 calc(26 * var(--u)), #fff6e0 calc(26 * var(--u)) calc(52 * var(--u))) 100% 0 / calc(88 * var(--u)) 100% no-repeat, linear-gradient(100deg, #35267a, #6a50bb 60%, #35267a)' };
+
+function useQr(link) {
+  const [qr, setQr] = useState(null);
+  useEffect(() => {
+    setQr(null);
+    if (link) QRCode.toDataURL(link, { margin: 4, width: 1120, errorCorrectionLevel: 'M' }).then(setQr, () => setQr(null));
+  }, [link]);
+  return qr;
+}
+
+export default function PhonesPanel({ game, teams, onClose }) {
   const host = useBuzzHost();
-  const urls = host.code ? joinUrls(host.code) : [];
+  const g = GAMES.find((x) => x.id === game);
+  const urls = host.code && host.status === 'ready' ? joinUrls(host.code) : [];
   const [which, setWhich] = useState(0);
   const url = urls[which % Math.max(1, urls.length)];
-  const [qr, setQr] = useState(null);
-
-  useEffect(() => {
-    if (!url) return setQr(null);
-    QRCode.toDataURL(url, { margin: 1, width: 360 }).then(setQr, () => setQr(null));
-  }, [url]);
-
+  const remoteUrl = urls[0] ? `${urls[0]}&host=${game === 'feud' ? '1' : game}` : null;
+  const qr = useQr(url);
+  const remoteQr = useQr(remoteUrl);
+  const [back, setBack] = useState(false); // the box turned around: the host remote's code
+  const [trouble, setTrouble] = useState(false);
   const on = host.status !== 'off';
-  const count = (i) => host.phones.filter((p) => p.team === i).length;
-  const names = (i) =>
-    host.phones
-      .filter((p) => p.team === i && p.name && p.name.toLowerCase() !== teams[i].name.trim().toLowerCase())
-      .map((p) => p.name)
-      .join(', ');
-  // Phones still picking a team, and phones that haven't typed a name yet (they don't count as players).
-  const unassigned = host.phones.filter((p) => p.team == null && p.name).length;
-  // Everyone who joined, once each: for the 🌐 language buttons.
-  const players = speaksSpanish() ? [...new Map(host.phones.filter((p) => p.name).map((p) => [p.name.trim().toLowerCase(), p.name.trim()])).values()] : [];
-  const nameless = host.phones.filter((p) => p.team == null && !p.name).length;
+  const ready = host.status === 'ready';
+
+  const ink = back ? '#ffcc33' : g.ink;
+  const name = back ? 'HOST ONLY' : g.name;
+  const [first, ...rest] = (url ? new URL(url).host : '').split('.');
+  const code = host.code ?? '';
 
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="modal phones-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <span>📱 Phone buzzers</span>
-          <button className="btn small" onClick={onClose}>
-            Close
-          </button>
+    <div className="join-screen phones-panel">
+      <div className="join-stage">
+        <h2 className="join-sr">Scan to join</h2>
+
+        <section className={`join-box ${back ? 'turned' : ''}`} key={back ? 'back' : 'front'} style={at(118, 214, 648, 684, { background: back ? 'linear-gradient(100deg, #17191f, #2f3440 55%, #17191f)' : (COVERS[game] ?? g.print) })}>
+          <div className="join-rim" style={{ borderColor: ink }} />
+          <h3 style={{ color: ink, fontSize: u(Math.min(66, 558 / wide(name))), height: u(88) }}>{name}</h3>
+          <div className="join-card" style={at(44, 100, 560, 560)}>
+            {ready && (back ? remoteQr : qr) && <img src={back ? remoteQr : qr} alt={back ? 'QR code for the host’s remote' : 'QR code to join'} />}
+            {!on && (
+              <div className="join-off">
+                <p>Let everyone join from their phone. They just scan a QR code, no app needed.</p>
+                <button type="button" className="join-yellow" onClick={startHost}>Turn on phone buzzers</button>
+              </div>
+            )}
+            {host.status === 'connecting' && <div className="join-off"><p>Setting up…</p></div>}
+            {host.status === 'error' && <div className="join-off"><p>{host.error}</p></div>}
+          </div>
+        </section>
+
+        {back ? (
+          <>
+            <img src="/join/remote.webp" alt="" style={at(837, 222, 300, 300)} />
+            <div className="join-note" style={at(830, 580, 314, 300, { fontSize: u(29), lineHeight: 1.36 })}>
+              Only the host scans this side. It runs the game from the couch.{host.remotes ? ` (${host.remotes} connected)` : ''}
+            </div>
+          </>
+        ) : (
+          <>
+            <img className="join-toy" src={picture(g)} alt="" style={at(829, 539 - 316 + FEET * 316, 316, 316)} />
+            {ready && url && (
+              <>
+                <div className="join-note" style={at(812, 584, 350, 210, { gap: u(6) })}>
+                  <span style={{ fontSize: u(25) }}>No camera? Open</span>
+                  <strong style={{ fontSize: u(28) }}>{first}<br />.{rest.join('.')}</strong>
+                  <span style={{ fontSize: u(25) }}>and type this code:</span>
+                </div>
+                {[...code].map((c, i) => (
+                  <div className="join-tile" key={i} style={at(987 - 167.5 + i * 85, 813, 80, 80, { fontSize: u(58), transform: `rotate(${[-1.6, 1.1, -0.7, 1.7][i]}deg)` })}>{c}</div>
+                ))}
+              </>
+            )}
+          </>
+        )}
+
+        <button type="button" className="join-drawer" style={at(251, 941, 760, 62)} disabled={!ready} onClick={() => setBack(!back)}>
+          <img src="/join/remote.webp" alt="" />
+          <span>{back ? 'Not the host?' : 'Are you the host?'} <em>{back ? 'Turn the box around' : 'Get the remote'}</em></span>
+        </button>
+
+        <Players teams={teams} />
+
+        <div className="join-buttons" style={at(1236, 900, 640, 93)}>
+          <button type="button" className="join-yellow" onClick={onClose}>✓ Everyone’s in</button>
+          {on && <button type="button" className="join-ghost" onClick={() => setTrouble(true)}>Phone trouble?</button>}
         </div>
-        <div className="modal-body">
-          {!on && (
-            <>
-              <p>Let everyone buzz in from their phone. Phones just scan a QR code, no app needed.</p>
-              <button className="btn primary" onClick={startHost}>
-                Turn on phone buzzers
-              </button>
-            </>
-          )}
 
-          {host.status === 'connecting' && <p>Setting up…</p>}
-          {host.status === 'error' && <p className="notice">{host.error}</p>}
-
-          {host.status === 'ready' && (
-            <>
-              <div className="join">
-                {qr && <img className="qr" src={qr} alt="QR code to join" />}
-                <div className="join-info">
-                  <div className="muted">Scan to join, or open</div>
-                  <div className="join-url">{url}</div>
-                  <div className="muted">Game code</div>
-                  <div className="room-code">{host.code}</div>
-                  {urls.length > 1 && (
-                    <button className="btn small" onClick={() => setWhich(which + 1)}>
-                      Phones can't connect? Try another address
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="phone-counts">
-                {teams.length ? (
-                  teams.map((t, i) => (
-                    <div key={i} className="phone-count">
-                      <span>
-                        {t.name}
-                        {names(i) && <span className="muted"> · {names(i)}</span>}
-                      </span>
-                      <strong>{count(i)} 📱</strong>
-                    </div>
-                  ))
-                ) : (
-                  <p className="muted">Phones can join now. They pick a team once the game starts.</p>
-                )}
-                {(unassigned > 0 || !teams.length) && (
-                  <div className="phone-count">
-                    <span>{teams.length ? 'Still picking a team' : 'Joined'}</span>
-                    <strong>{unassigned} 📱</strong>
-                  </div>
-                )}
-                {nameless > 0 && (
-                  <div className="phone-count muted">
-                    <span>Still typing their name</span>
-                    <strong>{nameless} 📱</strong>
-                  </div>
-                )}
-              </div>
-              {players.length > 0 && (
-                <div className="phone-counts">
-                  <p className="muted">🌐 Tap to put a player's phone in Spanish. The TV stays in English.</p>
-                  {players.map((n) => (
-                    <div key={n} className="phone-count">
-                      <span>{n}</span>
-                      <LangToggle name={n} />
-                    </div>
-                  ))}
-                </div>
-              )}
-              {children}
+        {on && (
+          <div className="join-trouble" hidden={!trouble}>
+            <div className="join-sheet">
+              {urls.length > 1 && <button type="button" className="btn" onClick={() => setWhich(which + 1)}>Phones can't connect? Try another address</button>}
+              {url && <div className="join-url">{url}</div>}
               <Connections />
-            </>
-          )}
-
-          {on && (
-            <button className="btn small" onClick={stopHost}>
-              Turn off phone buzzers
-            </button>
-          )}
-        </div>
+              <button type="button" className="btn small" onClick={stopHost}>Turn off phone buzzers</button>
+              <button type="button" className="btn primary" onClick={() => setTrouble(false)}>Back</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+// Everybody who's in, as pieces on two shelves. With two teams, each has a shelf and its color.
+function Players({ teams }) {
+  const host = useBuzzHost();
+  const team = onTeams() && teams.length > 0;
+  const shelfPerTeam = team && teams.length <= 2;
+  // Once each, even with two phones on one name.
+  const named = [...new Map(host.phones.filter((p) => p.name && !host.removed.includes(p.name.toLowerCase())).map((p) => [p.name.toLowerCase(), p])).values()];
+  const typing = host.phones.filter((p) => !p.name).length;
+  const picking = team ? named.filter((p) => p.team == null).length : 0;
+  const all = [...(shelfPerTeam ? named.filter((p) => p.team != null) : named), ...Array.from({ length: shelfPerTeam ? 0 : typing }, () => ({ name: '…', color: 'plain', typing: true }))];
+  const rows = shelfPerTeam ? teams.map((_, i) => all.filter((p) => p.team === i)) : all.length <= 4 ? [all] : [all.slice(0, Math.ceil(all.length / 2)), all.slice(Math.ceil(all.length / 2))];
+
+  // A piece that lands makes its sound.
+  const before = useRef(named.length);
+  useEffect(() => {
+    if (named.length > before.current) playSound('joinIn');
+    before.current = named.length;
+  }, [named.length]);
+
+  const spanish = speaksSpanish();
+  const n = named.length;
+  const say = n || typing ? `${n} ${n === 1 ? 'is' : 'are'} in${typing ? `, ${typing} ${typing === 1 ? 'is typing a name' : 'are typing their names'}` : ''}${picking ? `, ${picking} still picking a team` : ''}` : 'Nobody yet. Scan to put your piece here.';
+  const shelves = [455, 775];
+  const [top, size, line] = shelfPerTeam ? [48, 76, 134] : [56, 88, 154];
+  return (
+    <>
+      <h3 className="join-title" style={at(1236, top, 640, 88, { fontSize: u(size) })}>WHO’S PLAYING?</h3>
+      <p className="join-say" style={at(1236, line, 640, 42, { fontSize: u(shelfPerTeam ? 27 : 29) })}>{say}{spanish && shelfPerTeam && n ? '. Tap a name for Spanish.' : ''}</p>
+      {team && !shelfPerTeam && (
+        <p className="join-say join-legend" style={at(1236, line + 40, 640, 34, { fontSize: u(24), gap: u(22) })}>
+          {teams.map((t, i) => (
+            <span key={i}><i style={{ background: DOT[TEAM_PAWNS[i % TEAM_PAWNS.length]] }} />{t.name}</span>
+          ))}
+        </p>
+      )}
+      {shelfPerTeam && teams.map((t, i) => (
+        <h4 className="join-team" key={i} style={at(1236, shelves[i] - 243, 640, 44, { fontSize: u(Math.min(38, 600 / wide(t.name.toUpperCase()))) })}>{t.name}</h4>
+      ))}
+      {rows.map((row, r) => {
+        const cell = Math.min(168, 640 / Math.max(1, row.length));
+        const from = 1236 + (640 - cell * row.length) / 2;
+        const high = Math.min(shelfPerTeam ? 188 : 226, (cell / 1.36) * 2.2);
+        const h = high / 0.917;
+        const w = (h * 1.6) / 2.4;
+        return row.map((p, i) => {
+          const x = from + cell * (i + 0.5);
+          const es = spanish && !p.typing && langOfPhone(p.name) === 'es';
+          const pw = cell - (cell < 120 ? 6 : 12);
+          const text = p.name.toUpperCase();
+          const Plate = spanish && !p.typing ? 'button' : 'div';
+          return (
+            <div key={p.typing ? `typing-${r}-${i}` : p.name.toLowerCase()}>
+              <img className="join-piece" src={piece(p.color)} alt="" style={at(x - w / 2, shelves[r] - h * 0.976, w, h)} />
+              <Plate
+                className="join-plate"
+                {...(Plate === 'button' && { type: 'button', 'aria-pressed': es, 'aria-label': `${p.name}'s phone in Spanish`, onClick: () => setPhoneLang(p.name, es ? 'en' : 'es') })}
+                style={at(x - pw / 2, shelves[r] + 5, pw, 44, { borderWidth: u(8.4), fontSize: u(Math.min(27, (pw - (es ? 62 : pw < 104 ? 12 : 14)) / Math.max(1, wide(text)))) })}
+              >
+                {es && <b>ES</b>}
+                <span>{text}</span>
+              </Plate>
+            </div>
+          );
+        });
+      })}
+    </>
   );
 }

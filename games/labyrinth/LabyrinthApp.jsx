@@ -14,7 +14,6 @@ import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import { Cushion } from '../../shared/phones/smooth.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
@@ -452,15 +451,7 @@ export default function LabyrinthApp() {
 
       {howTo && rules && <HowToPlay className="lab-howto" title="How to play Labyrinth" {...rules} overlay onClose={() => setHowTo(false)} />}
       {showPhones && (
-        <PhonesPanel teams={teams} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr
-            code={buzz.code}
-            remotes={buzz.remotes ?? 0}
-            game="labyrinth"
-            label="see the map and run the show"
-            note="The host remote shows the whole map, so the host should sit this one out. Players use the code above."
-          />
-        </PhonesPanel>
+        <PhonesPanel game="labyrinth" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

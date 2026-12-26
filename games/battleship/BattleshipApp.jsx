@@ -13,7 +13,6 @@ import { FlatNote, FleetIcons, News, accuracy, howTo } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import HostRemoteQr from '../../shared/components/HostRemoteQr.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import TeamPicker, { RemovedPhones, membersOf, normName, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
@@ -342,9 +341,7 @@ export default function BattleshipApp() {
 
       {rules && how && <HowToPlay className="bs-howto" {...how} overlay onClose={() => setRules(false)} />}
       {showPhones && (
-        <PhonesPanel teams={teams} onClose={() => setShowPhones(false)}>
-          <HostRemoteQr code={buzz.code} remotes={buzz.remotes ?? 0} game="battleship" label="keep things moving from the couch" note="The host remote starts games and can fire for someone who's taking too long. It never shows where a ship is, so the host can play too." />
-        </PhonesPanel>
+        <PhonesPanel game="battleship" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );
