@@ -41,7 +41,7 @@ it('the camera comes along under a table, and you can see yourself', async () =>
   localStorage.setItem('wallflowers-phone-choices', JSON.stringify({ role: 'h', bots: 2, map: 'house', hide: 180 }));
   localStorage.setItem('wallflowers-rules-seen', '1');
   root = await openPage('/?game=wallflowers&play=phone');
-  root.querySelector('.phone-start-go').click();
+  (await until('the start button', () => root.querySelector('.phone-start-go'))).click();
   const me = await until('the hider', () => window.__wf?.p && window.__wf);
   const map = getMap('house');
   for (const [table, x, z, pose] of [['dining', 13.4, 14.1, 'stand'], ['coffee', 4.7, 14.9, 'tuck']]) {

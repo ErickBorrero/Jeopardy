@@ -4,6 +4,9 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = false;
 export const broken = [];
+// The page that openPage() in play.jsx opened. If a game is left open, it goes on into the next check: it saved itself there, and
+// a round began in the middle.
+export const closePage = () => document.getElementById('root')?.close?.();
 
 // The site's own settings don't count here: Netlify runs these checks with the relay's login switched on, and a computer
 // can have a .env file. A check that's about a setting makes its own.
@@ -40,6 +43,7 @@ process.on('unhandledRejection', (e) => broken.push(String(e?.stack ?? e)));
 const realError = console.error;
 
 beforeEach(() => {
+  closePage();
   broken.length = 0;
   localStorage.clear();
   sessionStorage.clear();

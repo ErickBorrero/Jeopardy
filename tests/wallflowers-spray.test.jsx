@@ -55,7 +55,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 const later = async (ms) => {
-  await vi.advanceTimersByTimeAsync(ms);
+  await t.pass(ms);
   await t.wait(5);
 };
 
@@ -103,7 +103,7 @@ it('is silent when it’s empty, and gets one spray back at a time', async () =>
   expect([shakes(), splashes.length], 'something came out every time').toEqual([at.length, at.length]);
 
   // Left alone, it fills up again.
-  await later((tank * refill - 1.5) * 1000);
+  await later(hisses().at(-1).at + (tank * refill - 1.5) * 1000 - Date.now());
   expect(bottle()).toBe(`${full.slice(1)}○`);
   await later(2000);
   expect(bottle()).toBe(full);

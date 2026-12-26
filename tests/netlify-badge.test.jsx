@@ -9,9 +9,11 @@ import { openPage, show, until } from './play.jsx';
 
 const BADGE = 62.5;
 
-// Stands in for the 3D views: whatever is asked of it, nothing happens.
+// Stands in for the 3D views: whatever is asked of it, nothing happens. Only what somebody painted has to be a text, because
+// it's sent to the phones.
 vi.mock('../shared/start3d.js', async (original) => {
-  const nothing = () => new Proxy(() => {}, { get: (t, k) => (k === 'then' || k === Symbol.iterator ? undefined : k === Symbol.toPrimitive ? () => 0 : (t[k] ??= nothing())), apply: () => nothing() });
+  const some = { then: undefined, [Symbol.iterator]: undefined, [Symbol.toPrimitive]: () => 0, save: () => 'painted' };
+  const nothing = () => new Proxy(() => {}, { get: (t, k) => (k in some ? some[k] : (t[k] ??= nothing())), apply: () => nothing() });
   return { ...(await original()), start3D: () => ({ stage: nothing() }), watch3D: () => () => {}, stop3D() {} };
 });
 
@@ -65,7 +67,7 @@ async function play(game, choices) {
   localStorage.setItem(`${game}-rules-seen`, '1');
   if (choices) localStorage.setItem(`${game}-phone-choices`, JSON.stringify(choices));
   const root = await openPage(`/?game=${game}&play=phone`);
-  root.querySelector('.phone-start-go').click();
+  (await until('the start button', () => root.querySelector('.phone-start-go'))).click();
   return root;
 }
 

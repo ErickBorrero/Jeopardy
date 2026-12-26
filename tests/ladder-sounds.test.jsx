@@ -67,7 +67,7 @@ const music = () => players.filter((a) => a.on && isMusic(a.file)).map((a) => a.
 const sounds = () => heard.splice(0).filter((f) => !isMusic(f));
 // Put all the clocks forward.
 const later = async (ms) => {
-  await vi.advanceTimersByTimeAsync(ms);
+  await t.pass(ms);
   await t.wait(20);
 };
 const COUNTDOWN = ['two-new-words', 'countdown', 'countdown', 'countdown', 'go'];

@@ -77,7 +77,7 @@ const song = () => players.find((a) => a.on && isMusic(a));
 const music = () => players.filter((a) => a.on && isMusic(a)).map((a) => a.file).join(' + ');
 // Put all the clocks forward.
 const later = async (ms) => {
-  await vi.advanceTimersByTimeAsync(ms);
+  await t.pass(ms);
   await t.wait(20);
 };
 

@@ -751,6 +751,7 @@ export class Stage {
     this.shake *= Math.exp(-dt * 4.5);
     if (this.shake > 0.004 && !this.calm) cam.position.add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(this.shake * 0.45));
     cam.lookAt(this.at.look);
+    cam.updateMatrixWorld(); // a tap goes by this, and the flat board doesn't do it by itself like the 3D engine
     this.sky.position.set(cam.position.x, 0, cam.position.z);
     this.puffs.mat.uniforms.uScale.value = (this.h * this.renderer.getPixelRatio()) / (2 * Math.tan((cam.fov * Math.PI) / 360));
     // The oceans that aren't being looked at dim a little.

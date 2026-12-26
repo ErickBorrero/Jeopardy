@@ -50,6 +50,7 @@ They can't be forgotten:
 - **Netlify** runs both before it builds (`npm run build`). If one fails, the site isn't updated and the live version stays as it is. A question the games would skip in the sheet stops the deploy too, with its tab and row number. The test version gets the same checks, so a problem shows up there first, for free.
 - If the sheet can't be reached from this computer, the answer is a yellow **NOT CHECKED**, which isn't a pass. On Netlify, not reaching it is a failure.
 - What's set up in Netlify, like the relay's login, doesn't change the answer. `npm test` puts a made-up relay in the settings, and `tests/setup.js` has to clear it away.
+- Netlify's computer can be a lot slower and busier than yours, and that can't change the answer either. So a check waits for something with `until()` instead of for a number of seconds, and lets pretend time go by with `pass()` (both in `tests/play.jsx`).
 
 What they check (`tests/`):
 

@@ -4,7 +4,7 @@ import { expect, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import PhoneEntry from '../shared/phones/PhoneEntry.jsx';
 import { lines } from './fake-peer.js';
-import { broken } from './setup.js';
+import { broken, closePage } from './setup.js';
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function until(what, fn, ms = 8000) {
@@ -18,14 +18,16 @@ export async function until(what, fn, ms = 8000) {
   }
 }
 
-// With vi.useFakeTimers({ toFake: CLOCK }): let this much time go by, and the screens keep up.
+// With vi.useFakeTimers({ toFake: CLOCK }): let this much time go by, and the screens keep up. It goes by the clock, because
+// with shouldAdvanceTime that also runs by itself: on a busy computer, 49 seconds in one go came out as 50.
 export const CLOCK = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'];
 export async function pass(ms) {
-  for (let left = ms; left > 0; left -= 250) {
-    await new Promise((r) => setImmediate(r));
+  const breathe = () => new Promise((r) => setImmediate(r));
+  await breathe();
+  for (let left = ms, end = Date.now() + ms; left > 0; left = end - Date.now()) {
     await vi.advanceTimersByTimeAsync(Math.min(250, left));
+    await breathe();
   }
-  await new Promise((r) => setImmediate(r));
 }
 
 // Dice that always fall the same way: dice(1) is like Math.random, but with the same numbers every time. So a random game
@@ -134,9 +136,19 @@ export async function hostPhone(Remote) {
   return p;
 }
 
-// Open the site at an address, like a browser does.
+// Open the site at an address, like a browser does. That also closes the page that was open before.
 export async function openPage(address) {
+  closePage();
   vi.resetModules();
+  vi.doMock('react-dom/client', async (original) => {
+    const dom = await original();
+    const open = (el) => {
+      const root = dom.createRoot(el);
+      el.close = () => root.unmount();
+      return root;
+    };
+    return { ...dom, createRoot: open };
+  });
   document.body.innerHTML = '<div id="root"></div>';
   window.history.replaceState(null, '', address);
   await import('../main.jsx');

@@ -54,10 +54,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 const later = async (ms) => {
-  for (let left = ms; left > 0; left -= 100) {
-    vi.advanceTimersByTime(Math.min(100, left));
-    await new Promise((r) => setImmediate(r));
-  }
+  await t.pass(ms);
   await t.wait(5);
 };
 // Seconds from one noise to the next.

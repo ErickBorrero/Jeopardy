@@ -212,9 +212,13 @@ describe('the flat board in Battleship', () => {
     return { canvas, stage };
   };
 
-  it('a tap lands on the square that’s painted there', async () => {
+  it('a tap lands on the square that’s painted there, from the first picture on', async () => {
     const { stage } = await flatBoard();
     expect(stage.boards).toHaveLength(4);
+    // The first picture again: until then, the camera hasn't been turned to look at anything.
+    stage.camera.quaternion.identity();
+    stage.camera.updateMatrixWorld();
+    stage.frame(0);
     stage.boards.forEach((b, board) => {
       for (let cell = 0; cell < stage.n * stage.n; cell++) {
         const { x, z } = stage.spot(board, cell);
