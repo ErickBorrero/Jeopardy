@@ -234,7 +234,6 @@ function Play({ game, x, me, send, live }) {
         if (msg.hit === me) {
           navigator.vibrate?.(msg.out ? [120, 60, 240] : [90, 50, 90]);
           play(msg.out ? 'found' : 'hit');
-          c.changeAt = 0; // run, and be something else!
           if (!msg.out) setOuch(Date.now());
         } else if (msg.by === me) {
           navigator.vibrate?.(80);
