@@ -14,8 +14,6 @@
   min-height: 100vh;
 }
 .mil-app .topbar-title { color: var(--mil-gold); }
-.menu-millionaire { background: radial-gradient(circle at 50% 10%, #5b3cff, #0a1d6b 55%, #030a2e); }
-.menu-millionaire .menu-name { font-size: 2rem; color: #fff; text-shadow: 0 0 18px rgba(140, 170, 255, 0.9), 3px 3px 0 #000; }
 
 /* Setup */
 .mil-logo-wrap { display: flex; justify-content: center; }

@@ -20,9 +20,9 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 | [Battleship](games/battleship/README.md) | `/?game=battleship` | none |
 | [Pyramid](games/pyramid/README.md) | `/?game=pyramid` | **Pyramid** |
 
-Without `?game=`, the site opens on a menu with all of them.
+Without `?game=`, the site opens on the game closet, with a box for every game. The drawer at the bottom ("Can't decide?") opens a prize wheel that picks one.
 
-**Without a TV:** every game can be played solo, right on a phone: **▶ Play on this phone** on the menu, or the game's address plus `&play=phone`.
+**Without a TV:** every game can be played solo, right on a phone: tap its box, then **▶ Play on this phone**, or open the game's address plus `&play=phone`.
 
 ## Run it
 
@@ -79,8 +79,9 @@ What they check (`tests/`):
 | `hideseek.test.js` | In Wallflowers and Prop Hunt, nothing is in front of the camera that shows the hiding spots at the end, and there's always a way to walk to a spot |
 | `hideseek-music.test.jsx` | Whole games of Wallflowers and Prop Hunt, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
 | `soundbox.test.js` | What plays the sounds and songs of those two: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
-| `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone. Their QR codes open the site they're on, so phones that join the test version don't end up on the live one |
-| `netlify-badge.test.jsx` | On a phone, the buttons at the bottom of the screen stay clear of Netlify's badge (it was in front of Wallflowers' Pose, Paint and Done painting) |
+| `home.test.jsx` | Every game in `games/` has its own picture, a box in the closet and a slice on the prize wheel, on the TV and on a phone. The wheel stops at the game it says, and every game has the same chance |
+| `games-open.test.jsx` | The home screen and all the games open, on the TV and right on a phone. Their QR codes open the site they're on, so phones that join the test version don't end up on the live one |
+| `netlify-badge.test.jsx` | On a phone, the buttons at the bottom of the screen stay clear of Netlify's badge (it was in front of Wallflowers' Pose, Paint and Done painting). The home screen's do that on the TV too |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |
 | `lag.test.jsx` | On the TV, people in Labyrinth, Wallflowers and Prop Hunt walk smoothly, also when their messages come in unevenly over a busy Wi-Fi. The 📱 panel tells whose phone is slow |
@@ -175,7 +176,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
 - Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingle on Chain Reaction's start screen, play once.
 - Word Ladder, Wallflowers and Prop Hunt can have a list of songs that take turns. Word Ladder has a player of its own for that in its `sounds.js`; the other two share `shared/soundbox.js`.
-- The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`.
+- The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`. The prize wheel's two sounds are there too (`wheelTick` and `wheelStop`), and their files go in `public/sounds/home/`.
 
 ## How the repo is laid out
 
@@ -184,7 +185,8 @@ index.html, main.jsx    the start: looks at the address and opens the right game
 games/<game>/           everything for one game: README, screens, rules, settings, built-in questions
 shared/                 what the games have in common
   config.json           the Google Sheet link and the shared sounds
-  styles.css            buttons, setup screens, phones, the menu
+  styles.css            buttons, setup screens, phones
+  home/                 the home screen: the game closet and the prize wheel. games.js is the list of games
   sheet.js, csv.js      reading the Google Sheet
   sounds.js             mute, built-in tones, shared sounds
   soundbox.js           a game's own sounds and music, from the slots in its config (Wallflowers and Prop Hunt)
@@ -205,7 +207,7 @@ shared/                 what the games have in common
     stage.js              the 3D scene and its cameras, with textures.js for the wallpapers and pictures
     rules.js              rounds, seekers, points, whistles, votes
     moves.js, Stick.jsx, whistle.js   smooth moves, the thumb stick, and the built-in whistle
-  components/           menu, phones panel, team picker, How to play, winner celebration, the phone start screen
+  components/           phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
     host.js             the TV's side
     smooth.js           other people's moves look smooth on the TV when messages come in unevenly
@@ -213,6 +215,8 @@ shared/                 what the games have in common
     spanish.jsx         Spanish for the phones
     useHostRemote.js    the host remote's side, and its microphone
 public/sounds/<game>/   sound files
+public/home/            the home screen's pictures: one for every game, the wooden closet and the wheel
+art/                    draws those pictures. Its README says how to make one for a new game
 tests/                  the checks that run before every deploy
 ```
 
@@ -222,14 +226,14 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
 
 1. Make `games/<name>/` with the files above and a `README.md`.
 2. `main.jsx`: add the `?game=<name>` page and the `&host=<name>` remote.
-3. `shared/components/GameMenu.jsx`: add its card to the menu.
+3. Give it a picture of its own ([art/README.md](art/README.md)) and add it to `shared/home/games.js`. That puts its box in the closet and its slice on the prize wheel. The `phone` line there is what it's like to play it alone. Until all of that is there, `tests/home.test.jsx` fails.
 4. `shared/phones/PhoneEntry.jsx`: show the game's `Phone.jsx` when `game.kind` is `<name>`.
 5. Show `shared/components/HowToPlay.jsx` after setup, and again from a ❓ button. Each game passes its own steps.
    A 3D game also uses `start3d.js`, `painted.js`, `sharpness.js` and `depth.js` from `shared/`, and `shared/phones/smooth.js` when the TV shows moves that come from phones.
 6. Put its sounds in `public/sounds/<name>/`, and its questions in a new tab of the Google Sheet if it has any.
 7. Add it to the table at the top of this page.
    Also add it to the checks: `tests/games-open.test.jsx`, a test of a whole game, and a rule for its sheet tab in `tests/sheet-rules.js`.
-8. Let it be played solo, right on a phone (`HERE` from `shared/play.js` is true). Give its menu card a `phone` line, show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then one of:
+8. Let it be played solo, right on a phone (`HERE` from `shared/play.js` is true). Show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then one of:
    - the TV screen, if it fits a phone (Word Ladder, Millionaire)
    - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Prop Hunt, Bingo, Chain Reaction, Battleship)
    - a separate `Solo.jsx` built with `SoloGame.jsx`, when playing alone needs its own rules (Jeopardy, Family Feud, Wavelength, Codenames, Pyramid)

@@ -6,7 +6,7 @@ Survey says! Two teams, face-offs on the phone buzzers, steals, double and tripl
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=feud&play=phone`, or **▶ Play on this phone** on the menu. Solo: 1, 3 or 5 survey rounds with three strikes each (the last one counts double), then Fast Money, 5 questions in 60 seconds. A guess matches an answer when it has the word that matters (“phone” for “Check phone”), and after a round you can claim an answer the game didn't recognize. The best score for each length is kept on the phone. The screen is `Solo.jsx`; matching guesses is in `shared/match.js`.
+**On a phone, without a TV:** `/?game=feud&play=phone`, or **▶ Play on this phone** on the home screen. Solo: 1, 3 or 5 survey rounds with three strikes each (the last one counts double), then Fast Money, 5 questions in 60 seconds. A guess matches an answer when it has the word that matters (“phone” for “Check phone”), and after a round you can claim an answer the game didn't recognize. The best score for each length is kept on the phone. The screen is `Solo.jsx`; matching guesses is in `shared/match.js`.
 
 ## Who's up
 

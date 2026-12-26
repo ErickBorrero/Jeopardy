@@ -17,8 +17,6 @@
   min-height: 100vh;
 }
 .cr-app .topbar-title { color: var(--cr-cyan); text-shadow: 0 0 12px rgba(53, 224, 255, 0.7); }
-.menu-chain { background: radial-gradient(circle at 20% 0%, #1b6fa8, #0b1a2e 60%), #07121f; }
-.menu-chain .menu-name { font-size: 2rem; color: var(--cr-cyan, #35e0ff); text-shadow: 0 0 16px rgba(53, 224, 255, 0.8), 3px 3px 0 #000; }
 
 /* ---- setup */
 .cr-setup { width: min(560px, 94vw); }

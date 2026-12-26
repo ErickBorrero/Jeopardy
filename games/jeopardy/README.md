@@ -6,7 +6,7 @@ Pick a category, buzz in, answer in the form of a question. Daily Doubles and Fi
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=jeopardy&play=phone`, or **▶ Play on this phone** on the menu. The whole board solo: type each answer (capitals, accents and small typos don't matter), with the Daily Double and Final Jeopardy. When the game is too strict, “I was right” fixes it. With a **Boards** tab in the Google Sheet you pick the board first. The screen is `Solo.jsx`; checking answers is in `shared/match.js`.
+**On a phone, without a TV:** `/?game=jeopardy&play=phone`, or **▶ Play on this phone** on the home screen. The whole board solo: type each answer (capitals, accents and small typos don't matter), with the Daily Double and Final Jeopardy. When the game is too strict, “I was right” fixes it. With a **Boards** tab in the Google Sheet you pick the board first. The screen is `Solo.jsx`; checking answers is in `shared/match.js`.
 
 ## How a game plays
 

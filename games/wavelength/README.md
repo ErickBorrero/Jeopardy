@@ -6,7 +6,7 @@ All on one team: one clue, one dial.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=wavelength&play=phone`, or **▶ Play on this phone** on the menu. The computer gives the clue and you set the dial. The clues are in `solo-clues.json`: left end, right end, clue, and where it belongs (0 to 100). They're our own picks, so change any you disagree with. The target is wider than on the TV. The screen is `Solo.jsx`.
+**On a phone, without a TV:** `/?game=wavelength&play=phone`, or **▶ Play on this phone** on the home screen. The computer gives the clue and you set the dial. The clues are in `solo-clues.json`: left end, right end, clue, and where it belongs (0 to 100). They're our own picks, so change any you disagree with. The target is wider than on the TV. The screen is `Solo.jsx`.
 
 A game where the whole family plays as one team. Each card has two ends (Cold ↔ Hot). The **hinter**
 sees a hidden target on the dial on their phone, says one clue out loud, and everyone else moves

@@ -1,6 +1,6 @@
 /* Word Ladder look: a treehouse at night. A plum sky, cream letter tiles, wooden rungs, and green
    for letters that are already right. */
-.ld-app, .phone.ld-phone, .menu-ladder {
+.ld-app, .phone.ld-phone {
   --ld-bg: #1a1030;
   --ld-panel: rgba(255, 255, 255, 0.07);
   --ld-tile: #fbeccb;
@@ -21,8 +21,6 @@
   min-height: 100vh;
 }
 .ld-app .topbar-title { color: var(--ld-warm); }
-.menu-ladder { background: linear-gradient(90deg, #a86f3a 0 10px, transparent 10px calc(100% - 10px), #a86f3a calc(100% - 10px)), linear-gradient(160deg, #4a2c7c, #1a1030); }
-.menu-ladder .menu-name { font-size: 2rem; color: var(--ld-tile); }
 
 /* ---- tiles */
 .ld-word { display: inline-flex; gap: calc(var(--t) * 0.1); --t: 2.6rem; }

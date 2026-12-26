@@ -1,6 +1,6 @@
 /* Bingo look: a bingo hall. Cream paper cards and ink daubs on a deep felt colour that changes
    with the card set. Each column of B-I-N-G-O keeps its own ball colour everywhere. */
-.bg-app, .bg-phone, .bg-card-wrap, .menu-bingo {
+.bg-app, .bg-phone, .bg-card-wrap {
   --bg-felt: #7a1c3b;
   --bg-deep: #3d0a1e;
   --bg-paper: #fff8e7;
@@ -18,8 +18,6 @@
 .bg-col-4 { --ball: #ee8a12; }
 .bg-app, .phone.bg-phone { background: radial-gradient(ellipse at 50% -10%, var(--bg-felt), var(--bg-deep) 75%); }
 .bg-app .topbar-title { color: var(--bg-gold); }
-.menu-bingo { background: radial-gradient(circle at 20% 0%, #b02a57, var(--bg-deep) 75%); }
-.menu-bingo .menu-name { color: var(--bg-paper); }
 .bg-emoji { font-style: normal; font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; line-height: 1.1; }
 /* a picture made of two or three emojis: as high as one, and no wider than its square (Windows draws them the widest) */
 .bg-emoji.of-2, .bg-emoji.of-3 { display: flex; align-items: center; justify-content: center; height: 1.1em; }

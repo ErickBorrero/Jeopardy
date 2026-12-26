@@ -7,7 +7,7 @@ Seekers go around with a laser and zap whatever looks odd.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=prophunt&play=phone`, or **▶ Play on this phone** on the menu. You against 2, 4 or 6
+**On a phone, without a TV:** `/?game=prophunt&play=phone`, or **▶ Play on this phone** on the home screen. You against 2, 4 or 6
 computer players: hide, seek, or take turns.
 
 Needs one phone per player (2 to 10 players; computer players can fill in). It's played in the same places as

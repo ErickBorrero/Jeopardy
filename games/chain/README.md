@@ -6,7 +6,7 @@ Link the words: take turns, or race your own chain against the clock.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=chain&play=phone`, or **▶ Play on this phone** on the menu. The Solo mode, against the clock.
+**On a phone, without a TV:** `/?game=chain&play=phone`, or **▶ Play on this phone** on the home screen. The Solo mode, against the clock.
 
 A chain is a ladder of words where each word joins the next: HOT → DOG → HOUSE → PARTY → ANIMAL. The top and bottom words are given; players work out the ones in between.
 

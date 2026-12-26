@@ -3,6 +3,8 @@
 	"sounds": {
 		"fanfare": "/sounds/jeopardy/crowd-cheer-and-applause.mp3",
 		"buzz": "/sounds/jeopardy/jeopardy-buzz.mp3",
-		"pop": "/sounds/jeopardy/fireworks-pop.mp3"
+		"pop": "/sounds/jeopardy/fireworks-pop.mp3",
+		"wheelTick": "",
+		"wheelStop": ""
 	}
 }

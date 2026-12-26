@@ -6,7 +6,7 @@ Hide your fleet on your phone, then watch the missiles fly in 3D on the TV.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=battleship&play=phone`, or **▶ Play on this phone** on the menu. You against
+**On a phone, without a TV:** `/?game=battleship&play=phone`, or **▶ Play on this phone** on the home screen. You against
 one, two or three computer captains (easy, normal or hard).
 
 Every player's ships are on their own phone and nowhere else. The TV shows every ocean in 3D, with the hits,

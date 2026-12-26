@@ -6,7 +6,7 @@ The classic TV game: teams of two, one gives clues, the other guesses, and the c
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=pyramid&play=phone`, or **▶ Play on this phone** on the menu. It's the
+**On a phone, without a TV:** `/?game=pyramid&play=phone`, or **▶ Play on this phone** on the home screen. It's the
 Winner's Circle with the computer as your clue-giver: it lists things, you type what they have in common.
 The screen is `Solo.jsx`, and `solo.js` decides whether a typed answer is close enough.
 

@@ -4,6 +4,7 @@ Optional custom sound files go here (mp3 / wav / ogg), one folder per game:
   millionaire/  -> listed in games/millionaire/config.json
   chain/        -> listed in games/chain/config.json
   wavelength/, codenames/, labyrinth/, wallflowers/, bingo/ -> listed in games/<game>/config.json (names in each folder's README.txt)
+  home/         -> the prize wheel on the home screen, listed in shared/config.json (names in its README.txt)
 
 The game ships with built-in synthesized sounds, so this folder can stay empty.
 To override a sound, drop a file here and point to it in games/jeopardy/config.json, e.g.

@@ -3,7 +3,7 @@
 // Nothing has a size or a place in here, so this adds up what the styles say: how far is a button from the bottom of the
 // screen, at least? The badge takes up 62.5 pixels there, with the edge around it that can be tapped too.
 import { readFileSync } from 'node:fs';
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PhoneEntry from '../shared/phones/PhoneEntry.jsx';
 import { openPage, show, until } from './play.jsx';
 
@@ -21,9 +21,11 @@ const badge = document.createElement('iframe');
 
 // What --badge is for this element: its own, or that of the nearest one around it.
 const room = (el) => getComputedStyle(el).getPropertyValue('--badge') || room(el.parentElement);
-// "max(1rem, env(safe-area-inset-bottom), var(--badge))" in pixels
+// "max(1rem, env(safe-area-inset-bottom), var(--badge))" in pixels. The home screen measures in dots of its drawing (--u):
+// a pixel on most phones, and less than that in a small window on a computer.
+let dot = 1;
 const pixels = (el, size) =>
-  Function(`return ${size.replaceAll('var(--badge)', () => room(el)).replace(/env\(.*?\)/g, 0).replaceAll('calc', '').replaceAll('max', 'Math.max').replaceAll('rem', ' * 16').replaceAll('px', '') || 0}`)();
+  Function(`return ${size.replaceAll('var(--badge)', () => room(el)).replaceAll('var(--u)', dot).replace(/env\(.*?\)/g, 0).replaceAll('calc', '').replaceAll('max', 'Math.max').replaceAll('rem', ' * 16').replaceAll('px', '') || 0}`)();
 const roomInside = (el) => {
   const { padding, paddingBottom } = getComputedStyle(el);
   const sides = padding.match(/(\((\(.*?\)|[^()])*\)|[^\s(])+/g) ?? [''];
@@ -110,4 +112,42 @@ it('Battleship: every captain, with and without a TV', async () => {
   await clear(root, 'Ready!');
   root.querySelector('.here').classList.remove('here'); // a phone that joined a TV has no page around the game
   await clear(root, 'Ready!');
+});
+
+describe('the home screen', () => {
+  const upright = (yes) => (window.matchMedia = (query) => ({ ...realMedia(query), matches: yes && query.includes('aspect-ratio') }));
+  const realMedia = window.matchMedia;
+  beforeEach(() => useStyles('shared/styles.css', 'shared/home/home.css'));
+  afterEach(() => {
+    badge.remove();
+    dot = 1;
+    window.matchMedia = realMedia;
+  });
+  const keepsRoom = (selector, under) => {
+    const el = document.querySelector(selector);
+    expect(under(el)).toBeLessThan(BADGE);
+    document.body.append(badge);
+    expect(under(el)).toBeGreaterThanOrEqual(BADGE);
+  };
+
+  it('on a phone: joining a TV, at the bottom of the closet', async () => {
+    upright(true);
+    await openPage('/');
+    keepsRoom('.hm-closet', roomInside);
+  });
+  it('on a phone: “Open it for the TV”, at the bottom of a game’s card', async () => {
+    upright(true);
+    await openPage('/#bingo');
+    keepsRoom('.hm-picked', roomInside);
+  });
+  it('on a phone: SPIN. The whole wheel gets smaller', async () => {
+    upright(true);
+    await openPage('/#wheel');
+    expect(getComputedStyle(document.querySelector('.hm-prize')).getPropertyValue('--u')).toContain('var(--screen) - var(--badge)');
+  });
+  it.each(['/#bingo', '/#wheel'])('on the computer, in a small window: “Play solo” (%s)', async (address) => {
+    dot = 0.5;
+    await openPage(address);
+    keepsRoom('.hm-about', (el) => pixels(el, getComputedStyle(el).bottom));
+  });
 });

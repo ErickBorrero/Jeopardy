@@ -1,6 +1,6 @@
 /* Pyramid look: a 1970s quiz show. Deep plum studio, warm gold light bulbs, and bronze boxes stacked up.
    The shared styles load after this file, so rules for shared classes (.btn, .setup) name both. */
-.py-app, .phone.py-phone, .menu-pyramid {
+.py-app, .phone.py-phone {
   --py-bg: #1d0a26;
   --py-plum: #3a1347;
   --py-gold: #ffc94d;
@@ -15,8 +15,6 @@
   background: radial-gradient(ellipse at 50% -10%, rgba(255, 159, 28, 0.35), transparent 55%), linear-gradient(var(--py-plum), var(--py-bg) 75%);
 }
 .py-app .topbar-title { color: var(--py-gold); letter-spacing: 0.25em; }
-.menu-pyramid { background: linear-gradient(160deg, #ffb52e 0%, #b8560f 34%, #4a1658 72%, #1d0a26 100%); }
-.menu-pyramid .menu-name { color: #fff1d6; letter-spacing: 0.12em; }
 
 /* ---- setup */
 .setup.py-setup { width: min(600px, 94vw); margin-top: 1.5rem; }

@@ -6,7 +6,7 @@ Climb the money ladder with lifelines, Fastest Finger and the hot seat.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=millionaire&play=phone`, or **▶ Play on this phone** on the menu. Straight into the hot seat, with any question set and all three lifelines (the studio audience votes, and the AI friend answers the phone).
+**On a phone, without a TV:** `/?game=millionaire&play=phone`, or **▶ Play on this phone** on the home screen. Straight into the hot seat, with any question set and all three lifelines (the studio audience votes, and the AI friend answers the phone).
 
 Players are people (or teams); each phone that joins with a name becomes a player.
 

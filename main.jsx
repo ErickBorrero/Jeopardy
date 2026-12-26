@@ -1,7 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import PhoneEntry from './shared/phones/PhoneEntry.jsx';
-import GameMenu from './shared/components/GameMenu.jsx';
 import { HERE } from './shared/play.js';
 import './shared/styles.css';
 
@@ -14,7 +13,7 @@ const params = new URLSearchParams(window.location.search);
 // &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo), &host=ladder (Word Ladder), &host=battleship (Battleship), &host=pyramid (Pyramid), &host=prophunt (Prop Hunt) or &host=1 (Family Feud).
 const room = params.get('room');
 // Right on a phone, without a TV: &play=phone (shared/play.js). Some games have their own screen for it (Solo.jsx).
-// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo, ?game=ladder, ?game=battleship, ?game=pyramid or ?game=prophunt. Without it, the menu is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo, ?game=ladder, ?game=battleship, ?game=pyramid or ?game=prophunt. Without it, the home screen is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
@@ -189,5 +188,5 @@ if (room !== null && params.get('host') === 'bingo') {
     );
   });
 } else {
-  root.render(<GameMenu />);
+  import('./shared/home/Home.jsx').then(({ default: Home }) => root.render(<Home />));
 }

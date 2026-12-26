@@ -1,4 +1,5 @@
-/* Styles every game shares: buttons, setup screens, phones, the menu. Each game's own are in its folder. */
+/* Styles every game shares: buttons, setup screens, phones. Each game's own are in its folder, and the home screen's in
+   home/. */
 :root {
   --blue: #0b1aa8;
   --blue-dark: #060d6b;
@@ -162,36 +163,7 @@ body:has(> iframe) #root > :is(.here, .phone) { padding-bottom: var(--badge); }
 /* Early-buzz penalty */
 .buzzer.penalty { background: #4a4f6a; color: #ff9f9f; font-size: clamp(1.6rem, 9vw, 2.8rem); animation: shake 0.3s; }
 
-/* Game menu (first screen) */
 a.btn { text-decoration: none; display: inline-block; }
-.setup.game-menu { width: min(1080px, 92vw); margin-top: 6vh; gap: 2rem; }
-.game-menu .logo { font-size: clamp(2.4rem, 8vw, 4.2rem); }
-.menu-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1.25rem; }
-.menu-game {
-  display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
-  color: var(--white); border: 3px solid rgba(255, 255, 255, 0.25);
-  transition: transform 0.12s, border-color 0.12s;
-}
-.menu-tv { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; padding: 2rem 1.25rem; color: inherit; text-decoration: none; }
-.menu-here { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.7rem 1rem; color: #fff; text-decoration: none; background: rgba(0, 0, 0, 0.45); border-top: 1px solid rgba(255, 255, 255, 0.25); }
-.menu-here:hover, .menu-here:focus-visible { background: rgba(0, 0, 0, 0.7); }
-.menu-here-phone { display: none; }
-.menu-game:hover, .menu-game:focus-within { transform: translateY(-4px) scale(1.02); border-color: var(--gold); }
-.menu-name { font-family: Impact, 'Arial Narrow Bold', sans-serif; font-size: 2.4rem; letter-spacing: 0.06em; color: var(--gold); text-shadow: 3px 3px 0 #000; }
-.menu-blurb { opacity: 0.85; }
-.menu-jeopardy { background: linear-gradient(160deg, #1426d8, #060d6b); }
-.menu-feud { background: linear-gradient(160deg, #ff8a00, #b33a00 55%, #4a1200); }
-.menu-feud .menu-name { color: #fff3c4; }
-/* Labyrinth's own styles load with the game (it brings the 3D engine), so its menu card is here. */
-.menu-labyrinth { background: linear-gradient(135deg, #2f6b2a 0%, #1d4423 52%, #565a4c 100%); }
-.menu-labyrinth .menu-name { color: #ffe39a; }
-.menu-wallflowers { background: repeating-linear-gradient(90deg, #c4573f 0 26px, #a9452f 26px 52px); }
-.menu-wallflowers .menu-name { color: #ffe9d6; font-size: 1.95rem; letter-spacing: 0.02em; }
-.menu-prophunt { background: repeating-linear-gradient(-45deg, #ff7420 0 16px, #fff6e0 16px 32px) top / 100% 11px no-repeat, linear-gradient(160deg, #57409f, #241b4a); }
-.menu-prophunt .menu-name { color: #fff6e0; text-shadow: 3px 3px 0 #c4480a; }
-
-.menu-battleship { background: linear-gradient(180deg, #6d8597 0%, #38566a 38%, #0d3048 40%, #051a2a 100%); }
-.menu-battleship .menu-name { color: #eaf6ff; }
 
 /* Who made the music, on the start screens of games whose songs need a credit */
 .music-credit { font-size: 0.85rem; line-height: 1.45; opacity: 0.75; overflow-wrap: anywhere; }
@@ -247,18 +219,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .howto-tips { text-align: left; background: rgba(255, 204, 51, 0.1); border-left: 4px solid var(--gold); border-radius: 8px; padding: 0.6rem 1rem; font-size: clamp(0.9rem, 1.5vw, 1.1rem); }
 .howto-tips ul { margin: 0.3rem 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.2rem; }
 .howto-go { align-self: center; font-size: clamp(1.05rem, 1.8vw, 1.35rem); padding: 0.75rem 1.8rem; }
-
-/* On a phone, the menu puts playing right there first. */
-@media (pointer: coarse) and (max-width: 900px) {
-  .setup.game-menu { margin-top: 1.5rem; gap: 1.2rem; }
-  .menu-games { gap: 0.9rem; }
-  .menu-tv { padding: 1.1rem 1rem 0.9rem; }
-  .menu-here { background: var(--gold); color: #1a1a1a; border-top: 0; padding: 0.75rem 1rem; }
-  .menu-here:hover, .menu-here:focus-visible { background: #ffdd66; }
-  .menu-here b { font-size: 1.15rem; }
-  .menu-here-phone { display: inline; }
-  .menu-here-solo { display: none; }
-}
 
 /* ---- Playing right on a phone (?play=phone): the start screen, and a slimmer top bar */
 .phone-start { flex: 1; width: min(460px, 100%); margin: 0 auto; padding: 1.4rem 1rem 2rem; display: flex; flex-direction: column; gap: 1rem; text-align: center; }

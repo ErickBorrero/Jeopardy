@@ -1,5 +1,5 @@
-// Playing right on a phone, without a TV: /?game=<name>&play=phone. The menu's "Play on this phone"
-// buttons open it. The whole game runs in this one browser, so nothing here connects to other phones.
+// Playing right on a phone, without a TV: /?game=<name>&play=phone. The home screen's "Play on this
+// phone" buttons open it. The whole game runs in this one browser, so nothing here connects to other phones.
 import { useEffect, useState } from 'react';
 
 export const HERE = new URLSearchParams(globalThis.location?.search ?? '').get('play') === 'phone';

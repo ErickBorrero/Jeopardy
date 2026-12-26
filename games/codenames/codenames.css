@@ -1,6 +1,6 @@
 /* Codenames look: a spy agency's briefing table. Charcoal stage, tan word cards, and bold red,
    blue and green agent cards when they're turned over. */
-.cn-app, .phone.cn-phone, .menu-codenames {
+.cn-app, .phone.cn-phone {
   --cn-bg: #15171c;
   --cn-panel: rgba(38, 42, 52, 0.9);
   --cn-card: #ead9b4;
@@ -20,8 +20,6 @@
   min-height: 100vh;
 }
 .cn-app .topbar-title { color: var(--cn-card); letter-spacing: 0.25em; }
-.menu-codenames { background: linear-gradient(135deg, #8e1b2b 0%, #2a2d36 48%, #2a2d36 52%, #14417f 100%); }
-.menu-codenames .menu-name { font-size: 2rem; color: var(--cn-card); letter-spacing: 0.06em; }
 
 :is(.cn-app, .cn-phone) span.red { color: #ff6b7d; }
 :is(.cn-app, .cn-phone) span.blue { color: #6aa8ff; }

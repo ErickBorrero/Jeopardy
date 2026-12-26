@@ -8,7 +8,7 @@ looking with a spray bottle.
 
 Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [main README](../../README.md).
 
-**On a phone, without a TV:** `/?game=wallflowers&play=phone`, or **▶ Play on this phone** on the menu. You against 2, 4 or 6 computer players: hide, seek, or take turns.
+**On a phone, without a TV:** `/?game=wallflowers&play=phone`, or **▶ Play on this phone** on the home screen. You against 2, 4 or 6 computer players: hide, seek, or take turns.
 
 Needs one phone per player (2 to 10 players; computer players can fill in). The game, its characters,
 places, artworks and sounds are our own, and everything is drawn in code, so there are no image files.

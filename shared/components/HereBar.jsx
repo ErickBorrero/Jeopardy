@@ -1,4 +1,4 @@
-// The slim top bar when a game is played right on a phone (?play=phone): back to the menu, sound,
+// The slim top bar when a game is played right on a phone (?play=phone): back to the home screen, sound,
 // the rules, and starting over. children: a game's own extra buttons.
 export default function HereBar({ title, playing = false, muted, onMute, onRules, onNew, children }) {
   return (

@@ -1,6 +1,7 @@
 // Sound engine shared by every game: mute, synthesized tones, and the sounds more than one game
-// uses (winner fanfare, fireworks pop, a phone buzzing in). Each game's own sounds are in its
-// folder's sounds.js. A file path in shared/config.json -> "sounds" overrides a shared sound.
+// uses (winner fanfare, fireworks pop, a phone buzzing in). The home screen's prize wheel has its two
+// here as well: a tick for every slice, and where it stops. Each game's own sounds are in its folder's
+// sounds.js. A file path in shared/config.json -> "sounds" overrides a shared sound.
 import config from './config.json';
 
 let ctx = null;
@@ -58,6 +59,14 @@ export const synth = {
     notes.forEach(([m, s, d]) => {
       tone({ midi: m, start: s, dur: d, type: 'square', gain: 0.1 });
       tone({ midi: m - 12, start: s, dur: d, type: 'triangle', gain: 0.15 });
+    });
+  },
+  wheelTick: () => tone({ freq: 1900, dur: 0.045, type: 'triangle', gain: 0.22, slideTo: 800 }),
+  wheelStop: () => {
+    const notes = [[67, 0, 0.14], [72, 0.13, 0.14], [76, 0.26, 0.14], [79, 0.39, 0.7]];
+    notes.forEach(([m, s, d]) => {
+      tone({ midi: m, start: s, dur: d, type: 'square', gain: 0.07 });
+      tone({ midi: m - 12, start: s, dur: d, type: 'triangle', gain: 0.16 });
     });
   },
 };

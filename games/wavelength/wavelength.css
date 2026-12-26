@@ -16,8 +16,6 @@
   min-height: 100vh;
 }
 .wl-app .topbar-title { color: var(--wl-teal); text-shadow: 0 0 12px rgba(46, 196, 182, 0.7); }
-.menu-wavelength { background: radial-gradient(circle at 80% 0%, #6a2c91, #24123f 60%), #160b29; }
-.menu-wavelength .menu-name { font-size: 2rem; color: var(--wl-teal, #2ec4b6); text-shadow: 0 0 16px rgba(46, 196, 182, 0.8), 3px 3px 0 #000; }
 
 /* ---- setup */
 .wl-setup { width: min(560px, 94vw); }
