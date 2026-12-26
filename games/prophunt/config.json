@@ -37,7 +37,7 @@
 		"loaded": "/sounds/prophunt/laser-loaded.mp3",
 		"hit": "/sounds/prophunt/zapped.mp3",
 		"found": "/sounds/prophunt/knocked-out.mp3",
-		"whistle": "",
+		"whistle": "/sounds/prophunt/whistle.mp3",
 		"hurry": "/sounds/prophunt/thirty-seconds-left.mp3",
 		"tick": "/sounds/prophunt/tick.mp3",
 		"hidersWin": "/sounds/prophunt/hiders-win.mp3",

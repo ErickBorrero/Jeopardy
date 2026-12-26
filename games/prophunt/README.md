@@ -172,8 +172,8 @@ Interface Sounds), Wyzowl's [SFX Kit](https://github.com/wyzowl/sfx-kit), and [F
 | `ready.mp3` | Kenney's "confirmation 002" |
 | `hunt-begins.mp3` | a trumpet call from Freesound, called "trumpet-2" in the npm package [game-sound-effects](https://www.npmjs.com/package/game-sound-effects) |
 
-`whistle` is the only one that's still built in. A whistle of your own is easy to make: record one, and every player's comes out a bit
-higher or lower.
+`whistle.mp3` isn't from there: it's our own pick, cut where it's silent. Wallflowers has the same one. For another whistle, put yours in
+its place. Every player's comes out a bit higher or lower.
 
 ## More things to be
 

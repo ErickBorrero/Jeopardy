@@ -130,6 +130,11 @@ where they're silent, and made quieter.
 **🎵 Music credits** at the bottom of the start screen shows `musicCredit` from `config.json`. When you swap a song, change its
 line there too. Without any lines, the credits are gone.
 
+### The sounds
+
+`whistle.mp3` is our own pick, cut where it's silent. Prop Hunt has the same one. For another whistle, put yours in its place. Every
+player's comes out a bit higher or lower. The other sounds are still the built-in ones.
+
 ## How big hiders are
 
 `SMALL` in `map.js` is a hider's size next to a seeker's (0.64). Change that one number and the rest follows: the gaps they
