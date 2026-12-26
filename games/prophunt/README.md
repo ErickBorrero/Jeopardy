@@ -33,8 +33,11 @@ Pick one in setup, or **A different place every round**.
   cauldron, a flying broom, a rocking horse, a garden gnome, a frog king, a glass slipper, a baby dragon.
 - **The school**, with 62: a giant pencil, a box of crayons, a bottle of glue, a skeleton, a volcano, a robot, a tuba, a drum, a lunchbox,
   a milk carton, a giant sandwich, a space hopper, a bookworm, an owl with a graduation hat, a sandcastle.
+- **The subway**, with 69: a train seat, a suitcase, a fire hydrant, a parking meter, a stack of donuts, a box of noodles, a giant
+  sock, an accordion, a cool rat, a bed made of a sardine tin, a matchbox, a pigeon with a cap, an alligator from the sewer, the
+  station cat, a button that says do not press.
 
-Everything that's loose is somewhere else every round: about 75 to 110 things, shuffled by the TV and the same on every phone. So
+Everything that's loose is somewhere else every round: about 75 to 120 things, shuffled by the TV and the same on every phone. So
 it's no use knowing where the chairs were last time. Big furniture, like beds and bookcases, stays where it is, and nobody can turn
 into it. The fridge and the toilet don't move either, but those you can be.
 

@@ -1,6 +1,6 @@
 # Wallflowers
 
-Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, a castle, a school, at the fair or the zoo.
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, a castle, a school, a subway station, at the fair or the zoo.
 Hiders paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
 looking with a spray bottle.
 
@@ -32,6 +32,9 @@ Pick one in setup, or **A different place every round**.
   with a giant chessboard, a rose garden, a kitchen, a gate with guards who never laugh, a treasury, and a cave where a dragon sleeps on its gold.
 - **The school:** a hallway full of lockers, a classroom, an art room with paint running down the walls, a music room, a science lab, a
   library with a tree to read under, a cafeteria, a gym with a climbing wall, the principal's office, and a playground with the school bus.
+- **The subway:** a street corner in the big city, a ticket hall, a café, a passage where an octopus plays the music, a platform with a
+  new and an old train to walk through, a tunnel, a workshop where a train is asleep, a control room, the lost and found, and the
+  secret disco of the rats who live down there.
 
 ## How a round goes
 

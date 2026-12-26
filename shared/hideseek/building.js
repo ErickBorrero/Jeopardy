@@ -14,7 +14,8 @@ const seeThrough = { solid: false };
 //   busy   everybody walks through it, so computer players don't hide there
 // links: [[one, other, [[from, to, height]…], more]], for rooms next to each other. The gaps are doorways in the wall
 //   between them, 2.1 m high unless they say otherwise. Rooms that aren't in the list have a wall without a door.
-//   more: { high, look, trim } for a wall that's lower or looks different from both sides, like a fence between two gardens
+//   more: { high, look, trim } for a wall that's lower or looks different from both sides, like a fence between two gardens.
+//   from: { room: look } is only for the side you see from that room, like the outside of a train from the platform
 // height: of the walls and ceilings. out: what the outside looks like, for the TV's look from above.
 export function building(rooms, links, { height: H, out = '#d8cdb8' }) {
   const m = builder();
@@ -25,7 +26,7 @@ export function building(rooms, links, { height: H, out = '#d8cdb8' }) {
   rooms.forEach((r) => r.ceiling && box((r.x0 + r.x1) / 2, H, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.05, r.z1 - r.z0, r.ceiling, { solid: false, skip: [0, 1, 2, 4, 5] }));
 
   // What you see of the wall between them, standing in r.
-  const seen = (r, other) => (r.open && other?.front) || r.wall;
+  const seen = (r, other, more) => more.from?.[r?.id] ?? more.look ?? (r ? (r.open && other?.front) || r.wall : out);
   const trimOf = (a, b) => (a?.open && (!b || b.open) ? null : ((a?.open ? b : a)?.trim ?? '#f7f1e3'));
   // Every side of every room: [along, where, from, to, its rooms on the side of the smaller and of the larger numbers]
   const borders = [];
@@ -41,7 +42,7 @@ export function building(rooms, links, { height: H, out = '#d8cdb8' }) {
   });
   borders.forEach(([along, pos, from, to, a, b]) => {
     const [, , gaps = [], more = {}] = links.find(([one, other]) => (one === a?.id && other === b?.id) || (one === b?.id && other === a?.id)) ?? [];
-    const [left, right] = [more.look ?? (a ? seen(a, b) : out), more.look ?? (b ? seen(b, a) : out)];
+    const [left, right] = [seen(a, b, more), seen(b, a, more)];
     const trim = more.trim === undefined ? trimOf(a, b) : more.trim;
     wall(along, pos, from, to, more.high ?? H, left, right, gaps, trim, more.top ?? '#ffffff');
     gaps.forEach(([s, e]) => doors.push({ x: along === 'x' ? (s + e) / 2 : pos, z: along === 'x' ? pos : (s + e) / 2, rooms: [a.id, b.id] }));
