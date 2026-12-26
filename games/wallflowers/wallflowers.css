@@ -10,6 +10,8 @@
 .wf-setup h2 { margin: 0.6rem 0 0; font-size: 1.15rem; }
 .wf-logo { font-family: var(--wf-round); font-weight: 800; text-transform: none; font-size: clamp(2.6rem, 9vw, 5rem); letter-spacing: 0.01em; color: var(--wf-cream); text-shadow: 0 4px 0 #c4573f; }
 .wf-tagline { margin: -0.3rem 0 0; font-weight: 700; color: var(--wf-coral); }
+/* The longest name of all the games. An iPhone writes it in Helvetica, and it still has to fit. */
+.wf-app .phone-start-title { font-size: clamp(2rem, 10.5vw, 3rem); }
 .wf-options { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.4rem; }
 .wf-option { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-weight: 600; text-align: left; }
 .wf-option select { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; max-width: 62%; }

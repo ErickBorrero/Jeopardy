@@ -85,6 +85,7 @@ What they check (`tests/`):
 | `home.test.jsx` | Every game in `games/` has its own picture, a box in the closet and a slice on the prize wheel, on the TV and on a phone, and its name can be read everywhere. The wheel stops at the game it says, and every game has the same chance |
 | `games-open.test.jsx` | The home screen and all the games open, on the TV and right on a phone. Their QR codes open the site they're on, so phones that join the test version don't end up on the live one |
 | `how-to-play.test.js` | On a small phone, the steps of "How to play" stay inside their box |
+| `phone-titles.test.jsx` | The name of every game fits on a phone when you play right on it, also on an iPhone, which has other lettering (WALLFLOWERS was wider than the screen, and the page slid sideways) |
 | `netlify-badge.test.jsx` | On a phone, the buttons at the bottom of the screen stay clear of Netlify's badge (it was in front of Wallflowers' Pose, Paint and Done painting). The home screen's do that on the TV too |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |

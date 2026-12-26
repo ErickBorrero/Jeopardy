@@ -41,5 +41,5 @@ For Prop Hunt, where about 90 things are shuffled every round:
   where somebody could get stuck behind it.
 - `more` adds up to about 35 on average.
 
-For the TV and the phones: up to about 1,700 parts, and no more than about 120,000 triangles. Balls cost the most, so tiny ones like
-light bulbs get `sides: 6`. Scenery behind the walls gets `far: true`, so nobody can bump into it and it doesn't cost shadows.
+For the TV and the phones: up to about 2,000 parts and 250 patterns, and no more than about 120,000 triangles. Balls cost the most, so
+tiny ones like light bulbs get `sides: 6`. Scenery behind the walls gets `far: true`, so nobody can bump into it and it doesn't cost shadows.
