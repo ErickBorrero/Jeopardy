@@ -129,15 +129,13 @@ could disappear inside a piece of furniture.
 | `WallflowersApp.jsx` | the TV screens and running the round |
 | `Phone.jsx` | the players' phones |
 | `Remote.jsx` | the host remote |
-| `game.js` | the rules (no screens) |
-| `maps/house.js` | the house: rooms, furniture, cameras |
-| `maps/museum.js` | the museum: rooms, exhibits, cameras |
-| `maps/index.js` | the list of places. Add another map here |
-| `map.js` | building blocks for maps, how big everybody is, walls and walking |
-| `textures.js` | wallpapers, floors, pictures |
+| `game.js` | the rules (no screens): the ones of hide and seek, with the numbers from `config.json` |
 | `world.js` | the 3D scene, picking colors and the paint helper |
-| `bud.js` | the characters: body, poses, paint |
 | `bots.js` | computer players |
-| `actor.js` | packing positions small for sending, and showing everybody smoothly where they are |
-| `sounds.js` | built-in sounds, playing your own files, and the music |
+| `actor.js` | packing positions small for sending |
+| `sounds.js` | built-in sounds |
 | `config.json` | times, speeds, points, sounds, music credits |
+
+What [Prop Hunt](../prophunt/README.md) uses too is in `shared/hideseek/`: the two places (`house.js` and `museum.js`: rooms, furniture,
+cameras; add another one to `index.js`), wallpapers and pictures (`textures.js`), how big everybody is, walls and walking (`map.js`), and
+the characters with their poses and paint (`bud.js`). A change there changes both games. Playing sound files and music is in `shared/soundbox.js`.

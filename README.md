@@ -14,6 +14,7 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 | [Codenames](games/codenames/README.md) | `/?game=codenames` | **Codenames** |
 | [Labyrinth](games/labyrinth/README.md) | `/?game=labyrinth` | none |
 | [Wallflowers](games/wallflowers/README.md) | `/?game=wallflowers` | none |
+| [Prop Hunt](games/prophunt/README.md) | `/?game=prophunt` | none |
 | [Bingo](games/bingo/README.md) | `/?game=bingo` | none |
 | [Word Ladder](games/ladder/README.md) | `/?game=ladder` | **Word Ladder** |
 | [Battleship](games/battleship/README.md) | `/?game=battleship` | none |
@@ -73,12 +74,16 @@ What they check (`tests/`):
 | `wallflowers.test.js` | Wallflowers' rules and both its places: every room can be reached, nobody runs through a wall, and no hider can disappear inside something. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |
 | `wallflowers-spray.test.jsx` | An empty spray bottle in Wallflowers is silent, however fast somebody taps and however slow the Wi-Fi is, and it fills up on time |
-| `wallflowers-music.test.jsx` | Whole games of Wallflowers, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
+| `prophunt.test.js` | Prop Hunt's rules and both its places. However the things are shuffled, nothing sticks into anything else, doorways stay free and every room can be reached. A hider who stops walking is put down neatly, and nobody can turn into something on the other side of a wall. Computer hiders and seekers find their way |
+| `prophunt-play.test.jsx` | A whole game of Prop Hunt with four phones: hiding, zaps, running away, votes and a winner. A hider can only turn into what's really there, and has to wait before changing again. The blaster takes 5 seconds to load after a hit and 8 after a miss, also when the Wi-Fi is slow |
+| `hideseek.test.js` | In Wallflowers and Prop Hunt, nothing is in front of the camera that shows the hiding spots at the end, and there's always a way to walk to a spot |
+| `hideseek-music.test.jsx` | Whole games of Wallflowers and Prop Hunt, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
+| `soundbox.test.js` | What plays the sounds and songs of those two: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
 | `games-open.test.jsx` | The menu and all the games open, on the TV and right on a phone. Their QR codes open the site they're on, so phones that join the test version don't end up on the live one |
 | `netlify-badge.test.jsx` | On a phone, the buttons at the bottom of the screen stay clear of Netlify's badge (it was in front of Wallflowers' Pose, Paint and Done painting) |
 | `no-3d.test.jsx` | The 3D games cope with a browser that won't draw 3D, or whose graphics crash halfway (Chrome did that on the laptop). Battleship goes on on a flat board, and the others say how to get 3D back. Old games hand their graphics memory back. On a big TV they don't draw more than they need to |
 | `sharpness.test.js` | A 3D game draws at most Full HD on the TV. On a computer that can't keep up, the picture gets softer within seconds, and it stays sharp when that wouldn't help |
-| `lag.test.jsx` | On the TV, people in Labyrinth and Wallflowers walk smoothly, also when their messages come in unevenly over a busy Wi-Fi. The 📱 panel tells whose phone is slow |
+| `lag.test.jsx` | On the TV, people in Labyrinth, Wallflowers and Prop Hunt walk smoothly, also when their messages come in unevenly over a busy Wi-Fi. The 📱 panel tells whose phone is slow |
 | `cant-reach.test.jsx` | A phone that can't reach the TV says what to do about it after a few seconds, in both languages. The browser and the phone it's on decide what |
 | `relay.test.js` | Both ways to set up a relay work, nobody waits for one that doesn't answer, and the 📱 panel tells whether it works |
 
@@ -169,7 +174,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 - An empty name (`""`) uses the built-in sound. Music without a file is silent.
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
 - Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingle on Chain Reaction's start screen, play once.
-- Word Ladder and Wallflowers can have a list of songs that take turns, so they have a player of their own in their `sounds.js`.
+- Word Ladder, Wallflowers and Prop Hunt can have a list of songs that take turns. Word Ladder has a player of its own for that in its `sounds.js`; the other two share `shared/soundbox.js`.
 - The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`.
 
 ## How the repo is laid out
@@ -182,6 +187,7 @@ shared/                 what the games have in common
   styles.css            buttons, setup screens, phones, the menu
   sheet.js, csv.js      reading the Google Sheet
   sounds.js             mute, built-in tones, shared sounds
+  soundbox.js           a game's own sounds and music, from the slots in its config (Wallflowers and Prop Hunt)
   time.js, format.js    clocks and money
   cards.js              the next cards: new ones first, and later the ones from longest ago (Codenames and Wavelength)
   match.js              is a typed answer right? (solo Jeopardy and Family Feud), and is it the same player?
@@ -191,6 +197,14 @@ shared/                 what the games have in common
   painted.js            for the 3D games: textures that survive a graphics crash
   sharpness.js          for the 3D games: how sharp to draw, so the TV computer or phone can keep up
   depth.js              for the 3D games: no work on walls that are hidden behind other ones (TV only)
+  hideseek/             what Wallflowers and Prop Hunt have in common
+    house.js, museum.js   the two places, and everything that's loose in them. index.js is the list of places
+    things.js             drawing chairs, plants, traffic cones and all the other loose things
+    map.js, paths.js      building blocks for places, walls and walking, and how the computer finds its way
+    bud.js                the characters
+    stage.js              the 3D scene and its cameras, with textures.js for the wallpapers and pictures
+    rules.js              rounds, seekers, points, whistles, votes
+    moves.js, Stick.jsx, whistle.js   smooth moves, the thumb stick, and the built-in whistle
   components/           menu, phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
     host.js             the TV's side
@@ -217,5 +231,5 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
    Also add it to the checks: `tests/games-open.test.jsx`, a test of a whole game, and a rule for its sheet tab in `tests/sheet-rules.js`.
 8. Let it be played solo, right on a phone (`HERE` from `shared/play.js` is true). Give its menu card a `phone` line, show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then one of:
    - the TV screen, if it fits a phone (Word Ladder, Millionaire)
-   - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Bingo, Chain Reaction, Battleship)
+   - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Prop Hunt, Bingo, Chain Reaction, Battleship)
    - a separate `Solo.jsx` built with `SoloGame.jsx`, when playing alone needs its own rules (Jeopardy, Family Feud, Wavelength, Codenames, Pyramid)
