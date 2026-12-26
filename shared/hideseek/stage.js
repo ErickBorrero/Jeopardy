@@ -321,6 +321,7 @@ function nameTag(name, color) {
 // near: how far along that is, 0 to 1. far, close: how many meters off to start and to end. mid: how high up its middle is.
 // up: how steeply to look down on it.
 const SWAY = 0.22;
+const LOOKS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]; // close enough together to notice the back of a chair
 export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28 }) {
   const cx = a.x;
   const cy = a.y + mid;
@@ -334,7 +335,7 @@ export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28 }) {
     // Straight in front first, then further and further around.
     const off = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 8;
     const ang = a.yaw + off;
-    const room = Math.min(...[-1, -0.5, 0, 0.5, 1].map((k) => roomAt(ang + k * SWAY)));
+    const room = Math.min(...LOOKS.map((k) => roomAt(ang + k * SWAY)));
     const score = room - Math.abs(off) * 0.25;
     if (!best || score > best.score) best = { score, ang, room };
   }

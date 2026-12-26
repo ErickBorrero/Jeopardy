@@ -111,6 +111,9 @@ export function spotFor(map, kind, others, rand = Math.random) {
       const side = dir % 2 ? between(r.z0 + thing.w / 2 + 0.12, r.z1 - thing.w / 2 - 0.12) : between(r.x0 + thing.w / 2 + 0.12, r.x1 - thing.w / 2 - 0.12);
       const [x, z] = [[side, r.z0 + back], [r.x1 - back, side], [side, r.z1 - back], [r.x0 + back, side]][dir];
       t = { kind, x, y: 0, z, turn: -dir * 2 * EIGHTH };
+      // Not in front of a wide opening: there has to be a wall behind all of it.
+      const [bx, bz] = ahead(t.turn);
+      if (![-0.5, 0.5].every((k) => rayBoxes(map.walls, [x - bz * thing.w * k, 1, z + bx * thing.w * k], [bx, 0, bz], back + 0.1))) continue;
     } else {
       t = { kind, x: between(r.x0 + 0.5, r.x1 - 0.5), y: 0, z: between(r.z0 + 0.5, r.z1 - 0.5), turn: anyTurn };
       // Mostly with some floor around it. Now and then right next to something.
@@ -180,12 +183,14 @@ export function settle(place, a, thing, { reach = 0.6, turn = a.turn } = {}) {
   const [c, s] = [Math.cos(turn), Math.sin(turn)];
   const [hw, hd] = [thing.w / 2, thing.d / 2];
   const p = { x: a.x, z: a.z };
-  if (a.y > 0.3) {
-    const under = place.solid.find((b) => Math.abs(b[4] - a.y) < 0.02 && a.x > b[0] - 0.1 && a.x < b[3] + 0.1 && a.z > b[2] - 0.1 && a.z < b[5] + 0.1);
+  const under = a.y > 0.3 && place.solid.find((b) => Math.abs(b[4] - a.y) < 0.02 && a.x > b[0] - 0.1 && a.x < b[3] + 0.1 && a.z > b[2] - 0.1 && a.z < b[5] + 0.1);
+  // The nearest spot where nothing hangs over the edge of the table.
+  const onTop = () => {
     const [w, d] = thing.round ? [hw, hw] : [hw * Math.abs(c) + hd * Math.abs(s), hw * Math.abs(s) + hd * Math.abs(c)];
     const inside = (v, from, to, half) => (to - from > half * 2 ? Math.max(from + half, Math.min(to - half, v)) : v);
-    if (under) Object.assign(p, { x: inside(p.x, under[0], under[3], w), z: inside(p.z, under[2], under[5], d) });
-  }
+    return { x: inside(p.x, under[0], under[3], w), z: inside(p.z, under[2], under[5], d) };
+  };
+  if (under) Object.assign(p, onTop());
   const near = place.solid.filter((b) => b[1] < a.y + thing.h - 0.03 && b[4] > a.y + 0.03 && b[0] < a.x + 3 && b[3] > a.x - 3 && b[2] < a.z + 3 && b[5] > a.z - 3);
   // The smallest push that gets it out of box b: [x, z, how far], or null.
   const push = (b) => {
@@ -212,7 +217,10 @@ export function settle(place, a, thing, { reach = 0.6, turn = a.turn } = {}) {
       const by = push(b);
       if (by && (!worst || by[2] > worst[2])) worst = by;
     });
-    if (!worst) return Math.hypot(p.x - a.x, p.z - a.z) <= reach ? p : null;
+    if (!worst) {
+      const off = under ? Math.hypot(p.x - onTop().x, p.z - onTop().z) : 0; // pushed over the edge by what's on there
+      return off < 0.02 && Math.hypot(p.x - a.x, p.z - a.z) <= reach ? p : null;
+    }
     p.x += worst[0] * (worst[2] + 0.002);
     p.z += worst[1] * (worst[2] + 0.002);
   }
