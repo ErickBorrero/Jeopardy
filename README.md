@@ -71,12 +71,13 @@ What they check (`tests/`):
 | `pyramid.test.js` | Pyramid's rules, clock and undo work, and only the clue-giver's phone gets the words |
 | `codenames.test.jsx` | Codenames' rules: clues, guesses, the clock, co-op, and every way a game can end. Only the spymasters' phones get the key. When you play alone, the computer always has a clean clue. After Play again the team that lost goes first (it was the same team every time), you hear it when time runs out, and words from the last games don't come right back |
 | `wavelength.test.jsx` | Wavelength's rules: the points, the family dial, bonus cards, the clock and the family best. Only the hinter's phone gets the target before the reveal, and cards from the last game don't come right back |
-| `wallflowers.test.js` | Wallflowers' rules and both its places: every room can be reached, nobody runs through a wall, and no hider can disappear inside something. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
+| `wallflowers.test.js` | Wallflowers' rules. The paint helper copies what's behind you without squares, and the colors arrive on the TV and the other phones as they were |
 | `wallflowers-phone.test.jsx` | A hider under a table can see themselves on their phone |
 | `wallflowers-spray.test.jsx` | An empty spray bottle in Wallflowers is silent, however fast somebody taps and however slow the Wi-Fi is, and it fills up on time |
-| `prophunt.test.js` | Prop Hunt's rules and both its places. However the things are shuffled, nothing sticks into anything else, doorways stay free and every room can be reached. A hider who stops walking is put down neatly, and nobody can turn into something on the other side of a wall. Computer hiders and seekers find their way |
+| `prophunt.test.js` | Prop Hunt's rules: who can zap whom and when, points, whistles, and how long changing takes |
 | `prophunt-play.test.jsx` | A whole game of Prop Hunt with four phones: hiding, zaps, running away, votes and a winner. A hider can only turn into what's really there, and has to wait before changing again. The blaster takes as long to load after a hit and after a miss as setup says, also when the Wi-Fi is slow |
-| `hideseek.test.js` | In Wallflowers and Prop Hunt, nothing is in front of the camera that shows the hiding spots at the end, and there's always a way to walk to a spot |
+| `places/` | Every place of Wallflowers and Prop Hunt, in a file of its own. Every room can be reached, nobody runs through a wall, and no hider can disappear inside something. However the things are shuffled, nothing sticks into anything else, doorways stay free and every room can be reached. A hider who stops walking is put down neatly, and nobody can turn into something on the other side of a wall. Computer hiders and seekers find their way. Nothing is in front of the camera that shows the hiding spots at the end |
+| `hideseek.test.js` | Every place of those two games has its checks, and there's always a way to walk to a spot |
 | `first-seekers.test.jsx` | In Wallflowers and Prop Hunt, whoever the host picks on the TV or on their phone seeks first, also after Play again, and then everybody else gets a turn |
 | `hideseek-music.test.jsx` | Whole games of Wallflowers and Prop Hunt, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
 | `soundbox.test.js` | What plays the sounds and songs of those two: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
@@ -202,7 +203,9 @@ shared/                 what the games have in common
   sharpness.js          for the 3D games: how sharp to draw, so the TV computer or phone can keep up
   depth.js              for the 3D games: no work on walls that are hidden behind other ones (TV only)
   hideseek/             what Wallflowers and Prop Hunt have in common
-    house.js, museum.js   the two places, and everything that's loose in them. index.js is the list of places
+    README.md             how a place is made, and what it has to do to pass its checks
+    house.js, museum.js, winter.js, prison.js   the places, and everything that's loose in them. index.js lists them
+    building.js, parts.js floors, walls and doorways from a list of rooms, and turning and measuring what's drawn
     things.js             drawing chairs, plants, traffic cones and all the other loose things
     map.js, paths.js      building blocks for places, walls and walking, and how the computer finds its way
     bud.js                the characters

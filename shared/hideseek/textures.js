@@ -1,12 +1,13 @@
-// Every pattern in the house, drawn in code (no image files). They're the same on every device, so
-// a color picked on one phone matches what the others see. Shapes are big and flat on purpose:
-// you should be able to copy them with a brush.
-const N = 256;
+// Every pattern, drawn in code (no image files). They're the same on every device, so a color picked on one phone
+// matches what the others see. Shapes are big and flat on purpose: you should be able to copy them with a brush.
+// Here are the ones of the house and the museum. Newer places bring their own: see addPatterns.
+export const N = 256; // pixels across
 
 // Meters per repeat (patterns marked "fit" in the map stretch over the whole side instead).
 export const SCALE = { plain: 1, gingham: 0.8, checker: 1.2, stripes: 0.8, wide: 1.2, dots: 0.9, leaves: 1.5, brick: 1, tiles: 0.7, smalltiles: 0.7, boards: 1.6, wood: 1.2, zigzag: 1.1, hills: 2.8, foam: 1.6, wicker: 0.4, bush: 0.5, curtain: 0.6, runner: 1, marble: 1.6, terrazzo: 1.6, parquet: 1.2, damask: 1.2, waves: 1.6, sandstone: 1.4, sand: 1.4, stars: 2.4, splatter: 2.4, grid: 1.2 };
 
-function mulberry(a) {
+// The same random numbers every time: dice(7) makes a function like Math.random().
+export function dice(a) {
   return () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -15,24 +16,24 @@ function mulberry(a) {
   };
 }
 
-const fill = (g, c, x = 0, y = 0, w = N, h = N) => {
+export const fill = (g, c, x = 0, y = 0, w = N, h = N) => {
   g.fillStyle = c;
   g.fillRect(x, y, w, h);
 };
-const disc = (g, c, x, y, r, ry = r, rot = 0) => {
+export const disc = (g, c, x, y, r, ry = r, rot = 0) => {
   g.fillStyle = c;
   g.beginPath();
   g.ellipse(x, y, r, ry, rot, 0, 7);
   g.fill();
 };
-const poly = (g, c, pts) => {
+export const poly = (g, c, pts) => {
   g.fillStyle = c;
   g.beginPath();
   pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.fill();
 };
 // Draw it again on the far sides, so the pattern repeats without a seam.
-const wrap = (g, draw) => {
+export const wrap = (g, draw) => {
   [-N, 0, N].forEach((dx) =>
     [-N, 0, N].forEach((dy) => {
       g.save();
@@ -42,8 +43,61 @@ const wrap = (g, draw) => {
     })
   );
 };
+// The same, but only to the left and the right: for a landscape that goes from the floor to the ceiling once.
+export const across = (g, draw) => {
+  [-N, 0, N].forEach((dx) => {
+    g.save();
+    g.translate(dx, 0);
+    draw();
+    g.restore();
+  });
+};
+// A wall of bricks or blocks, four rows of two. joint: the color in between. colors: they take turns, more or less.
+export const bricks = (joint, colors, seed = 1, gap = 3) => (g) => {
+  const r = dice(seed);
+  fill(g, joint);
+  for (let row = 0; row < 4; row++)
+    for (let k = 0; k < 2; k++) {
+      const c = colors[Math.floor(r() * colors.length)];
+      [0, -N].forEach((dx) => fill(g, c, dx + k * 128 + (row % 2) * 64 + gap, row * 64 + gap, 128 - gap * 2, 64 - gap * 2));
+    }
+};
+// Two colors taking turns, like a chessboard. each(x, y, dark): draws something extra in the middle of a square.
+export const checks = (light, dark, n = 2, each = null) => (g) => {
+  const s = N / n;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      fill(g, (x + y) % 2 ? light : dark, x * s, y * s, s, s);
+      each?.(g, (x + 0.5) * s, (y + 0.5) * s, !((x + y) % 2));
+    }
+};
+// Slanted stripes. bands: [[how wide, color]…], together 256 wide.
+export const slanted = (bands) => (g) => {
+  for (let turn = -1; turn < 2; turn++) {
+    let at = turn * N;
+    bands.forEach(([w, c]) => {
+      poly(g, c, [[at, 0], [at + w + 0.7, 0], [at + w + 0.7 - N, N], [at - N, N]]);
+      at += w;
+    });
+  }
+};
+// Letters out of little squares, so a sign looks the same on every device too. Every letter is five rows of three squares
+// from top to bottom, or of five squares when a row is written with letters: 7 is ###, 5 is #.#, h is #...#.
+const FONT = { A: '25755', B: '65656', C: '74447', D: '65556', E: '74647', F: '74644', G: '74557', H: '55755', I: '72227', J: '11157', K: '55655', L: '44447', M: 'hrlhh', N: 'hpljh', O: '75557', P: '75744', Q: '75571', R: '75655', S: '74717', T: '72222', U: '55557', V: '55552', W: 'hhlrh', X: '55255', Y: '55222', Z: '71247', 0: '75557', 1: '26227', 2: '71747', 3: '71317', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717', '!': '22202', '-': '00700', '.': '00002' };
+// Writes text (capitals and numbers) so that it just fits into this box.
+export const word = (g, text, c, x, y, w, h) => {
+  const letters = [...text].map((l) => ({ rows: [...(FONT[l] ?? '00000')].map((v) => parseInt(v, 32)), wide: /[a-z]/.test(FONT[l]) ? 5 : 3 }));
+  const [sx, sy] = [w / (letters.reduce((n, l) => n + l.wide + 1, 0) - 1), h / 5];
+  let at = x;
+  letters.forEach(({ rows, wide }) => {
+    rows.forEach((row, j) => {
+      for (let i = 0; i < wide; i++) if ((row >> (wide - 1 - i)) & 1) fill(g, c, at + i * sx, y + j * sy, sx + 0.5, sy + 0.5);
+    });
+    at += (wide + 1) * sx;
+  });
+};
 const books = (g, seed) => {
-  const r = mulberry(seed);
+  const r = dice(seed);
   fill(g, '#3b2417');
   const colors = ['#8c2f39', '#2f4b7c', '#2f6b45', '#c9a227', '#d9694a', '#5b4b8a', '#efe3cc', '#2f8f8b'];
   let x = 4;
@@ -59,7 +113,7 @@ const books = (g, seed) => {
     x += w + 1;
   }
 };
-const cloud = (g, x, y, s) => {
+export const cloud = (g, x, y, s) => {
   disc(g, '#ffffff', x, y, 24 * s, 17 * s);
   disc(g, '#ffffff', x + 20 * s, y + 6 * s, 20 * s, 12 * s);
   disc(g, '#ffffff', x - 20 * s, y + 7 * s, 18 * s, 11 * s);
@@ -67,6 +121,33 @@ const cloud = (g, x, y, s) => {
 
 const DRAW = {
   plain: (g) => fill(g, '#ffffff'),
+  // The end of a log
+  treerings: (g) => {
+    fill(g, '#7a5230');
+    ['#e6bd84', '#c99355', '#e6bd84', '#c99355', '#e6bd84', '#b07a42'].forEach((c, i) => disc(g, c, 128, 128, 112 - i * 20));
+  },
+  tire: (g) => {
+    fill(g, '#33363f');
+    disc(g, '#444854', 128, 128, 104);
+    disc(g, '#33363f', 128, 128, 88);
+    disc(g, '#1f2127', 128, 128, 62);
+  },
+  fan: (g) => {
+    fill(g, '#dfe7ec');
+    for (let k = 0; k < 3; k++) disc(g, '#7fa8bf', 128 + Math.cos(k * 2.094 - 0.6) * 62, 128 + Math.sin(k * 2.094 - 0.6) * 62, 58, 30, k * 2.094 - 0.3);
+    disc(g, '#3f5468', 128, 128, 22);
+  },
+  straw: (g) => {
+    const r = dice(5);
+    fill(g, '#e8bf5a');
+    for (let i = 0; i < 90; i++) {
+      g.save();
+      g.translate(r() * N, r() * N);
+      g.rotate((r() - 0.5) * 0.9);
+      fill(g, ['#f6d983', '#d29f3c', '#fbe7a8', '#c08c30'][i % 4], -22, -2.5, 44, 5);
+      g.restore();
+    }
+  },
   gingham: (g) => {
     fill(g, '#fff3c9');
     fill(g, '#ffdf86', 0, 0, 128, 256);
@@ -95,7 +176,7 @@ const DRAW = {
   },
   leaves: (g) => {
     fill(g, '#cfe8d5');
-    const r = mulberry(11);
+    const r = dice(11);
     const c = ['#3b8c6e', '#7bbf8e', '#2c6b5a', '#f2b5a0'];
     [[50, 60], [178, 40], [110, 150], [220, 170], [36, 214], [150, 236]].forEach(([x, y], i) => {
       const rot = r() * 6;
@@ -112,7 +193,7 @@ const DRAW = {
   },
   brick: (g) => {
     fill(g, '#e9d8c4');
-    const r = mulberry(5);
+    const r = dice(5);
     const c = ['#b9573f', '#c9684c', '#a94c37', '#c25f45'];
     for (let row = 0; row < 8; row++)
       for (let k = -1; k < 3; k++) {
@@ -132,7 +213,7 @@ const DRAW = {
   },
   boards: (g) => {
     fill(g, '#ffffff');
-    const r = mulberry(3);
+    const r = dice(3);
     for (let i = 0; i < 6; i++) {
       const y = (i * N) / 6;
       const s = Math.floor(225 + r() * 30);
@@ -172,7 +253,7 @@ const DRAW = {
   },
   bush: (g) => {
     fill(g, '#3c8d4a');
-    const r = mulberry(21);
+    const r = dice(21);
     for (let i = 0; i < 26; i++) {
       const [x, y, rot, c] = [r() * N, r() * N, r() * 6, r() < 0.5 ? '#2c6e3a' : '#62b25f'];
       wrap(g, () => disc(g, c, x, y, 26, 11, rot));
@@ -291,7 +372,7 @@ const DRAW = {
   },
 };
 // ---- the museum: floors, walls and a collection of our own
-const bud = (g, x, y, s, skin, dark) => {
+export const bud = (g, x, y, s, skin, dark) => {
   disc(g, skin, x, y, 44 * s, 60 * s);
   disc(g, skin, x - 16 * s, y - 70 * s, 11 * s, 24 * s, -0.6);
   disc(g, skin, x + 16 * s, y - 70 * s, 11 * s, 24 * s, 0.6);
@@ -299,7 +380,7 @@ const bud = (g, x, y, s, skin, dark) => {
   disc(g, dark, x + 14 * s, y - 14 * s, 4 * s, 6 * s);
 };
 const blob = (g, c, x, y, r, seed) => {
-  const rnd = mulberry(seed);
+  const rnd = dice(seed);
   for (let i = 0; i < 7; i++) disc(g, c, x + Math.cos(i * 0.9) * r * 0.5, y + Math.sin(i * 0.9) * r * 0.5, r * (0.45 + rnd() * 0.35));
 };
 Object.assign(DRAW, {
@@ -311,7 +392,7 @@ Object.assign(DRAW, {
   },
   terrazzo: (g) => {
     fill(g, '#efe6d8');
-    const r = mulberry(31);
+    const r = dice(31);
     const c = ['#d9694a', '#2fa39c', '#f2b134', '#5d6b7a', '#e9a5b0'];
     for (let i = 0; i < 34; i++) {
       const [x, y, a, k] = [r() * N, r() * N, r() * 6, 9 + r() * 9];
@@ -368,7 +449,7 @@ Object.assign(DRAW, {
   },
   stars: (g) => {
     fill(g, '#1f2a55');
-    const r = mulberry(77);
+    const r = dice(77);
     [[60, 190, '#33458a', 50], [196, 70, '#33458a', 40]].forEach(([x, y, c, s]) => disc(g, c, x, y, s, s * 0.6, 0.5));
     for (let i = 0; i < 20; i++) {
       const [x, y, s] = [12 + r() * 232, 12 + r() * 232, 3 + r() * 5];
@@ -378,7 +459,7 @@ Object.assign(DRAW, {
   },
   splatter: (g) => {
     fill(g, '#fdfaf2');
-    const r = mulberry(52);
+    const r = dice(52);
     const c = ['#e4573d', '#3f8fd2', '#ffd23f', '#5bb450', '#8e5bc2', '#ff8fa3'];
     for (let i = 0; i < 11; i++) {
       const [x, y, s] = [r() * N, r() * N, 13 + r() * 15];
@@ -522,6 +603,15 @@ Object.assign(DRAW, {
     shape(g);
   };
 });
+
+// A place's own patterns: { name: [meters per repeat, or 0 when it's only used with "fit", (g) => draws it] }
+export function addPatterns(list) {
+  Object.entries(list).forEach(([name, [scale, draw]]) => {
+    if (DRAW[name]) throw new Error(`There are two patterns called ${name}`);
+    DRAW[name] = draw;
+    if (scale) SCALE[name] = scale;
+  });
+}
 
 const done = new Map();
 // The pixels of a drawing.

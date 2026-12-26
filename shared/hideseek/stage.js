@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SHORT, SIDES, boxUV, rayBoxes, turned } from './map.js';
+import { blocksOf, middleOf } from './parts.js';
 import { SCALE, pattern } from './textures.js';
 import { Bud } from './bud.js';
 import painted from '../painted.js';
@@ -21,6 +22,7 @@ function paintGeo(geo, tint) {
   return geo;
 }
 
+// One side of a box, or of a roof: that's a box with its top squeezed into a ridge.
 function boxSide(part, s) {
   const [x0, y0, z0, x1, y1, z1] = part.b;
   const X = [x0, x1];
@@ -35,34 +37,73 @@ function boxSide(part, s) {
     [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
     [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
   ][s].map(([a, b, c]) => [X[a], Y[b], Z[c]]);
+  let normal = SIDES[s];
+  let steep = 1; // how much longer the slope of a roof is than the roof is high
+  if (part.k === 'roof') {
+    const shut = part.along === 'x' ? 2 : 0;
+    const half = (part.b[shut + 3] - part.b[shut]) / 2;
+    quads.forEach((q) => q[1] === y1 && (q[shut] = part.b[shut] + half));
+    if (SIDES[s][shut] && s !== 3) {
+      steep = Math.hypot(half, y1 - y0) / (y1 - y0);
+      normal = SIDES[s].map((v, i) => (i === 1 ? half : v * (y1 - y0)) / Math.hypot(half, y1 - y0));
+    }
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(quads.flat()), 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 2, 3].flatMap(() => SIDES[s])), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 2, 3].flatMap(() => normal)), 3));
   const scale = SCALE[part.looks[s].tex] ?? 1;
-  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(quads.flatMap(([x, y, z]) => boxUV(part, s, x, y, z, scale))), 2));
+  const up = part.looks[s].fit ? 1 : steep;
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(quads.flatMap(([x, y, z]) => boxUV(part, s, x, y0 + (y - y0) * up, z, scale))), 2));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
   return geo;
 }
+// A ball or a cylinder: its side, and its two ends if those have a look of their own. [[look, geometry]]
+function roundSides(p) {
+  // Its pattern goes around it a whole number of times, so there's no seam.
+  const spread = (geo, look, around, up) => {
+    const { uv } = geo.attributes;
+    const scale = SCALE[look.tex];
+    let times = [1, 1];
+    if (Array.isArray(look.fit)) times = look.fit;
+    else if (scale && !look.fit) times = [around ? Math.max(1, Math.round(around / scale)) : (2 * up) / scale, (around ? up : 2 * up) / scale];
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * times[0], uv.getY(i) * times[1]);
+    return geo;
+  };
+  if (p.k === 'ball') return [[p.look, spread(new THREE.SphereGeometry(p.r, p.sides, Math.round(p.sides / 1.5)).scale(1, p.sy, 1), p.look, 2 * Math.PI * p.r, 2 * p.r * p.sy)]];
+  const square = p.sides === 4;
+  const [low, high] = [p.r, p.r2].map((r) => (square ? r * Math.SQRT2 : r));
+  let side = new THREE.CylinderGeometry(high, low, p.h, p.sides, 1, Boolean(p.cap));
+  if (square) {
+    // Lined up with the walls, and with sharp edges
+    side = side.rotateY(Math.PI / 4).toNonIndexed();
+    side.computeVertexNormals();
+    side.setIndex(Array.from({ length: side.attributes.position.count }, (_, i) => i));
+  }
+  const out = [[p.look, spread(side, p.look, square ? 8 * p.r : 2 * Math.PI * p.r, p.h)]];
+  if (p.cap) {
+    [[high, 1], [low, -1]].forEach(([r, up]) => {
+      if (r < 0.001) return;
+      const end = new THREE.CircleGeometry(r, p.sides, square ? Math.PI / 4 : 0).rotateX((-up * Math.PI) / 2).translate(0, (up * p.h) / 2, 0);
+      out.push([p.cap, spread(end, p.cap, 0, r)]);
+    });
+  }
+  return out;
+}
 
 // Everything with the same pattern becomes one shape, so a whole house is a few dozen draws: { pattern: geometry }
+// (with a * behind the ones that glow, see materialOf).
 export function shapesOf(parts) {
   const groups = {};
-  const add = (tex, geo, tint) => (groups[tex] ??= []).push(paintGeo(geo, tint));
   parts.forEach((p) => {
-    if (p.k === 'box') {
-      for (let s = 0; s < 6; s++) if (!p.skip?.includes(s)) add(p.looks[s].tex, boxSide(p, s), linear(p.looks[s].color));
-      return;
-    }
-    const geo = p.k === 'ball' ? new THREE.SphereGeometry(p.r, 18, 12).scale(1, p.sy, 1) : new THREE.CylinderGeometry(p.r2, p.r, p.h, p.sides);
-    const { uv } = geo.attributes;
-    const scale = SCALE[p.look.tex];
-    if (scale && !p.look.fit) {
-      const round = Math.max(1, Math.round((2 * Math.PI * p.r) / scale));
-      const up = (p.k === 'ball' ? 2 * p.r * p.sy : p.h) / scale;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * round, uv.getY(i) * up);
-    }
-    geo.translate(p.x, p.k === 'ball' ? p.y : p.y + p.h / 2, p.z);
-    add(p.look.tex, geo, linear(p.look.color));
+    const [x, y, z] = middleOf(p);
+    const add = (look, geo) => {
+      if (p.tilt) geo.translate(-x, -y, -z)[['rotateX', 'rotateY', 'rotateZ'][p.tilt[0]]](p.tilt[1]).translate(x, y, z);
+      (groups[look.glow ? `${look.tex}*` : look.tex] ??= []).push(paintGeo(geo, linear(look.color)));
+    };
+    if (p.b) {
+      const top = p.k === 'roof' ? 2 : -1; // that's just the ridge
+      for (let s = 0; s < 6; s++) if (s !== top && !p.skip?.includes(s)) add(p.looks[s], boxSide(p, s));
+    } else roundSides(p).forEach(([look, geo]) => add(look, geo.translate(x, y, z)));
   });
   return Object.fromEntries(
     Object.entries(groups).map(([tex, geos]) => {
@@ -71,6 +112,68 @@ export function shapesOf(parts) {
       return [tex, all];
     })
   );
+}
+
+// The ceiling can only be seen from below, so the TV can look down into the house. Rooms under the open sky have none.
+function lidOf(map) {
+  const [W, D] = map.size;
+  const shut = map.rooms.some((r) => r.open) ? map.rooms.filter((r) => !r.open) : [{ x0: 0, x1: W, z0: 0, z1: D }];
+  const planes = shut.map((r) => new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0).rotateX(Math.PI / 2).translate((r.x0 + r.x1) / 2, map.height, (r.z0 + r.z1) / 2));
+  return new THREE.Mesh(planes.length ? mergeGeometries(planes) : new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: map.ceiling ?? '#f6f0e2' }));
+}
+// The sky, all around: { top, low } are its colors high up and behind the hills.
+function domeOf({ size: [W, D], sky }) {
+  const geo = new THREE.SphereGeometry(SKY, 24, 16);
+  const [low, top] = [linear(sky.low), linear(sky.top)];
+  const { position } = geo.attributes;
+  const colors = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) low.clone().lerp(top, THREE.MathUtils.smoothstep(position.getY(i) / SKY, 0.05, 0.75)).toArray(colors, i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const dome = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false }));
+  dome.position.set(W / 2, 0, D / 2);
+  dome.renderOrder = 1; // after everything that's in front of it
+  return dome;
+}
+const SKY = 38; // meters to the sky
+// Snow, falling all by itself on the graphics chip. There's only a cloud of flakes around whoever is looking, and it goes
+// along with them. None of it falls in a room with a ceiling.
+const FLURRY = [15, 8, 15];
+const FLAKE = 0.045; // meters across
+function snowOver(map, n) {
+  const indoors = map.rooms.filter((r) => !r.open).map((r) => new THREE.Vector4(r.x0, r.z0, r.x1, r.z1));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Array.from({ length: n * 3 }, (_, i) => Math.random() * FLURRY[i % 3])), 3));
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { time: { value: 0 }, big: { value: 1 }, indoors: { value: indoors } },
+    vertexShader: `
+      uniform float time, big;
+      uniform vec4 indoors[${Math.max(1, indoors.length)}];
+      void main() {
+        vec3 flurry = vec3(${FLURRY.map((v) => v.toFixed(1)).join()});
+        float own = fract(position.x * 7.3);
+        vec3 at = position + vec3(sin(time * 0.5 + position.z * 2.0) * 0.4, -time * (0.45 + own * 0.35), cos(time * 0.4 + position.x * 2.0) * 0.4);
+        at = mod(at - cameraPosition, flurry) - flurry * 0.5 + cameraPosition;
+        bool gone = at.y < 0.0;
+        for (int i = 0; i < ${indoors.length}; i++) {
+          vec4 r = indoors[i];
+          gone = gone || (at.y < ${(map.height + 1.6).toFixed(2)} && at.x > r.x && at.z > r.y && at.x < r.z && at.z < r.w);
+        }
+        vec4 seen = viewMatrix * vec4(at, 1.0);
+        gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * seen;
+        gl_PointSize = big * (0.7 + own * 0.6) / max(0.4, -seen.z);
+      }`,
+    fragmentShader: `
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        if (d > 0.5) discard;
+        gl_FragColor = vec4(1.0, 1.0, 1.0, 0.9 * smoothstep(0.5, 0.3, d));
+      }`,
+  });
+  const snow = new THREE.Points(geo, material);
+  snow.frustumCulled = false;
+  return snow;
 }
 
 export class Stage {
@@ -115,9 +218,12 @@ export class Stage {
     this.scenes = [];
     this.textures?.forEach((t) => t.dispose());
   }
-  // The material for a pattern. Its colors come from the shapes themselves.
-  materialOf(tex) {
-    if (tex === 'plain') return new THREE.MeshLambertMaterial({ vertexColors: true });
+  // The material for a pattern. Its colors come from the shapes themselves. With a * behind it, it gives light by itself,
+  // like a lamp or a screen: the same color from every side, and no shadows on it.
+  materialOf(key) {
+    const tex = key.replace('*', '');
+    const Material = key === tex ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial;
+    if (tex === 'plain') return new Material({ vertexColors: true });
     if (!this.textures.has(tex)) {
       const t = new THREE.CanvasTexture(pattern(tex));
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -125,7 +231,7 @@ export class Stage {
       t.anisotropy = this.phone ? 4 : 8;
       this.textures.set(tex, t);
     }
-    return new THREE.MeshLambertMaterial({ map: this.textures.get(tex), vertexColors: true });
+    return new Material({ map: this.textures.get(tex), vertexColors: true });
   }
   loadMap(map) {
     if (this.map === map) return;
@@ -134,11 +240,13 @@ export class Stage {
     this.textures = new Map();
     const scene = (this.scene = new THREE.Scene());
     this.scenes = [scene];
-    scene.background = new THREE.Color('#cfe6ee');
+    const { sky } = map;
+    const light = { above: '#ffffff', below: '#e9dccb', soft: 2.15, sun: '#fff4e0', bright: 1.35, ...map.light };
+    scene.background = new THREE.Color(sky?.low ?? '#cfe6ee');
     const [W, D] = map.size;
-    scene.add(new THREE.HemisphereLight('#ffffff', '#e9dccb', 2.15));
+    scene.add(new THREE.HemisphereLight(light.above, light.below, light.soft));
     // Afternoon light from above, straight through the ceiling. The shadows are only drawn again when something moved.
-    const sun = new THREE.DirectionalLight('#fff4e0', 1.35);
+    const sun = new THREE.DirectionalLight(light.sun, light.bright);
     sun.position.set(W / 2 + 7, 24, D / 2 + 9);
     sun.target.position.set(W / 2, 0, D / 2);
     sun.castShadow = true;
@@ -149,17 +257,22 @@ export class Stage {
     sun.shadow.intensity = 0.75;
     scene.add(sun, sun.target);
 
-    this.house = Object.entries(shapesOf(map.parts)).map(([tex, geo]) => {
-      const mesh = new THREE.Mesh(geo, this.materialOf(tex));
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.userData.tex = tex;
-      scene.add(mesh);
-      return mesh;
-    });
-    // The ceiling can only be seen from below, so the TV can look down into the house.
-    this.lid = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: map.ceiling ?? '#f6f0e2' }));
-    this.lid.position.set(W / 2, map.height, D / 2);
+    // What doesn't move: { pattern: shape } as meshes. The scenery is too far away for shadows.
+    const still = (parts, shadows) =>
+      Object.entries(shapesOf(parts)).map(([tex, geo]) => {
+        const mesh = new THREE.Mesh(geo, this.materialOf(tex));
+        mesh.castShadow = mesh.receiveShadow = shadows;
+        mesh.userData.tex = tex.replace('*', '');
+        scene.add(mesh);
+        return mesh;
+      });
+    this.house = [...still(map.parts, true), ...still(map.far ?? [], false)];
+    this.lid = lidOf(map);
     scene.add(this.lid);
+    this.dome = sky ? domeOf(map) : null;
+    if (sky) scene.add(this.dome);
+    this.snow = map.snow ? snowOver(map, this.phone ? 700 : 1100) : null;
+    if (map.snow) scene.add(this.snow);
     this.renderer.shadowMap.needsUpdate = true;
     if (!this.phone) depthFirst(scene, this.house);
     this.sharp.warmUp();
@@ -236,6 +349,7 @@ export class Stage {
   // Move everything along. actors[i]: { x, y, z, yaw, pose, roll, moving } or null when not to be seen.
   tick(dt, actors) {
     this.actors = actors;
+    if (this.snow) this.snow.material.uniforms.time.value += dt;
     this.buds.forEach((b, i) => {
       b.group.visible = this.asBud(i);
       if (b.group.visible) b.place(actors[i], dt);
@@ -279,6 +393,7 @@ export class Stage {
     c.updateProjectionMatrix();
     c.position.set(view.x, view.y, view.z);
     c.rotation.set(view.pitch ?? 0, view.yaw ?? 0, 0, 'YXZ');
+    if (this.snow) this.snow.material.uniforms.big.value = (FLAKE * this.canvas.height) / 2 / Math.tan(THREE.MathUtils.degToRad(c.fov / 2));
     const was = this.buds.map((b) => b.group.visible);
     view.hide?.forEach((i) => this.buds[i] && (this.buds[i].group.visible = false));
     this.tags.forEach((t, i) => {
@@ -375,20 +490,12 @@ function bestSide(blocks, height, at, yaw, { far, up, front }, hidden) {
   }
   return best;
 }
-// What a camera can't look through: everything you can see, so leaves, coats and curtains too. Boxes, like map.solid. Round
-// parts count as the ones that fit inside them. loose: the same for things that aren't part of the place (Prop Hunt).
+// What a camera can't look through: everything you can see, so leaves, coats and curtains too. Boxes, like map.solid.
+// loose: the same for things that aren't part of the place (Prop Hunt).
 const sights = new WeakMap();
 function sightOf({ parts, loose = [], kinds }) {
   if (!sights.has(parts)) sights.set(parts, parts.flatMap(blocksOf));
   return [...sights.get(parts), ...loose.flatMap((t) => kinds[t.kind].parts.flatMap(blocksOf).map((b) => turned(b, t, t.turn)))];
-}
-function blocksOf(p) {
-  if (p.k === 'box') return [p.b];
-  const block = (y, h, r) => [p.x - r, y, p.z - r, p.x + r, y + h, p.z + r];
-  if (p.k === 'ball') return [block(p.y - p.r * p.sy * 0.8, p.r * p.sy * 1.6, p.r * 0.8)];
-  // A cone: four slices
-  const n = p.r === p.r2 ? 1 : 4;
-  return Array.from({ length: n }, (_, i) => block(p.y + (p.h * i) / n, p.h / n, (p.r + ((p.r2 - p.r) * (i + 0.5)) / n) * 0.86));
 }
 export function lookFrom(at, to, fov = 70) {
   const d = [to[0] - at[0], to[1] - at[1], to[2] - at[2]];

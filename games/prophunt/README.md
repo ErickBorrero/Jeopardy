@@ -21,8 +21,12 @@ Pick one in setup, or **A different place every round**.
   rubber duck, a birthday cake, a gumball machine, traffic cones, even the fridge and the toilet.
 - **The art museum**, with 45: statues, vases, easels, paint pots, giant party hats, planets, a toy rocket, warning signs,
   a fire extinguisher, traffic cones.
+- **Winter wonderland**, with 51: snowmen, sleds, presents, giant candy canes, gingerbread men, a cup of cocoa, a nutcracker,
+  penguins, ice blocks, lanterns.
+- **The prison**, with 58: a ball and chain, a cake with a file in it, laundry carts, stacks of uniforms and trays, a safe, a pay
+  phone, a punching bag, oil drums, a guard dog, a mouse with cheese.
 
-Everything that's loose is somewhere else every round: about 75 to 100 things, shuffled by the TV and the same on every phone. So
+Everything that's loose is somewhere else every round: about 75 to 110 things, shuffled by the TV and the same on every phone. So
 it's no use knowing where the chairs were last time. Big furniture, like beds and bookcases, stays where it is, and nobody can turn
 into it. The fridge and the toilet don't move either, but those you can be.
 
@@ -165,8 +169,8 @@ higher or lower.
 
 ## More things to be
 
-The lists are `THINGS` in `shared/hideseek/house.js` and `museum.js`, and what's in a line is explained above them. For something
-new, draw it in `shared/hideseek/things.js`, a few boxes, cylinders and balls, and add a line. Then run `npm test`: it shuffles both places
+The lists are `THINGS` in the places' own files in `shared/hideseek/`, and what's in a line is explained above the one in `house.js`. For something
+new, draw it in `shared/hideseek/things.js`, a few boxes, cylinders and balls, and add a line. Then run `npm test`: it shuffles every place
 many times over, and tells if something sticks into something else, blocks a doorway or closes off a room.
 
 Changing how a thing looks changes it in Wallflowers too, where it stands still.

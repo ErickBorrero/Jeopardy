@@ -1,6 +1,6 @@
 # Wallflowers
 
-Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house or museum. Hiders
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum or a prison. Hiders
 paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
 looking with a spray bottle.
 
@@ -20,6 +20,10 @@ Pick one in setup, or **A different place every round**.
 - **The big house:** kitchen, study, bathroom, bedroom, hallway, living room, dining room, playroom.
 - **The art museum:** lobby, sculpture hall, modern art, pattern room, gift shop, art studio, portrait gallery, ancient world,
   space room. The big canvases reach the floor, and a few empty plinths are waiting for a statue (a blank Bud is just the right white).
+- **Winter wonderland:** outdoors, in the snow. A village square with a giant tree, a log cabin, Santa's workshop, a gingerbread
+  house, an ice palace, a skating rink, a frozen lake, a snowman meadow, and a forest with Santa's sleigh.
+- **The prison:** a cell block, a guard room, a mess hall, a kitchen, a laundry, a front desk with a height chart, a shop that makes
+  license plates, a visiting room, the warden's office, and a yard with a basketball hoop. A secret tunnel goes there from the last cell.
 
 ## How a round goes
 
@@ -143,6 +147,6 @@ behind a curtain.
 | `sounds.js` | built-in sounds |
 | `config.json` | times, speeds, points, sounds, music credits |
 
-What [Prop Hunt](../prophunt/README.md) uses too is in `shared/hideseek/`: the two places (`house.js` and `museum.js`: rooms, furniture,
-cameras; add another one to `index.js`), wallpapers and pictures (`textures.js`), how big everybody is, walls and walking (`map.js`), and
-the characters with their poses and paint (`bud.js`). A change there changes both games. Playing sound files and music is in `shared/soundbox.js`.
+What [Prop Hunt](../prophunt/README.md) uses too is in `shared/hideseek/`: the places (a file for each: rooms, furniture, cameras; its
+[README](../../shared/hideseek/README.md) says how to make one), wallpapers and pictures (`textures.js`), how big everybody is, walls
+and walking (`map.js`), and the characters with their poses and paint (`bud.js`). A change there changes both games. Playing sound files and music is in `shared/soundbox.js`.

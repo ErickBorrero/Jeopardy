@@ -1,9 +1,11 @@
-// Loose things: chairs, plants, traffic cones… Every place has a list of them (THINGS in house.js and museum.js). In
+// Loose things: chairs, plants, traffic cones… Every place has a list of them (THINGS in house.js, museum.js…). In
 // Wallflowers they stand still. In Prop Hunt they move somewhere else every round, and hiders turn into them.
 //
 // Each one here is a function that draws it, standing in the middle of its own bit of floor and facing +z. f.box, f.cyl
-// and f.ball are the ones from map.js. Some need a color first: plant('#d9694a') draws a plant in a red pot.
+// and the others are the ones from map.js. Some need a color first: plant('#d9694a') draws a plant in a red pot. What
+// only fits in one place, like a snowman, is in that place's own file.
 import { SMALL, builder } from './map.js';
+import { boxAround, isRound, shifted } from './parts.js';
 
 const BUSH = { tex: 'bush', color: '#ffffff' };
 const WICKER = { tex: 'wicker', color: '#ffffff' };
@@ -285,15 +287,206 @@ export const ropePost = (f) => {
 };
 export const woodenBox = (size, h) => (f) => f.box(0, 0, 0, size, h, size, { tex: 'crate', color: '#e8cfa6', fit: true });
 
-// ---------------------------------------------------------------- how big they are
+// ---------------------------------------------------------------- in more than one of the newer places
 
-// The box around something you can see.
-export function boxAround(p) {
-  if (p.k === 'box') return p.b;
-  const r = p.k === 'ball' ? p.r : Math.max(p.r, p.r2);
-  const [low, high] = p.k === 'ball' ? [p.y - p.r * p.sy, p.y + p.r * p.sy] : [p.y, p.y + p.h];
-  return [p.x - r, low, p.z - r, p.x + r, high, p.z + r];
-}
+const RINGS = { tex: 'treerings', color: '#ffffff', fit: true };
+const BARK = '#7a5230';
+
+export const barrel = (wood, hoop = '#4a4f5a', r = 0.28, h = 0.74) => (f) => {
+  f.cyl(0, 0, 0, r * 0.84, h / 2, wood, { r2: r });
+  f.cyl(0, h / 2, 0, r, h / 2, wood, { r2: r * 0.84 });
+  [0.1, 0.8].forEach((t) => f.cyl(0, h * t, 0, r * 0.95, h * 0.09, hoop, unseen));
+};
+export const sack = (color, tie = GOLD) => (f) => {
+  f.ball(0, 0.27, 0, 0.3, color, { squash: 0.92 });
+  f.cyl(0, 0.5, 0, 0.1, 0.07, tie, unseen);
+  f.cyl(0, 0.56, 0, 0.08, 0.13, color, { r2: 0.17, solid: false });
+};
+export const logPile = (f) => {
+  [[-0.24, 0.12], [0, 0.12], [0.24, 0.12], [-0.12, 0.33], [0.12, 0.33], [0, 0.54]].forEach(([x, y]) => f.log(x, y, 0, 0.12, 0.72, 'z', BARK, { cap: RINGS, sides: 12, solid: false }));
+  f.bump(0, 0, 0, 0.7, 0.24, 0.72);
+  f.bump(0, 0.24, 0, 0.42, 0.34, 0.72);
+};
+export const stump = (f) => {
+  f.cyl(0, 0, 0, 0.29, 0.44, BARK, { r2: 0.24, cap: RINGS });
+  f.box(0.2, 0, 0.1, 0.2, 0.12, 0.12, BARK, unseen);
+  f.box(-0.12, 0, 0.2, 0.12, 0.1, 0.2, BARK, unseen);
+};
+export const lantern = (metal, light = '#ffd873') => (f) => {
+  f.box(0, 0, 0, 0.27, 0.06, 0.27, metal);
+  f.box(0, 0.06, 0, 0.2, 0.3, 0.2, { tex: 'plain', color: light, glow: true });
+  sides.forEach((a) => sides.forEach((b) => f.box(a * 0.1, 0.06, b * 0.1, 0.03, 0.3, 0.03, metal, unseen)));
+  f.cyl(0, 0.36, 0, 0.16, 0.13, metal, { r2: 0.04, sides: 4, solid: false });
+  f.ball(0, 0.53, 0, 0.045, metal, unseen);
+};
+export const penguin = (s = 1, scarf = null) => (f) => {
+  const [black, white, orange] = ['#2c3a55', '#fdfdfb', '#ff9a2e'];
+  f.ball(0, 0.32 * s, 0, 0.22 * s, black, { squash: 1.4 });
+  f.ball(0, 0.3 * s, 0.05 * s, 0.185 * s, white, { squash: 1.4, solid: false });
+  f.ball(0, 0.69 * s, 0, 0.15 * s, black);
+  f.ball(0, 0.66 * s, 0.045 * s, 0.115 * s, white, unseen);
+  f.cyl(0, 0.6 * s, 0.19 * s, 0.04 * s, 0.1 * s, orange, { r2: 0.008, tilt: [0, Math.PI / 2], solid: false });
+  sides.forEach((a) => {
+    f.ball(a * 0.055 * s, 0.72 * s, 0.13 * s, 0.022 * s, INK, unseen);
+    f.ball(a * 0.23 * s, 0.38 * s, 0, 0.055 * s, black, { squash: 2.8, solid: false });
+    f.ball(a * 0.09 * s, 0.03 * s, 0.13 * s, 0.075 * s, orange, { squash: 0.4, solid: false });
+  });
+  if (!scarf) return;
+  f.cyl(0, 0.53 * s, 0, 0.16 * s, 0.07 * s, scarf, unseen);
+  f.box(0.09 * s, 0.34 * s, 0.2 * s, 0.07 * s, 0.22 * s, 0.03, scarf, unseen);
+};
+
+export const cactus = (pot) => (f) => {
+  const green = '#3f9a5f';
+  f.cyl(0, 0, 0, 0.17, 0.3, pot, { r2: 0.23 });
+  f.cyl(0, 0.26, 0, 0.13, 0.66, green);
+  f.ball(0, 0.92, 0, 0.13, green, unseen);
+  [[1, 0.5, 0.24], [-1, 0.62, 0.18]].forEach(([a, y, h]) => {
+    f.log(a * 0.18, y, 0, 0.065, 0.2, 'x', green, unseen);
+    f.ball(a * 0.27, y, 0, 0.066, green, unseen);
+    f.cyl(a * 0.27, y, 0, 0.065, h, green, unseen);
+    f.ball(a * 0.27, y + h, 0, 0.065, green, unseen);
+  });
+  f.ball(0.03, 1.06, 0.03, 0.06, '#ff6f91', unseen);
+};
+export const officeChair = (color) => (f) => {
+  [0, 1].forEach((k) => f.box(0, 0.04, 0, k ? 0.5 : 0.07, 0.05, k ? 0.07 : 0.5, INK, unseen));
+  [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, z]) => f.ball(x * 0.23, 0.045, z * 0.23, 0.045, INK, unseen));
+  f.cyl(0, 0.08, 0, 0.035, 0.32, STEEL, unseen);
+  f.box(0, 0.4, 0, 0.5, 0.1, 0.48, color);
+  f.box(0, 0.58, -0.23, 0.46, 0.46, 0.08, color);
+  f.box(0, 0.46, -0.24, 0.06, 0.2, 0.04, INK, unseen);
+  f.bump(0, 0, 0, 0.42, 0.4, 0.42);
+};
+export const mop = (bucket) => (f) => {
+  f.cyl(0, 0.04, 0, 0.19, 0.34, bucket, { r2: 0.24 });
+  f.cyl(0, 0.33, 0, 0.215, 0.03, '#7fb8d6', unseen);
+  f.box(0, 0.38, -0.12, 0.36, 0.1, 0.16, INK, unseen);
+  [[0.14, 0.14], [-0.14, 0.14], [0.14, -0.14], [-0.14, -0.14]].forEach(([x, z]) => f.ball(x, 0.04, z, 0.04, INK, unseen));
+  f.cyl(0.03, 0.3, 0.06, 0.018, 1.0, '#d9a86a', { ...unseen, tilt: [2, -0.12], sides: 8 });
+  f.ball(-0.03, 0.4, 0.06, 0.12, CREAM, { ...unseen, squash: 0.8 });
+};
+export const oilDrum = (color, band = CREAM) => (f) => {
+  f.cyl(0, 0, 0, 0.28, 0.8, color);
+  [0.02, 0.28, 0.5, 0.75].forEach((y) => f.cyl(0, y, 0, 0.292, 0.03, color, unseen));
+  f.cyl(0, 0.34, 0, 0.284, 0.13, band, unseen);
+  f.cyl(0.12, 0.8, 0.08, 0.05, 0.02, INK, unseen);
+};
+export const tires = (n = 2) => (f) => {
+  for (let i = 0; i < n; i++) f.cyl(i % 2 ? 0.03 : -0.02, i * 0.21, i % 2 ? -0.02 : 0.02, 0.34, 0.2, '#33363f', { cap: { tex: 'tire', color: '#ffffff', fit: true } });
+};
+export const toolbox = (color) => (f) => {
+  f.box(0, 0, 0, 0.62, 0.26, 0.3, color);
+  f.roof(0, 0.26, 0, 0.62, 0.12, 0.3, 'x', color, unseen);
+  [-0.2, 0.2].forEach((x) => f.box(x, 0.2, 0.152, 0.07, 0.1, 0.02, GOLD, unseen));
+  sides.forEach((a) => f.box(a * 0.16, 0.34, 0, 0.03, 0.1, 0.03, INK, unseen));
+  f.box(0, 0.43, 0, 0.36, 0.035, 0.05, INK, unseen);
+};
+export const trophy = (metal = GOLD) => (f) => {
+  f.box(0, 0, 0, 0.32, 0.14, 0.32, '#5a3a24');
+  f.box(0, 0.04, 0.162, 0.18, 0.06, 0.006, metal, unseen);
+  f.cyl(0, 0.14, 0, 0.1, 0.05, metal, { ...unseen, r2: 0.05 });
+  f.cyl(0, 0.18, 0, 0.035, 0.14, metal, unseen);
+  f.cyl(0, 0.3, 0, 0.09, 0.3, metal, { r2: 0.19 });
+  f.cyl(0, 0.6, 0, 0.2, 0.03, metal, unseen);
+  sides.forEach((a) => {
+    f.box(a * 0.22, 0.54, 0, 0.12, 0.035, 0.035, metal, unseen);
+    f.box(a * 0.265, 0.38, 0, 0.035, 0.18, 0.035, metal, unseen);
+    f.box(a * 0.2, 0.36, 0, 0.13, 0.035, 0.035, metal, unseen);
+  });
+};
+export const fan = (color) => (f) => {
+  f.cyl(0, 0, 0, 0.2, 0.05, color);
+  f.cyl(0, 0.05, 0, 0.025, 0.85, STEEL);
+  f.log(0, 1.05, -0.07, 0.07, 0.16, 'z', color, unseen);
+  f.log(0, 1.05, 0.05, 0.27, 0.07, 'z', color, { cap: { tex: 'fan', color: '#ffffff', fit: true }, solid: false });
+  f.bump(0, 0.8, 0, 0.44, 0.5, 0.16);
+};
+export const radio = (color) => (f) => {
+  f.box(0, 0, 0, 0.72, 0.36, 0.22, color);
+  sides.forEach((a) => {
+    f.log(a * 0.22, 0.15, 0.11, 0.115, 0.03, 'z', INK, unseen);
+    f.log(a * 0.22, 0.15, 0.125, 0.06, 0.02, 'z', STEEL, unseen);
+    f.box(a * 0.3, 0.36, 0, 0.03, 0.12, 0.03, INK, unseen);
+  });
+  f.box(0, 0.23, 0.112, 0.2, 0.09, 0.01, '#f2e6c4', unseen);
+  f.box(0, 0.47, 0, 0.63, 0.035, 0.04, INK, unseen);
+};
+export const wheelbarrow = (color, load) => (f) => {
+  f.log(0, 0.15, 0.36, 0.15, 0.09, 'x', INK, { ...unseen, cap: { tex: 'plain', color: STEEL } });
+  f.box(0, 0.26, 0, 0.5, 0.26, 0.62, color, unseen);
+  f.box(0, 0.46, 0, 0.44, 0.08, 0.56, load, unseen);
+  f.ball(0, 0.5, 0.02, 0.21, load, { ...unseen, squash: 0.6 });
+  sides.forEach((a) => {
+    f.box(a * 0.19, 0, -0.22, 0.05, 0.28, 0.05, INK, unseen);
+    f.box(a * 0.21, 0.3, -0.42, 0.05, 0.05, 0.5, '#8a5a33', unseen);
+  });
+  f.bump(0, 0, 0.03, 0.46, 0.54, 0.8);
+};
+export const guitar = (body) => (f) => {
+  sides.forEach((a) => f.box(a * 0.13, 0, -0.06, 0.04, 0.34, 0.2, INK, unseen));
+  f.log(0, 0.28, 0, 0.23, 0.12, 'z', body);
+  f.log(0, 0.56, 0, 0.17, 0.12, 'z', body);
+  f.log(0, 0.42, 0.055, 0.075, 0.02, 'z', INK, unseen);
+  f.box(0, 0.26, 0.065, 0.16, 0.04, 0.02, '#4a2c1c', unseen);
+  f.box(0, 0.6, 0.035, 0.065, 0.62, 0.045, '#4a2c1c');
+  f.box(0, 1.2, 0.03, 0.12, 0.16, 0.045, body, unseen);
+  sides.forEach((a) => [1.23, 1.3].forEach((y) => f.ball(a * 0.075, y, 0.03, 0.02, CREAM, unseen)));
+};
+export const wetFloor = (f) => {
+  const yellow = '#ffd23f';
+  sides.forEach((a) => f.box(0, 0, a * 0.12, 0.4, 0.72, 0.035, yellow, { ...unseen, tilt: [0, -a * 0.32] }));
+  f.box(0, 0.68, 0, 0.3, 0.06, 0.09, yellow, unseen);
+  f.box(0, 0.24, 0.168, 0.05, 0.24, 0.02, INK, { ...unseen, tilt: [0, -0.32] });
+  f.box(0, 0.13, 0.202, 0.05, 0.05, 0.02, INK, { ...unseen, tilt: [0, -0.32] });
+  f.bump(0, 0, 0, 0.36, 0.7, 0.3);
+};
+export const dog = (fur, dark, collar) => (f) => {
+  f.cyl(0, 0, -0.06, 0.2, 0.44, fur, { r2: 0.13 });
+  sides.forEach((a) => {
+    f.ball(a * 0.14, 0.1, -0.08, 0.11, fur, unseen);
+    f.cyl(a * 0.08, 0, 0.12, 0.045, 0.36, fur, unseen);
+    f.ball(a * 0.08, 0.03, 0.16, 0.06, fur, { ...unseen, squash: 0.6 });
+    f.ball(a * 0.15, 0.6, 0, 0.06, dark, { ...unseen, squash: 1.9 });
+    f.ball(a * 0.065, 0.66, 0.17, 0.02, INK, unseen);
+  });
+  f.cyl(0, 0.42, -0.02, 0.135, 0.055, collar, unseen);
+  f.ball(0, 0.42, 0.12, 0.035, GOLD, unseen);
+  f.ball(0, 0.6, 0.03, 0.17, fur);
+  f.ball(0, 0.54, 0.17, 0.09, '#f3e3cc', { ...unseen, squash: 0.8 });
+  f.ball(0, 0.58, 0.25, 0.035, INK, unseen);
+  f.cyl(0, 0.08, -0.29, 0.035, 0.2, dark, { ...unseen, tilt: [0, -0.7], sides: 8 });
+};
+export const filingCabinet = (color) => (f) => {
+  f.box(0, 0, 0, 0.5, 1.08, 0.52, color);
+  [0.06, 0.4, 0.74].forEach((y) => {
+    f.box(0, y, 0.255, 0.43, 0.29, 0.02, color, unseen);
+    f.box(0, y + 0.18, 0.275, 0.14, 0.03, 0.03, INK, unseen);
+    f.box(0, y + 0.06, 0.268, 0.16, 0.08, 0.006, CREAM, unseen);
+  });
+};
+export const safe = (color) => (f) => {
+  f.box(0, 0.04, 0, 0.64, 0.66, 0.56, color);
+  sides.forEach((a) => sides.forEach((b) => f.box(a * 0.24, 0, b * 0.2, 0.08, 0.05, 0.08, INK, unseen)));
+  f.box(0, 0.1, 0.275, 0.54, 0.54, 0.03, color, unseen);
+  f.log(-0.08, 0.4, 0.3, 0.09, 0.05, 'z', STEEL, unseen);
+  f.log(-0.08, 0.4, 0.33, 0.04, 0.03, 'z', INK, unseen);
+  f.box(0.14, 0.34, 0.31, 0.04, 0.16, 0.05, GOLD, unseen);
+};
+export const cameraStand = (f) => {
+  [[0, 0.24], [0.21, -0.13], [-0.21, -0.13]].forEach(([x, z]) => f.cyl(x / 2, 0, z / 2, 0.018, 0.86, INK, { ...unseen, tilt: x ? [2, Math.sign(x) * 0.24] : [0, -0.27], sides: 6 }));
+  f.box(0, 0.84, 0, 0.32, 0.24, 0.22, INK);
+  f.log(0, 0.96, 0.15, 0.085, 0.14, 'z', '#4a4f5a', { ...unseen, cap: { tex: 'plain', color: '#7fb8d6' } });
+  f.box(0.08, 1.08, 0, 0.12, 0.07, 0.1, STEEL, unseen);
+  f.box(-0.09, 1.08, 0, 0.05, 0.035, 0.05, '#d8402f', unseen);
+  f.bump(0, 0, 0, 0.34, 0.84, 0.34);
+};
+export const hayBale = (f) => {
+  f.box(0, 0, 0, 0.86, 0.46, 0.5, { tex: 'straw', color: '#ffffff', fit: [2, 1] });
+  [-0.22, 0.22].forEach((x) => f.box(x, 0, 0, 0.04, 0.466, 0.506, '#b8622f', unseen));
+};
+
+// ---------------------------------------------------------------- how big they are
 
 const models = new Map();
 // A thing by itself: { parts, solid, w, d, h, round, off }. Its middle is at 0, 0, also when it was drawn a bit to one
@@ -311,19 +504,19 @@ export function modelOf(make) {
   // Round parts fill less than their box: a corner of thin air shouldn't count as a hit.
   const shape = m.parts.map((p, i) => {
     const b = over(boxes[i]);
-    if (p.k === 'box') return b;
+    if (!isRound(p)) return b;
     const cut = (b[3] - b[0]) * 0.07;
     return [b[0] + cut, b[1], b[2] + cut, b[3] - cut, b[4], b[5] - cut];
   });
   const model = {
-    parts: m.parts.map((p) => (p.k === 'box' ? { ...p, b: over(p.b) } : { ...p, x: p.x - off[0], z: p.z - off[1] })),
+    parts: m.parts.map((p) => shifted(p, -off[0], -off[1])),
     solid: m.solid.map(over),
     shape,
     w,
     d,
     h,
     off,
-    round: Math.abs(w - d) < 0.1 && m.parts.every((p) => p.k !== 'box' || Math.hypot(p.b[3] - p.b[0], p.b[5] - p.b[2]) < w * 0.8),
+    round: Math.abs(w - d) < 0.1 && m.parts.every((p, i) => isRound(p) || Math.hypot(boxes[i][3] - boxes[i][0], boxes[i][5] - boxes[i][2]) < w * 0.8),
   };
   models.set(make, model);
   return model;

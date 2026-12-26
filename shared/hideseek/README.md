@@ -1,0 +1,39 @@
+# The places of Wallflowers and Prop Hunt
+
+Both games are played in the same places. A place is one file that says where everything is: no 3D files and no pictures, everything
+is made of boxes, cylinders, balls and roofs, with patterns that are drawn in code.
+
+## Adding a place
+
+1. Make a file like `prison.js` or `winter.js` here. (`house.js` and `museum.js` are older, and put up their own walls.)
+   - `ROOMS` and `LINKS`: the rooms and the doorways between them. `building.js` makes floors and walls out of those, and explains
+     what else you can say about a room. A room with `open: true` is outdoors.
+   - `THINGS`: what a hider in Prop Hunt can turn into, about 50 of them. What's in a line is explained in `house.js`. Things that many
+     places can use are in `things.js`, and things that belong in one place are in its own file.
+   - The furniture, the pictures on the walls, and `loose(...)` for the usual places of the things.
+   - `cams`: what the TV shows during a round. A camera's name starts with the name of its room.
+   - `addPatterns` at the bottom: its own wallpapers and pictures. Every name can be used once, over all the places.
+2. Add it to the list in `index.js`, and make a file for it in `tests/places/`. Its name shows up in the setup of both games by itself.
+3. Run `npx vitest run tests/places/<name>.test.js`, and then `npm test`.
+4. Add it to the lists in the READMEs of [Wallflowers](../../games/wallflowers/README.md) and [Prop Hunt](../../games/prophunt/README.md).
+
+## What makes it work
+
+For the hiders in Wallflowers, who paint themselves to look like what's behind them:
+
+- Bold, flat patterns on the walls, and lots of flat things to stand against. A pattern that gets lost at 3 meters is too small.
+- Whatever you can see has to be as solid as it looks, or somebody can disappear in it. Round things need `bumpRound`, because a
+  cylinder of more than 0.8 m is solid as a square. Hanging things, like curtains and branches, are fine from 0.75 m up.
+- Nothing hollow, and no gap behind a counter or a bed: fill it up, or leave 0.7 m or more.
+- No picture on a wall that's hidden behind something else.
+
+For Prop Hunt, where about 90 things are shuffled every round:
+
+- Passages of 1.2 m and more, and better two ways around everything than one. A corner that one crate can close off gets closed off.
+- Two ways around a desk or a counter: put it in the middle of the room, not against the wall.
+- About 90 usual places on the floor, at least a meter away from a doorway. Things with the same word at the start of their id
+  (`food-pot`, `food-cake`) take each other's places, so make groups of three to eight.
+- `more` adds up to about 35 on average.
+
+For the TV and the phones: up to about 1,500 parts. Scenery behind the walls gets `far: true`, so nobody can bump into it and it doesn't
+cost shadows.

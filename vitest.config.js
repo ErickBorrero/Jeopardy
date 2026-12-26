@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   define: { __LAN_HOSTS__: '[]' },
   test: { reporters: ['default', new Verdict('ALL CHECKS PASSED')],
-    include: ['tests/*.test.{js,jsx}'],
+    include: ['tests/*.test.{js,jsx}', 'tests/places/*.test.js'],
     environment: 'jsdom',
     setupFiles: ['tests/setup.js'],
     // Like in Netlify, where a relay is set up. tests/setup.js clears it away, and this shows that it does: what passes

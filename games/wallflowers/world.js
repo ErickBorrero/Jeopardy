@@ -28,6 +28,7 @@ export class Stage extends shared.Stage {
     this.empty.background = this.scene.background;
     this.house.forEach((m) => this.empty.add(new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ map: m.material.map, vertexColors: true }))));
     this.empty.add(this.lid.clone());
+    if (this.dome) this.empty.add(this.dome.clone());
     this.scenes.push(this.empty);
   }
 

@@ -6,7 +6,8 @@
 // with yaw for turn. Their kind is 0 when they don't look like anything yet.
 import { WALL, ahead, cleared, rayBoxes, turned } from '../../shared/hideseek/map.js';
 import { getMap } from '../../shared/hideseek/index.js';
-import { boxAround, modelOf } from '../../shared/hideseek/things.js';
+import { modelOf } from '../../shared/hideseek/things.js';
+import { boxAround } from '../../shared/hideseek/parts.js';
 import { gridOf } from '../../shared/hideseek/paths.js';
 
 const KEEP = 0.7; // how many of the usual places are used every round
@@ -19,7 +20,7 @@ const round = (v) => Math.round(v * 1000) / 1000;
 const bare = {};
 // What's added to the map: kinds (everything you can turn into, with its size), stuff (what a thing can't stand in, also
 // what you'd walk straight through, like curtains), tops (tables and cupboards to put something on), walls (whatever's too
-// high to see over), and lobby (the floor where everybody starts, and a few steps ahead of it: [x0, z0, x1, z1]).
+// high to see over, but not a post), and lobby (the floor where everybody starts, and a few steps ahead: [x0, z0, x1, z1]).
 export function bareOf(id) {
   if (!bare[id]) {
     const map = cleared(getMap(id));
@@ -27,7 +28,7 @@ export function bareOf(id) {
     const [x, z] = [map.spawn.x, map.spawn.z];
     bare[id] = {
       ...map,
-      walls: map.solid.filter((b) => b[1] < 0.2 && b[4] > 1.6),
+      walls: map.solid.filter((b) => b[1] < 0.2 && b[4] > 1.6 && Math.max(b[3] - b[0], b[5] - b[2]) > 0.4),
       lobby: [x - 0.5 + Math.min(0, fx), z - 0.8 + Math.min(0, fz), x + 3.6 + Math.max(0, fx), z + 0.8 + Math.max(0, fz)],
       kinds: [null, ...Object.entries(map.things).map(([key, { make, ...about }]) => ({ id: key, group: key.split('-')[0], ...about, ...modelOf(make) }))],
       stuff: map.parts.map(boxAround).filter((b) => b[4] > 0.06), // rugs are fine
