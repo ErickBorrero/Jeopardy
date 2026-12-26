@@ -73,6 +73,7 @@
 .wf-play.danger::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px 16px rgba(228, 60, 40, 0.75); }
 .wf-hud { position: absolute; top: max(0.6rem, env(safe-area-inset-top)); left: 0.6rem; right: 0.6rem; display: flex; justify-content: space-between; gap: 0.3rem; pointer-events: none; }
 .wf-chip { padding: 0.3rem 0.75rem; border-radius: 999px; background: rgba(43, 38, 34, 0.8); font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.wf-chip.who { white-space: nowrap; }
 .wf-chip.low { background: #b8321f; }
 .wf-room { position: absolute; top: calc(max(0.6rem, env(safe-area-inset-top)) + 2.5rem); left: 50%; transform: translateX(-50%); font-weight: 700; font-size: 0.9rem; text-shadow: 0 1px 4px #000, 0 0 2px #000; pointer-events: none; }
 .wf-note { position: absolute; top: 6.6rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 86vw; padding: 0.5rem 1rem; border-radius: 14px; background: rgba(43, 38, 34, 0.88); font-weight: 700; text-align: center; pointer-events: none; z-index: 3; }

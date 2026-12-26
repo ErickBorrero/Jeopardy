@@ -739,7 +739,7 @@ function Play({ game, x, me, send, live, stageRef }) {
       <canvas ref={canvasRef} className="wf-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
       <div ref={loupeRef} className="wf-loupe" />
       <div className="wf-hud">
-        <span className="wf-chip">{role === 'x' ? '💦 Found' : seeker ? '🔎 Seeker' : x.sprays > 1 ? `Hider ${hearts}` : '🌱 Hider'}</span>
+        <span className="wf-chip who">{role === 'x' ? '💦 Found' : seeker ? '🔎 Seeker' : `🌱 ${x.sprays > 1 ? hearts : 'Hider'}`}</span>
         <span className="wf-chip">{hiding ? (seeker ? 'Hunt in' : 'Hide!') : `${left} hidden`}</span>
         <span className={`wf-chip ${toStart < 15000 ? 'low' : ''}`}>⏱ {secs(toStart)}</span>
       </div>

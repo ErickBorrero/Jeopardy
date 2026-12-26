@@ -188,13 +188,13 @@ it('out after as many sprays as setup says, with a moment to run after each one'
 
   const [s] = who('s');
   const [h, other] = who('h');
-  expect(phones[h].text()).toContain('Hider ❤️❤️❤️');
+  expect(phones[h].text()).toContain('🌱 ❤️❤️❤️');
   await phones[h].tap('Paint');
   await phones[h].see('Done painting');
   noises.length = 0;
   await spray(phones[s], h);
   await phones[h].see('Sprayed! Run, and hide somewhere else! 2 more and you’re out');
-  expect(phones[h].text()).toContain('Hider ❤️❤️🖤');
+  expect(phones[h].text()).toContain('🌱 ❤️❤️🖤');
   expect(phones[h].text(), 'nobody can run with the paints open').not.toContain('Done painting');
   expect(phones[s].text()).toContain(`You sprayed ${names[h]}! 2 more to go`);
   await tv.see(`💦 ${names[h]} got sprayed! 2 more to go`);
