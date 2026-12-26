@@ -30,6 +30,7 @@ vi.mock('three', async (original) => {
     getContext() {
       return { isContextLost: () => false };
     }
+    setClearColor() {}
     setRenderTarget() {}
     readRenderTargetPixels() {}
     setSize(w, h) {

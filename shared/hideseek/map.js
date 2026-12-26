@@ -13,13 +13,13 @@
 export const WALL = 0.16; // wall thickness
 export const SMALL = 0.64; // a hider's size next to a seeker's. Change it here and everything about hiders follows
 export const RADIUS = 0.22; // how much room a seeker needs around it
-export const SLIM = 0.275 * SMALL; // and a hider
+export const SLIM = 0.16 * SMALL; // and a hider, who's slimmer too: see SLENDER in bud.js
 export const TALL = 0.95; // a seeker, standing
 export const SHORT = TALL * SMALL; // a hider, standing
 export const LOW = 0.56 * SMALL; // a hider tucked into a ball
 export const MIDDLE = 0.5 * SMALL; // how high up a hider's middle is
 const STEP = 0.24; // small things you just walk up onto
-export const OFF_WALL = 0.06; // from the wall to the middle of a flat hider: in front of the pictures that hang there
+export const OFF_WALL = 0.075; // from the wall to the middle of a flat hider: in front of the pictures that hang there
 
 // Sides of a box, in this order everywhere.
 export const SIDES = [
@@ -304,8 +304,12 @@ export function wallNear(map, p, reach = 1.1) {
   return best;
 }
 // Somebody pressed against a wall: is it still right behind them at height y, head to toe? (Up in the chimney the wall is
-// further back, and they'd be inside the bricks.)
-export const wallBehind = (map, p, y) => [0.12, 0.8].every((h) => rayBoxes(map.solid, [p.x, y + h * SMALL, p.z], [Math.sin(p.yaw), 0, Math.cos(p.yaw)], OFF_WALL * 2));
+// further back, and they'd be inside the bricks.) And is that spot free? (From the top of a cupboard they'd slide down into it.)
+export const wallBehind = (map, p, y) =>
+  [0.12, 0.45, 0.8].every((h) => {
+    const at = [p.x, y + h * SMALL, p.z];
+    return rayBoxes(map.solid, at, [Math.sin(p.yaw), 0, Math.cos(p.yaw)], OFF_WALL * 2) && !map.solid.some((b) => at.every((v, i) => v > b[i] && v < b[i + 3]));
+  });
 // yaw 0 looks toward -z, like the 3D engine's cameras.
 export const ahead = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
 

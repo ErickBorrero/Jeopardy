@@ -43,7 +43,7 @@ Seekers 4 per hider. Best disguise 3.
 ## On the phone
 
 - Left thumb walks, dragging anywhere else looks around, ⤴ jumps (beds, tables and counters too).
-- Hiders are about two thirds the size of a seeker. They can walk under tables, and the camera ducks under there with them.
+- Hiders are slim, and about two thirds as tall as a seeker (seekers are round). They can walk under tables, and the camera ducks under there with them.
 - 🤸 poses: stand, tuck (small enough to crawl under a chair or a coffee table), on the wall, on the floor, stretch, star. On the wall, ▲ ▼ slide up
   and down; ↺ ↻ turn.
 - 🎨 paint: 💧 tap any color in the room to pick it up (the true color, without shadows), then rub it on. Thin,
@@ -119,8 +119,13 @@ line there too. Without any lines, the credits are gone.
 ## How big hiders are
 
 `SMALL` in `map.js` is a hider's size next to a seeker's (0.64). Change that one number and the rest follows: the gaps they
-fit through, the brushes, the cameras, and the statues in the museum. Then run `npm test`: it looks for places where somebody that size
-could disappear inside a piece of furniture.
+fit through, the brushes, the cameras, and the statues in the museum.
+
+How slim they are is `SLENDER` in `bud.js` (the seekers' shape is `ROUND`, right above it). Two more numbers go with it: `SLIM` in `map.js`
+for the gaps they fit through, and the statue in `things.js`, so that a hider can still pass for one.
+
+After any of that, run `npm test`: it looks for places where somebody that size could disappear, like inside a piece of furniture or
+behind a curtain.
 
 ## Files in this folder
 

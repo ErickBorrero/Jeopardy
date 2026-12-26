@@ -20,7 +20,7 @@ const css = ([r, g, b]) => `rgb(${r},${g},${b})`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // The brushes and the painting camera go by the hiders' size, so there's always as much of you on the screen.
 const BRUSHES = { S: 0.025 * SMALL, M: 0.06 * SMALL, L: 0.12 * SMALL };
-const ZOOM = { near: 0.75 * SMALL, start: 2.5 * SMALL, far: 4 };
+const ZOOM = { near: 0.75 * SMALL, start: 1.95 * SMALL, far: 4 };
 const shade = (c, k) => c.map((v) => Math.round(clamp(k > 0 ? v + (255 - v) * k : v * (1 + k), 0, 255)));
 
 // stageRef: only when it's played right on the phone. The computer players are painted with its house.

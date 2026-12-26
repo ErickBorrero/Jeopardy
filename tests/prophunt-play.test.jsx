@@ -150,7 +150,8 @@ it('a hider walks up to a thing and turns into it, but not into just anything, a
   expect(me.p.kind).toBe(one.t.kind);
 
   // A phone that says it's something that isn't there. The TV puts it back.
-  me.p.kind = two.t.kind;
+  const near = me.place.loose.filter((o) => farFrom(me.place, o, me.p) < 3).map((o) => o.kind);
+  me.p.kind = me.place.loose.find((o) => !near.includes(o.kind)).kind;
   await later(500);
   expect(me.p.kind).toBe(one.t.kind);
 

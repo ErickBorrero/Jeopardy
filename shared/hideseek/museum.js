@@ -272,7 +272,7 @@ export default function museum() {
     cyl(x, 0.2, z, 0.26, H - 0.4, '#e3bf83', { r2: 0.22 });
   });
   // Painted chests
-  [[27.3, 9.4, 0.9, 2.1], [23.6, 9.2, 2.0, 0.9]].forEach(([x, z, w, d]) => {
+  [[27.43, 9.4, 0.9, 2.1], [23.6, 9.2, 2.0, 0.9]].forEach(([x, z, w, d]) => {
     box(x, 0, z, w, 0.6, d, { tex: 'glyphs', fit: [2, 1] });
     box(x, 0.6, z, w + 0.08, 0.12, d + 0.08, '#2f8f8b');
     box(x, 0.72, z, w * 0.6, 0.06, d * 0.6, GOLD, { solid: false });

@@ -125,7 +125,8 @@ export default function house() {
     f.box(0, 1.06, inset + 0.08, 0.05, 1.2, 0.04, '#fbf7ec', { solid: false });
     f.box(0, 1.62, inset + 0.08, w, 0.05, 0.04, '#fbf7ec', { solid: false });
     if (!curtain) return;
-    [-1, 1].forEach((s) => f.box(s * (w / 2 + 0.2), 0.12, inset + 0.1, 0.55, 2.3, 0.12, curtain, { solid: false }));
+    // Narrow enough to show the hands of a hider behind it
+    [-1, 1].forEach((s) => f.box(s * (w / 2 + 0.2), 0.12, inset + 0.1, 0.4, 2.3, 0.12, curtain, { solid: false }));
     f.box(0, 2.42, inset + 0.1, w + 1.2, 0.06, 0.06, DARK, { solid: false });
   };
   const plant = (x, z, pot, big = 1) => put('plant', T.plant(pot, big), x, z);
@@ -142,8 +143,8 @@ export default function house() {
 
   // ---- kitchen: yellow gingham, teal checkerboard floor
   const TEAL = '#2f8f8b';
-  cabinet(2.7, 0.42, 0, 5, 0.88, 0.62, TEAL, '#ffd873', 8);
-  box(2.7, 0.88, 0.42, 5.1, 0.05, 0.7, '#f3ead7');
+  cabinet(2.64, 0.42, 0, 5.12, 0.88, 0.62, TEAL, '#ffd873', 8);
+  box(2.665, 0.88, 0.42, 5.17, 0.05, 0.7, '#f3ead7');
   hang(4.6, 0, 0, 1.25, 1.1, 0.9, { tex: 'sky', fit: true }, '#fbf7ec');
   const uppers = facing(1.7, 0.27, 0);
   uppers.box(0, 1.6, 0, 2.8, 0.8, 0.36, TEAL);
@@ -160,7 +161,7 @@ export default function house() {
   [3.4, 4.1, 4.8].forEach((x) => put('stool', THINGS.stool.make, x, 4.55));
   cyl(4.5, 0.96, 3.6, 0.24, 0.1, '#6aa6c9', { r2: 0.3, solid: false });
   [[4.42, 3.52, '#d8402f'], [4.6, 3.6, '#f2b134'], [4.47, 3.72, '#7fae3b']].forEach(([x, z, c]) => ball(x, 1.09, z, 0.085, c, { solid: false }));
-  [[0.55, 4.2, '#e08a35'], [0.55, 5.0, '#7fae3b'], [0.55, 4.6, '#d8402f', 0.42]].forEach(([x, z, c, y]) => put('crate', T.crate(c), x, z, 0, y));
+  [[0.44, 4.2, '#e08a35'], [0.44, 5.0, '#7fae3b'], [0.44, 4.6, '#d8402f', 0.42]].forEach(([x, z, c, y]) => put('crate', T.crate(c), x, z, 0, y));
   rug(6.6, 3.7, 1.3, 2.4, 'zebra');
   plant(7.4, 6.4, '#f2b134');
   hang(8, 2.3, 1, 1.15, 1.2, 0.85, art(1));
@@ -192,7 +193,7 @@ export default function house() {
 
   // ---- bathroom: blue tiles
   const tub = facing(14.62, 2.3, 3);
-  tub.box(0, 0, -0.38, 2.2, 0.6, 0.12, '#fbfbf7');
+  tub.box(0, 0, -0.43, 2.2, 0.6, 0.22, '#fbfbf7');
   tub.box(0, 0, 0.38, 2.2, 0.6, 0.12, '#fbfbf7');
   [-1.04, 1.04].forEach((a) => tub.box(a, 0, 0, 0.12, 0.6, 0.88, '#fbfbf7'));
   tub.box(0, 0, 0, 2, 0.3, 0.7, '#8fd0de');
@@ -219,7 +220,7 @@ export default function house() {
   bed.box(0, 0, -0.1, 2, 0.32, 2.3, DARK);
   bed.box(0, 0.32, 0, 1.92, 0.26, 2.1, '#fbf7ec', { sides: { 2: { tex: 'quilt', fit: true }, 0: { tex: 'quilt', fit: [1, 0.2] }, 1: { tex: 'quilt', fit: [1, 0.2] }, 4: { tex: 'quilt', fit: [1, 0.2] }, 5: { tex: 'quilt', fit: [1, 0.2] } } });
   bed.box(0, 0, -1.2, 2.1, 1.15, 0.1, DARK);
-  [-0.48, 0.48].forEach((a) => bed.box(a, 0.58, -0.8, 0.78, 0.16, 0.5, a < 0 ? '#f7a6b7' : '#fff6e0', { solid: false }));
+  [-0.48, 0.48].forEach((a) => bed.box(a, 0.58, -0.8, 0.78, 0.16, 0.5, a < 0 ? '#f7a6b7' : '#fff6e0'));
   [0.75, 3.65].forEach((z) => put('nightstand', THINGS.nightstand.make, 25.62, z, 1));
   cabinet(20.4, 0.42, 0, 2.2, 2.1, 0.66, '#f7a6b7', '#7b4a2d', 4);
   const dresser = facing(25.62, 5.4, 1);
@@ -243,8 +244,8 @@ export default function house() {
   cyl(8.6, 0.8, 9.7, 0.11, 0.3, '#2f6b8f', { r2: 0.07, solid: false });
   ball(8.6, 1.25, 9.7, 0.2, '#ff8fa3', { solid: false });
   // Coat rack
-  box(1.6, 1.55, 7.12, 1.6, 0.12, 0.05, DARK, { solid: false });
-  [['#e4573d', 1.05], ['#2f8f8b', 1.5], ['#f2b134', 1.95], ['#5b4b8a', 2.35]].forEach(([c, x], i) => box(x, 0.62 + (i % 2) * 0.12, 7.2, 0.36, 0.95 - (i % 2) * 0.12, 0.16, c, { solid: false }));
+  box(1.72, 1.55, 7.12, 1.9, 0.12, 0.05, DARK, { solid: false });
+  [['#e4573d', 1.05], ['#2f8f8b', 1.5], ['#f2b134', 1.95], ['#5b4b8a', 2.4]].forEach(([c, x], i) => box(x, 0.62 + (i % 2) * 0.12, 7.2, 0.36, 0.95 - (i % 2) * 0.12, 0.16, c, { solid: false }));
   [0.9, 1.3, 1.7, 2.1].forEach((x, i) => box(x, 0, 7.3, 0.2, 0.12, 0.3, ['#e4573d', '#5b4b8a', '#f2b134', '#333'][i], { solid: false }));
   // Tall clock
   box(12.6, 0, 7.3, 0.55, 2.1, 0.36, DARK);
@@ -298,12 +299,12 @@ export default function house() {
   });
   cyl(13.4, 0.79, 13.4, 0.08, 0.24, '#2f4b7c', { r2: 0.05, solid: false });
   ball(13.4, 1.15, 13.4, 0.18, '#ffd23f', { solid: false });
-  // Hutch full of plates
+  // Hutch full of plates. Nobody fits between it and the ceiling: up there you'd never see them.
   const hutch = facing(13.4, 17.68, 2);
   hutch.box(0, 0, 0, 2.6, 0.85, 0.48, '#2f4b7c');
-  hutch.box(0, 0.85, -0.12, 2.5, 1.3, 0.24, '#f3ead7');
-  [0.85, 1.28, 1.71, 2.15].forEach((y) => hutch.box(0, y, -0.02, 2.6, 0.04, 0.42, '#2f4b7c', { solid: false }));
-  [0.95, 1.38, 1.81].forEach((y, r) => [-0.95, -0.48, 0, 0.48, 0.95].forEach((a, i) => hutch.box(a, y, 0.03, 0.3, 0.3, 0.03, ['#e4573d', '#6aa6c9', '#f2b134'][(i + r) % 3], { solid: false })));
+  hutch.box(0, 0.85, -0.12, 2.5, 1.65, 0.24, '#f3ead7');
+  [0.85, 1.4, 1.95, 2.5].forEach((y) => hutch.box(0, y, -0.02, 2.6, 0.04, 0.42, '#2f4b7c', { solid: false }));
+  [0.98, 1.53, 2.08].forEach((y, r) => [-0.95, -0.48, 0, 0.48, 0.95].forEach((a, i) => hutch.box(a, y, 0.03, 0.36, 0.36, 0.03, ['#e4573d', '#6aa6c9', '#f2b134'][(i + r) % 3], { solid: false })));
   cabinet(16.7, 12.2, 1, 1.8, 0.85, 0.44, '#e4573d', '#f3ead7', 3);
   cyl(16.7, 0.85, 11.8, 0.1, 0.35, '#f2b134', { r2: 0.13, solid: false });
   cyl(16.7, 0.85, 12.5, 0.16, 0.1, '#6aa6c9', { r2: 0.2, solid: false });
@@ -320,9 +321,9 @@ export default function house() {
   block(18.95, 0, 11.05, 0.9, 2, '#3f8fd2');
   block(18.45, 0.9, 11.0, 0.9, 3, '#f2b134');
   block(19.9, 0, 10.75, 0.7, 4, '#5bb450');
-  block(24.0, 0, 17.35, 0.9, 2, '#8e5bc2');
-  block(25.0, 0, 17.3, 0.9, 1, '#5bb450');
-  block(25.1, 0.9, 17.3, 0.7, 4, '#e4573d');
+  block(24.0, 0, 17.46, 0.9, 2, '#8e5bc2');
+  block(25.0, 0, 17.46, 0.9, 1, '#5bb450');
+  block(25.1, 0.9, 17.5, 0.7, 4, '#e4573d');
   // Slide with a ladder
   const slide = facing(24.7, 12.4, 1);
   slide.box(0, 0, -0.55, 0.9, 1.0, 0.8, '#3f8fd2');

@@ -1,4 +1,4 @@
-// Wallflowers: the rules, both places you can hide in, how big a hider is, and the paint helper.
+// Wallflowers: the rules, both places you can hide in, how a hider is built, and the paint helper.
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
 import * as G from '../games/wallflowers/game.js';
@@ -119,6 +119,111 @@ describe.each(Object.keys(MAPS))('Wallflowers place: %s', (id) => {
       }
     expect(lost).toEqual([]);
   });
+  // Bug: from the top of a cupboard, "Down the wall" went right on into the cupboard. Nobody could ever see them in there.
+  test('nobody slides down the wall into a cupboard', () => {
+    const inside = insideOf(map);
+    const lost = [];
+    let tops = 0;
+    map.solid.forEach((b) => {
+      const y = b[4];
+      for (let x = b[0] + 0.05; x < b[3]; x += 0.15)
+        for (let z = b[2] + 0.05; z < b[5]; z += 0.15) {
+          if (y < 0.3 || M.groundAt(map, x, y, z, M.SLIM) !== y || !M.fits(map, x, y, z, M.LOW, M.SLIM)) continue;
+          const w = M.wallNear(map, { x, y, z });
+          if (!w) continue;
+          tops++;
+          let down = y;
+          while (down > 0 && M.wallBehind(map, w, down - 0.12)) down -= 0.12;
+          if (inside(w.x, down + M.MIDDLE, w.z)) lost.push(`${w.x} ${down} ${w.z}`);
+        }
+    });
+    expect(tops).toBeGreaterThan(100);
+    expect(lost).toEqual([]);
+  });
+  // Bug: once hiders got slim, next to nothing of them showed behind a curtain.
+  test('at least two hands of a hider always show, flat on a wall or lying down', () => {
+    // Everywhere somebody can get to: the floor, and whatever they can jump onto from there
+    const apart = (a, b) => Math.hypot(Math.max(0, a[0] - b[3], b[0] - a[3]), Math.max(0, a[2] - b[5], b[2] - a[5]));
+    const tops = [[0, 0, 0, map.size[0], 0, map.size[1]]];
+    [...map.solid].sort((a, b) => a[4] - b[4]).forEach((b) => tops.some((c) => c[4] > b[4] - 1.3 && apart(b, c) < 0.9) && tops.push(b));
+    const places = (tall, r) =>
+      tops.flatMap((b) => {
+        const out = [];
+        for (let x = b[0] + 0.15; x < b[3]; x += 0.3)
+          for (let z = b[2] + 0.15; z < b[5]; z += 0.3) if (M.groundAt(map, x, b[4], z, r) === b[4] && M.fits(map, x, b[4], z, tall, r)) out.push([x, b[4], z]);
+        return out;
+      });
+    const eyes = places(M.TALL, M.RADIUS).map(([x, y, z]) => [x, y + 0.74, z]);
+    // What's in the way: everything you can see, but not leaves. Round things count as the boxes that fit inside them.
+    const blocks = map.parts.filter((p) => p.look?.tex !== 'bush').flatMap((p) => {
+      if (p.k === 'box') return [p.b];
+      const box = (y, h, r) => [p.x - r * 0.7, y, p.z - r * 0.7, p.x + r * 0.7, y + h, p.z + r * 0.7];
+      if (p.k === 'ball') return [box(p.y - p.r * p.sy * 0.7, p.r * p.sy * 1.4, p.r * 0.7)];
+      const r = (i) => p.r + ((p.r2 - p.r) * i) / 4;
+      return p.r === p.r2 ? [box(p.y, p.h, p.r)] : [0, 1, 2, 3].map((i) => box(p.y + (p.h * i) / 4, p.h / 4, Math.min(r(i), r(i + 1))));
+    });
+    const once = (make, kept = {}) => (...key) => (kept[key] ??= make(...key));
+    // Where seekers can stand to look at this square meter (they spray up to 3.4 m), and what could be in the way
+    const around = once((x, z) => {
+      const far = (p) => Math.hypot(p[0] - x, p[2] - z);
+      return { eyes: eyes.filter((e) => far(e) < 3.4).sort((a, b) => far(a) - far(b)), blocks: blocks.filter((b) => apart(b, [x, 0, z, x, 0, z]) < 4.4) };
+    });
+    // Spots on the hider: near the six ends of the body, both hands, both feet and both leaves
+    const bud = new Bud({});
+    const body = once((pose, yaw) => {
+      bud.place({ x: 0, y: 0, z: 0, yaw, pose });
+      bud.group.updateMatrixWorld(true);
+      return bud.parts.flatMap((m) => {
+        const box = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position);
+        const [middle, half] = [box.getCenter(new THREE.Vector3()), box.getSize(new THREE.Vector3()).multiplyScalar(0.425)];
+        return M.SIDES.map((d) => new THREE.Vector3(...d).multiply(half).add(middle).applyMatrix4(m.matrixWorld).toArray());
+      });
+    });
+    const shows = ([x, y, z], pose, yaw) => {
+      const near = around(Math.round(x), Math.round(z));
+      return near.eyes.some((e) => {
+        const seen = body(pose, yaw).filter((s) => {
+          const d = [s[0] + x - e[0], s[1] + y - e[1], s[2] + z - e[2]];
+          const far = Math.hypot(...d);
+          return !M.rayBoxes(near.blocks, e, d.map((v) => v / far), far - 0.03);
+        });
+        return seen.length > 1;
+      });
+    };
+    let tried = 0;
+    const lost = [];
+    const hide = (at, pose, yaw) => ++tried && !shows(at, pose, yaw) && lost.push(`${pose} at ${at.map((v) => v.toFixed(2)).join(' ')}`);
+    places(M.LOW, M.SLIM).forEach((p) => {
+      [0, Math.PI / 2].forEach((yaw) => hide(p, 'rug', yaw));
+      const w = M.wallNear(map, { x: p[0], y: p[1], z: p[2] }, 0.4);
+      if (w) for (let y = p[1]; M.wallBehind(map, w, y) && y < map.height - M.SHORT; y += 0.4) hide([w.x, y, w.z], 'wall', w.yaw);
+    });
+    expect(tried).toBeGreaterThan(10000);
+    expect(lost).toEqual([]);
+  });
+  // Bug: pressed against a painting in the museum, a hider sank into it. Only the belly stuck out, no arms and no sprout.
+  test('a flat hider is in front of the pictures on the wall', () => {
+    const pictures = map.parts.filter((p) => {
+      const [w, h, d] = p.k === 'box' && !map.solid.includes(p.b) ? [p.b[3] - p.b[0], p.b[4] - p.b[1], p.b[5] - p.b[2]] : [0, 0, 0];
+      return p.b?.[1] > 0.2 && h > 0.4 && Math.max(w, d) > 0.4 && Math.min(w, d) < 0.1;
+    });
+    let deep = 0;
+    let hung = 0;
+    pictures.forEach(({ b }) => {
+      const at = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
+      const along = b[3] - b[0] < b[5] - b[2] ? 0 : 2;
+      [-1, 1].forEach((side) => {
+        // From the front of the picture to the wall it hangs on
+        const front = at.map((v, i) => (i === along ? (side < 0 ? b[i] : b[i + 3]) : v));
+        const wall = M.rayBoxes(map.solid, front, [0, 1, 2].map((i) => (i === along ? -side : 0)), 0.15);
+        if (!wall) return;
+        hung++;
+        deep = Math.max(deep, wall.t);
+      });
+    });
+    expect(hung).toBeGreaterThan(15);
+    expect(deep).toBeLessThan(M.OFF_WALL);
+  });
   test('every camera names a room and is inside the building', () => {
     map.cams.forEach((c) => {
       expect(map.rooms.some((r) => c.name.startsWith(r.name))).toBe(true);
@@ -141,19 +246,51 @@ test('the painting camera stands back even when something is right in front', ()
 });
 
 describe('A hider', () => {
-  const tall = (seeker) => {
-    const b = new Bud({});
-    b.setSeeker(seeker);
-    b.place({ x: 0, y: 0, z: 0, yaw: 0, pose: 'stand' });
+  // How big somebody is. only: just the body, without arms, feet and sprout.
+  const sizeOf = (b, only) => {
     const box = new THREE.Box3();
+    b.place({ x: 0, y: 0, z: 0, yaw: 0, pose: 'stand' });
     b.group.updateMatrixWorld(true);
-    b.parts.filter((m) => m.name === 'body').forEach((m) => box.expandByObject(m, true));
-    return box.max.y - box.min.y;
+    b.parts.filter((m) => m.visible && (!only || m.name === 'body')).forEach((m) => box.expandByObject(m, true));
+    return box.getSize(new THREE.Vector3());
   };
-  test('is as big as map.js says, and so are the statues it can pose next to', () => {
-    expect(tall(false) / tall(true)).toBeCloseTo(M.SMALL, 3);
-    const bodies = getMap('museum').parts.filter((p) => p.k === 'ball' && p.x === 12.3 && p.z === 7.2 && p.look.color === '#f8f4ea');
-    expect(Math.max(...bodies.map((p) => p.r))).toBeCloseTo(0.255 * M.SMALL, 3);
+  const hider = new Bud({});
+  const seeker = new Bud({});
+  seeker.setSeeker(true);
+  const [slim, round] = [sizeOf(hider, true), sizeOf(seeker, true)];
+
+  test('is as tall as map.js says, and half as wide as a seeker of that size would be', () => {
+    expect(slim.y / round.y).toBeCloseTo(M.SMALL, 3);
+    expect(slim.x / round.x).toBeCloseTo(M.SMALL / 2, 2);
+    expect(slim.z / round.z).toBeCloseTo(M.SMALL / 2, 2);
+  });
+  test('can stand right next to a wall without poking into it', () => {
+    expect(M.SLIM - slim.x / 2).toBeGreaterThan(0);
+    expect(M.SLIM - slim.x / 2).toBeLessThan(0.03);
+  });
+  test('looks like the statues it can pose next to', () => {
+    const statue = { x: 12.3, z: 7.2 };
+    const balls = getMap('museum').parts.filter((p) => p.k === 'ball' && p.x === statue.x && p.z === statue.z && p.look.color === '#f8f4ea');
+    const top = Math.max(...balls.map((p) => p.y + p.r * p.sy)) - 0.55; // it stands on a plinth
+    expect(2 * Math.max(...balls.map((p) => p.r))).toBeCloseTo(slim.x, 2);
+    expect(top / sizeOf(hider, true).y).toBeGreaterThan(1);
+    expect(top).toBeLessThan(sizeOf(hider).y);
+  });
+  test('gets round as a seeker and slim again as a hider, and the brush goes where you touch it', () => {
+    const b = new Bud({});
+    const ray = new THREE.Raycaster();
+    [true, false, true, false].forEach((on, i) => {
+      b.setSeeker(on);
+      expect(sizeOf(b, true).x).toBeCloseTo(on ? round.x : slim.x, 6);
+      // Three dots down its front, seen from there
+      [0.2, 0.3, 0.42].forEach((y, k) => {
+        const color = [40 * i, 80 * k, 200];
+        ray.set(new THREE.Vector3(0.01, y, -2), new THREE.Vector3(0, 0, 1));
+        const hit = b.touch(ray);
+        b.dab(hit.point, hit.normal, 0.02, color);
+        expect(b.colorAtUV(b.touch(ray).uv)).toEqual(color);
+      });
+    });
   });
 });
 
@@ -186,7 +323,7 @@ describe('The paint helper', () => {
   // Bug: it colored in squares, so a slanted line came out as a staircase.
   test.each(['wall', 'stand', 'star'])('a slanted line behind you runs straight on across you (%s)', (pose) => {
     const s = stage();
-    const a = { x: 0.3, y: 0.2, z: pose === 'wall' ? 0.06 : 0.4, yaw: Math.PI, pose }; // facing +z
+    const a = { x: 0.3, y: 0.2, z: pose === 'wall' ? M.OFF_WALL : 0.4, yaw: Math.PI, pose }; // facing +z
     expect(s.blend(0, a)).toBe(true);
     // Look at it like a seeker does, from three meters away.
     const eye = new THREE.Vector3(a.x, 0.74, a.z + 3);

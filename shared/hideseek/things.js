@@ -186,17 +186,17 @@ export const plinth = (size = 0.62, h = 0.5, color = PLASTER) => (f) => {
   f.box(0, 0, 0, size, h, size, color);
   f.box(0, h, 0, size + 0.08, 0.05, size + 0.08, color);
 };
-// A Bud that stands still forever. s: its size, 1 is a seeker's.
+// A Bud that stands still forever, as slim as a hider. s: its size, 1 is a seeker's.
 const figure = (f, y, color, s) => {
-  f.ball(0, y + 0.36 * s, 0, 0.255 * s, color, { squash: 1.06 });
-  f.ball(0, y + 0.54 * s, 0, 0.19 * s, color, { squash: 1.38 });
+  f.ball(0, y + 0.36 * s, 0, 0.1275 * s, color, { squash: 2.05 });
+  f.ball(0, y + 0.545 * s, 0, 0.108 * s, color, { squash: 2.38 });
   sides.forEach((k) => {
-    f.ball(k * 0.25 * s, y + 0.42 * s, 0, 0.07 * s, color, { squash: 2.6, solid: false });
-    f.ball(k * 0.1 * s, y + 0.07 * s, 0, 0.085 * s, color, { squash: 0.85, solid: false });
-    f.ball(k * 0.055 * s, y + 0.87 * s, 0, 0.052 * s, color, { squash: 2, solid: false });
+    f.ball(k * 0.142 * s, y + 0.42 * s, 0, 0.043 * s, color, { squash: 4.2, solid: false });
+    f.ball(k * 0.06 * s, y + 0.066 * s, 0, 0.06 * s, color, { squash: 1.1, solid: false });
+    f.ball(k * 0.04 * s, y + 0.87 * s, 0, 0.038 * s, color, { squash: 2.4, solid: false });
   });
 };
-// The size of a real hider, or a Wallflower posing next to it would stand out.
+// The size and shape of a real hider, or a Wallflower posing next to it would stand out.
 export const statue = (color = PLASTER, stand = [], s = SMALL) => (f) => {
   plinth(...stand)(f);
   figure(f, (stand[1] ?? 0.5) + 0.05, color, s);

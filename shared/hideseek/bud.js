@@ -1,5 +1,6 @@
-// A Bud: the little plant bulb everyone plays as. A round body, two leaf paddles for arms, stubby
-// feet and a two-leaf sprout. Its whole skin is one 256 x 256 picture, blank until somebody paints it.
+// A Bud: the little plant bulb everyone plays as. Two leaf paddles for arms, stubby feet and a two-leaf
+// sprout. Seekers are round, hiders are slim. Its whole skin is one 256 x 256 picture, blank until
+// somebody paints it.
 import * as THREE from 'three';
 import { SMALL } from './map.js';
 
@@ -17,40 +18,57 @@ const PARTS = [
   { id: 'leafR', area: [128, 0, 128, 54] },
 ];
 
+// The two builds, both as big as a seeker (a hider is made SMALL afterwards).
+//   line      the body's outline from the bottom to the top: [how far out, how high]
+//   arm, foot half of how wide, how high and how deep they are
+//   shoulder  where the arms start: [how far out, how high]
+//   hip       how far out the feet are
+//   eye       [how far out, how far forward, how big]
+//   shadow    how far the soft one under the feet reaches
+const ROUND = {
+  line: [[0.001, 0.1], [0.1, 0.105], [0.19, 0.16], [0.245, 0.26], [0.255, 0.36], [0.23, 0.48], [0.19, 0.6], [0.15, 0.7], [0.09, 0.775], [0.04, 0.8], [0.001, 0.805]],
+  arm: [0.075, 0.2, 0.04],
+  shoulder: [0.19, 0.58],
+  foot: [0.085, 0.075, 0.11],
+  hip: 0.1,
+  eye: [0.075, 0.208, 1],
+  shadow: 0.26,
+};
+// Half as wide, with a rounder head, or it would come to a point like a carrot.
+const SLENDER = {
+  line: [[0.001, 0.1], [0.05, 0.1035], [0.0975, 0.15], [0.1235, 0.26], [0.1275, 0.36], [0.1205, 0.48], [0.109, 0.6], [0.095, 0.7], [0.0595, 0.772], [0.028, 0.798], [0.001, 0.805]],
+  arm: [0.046, 0.19, 0.034],
+  shoulder: [0.098, 0.585],
+  foot: [0.056, 0.066, 0.088],
+  hip: 0.06,
+  eye: [0.044, 0.1106, 0.85],
+  shadow: 0.1755,
+};
+
 const ellipsoid = (rx, ry, rz, a = 16, b = 12) => new THREE.SphereGeometry(1, a, b).scale(rx, ry, rz);
-function shapes() {
-  const profile = [
-    [0.001, 0.1],
-    [0.1, 0.105],
-    [0.19, 0.16],
-    [0.245, 0.26],
-    [0.255, 0.36],
-    [0.23, 0.48],
-    [0.19, 0.6],
-    [0.15, 0.7],
-    [0.09, 0.775],
-    [0.04, 0.8],
-    [0.001, 0.805],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const curve = new THREE.SplineCurve(profile).getPoints(22);
+function shapes({ line, arm, foot }) {
+  const curve = new THREE.SplineCurve(line.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(22);
   curve.forEach((p) => (p.x = Math.max(0.0005, p.x)));
+  const arms = () => ellipsoid(...arm).translate(0, 0.03 - arm[1], 0);
+  const feet = () => ellipsoid(...foot).translate(0, foot[1] - 0.005, -0.02);
+  const leaves = () => ellipsoid(0.038, 0.092, 0.016, 12, 8).translate(0, 0.082, 0);
   return {
     body: new THREE.LatheGeometry(curve, 28), // the seam is at the back
-    armL: ellipsoid(0.075, 0.2, 0.04).translate(0, -0.17, 0),
-    armR: ellipsoid(0.075, 0.2, 0.04).translate(0, -0.17, 0),
-    footL: ellipsoid(0.085, 0.075, 0.11).translate(0, 0.07, -0.02),
-    footR: ellipsoid(0.085, 0.075, 0.11).translate(0, 0.07, -0.02),
-    leafL: ellipsoid(0.05, 0.1, 0.018, 12, 8).translate(0, 0.09, 0),
-    leafR: ellipsoid(0.05, 0.1, 0.018, 12, 8).translate(0, 0.09, 0),
+    armL: arms(),
+    armR: arms(),
+    footL: feet(),
+    footR: feet(),
+    leafL: leaves(),
+    leafR: leaves(),
   };
 }
 
-let kit = null;
-// The shapes, plus where every pixel of the skin sits on the body (so the brush works in 3D and
-// never shows a seam). Made once, shared by every Bud.
-function getKit() {
-  if (kit) return kit;
-  const geos = shapes();
+const kits = new Map();
+// The shapes of a build, plus where every pixel of the skin sits on the body (so the brush works in 3D
+// and never shows a seam). Made once, shared by every Bud.
+function getKit(build) {
+  if (kits.has(build)) return kits.get(build);
+  const geos = shapes(build);
   const size = SKIN * SKIN;
   const pos = new Float32Array(size * 3);
   const nor = new Float32Array(size * 3);
@@ -110,7 +128,8 @@ function getKit() {
       });
     }
   });
-  kit = { geos, pos, nor, part };
+  const kit = { ...build, geos, pos, nor, part };
+  kits.set(build, kit);
   return kit;
 }
 
@@ -182,14 +201,15 @@ export function unpackSkin(text, data) {
   return o === SKIN * SKIN;
 }
 
-// ---- poses. Each: the whole body's turn, squash and lift, then the arms, feet and sprout.
+// ---- poses. Each: the whole body's squash, the arms, and how much further out the feet go. Only hiders strike them, so
+// they're made for a slim body.
 export const POSES = {
   stand: { name: 'Stand', icon: '🧍', arm: [0.35, 0], tall: 0.95 * SMALL },
-  tuck: { name: 'Tuck', icon: '🥚', squash: [1.12, 0.62, 1.12], arm: [0.12, 0.5], tall: 0.56 * SMALL },
+  tuck: { name: 'Tuck', icon: '🥚', squash: [1.5, 0.56, 1.5], arm: [0.12, 0.5], tall: 0.56 * SMALL },
   wall: { name: 'On the wall', icon: '🖼️', squash: [1.1, 1, 0.24], arm: [1.0, 0], tall: 0.95 * SMALL, flat: true },
   rug: { name: 'On the floor', icon: '🛏️', squash: [1.1, 1, 0.24], arm: [1.0, 0], tall: 0.12 * SMALL, lie: true },
-  tall: { name: 'Stretch', icon: '🌱', squash: [0.8, 1.2, 0.8], arm: [2.95, 0], tall: 1.3 * SMALL },
-  star: { name: 'Star', icon: '⭐', squash: [1, 1, 0.8], arm: [1.75, 0], foot: 0.12, tall: 0.95 * SMALL },
+  tall: { name: 'Stretch', icon: '🌱', squash: [0.92, 1.2, 0.92], arm: [2.95, 0], tall: 1.3 * SMALL },
+  star: { name: 'Star', icon: '⭐', squash: [1, 1, 0.8], arm: [1.75, 0], foot: 0.036, tall: 0.95 * SMALL },
 };
 
 // A seeker's straw hat and spray bottle, with a ribbon and a tank in their color.
@@ -216,7 +236,6 @@ const tmp = new THREE.Vector3();
 export class Bud {
   // gear: what it wears as a seeker, see strawHat().
   constructor({ color = '#ffffff' } = {}, gear = strawHat) {
-    const { geos } = getKit();
     this.color = color;
     this.image = { data: new Uint8Array(SKIN * SKIN * 4) };
     // Straight from memory to the graphics chip; the pixels count up from the bottom, like the skin map.
@@ -229,7 +248,7 @@ export class Bud {
     this.shape = new THREE.Group();
     this.group.add(this.shape);
     this.parts = PARTS.map(({ id }) => {
-      const m = new THREE.Mesh(geos[id], this.mat);
+      const m = new THREE.Mesh(undefined, this.mat); // its shape comes with setSeeker()
       m.receiveShadow = true;
       m.name = id;
       this.shape.add(m);
@@ -238,16 +257,15 @@ export class Bud {
     const [, armL, armR, footL, footR, leafL, leafR] = this.parts;
     Object.assign(this, { armL, armR, footL, footR, leafL, leafR });
     // Eyes: two dots that close to thin lines when it holds still. They can't be painted over.
-    this.eyes = [-1, 1].map((s) => {
+    this.eyes = [0, 1].map(() => {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), this.dark);
-      e.position.set(s * 0.075, 0.54, -0.208);
       this.shape.add(e);
       return e;
     });
     this.gear = gear(color);
     this.shape.add(this.gear);
     // Soft shadow under the feet
-    this.blob = new THREE.Mesh(new THREE.CircleGeometry(0.26, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.16, depthWrite: false }));
+    this.blob = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.16, depthWrite: false }));
     this.blob.position.y = 0.015;
     this.group.add(this.blob);
     this.now = { ax: 0.35, ay: 0, sx: 1, sy: 1, sz: 1, eye: 1, foot: 0 };
@@ -272,6 +290,11 @@ export class Bud {
 
   setSeeker(on) {
     this.seeker = on;
+    this.kit = getKit(on ? ROUND : SLENDER);
+    this.parts.forEach((m) => (m.geometry = this.kit.geos[m.name]));
+    const [out, forward] = this.kit.eye;
+    this.eyes.forEach((e, i) => e.position.set(i ? out : -out, 0.54, -forward));
+    this.blob.scale.set(this.kit.shadow, 1, this.kit.shadow);
     this.group.scale.setScalar(on ? 1 : SMALL);
     this.gear.visible = on;
     this.leafL.visible = this.leafR.visible = !on;
@@ -280,7 +303,7 @@ export class Bud {
   // ---- paint
   fill([r, g, b], part = -1) {
     const { data } = this.image;
-    const map = getKit().part;
+    const map = this.kit.part;
     for (let i = 0; i < SKIN * SKIN; i++) {
       if (part >= 0 && map[i] !== part) continue;
       data[i * 4] = r;
@@ -297,7 +320,7 @@ export class Bud {
   // A round dab of paint of radius r (meters) at a spot on the skin. normal: which way that spot
   // faces, so painting the front of an arm doesn't come out the other side.
   dab(point, normal, r, [cr, cg, cb]) {
-    const { pos, nor, part } = getKit();
+    const { pos, nor, part } = this.kit;
     const { data } = this.image;
     this.group.updateMatrixWorld(true);
     const local = this.parts.map((m) => {
@@ -342,7 +365,7 @@ export class Bud {
   // Blend in on its own (the paint helper and the computer players). look(spot) says what color to be there.
   // Every pixel of the skin is asked about, or it would come out in squares.
   blend(look) {
-    const { pos, part } = getKit();
+    const { pos, part } = this.kit;
     const { data } = this.image;
     this.group.updateMatrixWorld(true);
     for (let i = 0; i < SKIN * SKIN; i++) if (part[i] >= 0) data.set(look(tmp.fromArray(pos, i * 3).applyMatrix4(this.parts[part[i]].matrixWorld)), i * 4);
@@ -395,17 +418,18 @@ export class Bud {
         s.position.y += 0.42 - Math.cos(a.roll) * 0.42;
       }
     }
-    this.armL.position.set(-0.19, 0.58, 0);
-    this.armR.position.set(0.19, 0.58, 0);
+    const { shoulder, hip, eye } = this.kit;
+    this.armL.position.set(-shoulder[0], shoulder[1], 0);
+    this.armR.position.set(shoulder[0], shoulder[1], 0);
     this.armL.rotation.set(swing * 0.6, 0, -n.ax - 0.05);
     this.armR.rotation.set(-swing * 0.6, 0, n.ax + 0.05);
-    this.footL.position.set(-0.1 - n.foot, 0, swing * 0.09);
-    this.footR.position.set(0.1 + n.foot, 0, -swing * 0.09);
+    this.footL.position.set(-hip - n.foot, 0, swing * 0.09);
+    this.footR.position.set(hip + n.foot, 0, -swing * 0.09);
     this.leafL.position.set(0, 0.79, 0);
     this.leafR.position.set(0, 0.79, 0);
-    this.leafL.rotation.set(0, 0, 0.75 + swing * 0.08);
-    this.leafR.rotation.set(0, 0, -0.75 + swing * 0.08);
-    this.eyes.forEach((e) => e.scale.set(1.1, 1.5 * n.eye, 0.5));
+    this.leafL.rotation.set(0, 0, 0.62 + swing * 0.08);
+    this.leafR.rotation.set(0, 0, -0.62 + swing * 0.08);
+    this.eyes.forEach((e) => e.scale.set(1.1 * eye[2], 1.5 * eye[2] * n.eye, 0.5));
     this.blob.visible = !pose.flat && !pose.lie;
   }
 }
