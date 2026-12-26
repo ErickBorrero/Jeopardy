@@ -6,6 +6,7 @@ const LIGHTS = ['#d8402f', '#f2b134', '#3d9d6a', '#3f8fd2', '#ff8fa3'].map((colo
 
 export function outdoors(b) {
   const { box, cyl, ball, facing, line } = b;
+  const around = (look) => Object.fromEntries([0, 1, 4, 5].map((i) => [i, look]));
   return {
     // top: what's on its hat, like snow
     lamppost(x, z, { color = '#2f3650', light = '#ffe39a', top = null } = {}) {
@@ -40,6 +41,16 @@ export function outdoors(b) {
       f.roof(0, 2.05, -0.1, w + 0.36, 0.42, 1.36, 'x', { tex: awning, color: '#ffffff', fit: [Math.round(w * 1.5), 1] }, unseen);
       f.box(0, 1.72, 0.42, w * 0.72, 0.36, 0.05, picture(sign), unseen);
       goods?.(f);
+    },
+    // A ticket booth. front: its lower half, glass: the window, sign: what's over it, band: the color around that sign
+    booth(x, z, dir, { front, glass, sign, roof, trim, band = trim }) {
+      const f = facing(x, z, dir);
+      f.box(0, 0, 0, 1.1, 0.95, 1.0, trim, { sides: around(front) });
+      f.box(0, 0.95, 0.04, 1.2, 0.06, 1.12, trim);
+      f.box(0, 1.01, 0, 1.0, 0.84, 0.9, trim, { sides: around(picture(glass)) });
+      f.box(0, 1.85, 0, 1.2, 0.24, 1.1, band, { sides: { [f.front]: picture(sign) } });
+      f.cyl(0, 2.09, 0, 0.72, 0.62, roof, { sides: 4, r2: 0.04 });
+      f.ball(0, 2.76, 0, 0.09, trim, unseen);
     },
   };
 }

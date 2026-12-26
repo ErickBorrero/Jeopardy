@@ -5,6 +5,7 @@ import house from './house.js';
 import museum from './museum.js';
 import prison from './prison.js';
 import winter from './winter.js';
+import zoo from './zoo.js';
 
 export const MAPS = {
   house: { name: 'The big house', make: house },
@@ -12,6 +13,7 @@ export const MAPS = {
   winter: { name: 'Winter wonderland', make: winter },
   prison: { name: 'The prison', make: prison },
   carnival: { name: 'The carnival', make: carnival },
+  zoo: { name: 'The zoo', make: zoo },
 };
 
 // Which map this round is in. 'switch' in setup: a different one every round.

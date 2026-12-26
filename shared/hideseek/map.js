@@ -34,7 +34,7 @@ export const SIDES = [
 ];
 
 // How many sides something round has. Nobody can count them on something tiny, and there's a lot of that.
-const sidesOf = (r, most) => (r < 0.05 ? 8 : r < 0.08 ? 10 : Math.min(most, r < 0.2 ? 14 : most));
+const sidesOf = (r, most) => (r < 0.026 ? 6 : r < 0.055 ? 8 : r < 0.1 ? 10 : r < 0.2 ? 12 : r < 0.32 ? Math.min(most, 16) : most);
 const asLook = (l) => (typeof l === 'string' ? { tex: 'plain', color: l } : { tex: 'plain', color: '#ffffff', ...l });
 
 export function builder() {

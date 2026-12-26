@@ -440,7 +440,7 @@ export const THINGS = {
 export default function carnival() {
   const b = building(ROOMS, LINKS, { height: H, out: '#c23a45' });
   const { box, cyl, log, ball, bumpRound, facing, angled, hang, rug, line, wall } = b;
-  const { lamppost, lights, flat, stall } = outdoors(b);
+  const { lamppost, lights, flat, stall, booth } = outdoors(b);
   const loose = b.loose(THINGS);
 
   // ---- the big top: a ring with a curb around it, a grandstand, and a corner for the band
@@ -838,17 +838,9 @@ export default function carnival() {
   loose('stand-trash', 12.5, 18.35, 2);
 
   // ---- the ticket gate, where everybody comes in
-  const booth = (x, z, dir) => {
-    const f = facing(x, z, dir);
-    f.box(0, 0, 0, 1.1, 0.95, 1.0, '#ffffff', { sides: Object.fromEntries([0, 1, 4, 5].map((i) => [i, { tex: 'boothfront', fit: [2, 1] }])) });
-    f.box(0, 0.95, 0.04, 1.2, 0.06, 1.12, GOLD);
-    f.box(0, 1.01, 0, 1.0, 0.84, 0.9, NAVY, { sides: Object.fromEntries([0, 1, 4, 5].map((i) => [i, picture('ticketwindow')])) });
-    f.box(0, 1.85, 0, 1.2, 0.24, 1.1, RED, { sides: { [f.front]: picture('ticketsign') } });
-    f.cyl(0, 2.09, 0, 0.72, 0.62, { tex: 'tentroof', color: '#ffffff', fit: [4, 1] }, { sides: 4, r2: 0.04 });
-    f.ball(0, 2.76, 0, 0.09, GOLD, unseen);
-  };
-  booth(20.75, 19.2, 1);
-  booth(15.25, 19.35, 3);
+  const tickets = { front: { tex: 'boothfront', fit: [2, 1] }, glass: 'ticketwindow', sign: 'ticketsign', roof: { tex: 'tentroof', color: '#ffffff', fit: [4, 1] }, trim: GOLD, band: RED };
+  booth(20.75, 19.2, 1, tickets);
+  booth(15.25, 19.35, 3, tickets);
   hang(18.1, 20, 2, 0.02, 2.9, 2.9, 'bigentrance', null);
   [15.42, 20.18].forEach((x) => {
     cyl(x, 0, 14, 0.11, 3.1, { tex: 'redcane', color: '#ffffff', fit: [1, 3] });

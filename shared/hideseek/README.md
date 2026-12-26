@@ -12,7 +12,7 @@ is made of boxes, cylinders, balls and roofs, with patterns that are drawn in co
      places can use are in `things.js`, and things that belong in one place are in its own file.
    - The furniture, the pictures on the walls, and `loose(...)` for the usual places of the things.
    - `cams`: what the TV shows during a round. A camera's name starts with the name of its room.
-   - Market stalls, lampposts, strings of lights and painted walls for outdoors: `outdoors.js`.
+   - Market stalls, ticket booths, lampposts, strings of lights and painted walls for outdoors: `outdoors.js`.
    - `addPatterns` at the bottom: its own wallpapers and pictures. Every name can be used once, over all the places.
 2. Add it to the list in `index.js`, and make a file for it in `tests/places/`. Its name shows up in the setup of both games by itself.
 3. Run `npx vitest run tests/places/<name>.test.js`, and then `npm test`.

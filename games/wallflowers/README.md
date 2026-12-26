@@ -1,6 +1,6 @@
 # Wallflowers
 
-Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison or at the fair. Hiders
+Hide and seek with paint. Everyone is a Bud, a little blank plant bulb, loose in a 3D house, a museum, a prison, at the fair or the zoo. Hiders
 paint themselves to match the wallpaper, the books or the rug, strike a pose and hold still. Seekers go
 looking with a spray bottle.
 
@@ -26,6 +26,8 @@ Pick one in setup, or **A different place every round**.
   license plates, a visiting room, the warden's office, and a yard with a basketball hoop. A secret tunnel goes there from the last cell.
 - **The carnival:** early in the evening, with the lights on. A big top with a ring, a carousel, a funhouse where nothing is straight,
   booths along the midway, an arcade, a circus train, a food tent, a fortune teller, and the room where the clowns get dressed.
+- **The zoo:** a savanna with a lion rock, a monkey house with a giant tree, a bird house made of glass, a reptile house with walls
+  like a snake, a beach for the penguins, an aquarium, a farm, a gift shop, an animal doctor, and a plaza with an elephant fountain.
 
 ## How a round goes
 
