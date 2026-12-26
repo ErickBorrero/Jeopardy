@@ -204,8 +204,9 @@ shared/                 what the games have in common
   depth.js              for the 3D games: no work on walls that are hidden behind other ones (TV only)
   hideseek/             what Wallflowers and Prop Hunt have in common
     README.md             how a place is made, and what it has to do to pass its checks
-    house.js, museum.js, winter.js, prison.js   the places, and everything that's loose in them. index.js lists them
+    house.js, museum.js, prison.js…   the places, a file each, with everything that's loose in them. index.js lists them
     building.js, parts.js floors, walls and doorways from a list of rooms, and turning and measuring what's drawn
+    outdoors.js           market stalls, lampposts and strings of lights, for places with an outside
     things.js             drawing chairs, plants, traffic cones and all the other loose things
     map.js, paths.js      building blocks for places, walls and walking, and how the computer finds its way
     bud.js                the characters

@@ -481,6 +481,15 @@ export const cameraStand = (f) => {
   f.box(-0.09, 1.08, 0, 0.05, 0.035, 0.05, '#d8402f', unseen);
   f.bump(0, 0, 0, 0.34, 0.84, 0.34);
 };
+// It can shine up at the sky, or at somebody.
+export const searchlight = (color) => (f) => {
+  f.cyl(0, 0, 0, 0.24, 0.06, '#3b4252');
+  f.cyl(0, 0.06, 0, 0.05, 0.42, '#8794a6');
+  sides.forEach((a) => f.box(a * 0.25, 0.46, 0, 0.04, 0.34, 0.08, '#3b4252', { solid: false }));
+  f.box(0, 0.45, 0, 0.54, 0.05, 0.08, '#3b4252', { solid: false });
+  f.cyl(0, 0.56, 0, 0.18, 0.38, color, { solid: false, r2: 0.24, tilt: [0, 1.25], cap: { tex: 'plain', color: '#fff6c9', glow: true } });
+  f.bump(0, 0.48, 0, 0.44, 0.44, 0.4);
+};
 export const hayBale = (f) => {
   f.box(0, 0, 0, 0.86, 0.46, 0.5, { tex: 'straw', color: '#ffffff', fit: [2, 1] });
   [-0.22, 0.22].forEach((x) => f.box(x, 0, 0, 0.04, 0.466, 0.506, '#b8622f', unseen));

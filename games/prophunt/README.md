@@ -25,6 +25,8 @@ Pick one in setup, or **A different place every round**.
   penguins, ice blocks, lanterns.
 - **The prison**, with 58: a ball and chain, a cake with a file in it, laundry carts, stacks of uniforms and trays, a safe, a pay
   phone, a punching bag, oil drums, a guard dog, a mouse with cheese.
+- **The carnival**, with 56: giant popcorn, cotton candy, a hot dog, a unicycle, clown shoes, a jack-in-the-box, balloons, a seal with
+  a ball, an elephant's stool, a crystal ball, a hat with a rabbit in it.
 
 Everything that's loose is somewhere else every round: about 75 to 110 things, shuffled by the TV and the same on every phone. So
 it's no use knowing where the chairs were last time. Big furniture, like beds and bookcases, stays where it is, and nobody can turn

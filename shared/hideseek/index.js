@@ -1,5 +1,6 @@
 // Every place you can hide in. How to add one: README.md in this folder. In short, a file next to prison.js that returns the
 // same kind of map, a line here, and a file in tests/places/.
+import carnival from './carnival.js';
 import house from './house.js';
 import museum from './museum.js';
 import prison from './prison.js';
@@ -10,6 +11,7 @@ export const MAPS = {
   museum: { name: 'The art museum', make: museum },
   winter: { name: 'Winter wonderland', make: winter },
   prison: { name: 'The prison', make: prison },
+  carnival: { name: 'The carnival', make: carnival },
 };
 
 // Which map this round is in. 'switch' in setup: a different one every round.

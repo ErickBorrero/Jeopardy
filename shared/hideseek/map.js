@@ -34,7 +34,7 @@ export const SIDES = [
 ];
 
 // How many sides something round has. Nobody can count them on something tiny, and there's a lot of that.
-const sidesOf = (r, most) => (r < 0.08 ? 10 : Math.min(most, r < 0.2 ? 14 : most));
+const sidesOf = (r, most) => (r < 0.05 ? 8 : r < 0.08 ? 10 : Math.min(most, r < 0.2 ? 14 : most));
 const asLook = (l) => (typeof l === 'string' ? { tex: 'plain', color: l } : { tex: 'plain', color: '#ffffff', ...l });
 
 export function builder() {
@@ -92,8 +92,7 @@ export function builder() {
   // Something to bump into that can't be seen, for shapes the others don't have.
   const bump = (x, y, z, w, h, d) => solid.push([x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2]);
   // The same, but round: three slices of it, and more when it's big.
-  const bumpRound = (x, y, z, r, h) => {
-    const n = r < 0.8 ? 3 : r < 1.2 ? 5 : 7;
+  const bumpRound = (x, y, z, r, h, n = r < 0.8 ? 3 : r < 1.2 ? 5 : r < 1.8 ? 7 : 15) => {
     for (let i = 0; i < n; i++) {
       const at = (2 * i + 1) / n - 1;
       bump(x, y, z + at * r, 2 * r * Math.sqrt(1 - at * at), h, (r * 2) / n);
@@ -137,9 +136,9 @@ export function builder() {
         const [ax, az] = at(lx, lz);
         bump(x + ax, up + y, z + az, dir % 2 ? d : w, h, dir % 2 ? w : d);
       },
-      bumpRound: (lx, y, lz, r, h) => {
+      bumpRound: (lx, y, lz, r, h, n) => {
         const [ax, az] = at(lx, lz);
-        bumpRound(x + ax, up + y, z + az, r, h);
+        bumpRound(x + ax, up + y, z + az, r, h, n);
       },
     };
   };

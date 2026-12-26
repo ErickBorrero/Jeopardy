@@ -372,6 +372,8 @@ const DRAW = {
   },
 };
 // ---- the museum: floors, walls and a collection of our own
+export const star = (g, c, x, y, r, points = 5) =>
+  poly(g, c, Array.from({ length: points * 2 }, (_, i) => [x + Math.sin((i * Math.PI) / points) * (i % 2 ? r * 0.45 : r), y - Math.cos((i * Math.PI) / points) * (i % 2 ? r * 0.45 : r)]));
 export const bud = (g, x, y, s, skin, dark) => {
   disc(g, skin, x, y, 44 * s, 60 * s);
   disc(g, skin, x - 16 * s, y - 70 * s, 11 * s, 24 * s, -0.6);

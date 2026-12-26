@@ -6,6 +6,7 @@
 //   log cabin    |  village square   | toy workshop
 //   gingerbread  |  snowman meadow | frozen lake
 import { building } from './building.js';
+import { outdoors } from './outdoors.js';
 import { N, across, addPatterns, bricks, checks, dice, disc, fill, poly, slanted, word, wrap } from './textures.js';
 import * as T from './things.js';
 
@@ -353,37 +354,10 @@ export default function winter() {
     branches(f, 0, h, r, green, 18);
     [[0, 0.39, 0.9], [0.39, 0.25, 0.66], [0.64, 0.24, 0.4]].forEach(([y, t, w]) => b.bumpRound(x, h * y, z, r * w, h * t));
   };
-  const lamppost = (x, z) => {
-    cyl(x, 0, z, 0.13, 0.12, '#2f3650', unseen);
-    cyl(x, 0, z, 0.045, 2.1, '#2f3650', { sides: 10 });
-    box(x, 2.1, z, 0.24, 0.3, 0.24, glow('#ffe39a'), unseen);
-    cyl(x, 2.4, z, 0.2, 0.16, '#2f3650', { r2: 0.03, sides: 4, solid: false });
-    ball(x, 2.56, z, 0.13, SNOW, { squash: 0.5, solid: false, sides: 12 });
-  };
-  // A painted wall in the open, like in a theater
-  const flat = (x, z, dir, w, h, tex) => {
-    const f = facing(x, z, dir);
-    f.box(0, 0, 0, w, h, 0.12, DARK, { sides: { [f.front]: picture(tex), [f.back]: picture(tex) } });
-    f.box(0, h - 0.04, 0, w + 0.08, 0.1, 0.2, SNOW, unseen);
-  };
-  // A string of colored lights
-  const lights = (along, pos, from, to, y, n) =>
-    line(from, to, n).forEach((v, i) => ball(along === 'x' ? v : pos, y - Math.sin(((i % 6) / 6) * Math.PI) * 0.16, along === 'x' ? pos : v, 0.05, glow([RED, GOLD, '#3d9d6a', '#3f8fd2', '#ff8fa3'][i % 5]), unseen));
-  // A market stall with a striped awning. goods: what's on the counter
-  const stall = (x, z, dir, w, awning, sign, goods) => {
-    const f = facing(x, z, dir);
-    f.box(0, 0, 0.1, w, 0.85, 0.55, WOOD, { sides: { [f.front]: { ...paper('redplanks'), world: false } } });
-    f.box(0, 0.85, 0.1, w + 0.1, 0.06, 0.7, PALE);
-    f.box(0, 0, -0.38, w, 0.91, 0.42, WOOD); // nobody gets behind it
-    f.box(0, 0, -0.62, w, 2.1, 0.08, DARK);
-    sides.forEach((a) => {
-      f.box(a * (w / 2 - 0.04), 0, 0.36, 0.08, 2.1, 0.08, DARK, unseen);
-      f.box(a * (w / 2 - 0.04), 0, -0.4, 0.06, 2.1, 0.44, DARK);
-    });
-    f.roof(0, 2.05, -0.1, w + 0.36, 0.42, 1.36, 'x', { tex: awning, color: '#ffffff', fit: [Math.round(w * 1.5), 1] }, { solid: false });
-    f.box(0, 1.72, 0.42, w * 0.72, 0.36, 0.05, picture(sign), unseen);
-    goods(f);
-  };
+  const { lights, ...out } = outdoors(b);
+  const lamppost = (x, z) => out.lamppost(x, z, { top: SNOW });
+  const flat = (x, z, dir, w, h, tex) => out.flat(x, z, dir, w, h, tex, { edge: SNOW });
+  const stall = (x, z, dir, w, awning, sign, goods) => out.stall(x, z, dir, w, { awning, sign, goods, front: { ...paper('redplanks'), world: false } });
 
   // ---- fir forest, where Santa parked
   [[1.05, 1.05, 2.9, 0.95], [7.3, 1.0, 2.6, 0.85, '#3d9270'], [1.2, 5.2, 2.3, 0.75, '#3d9270'], [4.0, 4.0, 2.7, 0.9]].forEach((t) => tree(...t));

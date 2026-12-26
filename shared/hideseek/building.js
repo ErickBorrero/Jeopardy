@@ -5,10 +5,11 @@ import { WALL, builder } from './map.js';
 const inset = WALL / 2;
 const seeThrough = { solid: false };
 
-// rooms: [{ id, name, x0, x1, z0, z1, wall, floor, open, front, trim, busy }]
+// rooms: [{ id, name, x0, x1, z0, z1, wall, floor, ceiling, open, front, trim, busy }]
 //   wall   what its walls look like from inside. For a place in the open air that's a painted landscape, or a hedge
 //   front  what they look like from the open air next to it, like the logs of a cabin
 //   open   in the open air: no ceiling
+//   ceiling  what that looks like, when it's not like the others in the place. The stripes of a tent, for one
 //   trim   the color of its skirting boards and door frames
 //   busy   everybody walks through it, so computer players don't hide there
 // links: [[one, other, [[from, to, height]…], more]], for rooms next to each other. The gaps are doorways in the wall
@@ -21,6 +22,7 @@ export function building(rooms, links, { height: H, out = '#d8cdb8' }) {
   const doors = [];
   const [W, D] = [Math.max(...rooms.map((r) => r.x1)), Math.max(...rooms.map((r) => r.z1))];
   rooms.forEach((r) => box((r.x0 + r.x1) / 2, -0.1, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.1, r.z1 - r.z0, r.floor, { solid: false, skip: [0, 1, 3, 4, 5] }));
+  rooms.forEach((r) => r.ceiling && box((r.x0 + r.x1) / 2, H, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.05, r.z1 - r.z0, r.ceiling, { solid: false, skip: [0, 1, 2, 4, 5] }));
 
   // What you see of the wall between them, standing in r.
   const seen = (r, other) => (r.open && other?.front) || r.wall;
@@ -88,6 +90,34 @@ export function building(rooms, links, { height: H, out = '#d8cdb8' }) {
     });
     piece(at, to);
   };
+  // Something at any angle, like facing() for the other directions. a: how far it's turned (0 faces +z, and more turns it
+  // toward +x). What you bump into is made of short pieces that stay in line with the walls.
+  const angled = (x, z, a, up = 0) => {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const bump = (lx, y, lz, w, h, d) => {
+      const [long, thin] = [Math.max(w, d), Math.min(w, d)];
+      const n = Math.max(1, Math.round(long / Math.max(0.16, thin)));
+      const [pw, pd] = w > d ? [w / n, d] : [w, d / n];
+      const tight = 1 - 0.18 * Math.abs(2 * c * s);
+      for (let i = 0; i < n; i++) {
+        const off = ((i + 0.5) / n - 0.5) * long;
+        const [px, pz] = at(lx + (w > d ? off : 0), lz + (w > d ? 0 : off));
+        m.bump(px, up + y, pz, (pw * Math.abs(c) + pd * Math.abs(s)) * tight, h, (pw * Math.abs(s) + pd * Math.abs(c)) * tight);
+      }
+    };
+    return {
+      at,
+      bump,
+      box: (lx, y, lz, w, h, d, look, opt = {}) => {
+        const [px, pz] = at(lx, lz);
+        box(px, up + y, pz, w, h, d, look, { ...opt, tilt: [1, a], solid: false });
+        if (opt.solid !== false) bump(lx, y, lz, w, h, d);
+      },
+      cyl: (lx, y, lz, r, h, look, opt) => m.cyl(at(lx, lz)[0], up + y, at(lx, lz)[1], r, h, look, opt),
+      ball: (lx, y, lz, r, look, opt) => m.ball(at(lx, lz)[0], up + y, at(lx, lz)[1], r, look, opt),
+    };
+  };
   // A whole number of things next to each other: line(0, 6, 4) is 4 spots from 0 to 6.
   const line = (from, to, n) => Array.from({ length: n }, (_, i) => (n > 1 ? from + ((to - from) * i) / (n - 1) : (from + to) / 2));
 
@@ -101,6 +131,7 @@ export function building(rooms, links, { height: H, out = '#d8cdb8' }) {
     ledge,
     keep,
     fence,
+    angled,
     line,
     // Where something loose from the place's own list usually stands: loose(THINGS)('snowman', 3, 4). Its group is the
     // first word of its name in the list.
@@ -113,7 +144,7 @@ export function building(rooms, links, { height: H, out = '#d8cdb8' }) {
       far: m.far,
       solid: m.solid,
       usual: m.usual,
-      rooms: rooms.map(({ id, name, x0, x1, z0, z1, busy = false, open = false }) => ({ id, name, x0, x1, z0, z1, busy, open })),
+      rooms: rooms.map(({ id, name, x0, x1, z0, z1, busy = false, open = false, ceiling }) => ({ id, name, x0, x1, z0, z1, busy, open, ...(ceiling && { ceiling }) })),
       doors,
       ...more,
     }),

@@ -117,7 +117,8 @@ export function shapesOf(parts) {
 // The ceiling can only be seen from below, so the TV can look down into the house. Rooms under the open sky have none.
 function lidOf(map) {
   const [W, D] = map.size;
-  const shut = map.rooms.some((r) => r.open) ? map.rooms.filter((r) => !r.open) : [{ x0: 0, x1: W, z0: 0, z1: D }];
+  const other = (r) => r.open || r.ceiling; // or one of its own, from building.js
+  const shut = map.rooms.some(other) ? map.rooms.filter((r) => !other(r)) : [{ x0: 0, x1: W, z0: 0, z1: D }];
   const planes = shut.map((r) => new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0).rotateX(Math.PI / 2).translate((r.x0 + r.x1) / 2, map.height, (r.z0 + r.z1) / 2));
   return new THREE.Mesh(planes.length ? mergeGeometries(planes) : new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: map.ceiling ?? '#f6f0e2' }));
 }

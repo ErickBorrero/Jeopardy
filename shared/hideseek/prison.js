@@ -6,7 +6,7 @@
 //   mess hall | laundry              | workshop
 //   kitchen   | front desk           | visiting room | warden
 import { building } from './building.js';
-import { N, addPatterns, bricks, bud, checks, cloud, dice, disc, fill, poly, slanted, word, wrap } from './textures.js';
+import { N, addPatterns, bricks, bud, checks, cloud, dice, disc, fill, poly, slanted, star, word, wrap } from './textures.js';
 import * as T from './things.js';
 
 const H = 3.2;
@@ -178,14 +178,6 @@ const payPhone = (f) => {
   f.box(-0.13, 0.92, 0.15, 0.07, 0.32, 0.05, INK, unseen);
   [0.9, 1.18].forEach((y) => f.box(-0.13, y, 0.16, 0.08, 0.09, 0.09, INK, unseen));
 };
-const searchlight = (f) => {
-  f.cyl(0, 0, 0, 0.24, 0.06, DARK);
-  f.cyl(0, 0.06, 0, 0.05, 0.42, STEEL);
-  sides.forEach((a) => f.box(a * 0.25, 0.46, 0, 0.04, 0.34, 0.08, DARK, unseen));
-  f.box(0, 0.45, 0, 0.54, 0.05, 0.08, DARK, unseen);
-  f.cyl(0, 0.56, 0, 0.18, 0.38, YELLOW, { ...unseen, r2: 0.24, tilt: [0, 1.25], cap: { tex: 'plain', color: '#fff6c9', glow: true } });
-  f.bump(0, 0.48, 0, 0.44, 0.44, 0.4);
-};
 const policeCap = (f) => {
   f.cyl(0, 0, 0, 0.3, 0.14, '#2b3a5e');
   f.cyl(0, 0.03, 0, 0.306, 0.06, INK, unseen);
@@ -288,7 +280,7 @@ export const THINGS = {
   'post-phone': { name: 'pay phone', make: payPhone, more: [0, 1], at: 'wall' },
   'post-stop': { name: 'stop sign', make: stopSign, more: [0, 1], at: 'open' },
   'post-camera': { name: 'camera', make: T.cameraStand, more: [0, 1], at: 'open' },
-  'post-light': { name: 'searchlight', make: searchlight, more: [0, 1], at: 'open' },
+  'post-light': { name: 'searchlight', make: T.searchlight(YELLOW), more: [0, 1], at: 'open' },
   'case-suitcase': { name: 'suitcase', make: T.suitcase('#8c5a3a', YELLOW), more: [0, 1], at: 'wall' },
   'case-box': { name: 'cardboard box', make: T.cardboardBox, more: [0, 2], at: 'top' },
   'case-guitar': { name: 'guitar', make: T.guitar('#d98236'), more: [0, 1], at: 'wall' },
@@ -799,8 +791,6 @@ const barred = (g, c = '#5d6878') => {
 const lines = (g, c, x, y, w, n, gap = 22) => {
   for (let i = 0; i < n; i++) fill(g, c, x, y + i * gap, w * [1, 0.8, 0.92, 0.65][i % 4], 8);
 };
-const star = (g, c, x, y, r, points = 5) =>
-  poly(g, c, Array.from({ length: points * 2 }, (_, i) => [x + Math.sin((i * Math.PI) / points) * (i % 2 ? r * 0.45 : r), y - Math.cos((i * Math.PI) / points) * (i % 2 ? r * 0.45 : r)]));
 const plate = (back, ink, text, extra) => (g) => {
   fill(g, ink);
   fill(g, back, 9, 14, N - 18, N - 28);
