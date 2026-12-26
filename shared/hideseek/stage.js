@@ -319,31 +319,55 @@ function nameTag(name, color) {
 
 // Where to look at a hiding spot from: in front of it, somewhere with nothing in the way, moving in and around it a bit.
 // near: how far along that is, 0 to 1. far, close: how many meters off to start and to end. mid: how high up its middle is.
-// up: how steeply to look down on it.
+// up: how steeply to look down on it. wide: how wide it is. front: how much it's worth to see it from the front, in meters
+// per radian: somebody flat on a wall is hard to make out from the side.
 const SWAY = 0.22;
-const LOOKS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]; // close enough together to notice the back of a chair
-export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28 }) {
-  const cx = a.x;
-  const cy = a.y + mid;
-  const cz = a.z;
-  const roomAt = (ang) => {
-    const d = [-Math.sin(ang) * Math.cos(up), Math.sin(up), -Math.cos(ang) * Math.cos(up)];
-    return (rayBoxes(map.solid, [cx, cy, cz], d, far + 0.15)?.t ?? far + 0.15) - 0.15;
+const LOOKS = Array.from({ length: 25 }, (_, i) => i / 12 - 1); // close enough together to notice the back of a chair
+const sides = new WeakMap(); // the side picked last in every place: it stays the same while the camera moves in
+export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28, wide = 0, front = 0.25 }) {
+  const at = [a.x, a.y + mid, a.z];
+  const stand = (side, near) => {
+    const ang = side.ang + Math.sin((near - 0.5) * Math.PI) * SWAY;
+    const dist = Math.min(side.room, far + (close - far) * near);
+    const flat = Math.cos(side.up) * dist;
+    return { x: at[0] - Math.sin(ang) * flat, y: at[1] + Math.sin(side.up) * dist, z: at[2] - Math.cos(ang) * flat, yaw: ang + Math.PI, pitch: -side.up, fov: 55 };
   };
+  // How much of it is out of sight at some point, 0 to 4: a bit to the left and the right of its middle, higher and lower.
+  const hidden = (side) => {
+    const views = [0, 0.25, 0.5, 0.75, 1].map((k) => stand(side, k));
+    const spots = [[-wide / 4, 0], [wide / 4, 0], [0, mid / 2], [0, -mid / 2]];
+    return Math.max(
+      ...views.map(
+        (v) =>
+          spots.filter(([aside, high]) => {
+            const to = [at[0] + Math.cos(v.yaw) * aside - v.x, at[1] + high - v.y, at[2] - Math.sin(v.yaw) * aside - v.z];
+            const len = Math.hypot(...to);
+            return rayBoxes(map.solid, [v.x, v.y, v.z], to.map((d) => d / len), len - 0.05);
+          }).length
+      )
+    );
+  };
+  const key = [...at, a.yaw, far, up].join();
+  if (sides.get(map)?.key !== key) sides.set(map, { key, ...bestSide(map, at, a.yaw, { far, up, front }, hidden) });
+  return stand(sides.get(map), near);
+}
+// The side with the most room to stand back, rather in front than around the back: { ang, up, room }.
+function bestSide(map, at, yaw, { far, up, front }, hidden) {
   let best = null;
-  for (let i = 0; i < 16; i++) {
-    // Straight in front first, then further and further around.
-    const off = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 8;
-    const ang = a.yaw + off;
-    const room = Math.min(...LOOKS.map((k) => roomAt(ang + k * SWAY)));
-    const score = room - Math.abs(off) * 0.25;
-    if (!best || score > best.score) best = { score, ang, room };
+  // Boxed in, like behind a cupboard in a corner? Then from higher and higher up.
+  for (const steep of [up, 0.75, 1.1]) {
+    const ceiling = (map.height - 0.15 - at[1]) / Math.sin(steep);
+    const roomAt = (ang) => (rayBoxes(map.solid, at, [-Math.sin(ang) * Math.cos(steep), Math.sin(steep), -Math.cos(ang) * Math.cos(steep)], far + 0.15)?.t ?? far + 0.15) - 0.15;
+    for (let i = 0; i < 16; i++) {
+      // Straight in front first, then further and further around.
+      const off = ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 8;
+      const side = { ang: yaw + off, up: steep, room: Math.max(0.3, Math.min(ceiling, ...LOOKS.map((k) => roomAt(yaw + off + k * SWAY)))) };
+      side.score = side.room - Math.abs(off) * front - hidden(side);
+      if (!best || side.score > best.score) best = side;
+    }
+    if (best.score > 1) break;
   }
-  const ang = best.ang + Math.sin((near - 0.5) * Math.PI) * SWAY;
-  const dist = Math.max(0.9, Math.min(best.room, far + (close - far) * near));
-  const y = Math.min(map.height - 0.15, cy + Math.sin(up) * dist);
-  const flat = Math.cos(up) * dist;
-  return { x: cx - Math.sin(ang) * flat, y, z: cz - Math.cos(ang) * flat, yaw: ang + Math.PI, pitch: -Math.atan2(y - cy, flat), fov: 55 };
+  return best;
 }
 export function lookFrom(at, to, fov = 70) {
   const d = [to[0] - at[0], to[1] - at[1], to[2] - at[2]];

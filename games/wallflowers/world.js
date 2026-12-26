@@ -1,7 +1,7 @@
 // The 3D side of Wallflowers: the shared Stage (shared/hideseek/stage.js), plus paint. Picking colors off the walls,
 // painting somebody like what's behind them, and who gets sprayed.
 import * as THREE from 'three';
-import { SMALL } from '../../shared/hideseek/map.js';
+import { SLIM, SMALL } from '../../shared/hideseek/map.js';
 import { colorAt } from '../../shared/hideseek/textures.js';
 import * as shared from '../../shared/hideseek/stage.js';
 
@@ -130,5 +130,7 @@ function behind(bud, a) {
   return camera;
 }
 
-// Where to look at a hiding spot from. Somebody lying on the floor is best seen from higher up. near: 0 far off, 1 close up.
-export const viewOf = (map, a, near) => shared.viewOf(map, a, { near, far: 3.75, close: 1.7, ...(a.pose === 'rug' ? { mid: 0.1 * SMALL, up: 0.75 } : { mid: 0.45 * SMALL }) });
+// Where to look at a hiding spot from. Somebody lying on the floor is best seen from higher up, and somebody flat on a wall
+// from the front. near: 0 far off, 1 close up.
+const VIEWS = { rug: { mid: 0.1 * SMALL, up: 0.75 }, wall: { front: 3 } };
+export const viewOf = (map, a, near) => shared.viewOf(map, a, { near, far: 3.75, close: 1.7, wide: SLIM * 2, mid: 0.45 * SMALL, ...VIEWS[a.pose] });

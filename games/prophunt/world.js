@@ -450,5 +450,5 @@ export function viewOf(map, a, near) {
   const thing = map.kinds[a.kind];
   if (!thing) return shared.viewOf(map, a, { near, far: 3.5, close: 1.9, mid: 0.3 });
   const big = Math.max(thing.w, thing.d, thing.h);
-  return shared.viewOf(map, { ...a, yaw: a.yaw + Math.PI }, { near, far: 3.3 + big, close: 1.7 + big, mid: thing.h * 0.5, up: 0.36 });
+  return shared.viewOf(map, { ...a, yaw: a.yaw + Math.PI }, { near, far: 3.3 + big, close: 1.7 + big, mid: thing.h * 0.5, up: 0.36, wide: thing.w });
 }
