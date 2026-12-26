@@ -10,6 +10,8 @@ export const { gains, endRound, withBonus, whistleGap } = rules.byTheNumbers(con
 export const nextRound = (g, now) => ({ ...rules.nextRound(g, now), hits: {} });
 
 export const zapsToWin = (g) => Number(g.settings.zaps) || 2;
+// How many seconds the blaster loads after a hit, and after a miss.
+export const reloadTimes = ({ settings: s }) => ({ hit: Number(s.reloadHit) || config.laser.hit, miss: Number(s.reloadMiss) || config.laser.miss });
 
 // A laser got hider i. Returns the game with that hit in it, or null if it doesn't count. The last zap is the one that
 // finds them.

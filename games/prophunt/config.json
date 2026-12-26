@@ -4,6 +4,7 @@
 	"hideOptions": [60, 90, 120, 180],
 	"seekOptions": [120, 180, 240, 300],
 	"zapOptions": [1, 2, 3],
+	"reloadOptions": [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20],
 	"whistles": {
 		"often": { "label": "Often (every 12–18 seconds)", "every": [12, 18] },
 		"normal": { "label": "Normal (every 20–30 seconds)", "every": [20, 30] },

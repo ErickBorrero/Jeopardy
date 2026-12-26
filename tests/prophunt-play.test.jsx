@@ -220,6 +220,39 @@ it('a seeker’s blaster has one shot: 8 seconds after a miss, 5 after a hit, an
   await game.see('1 hidden');
 });
 
+it('how long the blaster loads is up to setup, on the TV and on a phone by itself', async () => {
+  const tv = await open('/?game=prophunt', () => t.phonesOn());
+  const phones = { Ana: await t.phone('Ana'), Ben: await t.phone('Ben') };
+  const choose = async (label, seconds) => {
+    const select = [...tv.box.querySelectorAll('.ph-option')].find((o) => o.textContent.startsWith(label)).querySelector('select');
+    expect(select.selectedOptions[0].textContent).toBe(`${label.endsWith('hit') ? config.laser.hit : config.laser.miss} seconds`);
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, String(seconds));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await later(50);
+  };
+  await choose('Laser reloads after a hit', 2);
+  await choose('Laser reloads after a miss', 3);
+  await tv.tap('Next: how to play');
+  await tv.see('It takes 2 seconds to load after a hit, and 3 after a miss.');
+  await same(() => tv.tap('Start round 1'));
+  await t.until('both in the house', () => hands.length === 2 && hands.every((c) => c.p));
+  // Practicing while the others hide: a miss every 3 seconds, on that phone and on the TV
+  noises.length = 0;
+  const seeker = Object.values(phones).find((p) => button(p, 'Zap'));
+  await hammer(seeker, 7);
+  expect(heard('zap')).toHaveLength(6);
+  await t.closeAll();
+
+  const { game, me } = await solo({ role: 's', reloadHit: 3, reloadMiss: 12 });
+  for (let i = 0; i < 70 && !game.text().includes('Go get them!'); i++) await later(1000);
+  const who = me.far.findIndex((a, i) => i > 0 && a?.kind);
+  await goTo(me, me.far[who].x, me.far[who].z);
+  noises.length = 0;
+  me.stage.next = { who };
+  await hammer(game, 4);
+  expect(gaps(heard('zap')).map(Math.round)).toEqual([3]);
+});
+
 it('one shot at a time, also when the TV is slow to answer', async () => {
   localStorage.setItem('prophunt-settings-v1', JSON.stringify({ map: 'house', seekers: 1, rounds: 1, hide: 60, seek: 120 }));
   const tv = await open('/?game=prophunt', () => t.phonesOn());

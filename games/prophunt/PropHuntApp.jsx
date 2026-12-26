@@ -46,12 +46,12 @@ const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
 
-const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', zaps: 2, arrows: true, cams: true };
+const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', zaps: 2, reloadHit: config.laser.hit, reloadMiss: config.laser.miss, arrows: true, cams: true };
 
 function publicView(g) {
   if (!g) return null;
   const { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, settings } = g;
-  return { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, map: g.place, arrows: settings.arrows, zaps: G.zapsToWin(g) };
+  return { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, map: g.place, arrows: settings.arrows, zaps: G.zapsToWin(g), reload: G.reloadTimes(g) };
 }
 // The place of the round that's on, with everything that's loose in it.
 const placeNow = (g) => placeOf(g.place, g.loose, g.rid);
@@ -190,8 +190,8 @@ export default function PropHuntApp() {
       const again = there && now < b.safeUntil;
       const next = there && !again ? G.zap(g, who, by, now) : null;
       const out = next?.roles[who] === 'x';
-      a.loadAt = now + (there ? config.laser.hit : config.laser.miss) * 1000;
-      a.load = there ? config.laser.hit : config.laser.miss;
+      a.load = G.reloadTimes(g)[there ? 'hit' : 'miss'];
+      a.loadAt = now + a.load * 1000;
       dirty.current = true;
       const ev = { k: 'ev', e: 'zap', by, at, mark: Boolean(mark && !there), hit: there ? who : null, again, out, left: next ? G.zapsToWin(g) - next.hits[who] : 0 };
       fx.current.push(ev);
@@ -555,13 +555,15 @@ function PropHuntPhoneStart({ onStart }) {
       game="prophunt"
       title="PROP HUNT"
       blurb="Turn into a chair, a cake or a traffic cone and hold still. Or grab the blaster and find out which chair isn’t one."
-      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, zaps: 2, rounds: 1 }}
+      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, zaps: 2, reloadHit: config.laser.hit, reloadMiss: config.laser.miss, rounds: 1 }}
       options={(c) => [
         { key: 'role', label: 'You', choices: [['h', '🪑 Hide'], ['s', '⚡ Seek'], ['both', '🔄 Take turns']] },
         { key: 'bots', label: 'Computer players', choices: [2, 4, 6].map((n) => [n, n]) },
         { key: 'map', label: 'Where', choices: Object.entries(MAPS).map(([k, m]) => [k, m.name]) },
         ...(c.role !== 's' ? [{ key: 'hide', label: 'Time to hide', choices: [[60, '1:00'], [90, '1:30'], [120, '2:00']] }] : []),
         { key: 'zaps', label: 'Zaps until you’re out', choices: config.zapOptions.map((n) => [n, n]) },
+        { key: 'reloadHit', label: 'Seconds to reload after a hit', choices: [3, 5, 8].map((n) => [n, n]) },
+        { key: 'reloadMiss', label: 'Seconds to reload after a miss', choices: [5, 8, 12].map((n) => [n, n]) },
         { key: 'rounds', label: 'Rounds', choices: (c.role === 'both' ? [2, 4] : [1, 3]).map((n) => [n, n]) },
       ]}
       onStart={(c) => {
@@ -569,7 +571,7 @@ function PropHuntPhoneStart({ onStart }) {
         // Whoever has been a seeker the fewest times is next, so this decides when it's you.
         const mine = { h: 1000, s: -1000, both: 0.6 }[c.role];
         // When you seek, the computer doesn't need the whole time to hide.
-        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, zaps: c.zaps, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
+        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, zaps: c.zaps, reloadHit: c.reloadHit, reloadMiss: c.reloadMiss, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
       }}
     >
       <MusicCredit lines={config.musicCredit} />
@@ -580,13 +582,14 @@ function PropHuntPhoneStart({ onStart }) {
 function howToSteps(s) {
   const [a, b] = (config.whistles[s.whistle] ?? config.whistles.normal).every;
   const zaps = Number(s.zaps);
+  const { hit, miss } = G.reloadTimes({ settings: s });
   return {
     tagline: 'Hide and seek where the chairs might be somebody. Turn into a thing, hold still, and don’t get zapped!',
     steps: [
       { icon: '🪑', title: 'Hiders turn into things', text: `You get ${secs(s.hide * 1000)} to hide. Walk up to a chair, a plant or a traffic cone until it glows, and tap the button: now you look just like it.` },
       { icon: '🤫', title: 'Stand where it belongs', text: `Everything that’s loose in ${s.map === 'switch' ? 'the place' : getMap(s.map).where} is somewhere else every round, so nobody knows what’s real. Move or change whenever you like, but not when somebody’s looking!` },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
-      { icon: '⚡', title: 'Seekers zap', text: `Does something look odd? Aim and fire! The blaster has one shot. It takes ${config.laser.hit} seconds to load after a hit, and ${config.laser.miss} after a miss.` },
+      { icon: '⚡', title: 'Seekers zap', text: `Does something look odd? Aim and fire! The blaster has one shot. It takes ${hit} seconds to load ${hit === miss ? 'again' : `after a hit, and ${miss} after a miss`}.` },
       zaps === 1
         ? { icon: '💥', title: 'One zap and you’re out', text: 'Whoever gets zapped is out and watches the rest of the hunt.' }
         : { icon: '🏃', title: `${zaps} zaps and you’re out`, text: `Zapped? Run! You can turn into something else right away. After ${zaps} zaps you’re out, and you watch the rest of the hunt.` },
@@ -907,6 +910,8 @@ function Setup({ onStart, onPhones }) {
     seek: config.seekOptions.map((n) => [n, `${n / 60} minutes`]),
     whistle: Object.entries(config.whistles).map(([k, w]) => [k, w.label]),
     zaps: config.zapOptions.map((n) => [n, n === 1 ? '1 zap' : `${n} zaps`]),
+    reloadHit: config.reloadOptions.map((n) => [n, `${n} seconds`]),
+    reloadMiss: config.reloadOptions.map((n) => [n, `${n} seconds`]),
   };
   const pick = (label, key) => (
     <label className="ph-option">
@@ -983,6 +988,8 @@ function Setup({ onStart, onPhones }) {
         {pick('Time to hide', 'hide')}
         {pick('Time to hunt', 'seek')}
         {pick('A hider is out after', 'zaps')}
+        {pick('Laser reloads after a hit', 'reloadHit')}
+        {pick('Laser reloads after a miss', 'reloadMiss')}
         {pick('Hiders whistle', 'whistle')}
         {check('Show seekers which way a whistle came from (easier)', 'arrows')}
         {check('Security cameras on the TV during the hunt', 'cams')}

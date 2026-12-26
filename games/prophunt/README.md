@@ -33,7 +33,7 @@ into it. The fridge and the toilet don't move either, but those you can be.
    are until the hunt starts. When every hider taps 👍, the hunt starts early. Whoever isn't anything yet by then turns into the
    nearest thing.
 2. **Hunt** (2 to 5 minutes). Seekers look through their own eyes and fire ⚡. One shot, then the blaster loads: 5 seconds after a
-   hit, 8 after a miss. Hiders may walk around and turn into something else at any time, but not more than once every 10 seconds.
+   hit, 8 after a miss (2 to 20 in setup). Hiders may walk around and turn into something else at any time, but not more than once every 10 seconds.
 3. **Two zaps and a hider is out** (1, 2 or 3 in setup). After the first one they have a moment to run, and they can turn into
    something else at once. Whoever is out watches through the seekers' eyes and the cameras.
 4. **Reveal.** The TV visits every hiding spot, and eyes pop open on the thing that was somebody. The phones vote for the
@@ -73,8 +73,8 @@ Seekers 4 per hider. Best hiding spot 3.
 
 | Setting | What it is |
 | --- | --- |
-| `hideOptions`, `seekOptions`, `zapOptions` | what setup offers for the time to hide, the time to hunt (both in seconds), and zaps until a hider is out |
-| `laser` | seconds to load after a `hit` and after a `miss`, how far it `reach`es (meters), and how long somebody who just got zapped can't be zapped again (`shield`) |
+| `hideOptions`, `seekOptions`, `zapOptions`, `reloadOptions` | what setup offers for the time to hide, the time to hunt (both in seconds), zaps until a hider is out, and the seconds the blaster loads |
+| `laser` | seconds to load after a `hit` and after a `miss`, unless setup says something else, how far it `reach`es (meters), and how long somebody who just got zapped can't be zapped again (`shield`) |
 | `change` | seconds between two changes while hiding (`hide`) and in the hunt (`hunt`), and from how far you can turn into something (`reach`, in meters) |
 | `whistles`, `lastWhistles` | seconds between two whistles, and how many `seconds` before the end they get more frequent |
 | `dare` | 😗: seconds to `wait` between two, and how many a round (`most`) |

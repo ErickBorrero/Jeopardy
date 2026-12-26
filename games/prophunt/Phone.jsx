@@ -3,7 +3,7 @@
 // zapped, whose whistle, when it's over).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { changeWait, zapsToWin } from './game.js';
+import { changeWait, reloadTimes, zapsToWin } from './game.js';
 import { RADIUS, SHORT, SLIM, TALL, ahead, rayBoxes, roomAt, walk } from '../../shared/hideseek/map.js';
 import { aThing, bareOf, inReach, placeOf, reaches, settle, sizeOf, solidsOf } from './place.js';
 import { Stage, lookFrom } from './world.js';
@@ -278,7 +278,7 @@ function Play({ game, x, me, send, live }) {
       if (r !== 's' || !c.p || t < c.load.to) return;
       const hiders = g.phase === 'seek' ? g.roles.map((q, i) => (q === 'h' ? i : -1)).filter((i) => i >= 0) : [];
       const hit = stage.aimLaser(config.laser.reach, hiders);
-      const wait = hit.who == null ? config.laser.miss : config.laser.hit;
+      const wait = (g.reload ?? reloadTimes({ settings: {} }))[hit.who == null ? 'miss' : 'hit'];
       Object.assign(c, { load: { from: t, to: t + wait * 1000 }, loading: true, unheard: t, kick: 1 });
       setShot({ at: t, wait });
       tell('zap', { r: c.rid, hit: hit.who, at: hit.at.map((v) => Math.round(v * 100) / 100), mark: hit.mark });
