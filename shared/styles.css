@@ -223,6 +223,8 @@ a.btn { text-decoration: none; display: inline-block; }
 /* "Who seeks first?" in Wallflowers and Prop Hunt, on the TV and on the host's phone */
 .first-seekers { display: flex; flex-direction: column; gap: 0.5rem; align-items: center; text-align: center; font-size: clamp(1rem, 1.4vw, 1.25rem); }
 .first-seekers .btn { border: 2px solid var(--me, rgba(255, 255, 255, 0.35)); padding: 0.5rem 1rem; }
+/* :hover too, because on a phone the last one you tapped stays "hovered" */
+.first-seekers .btn.on, .first-seekers .btn.on:hover { background: #fff; color: #1a1a1a; }
 /* Next to the tips, so "How to play" still fits on a laptop's screen */
 @media (min-width: 1000px) {
   .howto:has(.first-seekers) { display: grid; grid-template-columns: 4fr 3fr; }

@@ -3,7 +3,7 @@
 export default function FirstSeekers({ view, onPick }) {
   const { players, picked = [], seekers } = view;
   const button = (i, label, on, color) => (
-    <button key={i} type="button" className={`btn ${on ? 'primary' : ''}`} style={{ '--me': color }} aria-pressed={on} onClick={() => onPick(i)}>
+    <button key={i} type="button" className={`btn ${on ? 'on' : ''}`} style={{ '--me': color }} aria-pressed={on} onClick={() => onPick(i)}>
       {label}
     </button>
   );
