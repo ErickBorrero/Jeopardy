@@ -220,6 +220,17 @@ a.btn { text-decoration: none; display: inline-block; }
 .howto-tips ul { margin: 0.3rem 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.2rem; }
 .howto-go { align-self: center; font-size: clamp(1.05rem, 1.8vw, 1.35rem); padding: 0.75rem 1.8rem; }
 
+/* "Who seeks first?" in Wallflowers and Prop Hunt, on the TV and on the host's phone */
+.first-seekers { display: flex; flex-direction: column; gap: 0.5rem; align-items: center; text-align: center; font-size: clamp(1rem, 1.4vw, 1.25rem); }
+.first-seekers .btn { border: 2px solid var(--me, rgba(255, 255, 255, 0.35)); padding: 0.5rem 1rem; }
+/* Next to the tips, so "How to play" still fits on a laptop's screen */
+@media (min-width: 1000px) {
+  .howto:has(.first-seekers) { display: grid; grid-template-columns: 4fr 3fr; }
+  .howto:has(.first-seekers) > :not(.howto-tips, .first-seekers) { grid-column: 1 / -1; }
+  .howto > .first-seekers { justify-content: center; }
+  .howto:has(.first-seekers) > .howto-go { justify-self: center; }
+}
+
 /* ---- Playing right on a phone (?play=phone): the start screen, and a slimmer top bar */
 .phone-start { flex: 1; width: min(460px, 100%); margin: 0 auto; padding: 1.4rem 1rem 2rem; display: flex; flex-direction: column; gap: 1rem; text-align: center; }
 .phone-start-title { margin: 0; font-family: Impact, 'Arial Narrow Bold', sans-serif; font-weight: 400; font-size: clamp(2.2rem, 12vw, 3.4rem); line-height: 1.05; letter-spacing: 0.04em; color: var(--gold); }

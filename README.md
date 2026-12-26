@@ -77,6 +77,7 @@ What they check (`tests/`):
 | `prophunt.test.js` | Prop Hunt's rules and both its places. However the things are shuffled, nothing sticks into anything else, doorways stay free and every room can be reached. A hider who stops walking is put down neatly, and nobody can turn into something on the other side of a wall. Computer hiders and seekers find their way |
 | `prophunt-play.test.jsx` | A whole game of Prop Hunt with four phones: hiding, zaps, running away, votes and a winner. A hider can only turn into what's really there, and has to wait before changing again. The blaster takes as long to load after a hit and after a miss as setup says, also when the Wi-Fi is slow |
 | `hideseek.test.js` | In Wallflowers and Prop Hunt, nothing is in front of the camera that shows the hiding spots at the end, and there's always a way to walk to a spot |
+| `first-seekers.test.jsx` | In Wallflowers and Prop Hunt, whoever the host picks on the TV or on their phone seeks first, also after Play again, and then everybody else gets a turn |
 | `hideseek-music.test.jsx` | Whole games of Wallflowers and Prop Hunt, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
 | `soundbox.test.js` | What plays the sounds and songs of those two: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
 | `home.test.jsx` | Every game in `games/` has its own picture, a box in the closet and a slice on the prize wheel, on the TV and on a phone, and its name can be read everywhere. The wheel stops at the game it says, and every game has the same chance |
@@ -207,6 +208,7 @@ shared/                 what the games have in common
     bud.js                the characters
     stage.js              the 3D scene and its cameras, with textures.js for the wallpapers and pictures
     rules.js              rounds, seekers, points, whistles, votes
+    FirstSeekers.jsx      "Who seeks first?", on the TV and on the host's phone
     moves.js, Stick.jsx, whistle.js   smooth moves, the thumb stick, and the built-in whistle
   components/           phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV

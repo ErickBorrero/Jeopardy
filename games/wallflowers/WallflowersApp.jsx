@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
 import { MAPS, getMap, placeFor } from '../../shared/hideseek/index.js';
+import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
 import { MIDDLE, roomAt } from '../../shared/hideseek/map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
@@ -48,8 +49,8 @@ const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, 
 
 function publicView(g) {
   if (!g) return null;
-  const { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, settings } = g;
-  return { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, map: g.place, arrows: settings.arrows };
+  const { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, settings } = g;
+  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows };
 }
 
 function startSpot(map, k) {
@@ -227,8 +228,9 @@ export default function WallflowersApp() {
             playSound('fanfare', volumeOf('cheer')); // over the winner song (see "The music" below)
             commit(G.finish(done));
           } else startRound(done);
-        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, place: g.place });
-      } else if (action === 'camera') {
+        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, picked: g.picked, place: g.place });
+      } else if (action === 'first') commit(G.pickFirst(g, arg));
+      else if (action === 'camera') {
         if (arg === 'auto' || arg === 'cams' || (Number.isInteger(arg) && g.roles[arg] === 's')) setCamera(arg);
       } else if (action === 'cam') setCamAt((n) => n + (arg === -1 ? -1 : 1));
       else if (action === 'more' && ['hide', 'seek'].includes(g.phase)) commit({ ...g, endsAt: g.endsAt + 30000 });
@@ -481,6 +483,8 @@ export default function WallflowersApp() {
     setMutedState(!muted);
   };
   const rules = game && howToSteps(game.settings);
+  // Right on a phone that was the first question already.
+  const firstSeekers = game && !HERE && <FirstSeekers view={view} onPick={(i) => act('first', i)} />;
   const start = (players, settings, sought) => {
     commit({ ...G.newGame(players, settings), ...(sought ? { sought } : {}) });
     // On a phone the rules only come up the first time.
@@ -527,10 +531,10 @@ export default function WallflowersApp() {
 
       {!game && HERE && <WallflowersPhoneStart onStart={start} />}
       {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
-      {game?.phase === 'intro' && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} startLabel="Start round 1" onStart={() => act('next')} />}
+      {game?.phase === 'intro' && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} startLabel="Start round 1" onStart={() => act('next')}>{firstSeekers}</HowToPlay>}
       {playing && HERE && <HerePhone screen={WallflowersPhone} stageRef={stageRef} onLeave={leave} />}
       {game && ((playing && !HERE) || game.phase === 'round') && <House game={game} live={live} trails={trails} spots={spots} fx={fx} stageRef={stageRef} camera={camera} camAt={camAt} act={act} />}
-      {game?.phase === 'over' && <Over game={game} act={act} />}
+      {game?.phase === 'over' && <Over game={game} act={act}>{firstSeekers}</Over>}
 
       {howTo && rules && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} overlay onClose={() => setHowTo(false)} />}
       {showPhones && (
@@ -823,7 +827,7 @@ function Reveal({ game, spots, map, showing, act }) {
   );
 }
 
-function Over({ game, act }) {
+function Over({ game, act, children }) {
   const order = game.players.map((_, i) => i).sort((a, b) => game.scores[b] - game.scores[a]);
   return (
     <div className="wf-over">
@@ -841,6 +845,7 @@ function Over({ game, act }) {
           </li>
         ))}
       </ol>
+      {children}
       <button className="btn primary wf-next" onClick={() => act('next')}>
         Play again{!HERE && ' (Enter)'}
       </button>

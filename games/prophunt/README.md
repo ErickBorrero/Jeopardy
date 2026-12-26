@@ -40,6 +40,8 @@ into it. The fridge and the toilet don't move either, but those you can be.
    best spot.
 
 Seekers change every round. By default there are enough rounds for everybody to seek once.
+The host can pick who seeks first, on the TV or on the host remote: next to the rules, and again before "Play again". Without a pick
+the game decides.
 
 **A hider looks exactly like the real thing**: a real chair and a hider who's a chair are drawn by the very same code. What
 gives them away: walking (then little feet stick out), standing somewhere odd, and the whistle.
@@ -64,7 +66,7 @@ Seekers 4 per hider. Best hiding spot 3.
 
 - During the hunt it switches between the seekers' views and security cameras. Those are never chosen by where somebody is
   hiding. While the hiders pick something, it only tours the rooms, without showing anybody.
-- **Host remote** (📱 Phones → Host remote): switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding
+- **Host remote** (📱 Phones → Host remote): pick who seeks first, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding
   spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
 - Test screens with computer players: `/?game=prophunt&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`).

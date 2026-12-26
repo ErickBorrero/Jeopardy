@@ -19,6 +19,7 @@ export function newGame(players, settings) {
     rounds: roundCount(settings, players.length),
     scores: players.map(() => 0),
     sought: players.map(() => 0),
+    picked: [],
     roles: players.map(() => 'h'),
     first: players.map(() => 'h'),
     ready: {},
@@ -30,17 +31,28 @@ export function newGame(players, settings) {
   };
 }
 
-// Whoever has been a seeker the fewest times is next (a coin toss between equals).
-export function pickSeekers(sought, count) {
-  return sought
+// Whoever has been a seeker the fewest times is next (a coin toss between equals). picked: these go before anybody else.
+export function pickSeekers(sought, count, picked = []) {
+  const others = sought
     .map((n, i) => ({ i, k: n + Math.random() * 0.5 }))
+    .filter((o) => !picked.includes(o.i))
     .sort((a, b) => a.k - b.k)
-    .slice(0, count)
     .map((o) => o.i);
+  return [...picked, ...others].slice(0, count);
+}
+
+// Before a game starts the host can pick who seeks first. The same player again takes them off, and one too many takes the
+// place of whoever was picked first. i: a player, or null to leave all of it to the game.
+export function pickFirst(g, i) {
+  if (!['intro', 'over'].includes(g.phase)) return g;
+  if (i == null) return { ...g, picked: [] };
+  if (!g.players[i]) return g;
+  const picked = g.picked ?? [];
+  return { ...g, picked: picked.includes(i) ? picked.filter((j) => j !== i) : [...picked, i].slice(-seekerCount(g.settings, g.players.length)) };
 }
 
 export function nextRound(g, now = Date.now()) {
-  const seekers = pickSeekers(g.sought, seekerCount(g.settings, g.players.length));
+  const seekers = pickSeekers(g.sought, seekerCount(g.settings, g.players.length), g.picked);
   const roles = g.players.map((_, i) => (seekers.includes(i) ? 's' : 'h'));
   return {
     ...g,
@@ -50,6 +62,7 @@ export function nextRound(g, now = Date.now()) {
     roles,
     first: roles,
     sought: g.sought.map((n, i) => n + (seekers.includes(i) ? 1 : 0)),
+    picked: [],
     ready: {},
     found: {},
     dares: {},

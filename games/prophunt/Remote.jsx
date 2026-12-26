@@ -3,6 +3,8 @@
 import { useMemo, useRef } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
+import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
+import { winLine } from '../../shared/format.js';
 import { secs, useNow } from '../../shared/time.js';
 import './prophunt.css';
 
@@ -37,10 +39,12 @@ export default function PropHuntRemote({ code }) {
     </button>
   );
   const name = (i) => v.players[i]?.name;
+  const firstSeekers = <FirstSeekers view={v} onPick={(i) => press('first', i)} />;
   if (v.phase === 'intro') {
     return wrap(
       <>
         <p className="phone-msg">The rules are on the TV. Everyone ready?</p>
+        {firstSeekers}
         {big('Start round 1')}
       </>
     );
@@ -50,7 +54,7 @@ export default function PropHuntRemote({ code }) {
     const votes = Object.keys(v.votes).length;
     return wrap(
       <>
-        <div className="ph-title">{v.phase === 'over' ? `${v.winners.map(name).join(' & ')} wins! 🏆` : v.hidersWon ? 'The hiders win! 🎉' : 'Everybody got zapped! ⚡'}</div>
+        <div className="ph-title">{v.phase === 'over' ? `${winLine(v.winners.map(name))} 🏆` : v.hidersWon ? 'The hiders win! 🎉' : 'Everybody got zapped! ⚡'}</div>
         <ol className="ph-table">
           {table.map((i) => (
             <li key={i} style={{ '--me': v.players[i].color }}>
@@ -69,6 +73,7 @@ export default function PropHuntRemote({ code }) {
             </button>
           </>
         )}
+        {v.phase === 'over' && firstSeekers}
         {big(v.phase === 'over' ? 'Play again' : v.round >= v.rounds ? 'Final results' : 'Next round')}
       </>
     );

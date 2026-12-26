@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
 import { MAPS, getMap, placeFor } from '../../shared/hideseek/index.js';
+import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
 import { roomAt } from '../../shared/hideseek/map.js';
 import { Trail, eyes, glide, lasted } from '../../shared/hideseek/moves.js';
 import { aThing, bareOf, packLoose, placeOf, reaches, settle, shuffle } from './place.js';
@@ -50,8 +51,8 @@ const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, 
 
 function publicView(g) {
   if (!g) return null;
-  const { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, settings } = g;
-  return { phase, round, rounds, rid, players, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, map: g.place, arrows: settings.arrows, zaps: G.zapsToWin(g), reload: G.reloadTimes(g) };
+  const { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, settings } = g;
+  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, zaps: G.zapsToWin(g), reload: G.reloadTimes(g) };
 }
 // The place of the round that's on, with everything that's loose in it.
 const placeNow = (g) => placeOf(g.place, g.loose, g.rid);
@@ -244,8 +245,9 @@ export default function PropHuntApp() {
             playSound('fanfare', volumeOf('cheer')); // over the winner song (see "The music" below)
             commit(G.finish(done));
           } else startRound(done);
-        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, place: g.place });
-      } else if (action === 'camera') {
+        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, picked: g.picked, place: g.place });
+      } else if (action === 'first') commit(G.pickFirst(g, arg));
+      else if (action === 'camera') {
         if (arg === 'auto' || arg === 'cams' || (Number.isInteger(arg) && g.roles[arg] === 's')) setCamera(arg);
       } else if (action === 'cam') setCamAt((n) => n + (arg === -1 ? -1 : 1));
       else if (action === 'more' && ['hide', 'seek'].includes(g.phase)) commit({ ...g, endsAt: g.endsAt + 30000 });
@@ -481,6 +483,8 @@ export default function PropHuntApp() {
     setMutedState(!muted);
   };
   const rules = game && howToSteps(game.settings);
+  // Right on a phone that was the first question already.
+  const firstSeekers = game && !HERE && <FirstSeekers view={view} onPick={(i) => act('first', i)} />;
   const start = (players, settings, sought) => {
     commit({ ...G.newGame(players, settings), ...(sought ? { sought } : {}) });
     // On a phone the rules only come up the first time.
@@ -527,10 +531,10 @@ export default function PropHuntApp() {
 
       {!game && HERE && <PropHuntPhoneStart onStart={start} />}
       {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
-      {game?.phase === 'intro' && <HowToPlay className="ph-howto" title="How to play Prop Hunt" {...rules} startLabel="Start round 1" onStart={() => act('next')} />}
+      {game?.phase === 'intro' && <HowToPlay className="ph-howto" title="How to play Prop Hunt" {...rules} startLabel="Start round 1" onStart={() => act('next')}>{firstSeekers}</HowToPlay>}
       {playing && HERE && <HerePhone screen={PropHuntPhone} onLeave={leave} />}
       {game && ((playing && !HERE) || game.phase === 'round') && <Place game={game} live={live} trails={trails} spots={spots} fx={fx} camera={camera} camAt={camAt} act={act} />}
-      {game?.phase === 'over' && <Over game={game} act={act} />}
+      {game?.phase === 'over' && <Over game={game} act={act}>{firstSeekers}</Over>}
 
       {howTo && rules && <HowToPlay className="ph-howto" title="How to play Prop Hunt" {...rules} overlay onClose={() => setHowTo(false)} />}
       {showPhones && (
@@ -850,7 +854,7 @@ function Reveal({ game, spots, map, showing, act }) {
   );
 }
 
-function Over({ game, act }) {
+function Over({ game, act, children }) {
   const order = game.players.map((_, i) => i).sort((a, b) => game.scores[b] - game.scores[a]);
   return (
     <div className="ph-over">
@@ -868,6 +872,7 @@ function Over({ game, act }) {
           </li>
         ))}
       </ol>
+      {children}
       <button className="btn primary ph-next" onClick={() => act('next')}>
         Play again{!HERE && ' (Enter)'}
       </button>

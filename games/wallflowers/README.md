@@ -32,6 +32,8 @@ Pick one in setup, or **A different place every round**.
 3. **Reveal.** The TV visits every hiding spot, and the phones vote for the best disguise.
 
 Seekers change every round. By default there are enough rounds for everybody to seek once.
+The host can pick who seeks first, on the TV or on the host remote: next to the rules, and again before "Play again". Without a pick
+the game decides.
 
 **Whistles:** each hider whistles on their own every 20 to 30 seconds (often / normal / rarely in setup), and every
 8 to 10 seconds at the end. It plays on the seekers' phones, louder when close and from the side it's on; an
@@ -58,7 +60,7 @@ Seekers 4 per hider. Best disguise 3.
 
 - During the hunt it switches between the seekers' views and security cameras. Those show the hiders as they
   are, painted, and are never chosen by where somebody is hiding. While hiders paint, it only tours the empty rooms.
-- **Host remote** (📱 Phones → Host remote): switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
+- **Host remote** (📱 Phones → Host remote): pick who seeks first, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
 - Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`).
 
