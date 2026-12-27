@@ -356,8 +356,8 @@ export function walk(map, p, vx, vz, dt, { tall = TALL, r = RADIUS, jump = false
   return p;
 }
 
-// Nearest flat side to press against (a wall, a cupboard…): { x, z, yaw } or null.
-export function wallNear(map, p, reach = 1.1) {
+// Nearest flat side to press against (a wall, a cupboard…): { x, z, yaw } or null. highs: where it has to touch, from the feet up.
+export function wallNear(map, p, reach = 1.1, highs = [0.12, 0.5, 0.8]) {
   let best = null;
   for (let i = 0; i < 4; i++) {
     const d = [
@@ -367,7 +367,7 @@ export function wallNear(map, p, reach = 1.1) {
       [0, -1],
     ][i];
     // Both the chest and the feet have to touch the same flat thing.
-    const hits = [0.12, 0.5, 0.8].map((h) => rayBoxes(map.solid, [p.x, p.y + h * SMALL, p.z], [d[0], 0, d[1]], reach));
+    const hits = highs.map((h) => rayBoxes(map.solid, [p.x, p.y + h * SMALL, p.z], [d[0], 0, d[1]], reach));
     if (hits.some((h) => !h)) continue;
     const t = Math.min(...hits.map((h) => h.t));
     if (Math.max(...hits.map((h) => h.t)) - t > 0.05) continue;

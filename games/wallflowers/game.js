@@ -13,4 +13,5 @@ export const endless = (g) => Boolean(g.settings.endless);
 // Are all the small things there? Up to setup, and they're put away unless somebody wants them. (A game from before there was a
 // choice keeps them.)
 export const clutter = (g) => g.settings.clutter !== false;
-export const POSE_IDS = ['stand', 'tuck', 'wall', 'rug', 'tall', 'star'];
+// In the order they're sent (actor.js), so new ones go at the end.
+export const POSE_IDS = ['stand', 'tuck', 'wall', 'rug', 'tall', 'star', 'sit', 'beach'];

@@ -9,9 +9,10 @@ import * as G from './game.js';
 import { MAPS, getMap, placeFor, someMaps } from '../../shared/hideseek/index.js';
 import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
 import { VoteOnTV } from '../../shared/hideseek/MapVote.jsx';
-import { MIDDLE, roomAt } from '../../shared/hideseek/map.js';
+import { roomAt } from '../../shared/hideseek/map.js';
 import { hasClutter, placeOf } from './place.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
+import { middleOf } from './poses.js';
 import { Stage, lookFrom, viewOf } from './world.js';
 import { Trail, eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
 import { loop, play as playSoundHere, volumeOf } from './sounds.js';
@@ -206,7 +207,7 @@ export default function WallflowersApp() {
       const again = Boolean(there && now < b.safeUntil);
       const next = there && !again ? G.spray(g, i, by, now) : null;
       const out = next?.roles[i] === 'x';
-      const [x, y, z] = there ? [b.x, b.y + MIDDLE, b.z] : at;
+      const [x, y, z] = there ? [b.x, b.y + middleOf(b), b.z] : at;
       const ev = { k: 'ev', e: 'splash', x, y, z, by, hit: there ? i : null, again, out, left: next ? G.spraysToWin(g) - next.hits[i] : 0 };
       fx.current.push(ev);
       play('spray');
@@ -425,7 +426,7 @@ export default function WallflowersApp() {
         dirty.current = true;
         const hiders = g.phase === 'seek' && now - g.seekAt > 1500 ? G.hidersLeft(g).map((j) => ({ i: j, a: all[j], painted: Boolean(all[j].skin) })) : [];
         const got = seekerStep(map, a, hiders, mind, now, dt, config.speed.seeker);
-        if (got >= 0) spray(i, got, [all[got].x, all[got].y + MIDDLE, all[got].z]);
+        if (got >= 0) spray(i, got, [all[got].x, all[got].y + middleOf(all[got]), all[got].z]);
       });
 
       if (g.phase === 'seek') {
@@ -648,7 +649,7 @@ function howToSteps(s) {
     steps: [
       { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run around ${VOTES ? 'the place' : getMap(s.map).where} and pick a spot. Hop up on things, too!` },
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
-      { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Your eyes disappear, so hold still.' },
+      { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, sit in a corner, lie down like on the beach. Your eyes disappear, so hold still.' },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
       { icon: '💦', title: 'Seekers spray', text: `Look around, point and spray. ${G.endless({ settings: s }) ? 'The bottle never runs out!' : `The bottle holds ${config.spray.tank} and refills slowly, so don’t spray everything!`}${sprays === 1 ? ' Whoever gets sprayed is out and watches.' : ''}` },
       ...(sprays === 1 ? [] : [{ icon: '🏃', title: `${sprays} sprays and you’re out`, text: `Sprayed? Run! Nobody can spray you again for ${config.spray.shield} seconds. Hide somewhere else, and paint yourself again. After ${sprays} sprays you’re out and watch.` }]),

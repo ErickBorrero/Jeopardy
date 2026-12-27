@@ -63,6 +63,31 @@ function shapes({ line, arm, foot }) {
   };
 }
 
+// Bends a part, like a belly when somebody sits down. bend: { size, from, to, turn, way }
+//   size      how much wider, longer and deeper it gets first
+//   from, to  between which heights it curves. Below that it's straight, and above that it's straight again
+//   turn      how far it's turned by then, in radians
+//   way       toward where: [x, z]
+// Returns { point, normal, turned }: the first two change a vector in place, turned(height) says which way it goes there.
+function bender({ size: [wide, long, deep] = [1, 1, 1], from, to, turn, way: [wx, wz] }) {
+  const [a, b] = [from * long, to * long];
+  const r = (b - a) / turn;
+  const axis = new THREE.Vector3(wz, 0, -wx);
+  const angle = (y) => turn * Math.max(0, Math.min(1, (y * long - a) / (b - a)));
+  return {
+    turned: (y) => new THREE.Quaternion().setFromAxisAngle(axis, angle(y)),
+    point(v) {
+      const at = angle(v.y);
+      const past = Math.max(0, v.y * long - b);
+      const up = Math.min(v.y * long, a) + r * Math.sin(at) + past * Math.cos(at);
+      const out = r * (1 - Math.cos(at)) + past * Math.sin(at);
+      v.set(v.x * wide, 0, v.z * deep).applyAxisAngle(axis, at);
+      return v.set(v.x + wx * out, v.y + up, v.z + wz * out);
+    },
+    normal: (n, y) => n.set(n.x / wide, n.y / long, n.z / deep).normalize().applyAxisAngle(axis, angle(y)),
+  };
+}
+
 const kits = new Map();
 // The shapes of a build, plus where every pixel of the skin sits on the body (so the brush works in 3D
 // and never shows a seam). Made once, shared by every Bud.
@@ -130,6 +155,47 @@ function getKit(build) {
   });
   const kit = { ...build, geos, pos, nor, part };
   kits.set(build, kit);
+  return kit;
+}
+// The same for a pose in which parts of it are bent. The skin stays the same picture, so paint stays where it was.
+function getBent(build, pose) {
+  if (kits.has(pose)) return kits.get(pose);
+  const straight = getKit(build);
+  const kit = { ...straight, geos: { ...straight.geos }, pos: straight.pos.slice(), nor: straight.nor.slice() };
+  const bends = {};
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const move = (bend, pos, nor, i) => {
+    p.fromArray(pos, i * 3);
+    bend.normal(n.fromArray(nor, i * 3), p.y).toArray(nor, i * 3);
+    bend.point(p).toArray(pos, i * 3);
+  };
+  PARTS.forEach(({ id }, pi) => {
+    if (!pose.bends[id]) return;
+    const bend = (bends[id] = bender(pose.bends[id]));
+    const geo = (kit.geos[id] = straight.geos[id].clone());
+    const { position, normal } = geo.attributes;
+    for (let i = 0; i < position.count; i++) move(bend, position.array, normal.array, i);
+    geo.computeBoundingSphere();
+    for (let i = 0; i < SKIN * SKIN; i++) if (kit.part[i] === pi) move(bend, kit.pos, kit.nor, i);
+  });
+  // Where every part goes. The arms are up to the pose, and the rest goes along with the body.
+  const { body } = bends;
+  const [lay, at] = [new THREE.Quaternion().setFromEuler(new THREE.Euler(...pose.lay)), new THREE.Vector3(...pose.at)];
+  const along = ([x, y, z], turn = [0, 0, 0]) => ({ at: body.point(p.set(x, y, z)).applyQuaternion(lay).add(at).clone(), turn: lay.clone().multiply(body.turned(y)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn))) });
+  const arm = ([to, turn]) => ({ at: new THREE.Vector3(...to), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)) });
+  const { hip, eye: [out, forward] } = straight;
+  kit.spots = {
+    body: { at, turn: lay },
+    armL: arm(pose.arms[0]),
+    armR: arm(pose.arms[1]),
+    footL: along([-hip, 0, 0]),
+    footR: along([hip, 0, 0]),
+    leafL: along([0, 0.79, 0], [0, 0, 0.62]),
+    leafR: along([0, 0.79, 0], [0, 0, -0.62]),
+    eyes: [along([-out, 0.54, -forward]), along([out, 0.54, -forward])],
+  };
+  kits.set(pose, kit);
   return kit;
 }
 
@@ -202,7 +268,14 @@ export function unpackSkin(text, data) {
 }
 
 // ---- poses. Each: the whole body's squash, the arms, and how much further out the feet go. Only hiders strike them, so
-// they're made for a slim body.
+// they're made for a slim body. A pose with bends is made another way:
+//   bends  which parts are bent, see bender()
+//   at, lay  where the bottom of the body goes, and how it's turned (feet, eyes and sprout come along)
+//   arms   the same for the left and the right one: [[x, y, z], [turned around x, y, z]]
+//   mid    how high up its middle is
+//   room   the spots on the floor it takes up, as [to the right, to the back], and off: how much further from a wall it is than
+//          somebody flat on it. (Who goes where: games/wallflowers/poses.js.)
+// x goes to its right, z to its back, all of it as big as a seeker.
 export const POSES = {
   stand: { name: 'Stand', icon: '🧍', arm: [0.35, 0], tall: 0.95 * SMALL },
   tuck: { name: 'Tuck', icon: '🥚', squash: [1.5, 0.56, 1.5], arm: [0.12, 0.5], tall: 0.56 * SMALL },
@@ -210,6 +283,34 @@ export const POSES = {
   rug: { name: 'On the floor', icon: '🛏️', squash: [1.1, 1, 0.24], arm: [1.0, 0], tall: 0.12 * SMALL, lie: true },
   tall: { name: 'Stretch', icon: '🌱', squash: [0.92, 1.2, 0.92], arm: [2.95, 0], tall: 1.3 * SMALL },
   star: { name: 'Star', icon: '⭐', squash: [1, 1, 0.8], arm: [1.75, 0], foot: 0.036, tall: 0.95 * SMALL },
+  // Sitting on the floor with the legs straight out, to fold into the corner where a wall meets the floor.
+  sit: {
+    name: 'L shape',
+    icon: '📐',
+    tall: 0.77 * SMALL,
+    mid: 0.3,
+    bends: { body: { size: [1.1, 1.25, 0.5], from: 0.3, to: 0.44, turn: Math.PI / 2, way: [0, -1] } },
+    at: [0, 0.066, -0.5],
+    lay: [Math.PI / 2, 0, 0],
+    arms: [[[-0.12, 0.37, 0], [0, 0, -0.2]], [[0.12, 0.37, 0], [0, 0, 0.2]]],
+    room: [[-0.12, -0.02], [0.12, -0.02], [0, -0.2], [-0.066, -0.42], [0.066, -0.42]],
+  },
+  // On one side, like on the beach: the elbow on the floor, and the hand holds up the head.
+  beach: {
+    name: 'Beach',
+    icon: '🏖️',
+    tall: 0.64 * SMALL,
+    mid: 0.2,
+    bends: {
+      body: { size: [1, 1.15, 0.8], from: 0.34, to: 0.56, turn: 0.95, way: [-1, 0] },
+      armR: { size: [0.9, 1.35, 1], from: -0.185, to: -0.085, turn: 2.2, way: [1, 0] },
+    },
+    at: [-0.46, 0.1275, 0],
+    lay: [0, 0, -Math.PI / 2],
+    arms: [[[0.17, 0.4, -0.05], [0, 0, -1.18]], [[0.305, -0.141, -0.045], [0, 0, Math.PI + 0.1]]],
+    room: [[-0.37, 0], [-0.185, 0], [0, 0], [0.185, 0], [0.37, 0]],
+    off: 0.07,
+  },
 };
 
 // A seeker's straw hat and spray bottle, with a ribbon and a tank in their color.
@@ -288,12 +389,15 @@ export class Bud {
     );
   }
 
+  // Its shapes: the ones of a build, or bent for a pose.
+  wear(kit) {
+    if (this.kit === kit) return;
+    this.kit = kit;
+    this.parts.forEach((m) => (m.geometry = kit.geos[m.name]));
+  }
   setSeeker(on) {
     this.seeker = on;
-    this.kit = getKit(on ? ROUND : SLENDER);
-    this.parts.forEach((m) => (m.geometry = this.kit.geos[m.name]));
-    const [out, forward] = this.kit.eye;
-    this.eyes.forEach((e, i) => e.position.set(i ? out : -out, 0.54, -forward));
+    this.wear(getKit(on ? ROUND : SLENDER));
     this.blob.scale.set(this.kit.shadow, 1, this.kit.shadow);
     this.group.scale.setScalar(on ? 1 : SMALL);
     this.gear.visible = on;
@@ -382,6 +486,8 @@ export class Bud {
   // ---- moving. a: { x, y, z, yaw, pose, roll, moving }
   place(a, dt = 0) {
     const pose = POSES[a.pose] ?? POSES.stand;
+    const bent = Boolean(pose.bends) && !this.seeker;
+    this.wear(bent ? getBent(SLENDER, pose) : getKit(this.seeker ? ROUND : SLENDER));
     const n = this.now;
     const k = dt ? 1 - Math.exp(-dt * 14) : 1;
     const to = (key, v) => (n[key] += (v - n[key]) * k);
@@ -389,8 +495,9 @@ export class Bud {
     to('sx', sx);
     to('sy', sy);
     to('sz', sz);
-    to('ax', pose.arm[0]);
-    to('ay', pose.arm[1]);
+    const arm = pose.arm ?? POSES.stand.arm;
+    to('ax', arm[0]);
+    to('ay', arm[1]);
     to('foot', pose.foot ?? 0);
     // Whoever is there when you first look has been holding still all along, so no eyes flash up when the hunt starts.
     if (this.stillFor === undefined) [this.stillFor, n.eye] = a.pose ? [99, 0] : [0, 1];
@@ -423,6 +530,21 @@ export class Bud {
       }
     }
     const { shoulder, hip, eye } = this.kit;
+    this.eyes.forEach((e) => {
+      e.visible = n.eye > 0.05;
+      e.scale.set(1.1 * eye[2], 1.5 * eye[2] * n.eye, 0.5);
+    });
+    this.blob.visible = !pose.flat && !pose.lie && !bent;
+    if (bent) {
+      const { eyes, ...spots } = this.kit.spots;
+      const put = (o, { at, turn }) => o.position.copy(at) && o.quaternion.copy(turn);
+      Object.entries(spots).forEach(([id, spot]) => put(id === 'body' ? this.parts[0] : this[id], spot));
+      this.eyes.forEach((e, i) => put(e, eyes[i]));
+      return;
+    }
+    [this.parts[0], this.footL, this.footR, ...this.eyes].forEach((o) => o.quaternion.identity());
+    this.parts[0].position.set(0, 0, 0);
+    this.eyes.forEach((e, i) => e.position.set(i ? eye[0] : -eye[0], 0.54, -eye[1]));
     this.armL.position.set(-shoulder[0], shoulder[1], 0);
     this.armR.position.set(shoulder[0], shoulder[1], 0);
     this.armL.rotation.set(swing * 0.6, 0, -n.ax - 0.05);
@@ -433,10 +555,5 @@ export class Bud {
     this.leafR.position.set(0, 0.79, 0);
     this.leafL.rotation.set(0, 0, 0.62 + swing * 0.08);
     this.leafR.rotation.set(0, 0, -0.62 + swing * 0.08);
-    this.eyes.forEach((e) => {
-      e.visible = n.eye > 0.05;
-      e.scale.set(1.1 * eye[2], 1.5 * eye[2] * n.eye, 0.5);
-    });
-    this.blob.visible = !pose.flat && !pose.lie;
   }
 }

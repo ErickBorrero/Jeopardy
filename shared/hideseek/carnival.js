@@ -466,6 +466,7 @@ export default function carnival() {
   sides.forEach((a) => cannon.log(a * 0.33, 0.34, 0.05, 0.34, 0.12, 'x', RED, { cap: picture('wheel') }));
   cannon.cyl(0, 0.33, 0.12, 0.23, 1.35, { tex: 'podium', color: '#ffffff', fit: [3, 1] }, { r2: 0.3, tilt: [0, 0.95], cap: { tex: 'plain', color: INK } });
   cannon.bump(0, 0.5, 0.1, 0.55, 0.55, 1.05);
+  cannon.bump(0, 1.05, 0.47, 0.55, 0.45, 0.6); // its mouth, or somebody on top could sit inside it
   loose('show-podium', 5.45, 3.7);
   loose('show-hoop', 7.15, 3.6);
   loose('animal-elephant', 6.4, 5.3, 3);

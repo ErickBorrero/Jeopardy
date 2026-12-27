@@ -2,7 +2,9 @@
 // picture instead: where the camera was, and who was left out.
 import { afterEach, expect, it, vi } from 'vitest';
 import { openPage, until, wait } from './play.jsx';
-import { MIDDLE, canSee } from '../shared/hideseek/map.js';
+import { MIDDLE, SHORT, SLIM, canSee, fits } from '../shared/hideseek/map.js';
+import { POSES } from '../shared/hideseek/bud.js';
+import { middleOf, roomFor } from '../games/wallflowers/poses.js';
 import { getMap } from '../shared/hideseek/index.js';
 
 const pictures = vi.hoisted(() => []);
@@ -36,13 +38,19 @@ afterEach(async () => {
   await until('the game to close', () => !root.querySelector('canvas'));
 });
 
-// Bug: under a table the camera looked down on it from above, or came so close that you weren't in the picture.
-it('the camera comes along under a table, and you can see yourself', async () => {
+// Alone on a phone, as a hider in the house. Returns what the phone knows about itself (window.__wf).
+async function hider() {
+  delete window.__wf;
   localStorage.setItem('wallflowers-phone-choices', JSON.stringify({ role: 'h', bots: 2, map: 'house', hide: 180 }));
   localStorage.setItem('wallflowers-rules-seen', '1');
   root = await openPage('/?game=wallflowers&play=phone');
   (await until('the start button', () => root.querySelector('.phone-start-go'))).click();
-  const me = await until('the hider', () => window.__wf?.p && window.__wf);
+  return until('the hider', () => window.__wf?.p && window.__wf);
+}
+
+// Bug: under a table the camera looked down on it from above, or came so close that you weren't in the picture.
+it('the camera comes along under a table, and you can see yourself', async () => {
+  const me = await hider();
   const map = getMap('house');
   for (const [table, x, z, pose] of [['dining', 13.4, 14.1, 'stand'], ['coffee', 4.7, 14.9, 'tuck']]) {
     // In a few hops: the TV doesn't believe anybody who's suddenly at the other end of the house.
@@ -62,4 +70,39 @@ it('the camera comes along under a table, and you can see yourself', async () =>
       expect(canSee(map, [view.x, view.y, view.z], [x, me.p.pose === 'tuck' ? 0.2 : MIDDLE, z]), where).toBe(true);
     }
   }
+});
+
+it('every pose is in the picker, and you get up again where you were', async () => {
+  const me = await hider();
+  const map = getMap('house');
+  root.querySelector('[aria-label="Poses"]').click();
+  const poses = await until('the poses', () => root.querySelector('.wf-poses'));
+  const names = Object.values(POSES).map((p) => p.name);
+  const button = (name) => [...poses.querySelectorAll('button')].find((b) => b.textContent.endsWith(name));
+  expect(names.map((name) => Boolean(button(name)))).toEqual(names.map(() => true));
+  const { x, z } = me.p;
+  for (const [id, name] of [['sit', 'L shape'], ['beach', 'Beach'], ['sit', 'L shape']]) {
+    button(name).click();
+    await until(name, () => button(name).className === 'on');
+    expect(me.p.pose).toBe(id);
+    expect(roomFor(map, me.p, POSES[id])).toBe(true);
+    // Turning works too, and the camera shows all of it from the front.
+    const { yaw } = me.p;
+    root.querySelector('[aria-label="Turn right"]').click();
+    expect(me.p.yaw).toBeCloseTo(yaw - 0.2, 5);
+    expect(roomFor(map, me.p, POSES[id])).toBe(true);
+    pictures.length = 0;
+    const view = await until('the camera to get there', () => pictures[15]);
+    expect(view.hide).toEqual([]);
+    expect(canSee(map, [view.x, view.y, view.z], [me.p.x, me.p.y + middleOf(me.p), me.p.z])).toBe(true);
+  }
+  button('Stand').click();
+  await until('standing', () => button('Stand').className === 'on');
+  expect([me.p.x, me.p.z, me.p.pose]).toEqual([x, z, 'stand']);
+  // After a refresh the phone doesn't know anymore where that was. It still gets up, a step away from the wall.
+  button('Beach').click();
+  me.p.from = null;
+  button('Stand').click();
+  await until('standing', () => button('Stand').className === 'on');
+  expect(fits(map, me.p.x, me.p.y, me.p.z, SHORT, SLIM * 0.77)).toBe(true);
 });

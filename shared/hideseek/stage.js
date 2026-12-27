@@ -436,11 +436,12 @@ function nameTag(name, color) {
 // Where to look at a hiding spot from: in front of it, somewhere with nothing in the way, moving in and around it a bit.
 // near: how far along that is, 0 to 1. far, close: how many meters off to start and to end. mid: how high up its middle is.
 // up: how steeply to look down on it. wide: how wide it is. front: how much it's worth to see it from the front, in meters
-// per radian: somebody flat on a wall is hard to make out from the side.
+// per radian: somebody flat on a wall is hard to make out from the side. low: for somebody who's low down on the floor, where a step hides
+// a lot of them. So it goes by what you bump into as well, which is more exact for the edge of a round platform.
 const SWAY = 0.22;
 const LOOKS = Array.from({ length: 25 }, (_, i) => i / 12 - 1); // close enough together to notice the back of a chair
 const sides = new WeakMap(); // the side picked last in every place: it stays the same while the camera moves in
-export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28, wide = 0, front = 0.25 }) {
+export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28, wide = 0, front = 0.25, low = false }) {
   const at = [a.x, a.y + mid, a.z];
   const stand = (side, near) => {
     const ang = side.ang + Math.sin((near - 0.5) * Math.PI) * side.sway;
@@ -448,9 +449,9 @@ export function viewOf(map, a, { near = 0, far, close, mid, up = 0.28, wide = 0,
     const flat = Math.cos(side.up) * dist;
     return { x: at[0] - Math.sin(ang) * flat, y: at[1] + Math.sin(side.up) * dist, z: at[2] - Math.cos(ang) * flat, yaw: ang + Math.PI, pitch: -side.up, fov: 55 };
   };
-  const key = [...at, a.yaw, far, up].join();
+  const key = [...at, a.yaw, far, up, low].join();
   if (sides.get(map)?.key !== key) {
-    const blocks = sightOf(map).filter((b) => b[0] < a.x + far + 1 && b[3] > a.x - far - 1 && b[2] < a.z + far + 1 && b[5] > a.z - far - 1);
+    const blocks = [...sightOf(map), ...(low ? map.solid : [])].filter((b) => b[0] < a.x + far + 1 && b[3] > a.x - far - 1 && b[2] < a.z + far + 1 && b[5] > a.z - far - 1);
     // How much of it is out of sight at some point, 0 to 4: a bit to the left and the right of its middle, higher and lower.
     // From there to the camera, so a camera in the middle of a bush sees nothing, but somebody who's in one doesn't mind it.
     const hidden = (side) => {

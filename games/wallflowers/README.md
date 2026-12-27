@@ -92,8 +92,13 @@ Seekers 4 per hider. Best disguise 3.
 
 - Left thumb walks, dragging anywhere else looks around, ⤴ jumps (beds, tables and counters too).
 - Hiders are slim, and about two thirds as tall as a seeker (seekers are round). They can walk under tables, and the camera ducks under there with them.
-- 🤸 poses: stand, tuck (small enough to crawl under a chair or a coffee table), on the wall, on the floor, stretch, star. On the wall, ▲ ▼ slide up
-  and down; ↺ ↻ turn.
+- 🤸 poses: stand, tuck (small enough to crawl under a chair or a coffee table), on the wall, on the floor, stretch, star, L shape and beach.
+  On the wall, ▲ ▼ slide up and down; ↺ ↻ turn.
+  - **L shape:** sitting on the floor with a straight back and the legs out in front. It folds into the corner where a wall, a couch or a box
+    meets the floor, so the back takes the color of the one and the legs of the other.
+  - **Beach:** lying on one side, with the elbow on the floor and the hand holding up the head.
+  - Both go up against a wall or a piece of furniture that's within 60 cm, and move over or turn when something's in the way. They only
+    say no when there's no room at all. Get up and you're back where you stood.
 - In a pose your eyes are gone, on every screen, so seekers only have your outline to go by. That goes for any pose, also for standing still
   (after a second or so). They're back when you walk.
 - 🎨 paint: 💧 tap any color in the room to pick it up (the true color, without shadows), then rub it on. Thin,
@@ -201,6 +206,7 @@ behind a curtain.
 | `world.js` | the 3D scene, picking colors and the paint helper |
 | `bots.js` | computer players |
 | `actor.js` | packing positions small for sending |
+| `poses.js` | where somebody goes who sits or lies on one side: up against a wall, and never into one |
 | `sounds.js` | built-in sounds |
 | `config.json` | times, speeds, sprays (`sprayOptions`: what setup offers), points, sounds, music credits |
 

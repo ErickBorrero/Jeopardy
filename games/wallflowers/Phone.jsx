@@ -10,6 +10,7 @@ import { BLANK, POSES } from '../../shared/hideseek/bud.js';
 import Stick from '../../shared/hideseek/Stick.jsx';
 import { VoteOnPhone } from '../../shared/hideseek/MapVote.jsx';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
+import { settle, turned } from './poses.js';
 import { play, wakeSound } from './sounds.js';
 import { useAwake } from '../../shared/awake.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
@@ -159,7 +160,8 @@ function Play({ game, x, me, send, live, stageRef, map }) {
     const unwatch = watch3D(stage, (gone) => gone && setNo3d(gone)); // the message takes the canvas away, so it stays
     const c = {
       stage,
-      p: null, // where I am: { x, y, z, vy, yaw, pose, roll, mv, fix }
+      p: null, // where I am: { x, y, z, vy, yaw, pose, roll, mv, fix }. In a pose that moved me also
+      // from: where I stood before, and leans: is there a wall behind me?
       yaw: 0, // where I'm looking
       pitch: 0,
       joy: { x: 0, y: 0 },
@@ -263,32 +265,40 @@ function Play({ game, x, me, send, live, stageRef, map }) {
     c.setPose = (id) => {
       const { p } = c;
       if (!p) return;
+      // Where I'd stand if I got up: where I was before I sat or lay down, or a step away from the wall.
+      const [ax, az] = ahead(p.yaw);
+      const stuck = p.pose === 'wall' || POSES[p.pose].room;
+      const up = p.from ?? (stuck ? { x: p.x + ax * 0.25, z: p.z + az * 0.25 } : { x: p.x, z: p.z });
+      const { tall, room } = POSES[id];
+      let to = up;
       if (id === 'wall') {
-        const w = wallNear(map, p);
-        if (!w) {
+        to = wallNear(map, p.pose === 'wall' ? p : { ...p, ...up });
+        if (!to) {
           say('Get closer to a flat wall or cupboard');
           return;
         }
-        Object.assign(p, { x: w.x, z: w.z, yaw: w.yaw, vy: 0 });
-      } else if (p.pose === 'wall') {
-        const [ax, az] = ahead(p.yaw);
-        p.x += ax * 0.25;
-        p.z += az * 0.25;
-      }
-      const tall = POSES[id].tall;
-      if (id !== 'wall' && id !== 'rug' && !fits(map, p.x, p.y, p.z, Math.min(tall, SHORT), SLIM * 0.77)) {
+        to = { x: to.x, z: to.z, yaw: to.yaw, vy: 0 };
+      } else if (room) {
+        to = settle(map, { ...p, ...up }, POSES[id]);
+        if (!to) {
+          say('Not enough room for that here');
+          return;
+        }
+        Object.assign(to, { from: up, vy: 0 });
+      } else if (id !== 'rug' && !fits(map, up.x, p.y, up.z, Math.min(tall, SHORT), SLIM * 0.77)) {
         say('Not enough room for that here');
-        if (p.pose !== 'wall') return;
+        if (!stuck) return;
         id = 'tuck';
       }
+      Object.assign(p, { from: null, leans: false }, to);
       p.pose = id;
       p.roll = 0;
       p.mv = 0;
       setPose(id);
       // Look at my front, not at the inside of the wall.
-      if (id === 'wall' || id === 'rug') {
+      if (id === 'wall' || id === 'rug' || room) {
         c.yaw = p.yaw + Math.PI;
-        c.pitch = id === 'rug' ? -0.6 : 0;
+        c.pitch = id === 'rug' ? -0.6 : room ? -0.15 : 0;
       }
       if (latest.current.paint) c.frame();
     };
@@ -302,15 +312,20 @@ function Play({ game, x, me, send, live, stageRef, map }) {
         else say('Nothing to hold on to there');
       }
       if (turn) {
+        const pose = POSES[p.pose];
         if (p.pose === 'wall' || p.pose === 'rug') p.roll = Math.atan2(Math.sin(p.roll + turn), Math.cos(p.roll + turn));
-        else p.yaw += turn;
+        else if (pose.room) {
+          const to = turned(map, p, pose, turn);
+          if (to) Object.assign(p, to);
+          else say('Not enough room to turn here');
+        } else p.yaw += turn;
       }
     };
     // Point the painting camera at my front.
     c.frame = () => {
       const { p } = c;
       if (!p) return;
-      const pitch = p.pose === 'rug' ? -1.1 : -0.12;
+      const pitch = p.pose === 'rug' ? -1.1 : POSES[p.pose].room ? -0.35 : -0.12;
       c.orbit = { yaw: openSide(map, p, pitch, ZOOM.start).yaw, pitch, dist: ZOOM.start, x: 0, y: 0 };
       c.dist = null;
     };
@@ -478,7 +493,7 @@ function Play({ game, x, me, send, live, stageRef, map }) {
         hide.push(me);
       } else {
         const o = painting ? c.orbit : { yaw: c.yaw, pitch: c.pitch - 0.22, dist: 1.3 + SMALL, x: 0, y: 0 };
-        if (p.pose === 'wall') {
+        if (p.pose === 'wall' || p.leans) {
           // Nothing to see behind a wall: stay on this side of it.
           const front = p.yaw + Math.PI;
           const off = Math.atan2(Math.sin(o.yaw - front), Math.cos(o.yaw - front));
@@ -487,7 +502,7 @@ function Play({ game, x, me, send, live, stageRef, map }) {
             if (!painting) c.yaw = o.yaw;
           }
         }
-        const low = (p.pose === 'rug' ? 0.12 : p.pose === 'tuck' ? 0.35 : 0.5) * SMALL;
+        const low = (p.pose === 'rug' ? 0.12 : p.pose === 'tuck' ? 0.35 : (POSES[p.pose].mid ?? 0.5)) * SMALL;
         let lift = 0;
         if (!painting) {
           // Under a table: look from under it too, or the table top is all you'd see.

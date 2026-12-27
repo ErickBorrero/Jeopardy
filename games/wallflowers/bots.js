@@ -1,6 +1,7 @@
 // Computer players: picking somewhere to hide, and looking for people. (How they get there: shared/hideseek/paths.js.)
-import { MIDDLE, OFF_WALL, SMALL, canSee, rayBoxes, roomAt, wallBehind, wallNear } from '../../shared/hideseek/map.js';
+import { OFF_WALL, SMALL, canSee, rayBoxes, roomAt, wallBehind, wallNear } from '../../shared/hideseek/map.js';
 import { follow, randomSpot, route } from '../../shared/hideseek/paths.js';
+import { middleOf } from './poses.js';
 
 export { follow, randomSpot, route };
 const NOTICE = 0.3; // how quickly a computer seeker gets suspicious of somebody painted, holding still
@@ -42,7 +43,7 @@ function sees(map, a, b) {
   const off = Math.atan2(-dx, -dz) - a.yaw;
   if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.95) return Infinity;
   // Look at a spot just in front of the body, since a flat one is right up against its wall.
-  const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + MIDDLE, b.z - Math.cos(b.yaw) * 0.15];
+  const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + middleOf(b), b.z - Math.cos(b.yaw) * 0.15];
   return canSee(map, [a.x, a.y + 0.72, a.z], front) ? d : Infinity;
 }
 
@@ -77,7 +78,7 @@ export function seekerStep(map, a, hiders, mind, now, dt, speed) {
   const seen = lookAround(map, a, hiders, mind, dt);
   if (seen >= 0) {
     const b = hiders.find((h) => h.i === seen).a;
-    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + MIDDLE, b.z - Math.cos(b.yaw) * 0.15];
+    const front = [b.x - Math.sin(b.yaw) * 0.15, b.y + middleOf(b), b.z - Math.cos(b.yaw) * 0.15];
     if (Math.hypot(b.x - a.x, b.z - a.z) < 2.6 && canSee(map, [a.x, a.y + 0.72, a.z], front)) {
       a.yaw = Math.atan2(a.x - b.x, a.z - b.z);
       a.path = null;

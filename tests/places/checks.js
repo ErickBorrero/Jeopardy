@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import * as WB from '../../games/wallflowers/bots.js';
 import { placeOf as wallflowersPlace } from '../../games/wallflowers/place.js';
+import { middleOf, settle } from '../../games/wallflowers/poses.js';
 import { viewOf as wallflowersView } from '../../games/wallflowers/world.js';
 import config from '../../games/prophunt/config.json';
 import * as G from '../../games/prophunt/game.js';
 import * as P from '../../games/prophunt/place.js';
 import * as PB from '../../games/prophunt/bots.js';
 import { viewOf as prophuntView } from '../../games/prophunt/world.js';
-import { Bud } from '../../shared/hideseek/bud.js';
+import { Bud, POSES } from '../../shared/hideseek/bud.js';
 import { MAPS, getMap } from '../../shared/hideseek/index.js';
 import * as M from '../../shared/hideseek/map.js';
 import { blocksOf, boxAround } from '../../shared/hideseek/parts.js';
@@ -143,7 +144,7 @@ function wallflowers(map) {
     expect(lost).toEqual([]);
   });
   // Bug: once hiders got slim, next to nothing of them showed behind a curtain.
-  test('at least two hands of a hider always show, flat on a wall or lying down', () => {
+  test('at least two hands of a hider always show, flat on a wall, sitting or lying down', () => {
     // Everywhere somebody can get to: the floor, and whatever they can jump onto from there
     const apart = (a, b) => Math.hypot(Math.max(0, a[0] - b[3], b[0] - a[3]), Math.max(0, a[2] - b[5], b[2] - a[5]));
     const tops = [[0, 0, 0, map.size[0], 0, map.size[1]]];
@@ -184,8 +185,9 @@ function wallflowers(map) {
     });
     const shows = ([x, y, z], pose, yaw) => {
       const near = around(Math.round(x), Math.round(z));
+      const parts = body(pose, yaw);
       return near.eyes.some((e) => {
-        const seen = body(pose, yaw).filter((s) => {
+        const seen = parts.filter((s) => {
           const d = [s[0] + x - e[0], s[1] + y - e[1], s[2] + z - e[2]];
           const far = Math.hypot(...d);
           return !M.rayBoxes(near.blocks, e, d.map((v) => v / far), far - 0.03);
@@ -198,11 +200,54 @@ function wallflowers(map) {
     const hide = (at, pose, yaw) => ++tried && !shows(at, pose, yaw) && lost.push(`${pose} at ${at.map((v) => v.toFixed(2)).join(' ')}`);
     places(M.LOW, M.SLIM).forEach((p) => {
       [0, Math.PI / 2].forEach((yaw) => hide(p, 'rug', yaw));
+      // Sitting or on one side, facing two ways: if that's against a wall, it's the same twice.
+      ['sit', 'beach'].forEach((pose) => {
+        const [a, b] = [0, Math.PI / 2].map((yaw) => settle(map, { x: p[0], y: p[1], z: p[2], yaw }, POSES[pose]));
+        [a, b?.leans ? null : b].forEach((to) => to && hide([to.x, to.y, to.z], pose, Math.round(to.yaw * 1000) / 1000));
+      });
       const w = M.wallNear(map, { x: p[0], y: p[1], z: p[2] }, 0.4);
       if (w) for (let y = p[1]; M.wallBehind(map, w, y) && y < map.height - M.SHORT; y += 0.4) hide([w.x, y, w.z], 'wall', w.yaw);
     });
     expect(tried).toBeGreaterThan(10000);
     expect(lost).toEqual([]);
+  });
+  // Those take up more room than somebody's feet do.
+  test('sitting or on one side, nobody sticks into a wall or a cupboard, or hangs over an edge', () => {
+    const spots = [];
+    for (let x = 0.2; x < map.size[0]; x += 0.33)
+      for (let z = 0.2; z < map.size[1]; z += 0.33) {
+        const p = { x, y: 0, z, yaw: Math.random() * 6 };
+        for (let k = 0; k < 4; k++) p.y = M.groundAt(map, x, p.y, z, M.SLIM);
+        if (M.fits(map, x, p.y, z, M.SHORT, M.SLIM)) spots.push(p);
+      }
+    ['sit', 'beach'].forEach((id) => {
+      const bud = new Bud({});
+      const wrong = [];
+      let none = 0;
+      spots.forEach((p) => {
+        const to = settle(map, p, POSES[id]);
+        if (!to) return none++;
+        expect(Math.hypot(to.x - p.x, to.z - p.z), 'only a step away').toBeLessThan(0.75);
+        bud.place({ ...to, pose: id });
+        bud.group.updateMatrixWorld(true);
+        const near = map.solid.filter((b) => b[0] < to.x + 0.6 && b[3] > to.x - 0.6 && b[2] < to.z + 0.6 && b[5] > to.z - 0.6 && b[1] < to.y + 0.6 && b[4] > to.y - 0.01);
+        const v = new THREE.Vector3();
+        const deep = bud.parts.some((m) => {
+          const { position } = m.geometry.attributes;
+          for (let i = 0; i < position.count; i += 7) {
+            v.fromBufferAttribute(position, i).applyMatrix4(m.matrixWorld);
+            if (v.y < to.y - 0.01 || near.some((b) => Math.min(v.x - b[0], b[3] - v.x, v.y - b[1], b[4] - v.y, v.z - b[2], b[5] - v.z) > 0.025)) return true;
+          }
+          return false;
+        });
+        // Its middle, its head and its feet all have the same floor under them.
+        const [ax, az] = M.ahead(to.yaw);
+        const ends = id === 'sit' ? [[ax * 0.05, az * 0.05], [ax * 0.26, az * 0.26]] : [[-az * 0.24, ax * 0.24], [0, 0], [az * 0.24, -ax * 0.24]];
+        if (deep || ends.some(([dx, dz]) => M.groundAt(map, to.x + dx, to.y, to.z + dz, 0.05) !== to.y)) wrong.push(`${id} at ${[to.x, to.y, to.z, to.yaw].map((n) => n.toFixed(2)).join(' ')}`);
+      });
+      expect(wrong).toEqual([]);
+      expect(none / spots.length, 'nearly anywhere').toBeLessThan(0.02);
+    });
   });
   // Bug: pressed against a painting in the museum, a hider sank into it. Only the belly stuck out, no arms and no sprout.
   test('a flat hider is in front of the pictures on the wall', () => {
@@ -487,8 +532,17 @@ function prophunt(id) {
 
 // ---------------------------------------------------------------- the reveal
 
-// 60 computer players, each hiding somewhere: { map, a, view, what, middle (how high up it is), wide }.
-const buds = (map) => Array.from({ length: 60 }, () => ({ map, a: WB.hidingSpot(map), view: wallflowersView, what: 'somebody', middle: M.MIDDLE, wide: M.SLIM * 2 }));
+// 60 computer players, each hiding somewhere: { map, a, view, what, middle (how high up it is), wide }. And 60 people on the floor,
+// because computer players don't sit or lie on one side.
+const buds = (map) => [
+  ...Array.from({ length: 60 }, () => ({ map, a: WB.hidingSpot(map), view: wallflowersView, what: 'somebody', middle: M.MIDDLE, wide: M.SLIM * 2 })),
+  ...Array.from({ length: 60 }, (_, i) => {
+    const pose = i % 2 ? 'sit' : 'beach';
+    const [x, z] = randomSpot(map);
+    const to = settle(map, { x, y: 0, z, yaw: Math.random() * 6 }, POSES[pose]);
+    return to && { map, a: { ...to, pose, roll: 0 }, view: wallflowersView, what: pose, middle: middleOf({ pose }), wide: i % 2 ? M.SLIM * 2 : 0.45 };
+  }).filter(Boolean),
+];
 const HIDERS = {
   Wallflowers: (id) => buds(getMap(id)),
   'Wallflowers without its small things': (id) => buds(wallflowersPlace(id, false)),

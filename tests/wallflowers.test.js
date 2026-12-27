@@ -9,6 +9,7 @@ import * as M from '../shared/hideseek/map.js';
 import { BLANK, Bud, POSES, packSkin, unpackSkin } from '../shared/hideseek/bud.js';
 import { getMap, placeFor } from '../shared/hideseek/index.js';
 import { Stage } from '../games/wallflowers/world.js';
+import { roomFor, settle, turned } from '../games/wallflowers/poses.js';
 
 const S = { map: 'house', seekers: 'auto', rounds: 'all', hide: 90, seek: 180, whistle: 'normal' };
 const people = (n) => Array.from({ length: n }, (_, i) => ({ name: `P${i}` }));
@@ -205,6 +206,155 @@ describe('The eyes', () => {
   });
 });
 
+describe('The poses', () => {
+  const IDS = Object.keys(POSES);
+  // Every corner of somebody in that pose: { body: [[x, y, z]…], armL: … }. They face -z, and their right hand is at +x.
+  const cornersOf = (b, a) => {
+    b.place({ x: 0, y: 0, z: 0, yaw: 0, ...a });
+    b.group.updateMatrixWorld(true);
+    return Object.fromEntries(b.parts.map((m) => [m.name, Array.from({ length: m.geometry.attributes.position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld).toArray())]));
+  };
+  const span = (points, k) => [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))];
+  const all = (parts) => Object.values(parts).flat();
+  const apart = (one, other) => Math.min(...one.map((p) => Math.min(...other.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])))));
+
+  test('get to the TV and the other phones, every one of them', () => {
+    expect([...G.POSE_IDS].sort()).toEqual([...IDS].sort());
+    IDS.forEach((pose) => expect(unpack(pack({ x: 1, y: 0, z: 2, yaw: 0.5, pose })).pose).toBe(pose));
+  });
+  test('the L sits on the floor: a straight back, and the legs out in front', () => {
+    const at = cornersOf(new Bud({}), { pose: 'sit' });
+    expect(span(all(at), 1)[0]).toBeCloseTo(0, 2);
+    const [low, high] = span(at.body, 1);
+    const [front, back] = span(at.body, 2);
+    expect(high - low).toBeGreaterThan(0.38);
+    expect(back - front).toBeGreaterThan(0.25);
+    // Nothing in the corner between them, so it's an L and not a triangle.
+    expect(at.body.filter(([, y, z]) => y > 0.2 && z < -0.08)).toEqual([]);
+    expect(span([...at.footL, ...at.footR], 2)[1]).toBeLessThan(front + 0.05);
+    // Flat against the wall it leans on, as close as somebody in the pose for walls.
+    expect(M.OFF_WALL - back).toBeGreaterThan(0.03);
+  });
+  test('on the beach it’s on one side, with the elbow on the floor and the hand under the head', () => {
+    const at = cornersOf(new Bud({}), { pose: 'beach' });
+    const [low, high] = span(all(at), 1);
+    const [from, to] = span(all(at), 0);
+    expect(low).toBeCloseTo(0, 2);
+    expect(to - from, 'long').toBeGreaterThan(0.55);
+    expect(high, 'and low').toBeLessThan(0.42);
+    // The feet are at one end, the head's at the other, and it's up.
+    const head = at.body.filter(([x]) => x > span(at.body, 0)[1] - 0.06);
+    expect(span([...at.footL, ...at.footR], 0)[1]).toBeLessThan(-0.15);
+    expect(span(head, 1)[1]).toBeGreaterThan(0.28);
+    expect(span(at.body.filter(([x]) => x < 0), 1), 'the rest lies down').toEqual([expect.closeTo(0, 2), expect.any(Number)]);
+    // The arm: from the floor to the head
+    expect(span(at.armR, 1)[0]).toBeLessThan(0.01);
+    const hand = at.armR.filter(([, y]) => y > span(at.armR, 1)[1] - 0.02);
+    expect(apart(hand, head)).toBeLessThan(0.05);
+  });
+  test('a pose doesn’t change anybody else, and you’re yourself again when you get up', () => {
+    const [one, other] = [new Bud({}), new Bud({})];
+    const before = JSON.stringify(cornersOf(one, { pose: 'stand' }));
+    IDS.forEach((pose) => cornersOf(other, { pose }));
+    expect(JSON.stringify(cornersOf(one, { pose: 'stand' }))).toBe(before);
+    expect(JSON.stringify(cornersOf(other, { pose: 'stand' }))).toBe(before);
+  });
+  // From all around and above, like a hider with the paints open
+  const looks = (id) => [0, 1, 2, 3, 4, 5].flatMap((k) => [0.1, 0.5, 1.2].map((up) => {
+    const eye = new THREE.Vector3(Math.sin(k) * Math.cos(up), Math.sin(up), Math.cos(k) * Math.cos(up)).multiplyScalar(1.5);
+    return [eye, new THREE.Vector3(0, POSES[id].room ? 0.12 : POSES[id].lie ? 0.05 : 0.25, 0)];
+  }));
+  test.each(IDS)('the brush goes where you touch, and the paint stays on when you get up (%s)', (pose) => {
+    const b = new Bud({});
+    b.place({ x: 0, y: 0, z: 0, yaw: 0, pose });
+    const ray = new THREE.Raycaster();
+    let touched = 0;
+    const spots = [];
+    looks(pose).forEach(([eye, to], i) => {
+      ray.set(eye, to.clone().sub(eye).normalize());
+      const hit = b.touch(ray);
+      if (!hit) return;
+      touched++;
+      const color = [10 * i, 200, 40];
+      b.dab(hit.point, hit.normal, 0.02, color);
+      expect(b.colorAtUV(b.touch(ray).uv)).toEqual(color);
+      spots.push(hit.uv);
+    });
+    expect(touched).toBeGreaterThan(8);
+    const painted = spots.map((uv) => b.colorAtUV(uv).join());
+    b.place({ x: 0, y: 0, z: 0, yaw: 0, pose: 'stand' });
+    expect(spots.map((uv) => b.colorAtUV(uv).join())).toEqual(painted);
+  });
+  // A seeker's spray goes by what's in the middle of their screen.
+  test.each(['sit', 'beach'])('a spray hits the body where it is, not where it would be standing (%s)', (pose) => {
+    const s = Object.assign(Object.create(Stage.prototype), { buds: [new Bud({})], house: [], ray: new THREE.Raycaster(), camera: new THREE.PerspectiveCamera(64, 0.5, 0.05, 60) });
+    s.buds[0].place({ x: 0, y: 0, z: 0, yaw: 0, pose });
+    const sprayed = (x, y, z) => {
+      s.camera.position.set(0.3, 0.74, -2);
+      s.camera.lookAt(x, y, z);
+      return s.budUnder(0, 0, config.spray.reach, [0])?.i ?? null;
+    };
+    const hits = { sit: [[0, 0.3, 0], [0, 0.05, -0.2], [0.04, 0.05, -0.29]], beach: [[0.12, 0.25, 0], [0, 0.1, 0], [-0.15, 0.08, 0], [-0.26, 0.05, 0]] };
+    hits[pose].forEach((at) => expect(sprayed(...at), at.join()).toBe(0));
+    [[0, 0.55, 0], [-0.25, 0.4, 0], [0.4, 0.1, 0]].forEach((at) => expect(sprayed(...at), at.join()).toBe(null));
+  });
+
+  describe('that need more room', () => {
+    // A room of 4 x 4 m with a wall at z = 1, another one at x = 1, and a bed in the far corner
+    const m = M.builder();
+    m.box(2, 0, 0.92, 4, 2.6, 0.16, '#fff');
+    m.box(0.92, 0, 2, 0.16, 2.6, 4, '#fff');
+    m.box(3.4, 0, 3.2, 1.2, 0.5, 1.6, '#fff');
+    const room = { ...m, size: [4, 4], height: 2.6 };
+    test('go up against a wall that’s close by, with their back to it', () => {
+      ['sit', 'beach'].forEach((id) => {
+        const to = settle(room, { x: 2.2, y: 0, z: 1.4, yaw: 0.4 }, POSES[id]);
+        expect(to).toMatchObject({ y: 0, leans: true, yaw: Math.PI });
+        expect(to.x).toBeCloseTo(2.2, 5);
+        const back = span(all(cornersOf(new Bud({}), { ...to, pose: id })), 2)[0] - 1;
+        expect(back).toBeGreaterThan(0.02);
+        expect(back).toBeLessThan(0.07);
+      });
+    });
+    test('come out of the corner as far as they have to', () => {
+      ['sit', 'beach'].forEach((id) => {
+        const to = settle(room, { x: 1.12, y: 0, z: 1.12, yaw: 0 }, POSES[id]);
+        const parts = all(cornersOf(new Bud({}), { ...to, pose: id }));
+        [0, 2].forEach((k) => expect(span(parts, k)[0]).toBeGreaterThan(1));
+      });
+    });
+    test('stay the way they face in the middle of a room, and lie on top of a bed', () => {
+      expect(settle(room, { x: 2.2, y: 0, z: 2.4, yaw: 0.4 }, POSES.beach)).toEqual({ x: 2.2, y: 0, z: 2.4, yaw: 0.4, leans: false });
+      const to = settle(room, { x: 3.3, y: 0.5, z: 3, yaw: 0.4 }, POSES.beach);
+      expect(to.y).toBe(0.5);
+      // Not half over its edge
+      const edge = settle(room, { x: 2.85, y: 0.5, z: 3, yaw: 0 }, POSES.beach);
+      expect(span(all(cornersOf(new Bud({}), { ...edge, pose: 'beach' })), 0)[0]).toBeGreaterThan(2.74);
+    });
+    test('come down to the floor when somebody’s in the middle of a jump', () => {
+      expect(settle(room, { x: 2.2, y: 0.4, z: 2.4, yaw: 0 }, POSES.sit).y).toBe(0);
+    });
+    test('turn on the spot, or a bit further from the wall, but never into it', () => {
+      ['sit', 'beach'].forEach((id) => {
+        let p = { ...settle(room, { x: 2.2, y: 0, z: 1.3, yaw: 0 }, POSES[id]) };
+        for (let k = 0; k < 32; k++) {
+          const to = turned(room, p, POSES[id], 0.2);
+          expect(to, `${id}, turn ${k}`).not.toBe(null);
+          p = { ...p, ...to };
+          expect(roomFor(room, p, POSES[id])).toBe(true);
+          expect(span(all(cornersOf(new Bud({}), { ...p, pose: id })), 2)[0]).toBeGreaterThan(0.98);
+        }
+        expect(p.leans).toBe(false);
+      });
+    });
+    test('aren’t for a closet', () => {
+      const closet = M.builder();
+      [[1, 0.6, 0.6, 0.1], [1, 1.1, 0.6, 0.1], [0.7, 0.85, 0.1, 0.6], [1.3, 0.85, 0.1, 0.6]].forEach(([x, z, w, d]) => closet.box(x, 0, z, w, 2, d, '#fff'));
+      expect(settle({ ...closet, size: [4, 4], height: 2.6 }, { x: 1, y: 0, z: 0.85, yaw: 0 }, POSES.beach)).toBe(null);
+    });
+  });
+});
+
 describe('The paint helper', () => {
   // A wall with slanted stripes, like a rainbow. at(x, y): the color there, and how far it is to the next stripe.
   const COLORS = [[228, 87, 61], [255, 210, 63], [47, 143, 139], [28, 42, 74]];
@@ -232,7 +382,7 @@ describe('The paint helper', () => {
   const stage = (down) => Object.assign(Object.create(Stage.prototype), { map: {}, buds: [new Bud({})], renderer: renderer(down) });
 
   // Bug: it colored in squares, so a slanted line came out as a staircase.
-  test.each(['wall', 'stand', 'star'])('a slanted line behind you runs straight on across you (%s)', (pose) => {
+  test.each([['wall', 2000], ['stand', 2000], ['star', 2000], ['beach', 2000], ['sit', 1500]])('a slanted line behind you runs straight on across you (%s)', (pose, least) => {
     const s = stage();
     const a = { x: 0.3, y: 0.2, z: pose === 'wall' ? M.OFF_WALL : 0.4, yaw: Math.PI, pose }; // facing +z
     expect(s.blend(0, a)).toBe(true);
@@ -253,7 +403,7 @@ describe('The paint helper', () => {
         seen++;
         if (s.buds[0].colorAtUV(hit.uv).join() !== color.join()) wrong.push([x, y]);
       }
-    expect(seen).toBeGreaterThan(2000);
+    expect(seen).toBeGreaterThan(least); // (less of you shows from the front when your legs point that way)
     expect(wrong.length / seen).toBeLessThan(0.002);
   });
 

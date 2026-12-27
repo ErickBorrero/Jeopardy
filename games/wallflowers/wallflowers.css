@@ -92,8 +92,8 @@
 .wf-round.spray em { font-size: 0.8rem; letter-spacing: 0.08em; }
 .wf-round.on { background: var(--wf-sun); color: var(--wf-ink); }
 .wf-round.small { width: 3rem; height: 3rem; font-size: 1.3rem; }
-.wf-poses { position: absolute; right: 0.8rem; bottom: calc(max(1rem, env(safe-area-inset-bottom), var(--badge)) + 11.4rem); display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; padding: 0.5rem; border-radius: 18px; background: rgba(43, 38, 34, 0.86); }
-.wf-poses button { font: 700 0.75rem system-ui, sans-serif; color: #fff; width: 5.2rem; padding: 0.45rem 0.2rem; border-radius: 12px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+.wf-poses { position: absolute; right: 0.8rem; bottom: calc(max(1rem, env(safe-area-inset-bottom), var(--badge)) + 11.4rem); display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; padding: 0.5rem; border-radius: 18px; background: rgba(43, 38, 34, 0.86); }
+.wf-poses button { font: 700 min(0.75rem, 3.1vw) system-ui, sans-serif; color: #fff; width: min(5.2rem, calc((100vw - 3.8rem) / 4)); padding: 0.45rem 0.2rem; border-radius: 12px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
 .wf-poses span { font-size: 1.5rem; line-height: 1; }
 .wf-poses .on { border-color: var(--wf-sun); }
 .wf-nudge { position: absolute; left: 0.8rem; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 10.4rem); display: flex; gap: 0.4rem; }
@@ -131,7 +131,7 @@
   .wf-paint-end .btn { padding: 0.6rem 0.7rem; }
   .wf-paint-warn { top: 0.4rem; }
   .wf-zoom { right: auto; left: 0.7rem; }
-  .wf-poses { bottom: 0.8rem; right: 12rem; }
+  .wf-poses { bottom: 0.8rem; right: 12rem; grid-template-columns: repeat(3, 1fr); }
   .wf-colors { flex-wrap: wrap; justify-content: center; }
   .wf-note { top: 4.6rem; }
 }

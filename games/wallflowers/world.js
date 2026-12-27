@@ -131,7 +131,7 @@ function behind(bud, a) {
   return camera;
 }
 
-// Where to look at a hiding spot from. Somebody lying on the floor is best seen from higher up, and somebody flat on a wall
+// Where to look at a hiding spot from. Somebody low down on the floor is best seen from higher up, and somebody flat on a wall
 // from the front. near: 0 far off, 1 close up.
-const VIEWS = { rug: { mid: 0.1 * SMALL, up: 0.75 }, wall: { front: 3 } };
+const VIEWS = { rug: { mid: 0.1 * SMALL, up: 0.75 }, wall: { front: 3 }, sit: { mid: 0.3 * SMALL, up: 0.45, low: true }, beach: { mid: 0.2 * SMALL, up: 0.55, wide: 0.45, low: true } };
 export const viewOf = (map, a, near) => shared.viewOf(map, a, { near, far: 3.75, close: 1.7, wide: SLIM * 2, mid: 0.45 * SMALL, ...VIEWS[a.pose] });
