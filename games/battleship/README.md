@@ -19,7 +19,7 @@ least one phone; the computer can take the other side.
 - **Ocean size**: 10 × 10 for two people. It grows by itself with more: 12 × 12 for teams or 3–4 fleets, 13 × 13
   for 5–6. You can also pick it in setup.
 - **Firing**: take turns, or everybody at once (the default in a free-for-all, so nobody waits long).
-  When the last fleets go down together, it's a draw.
+  When the last fleets go down together, it's a draw, and it counts as a win for each of them.
 - **Classic**: one shot per turn. **Specials**: each side also gets 2 radars (how many ship squares are in a 3 by 3
   area; only that phone gets to know), 1 big bomb (a square and the four around it) and 1 torpedo (runs
   down a row or column until it hits). A special takes the place of that turn's shot.
@@ -27,8 +27,11 @@ least one phone; the computer can take the other side.
   get back on their phone (`refresh` in `config.json`), never more than they started with. When there's nothing to
   choose, they come back by themselves.
 - **Scorched Earth** (on or off in setup, with Classic too): down to the last square of your last ship, you get to bomb
-  2 whole rows or columns, end to end, once per game. Sunk before you could fire it? Then it's your parting shot, as long
-  as at least two other fleets are still in the battle. `scorchedLines` in `config.json` sets how many rows or columns.
+  2 whole rows or columns, end to end, once per game. Sunk before you could fire it? Then it's your parting shot, and
+  everybody waits for it. That's also so when only one other fleet is left, in every kind of game: nobody has won until
+  you've fired, and if you sink that last fleet too, it's a draw. That last shot always has a clock, so the game can't get
+  stuck on a phone that's been put away: 45 seconds (`partingSeconds` in `config.json`), or the time to aim from setup. Then it
+  goes off by itself, somewhere at random. Solo on a phone it waits for you. `scorchedLines` sets how many rows or columns.
 - **Kids**: 6 × 6 with 3 ships (8 × 8 with 4 ships for more people), pictures along the edges instead of letters
   and numbers, squares next to a hit glow, and the radar shows exactly where.
 - **Hiding ships**: drag to move, tap to turn, or 🔀 Shuffle. Ships can touch.
@@ -37,7 +40,8 @@ least one phone; the computer can take the other side.
 - Three seas: clear day, sunset and moonlight, a new one each game or the one you pick.
 - Host keys: **Enter** next step · **F** fire for whoever everyone is waiting for · **C** action camera on / off (the camera
   flies in for every shot) · **?** how to play. Test screens with computer captains:
-  `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
+  `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=last` (one of the last two is sunk
+  and fires its Scorched Earth; with `&play=phone` that's you), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
 - **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves
   3D off until it's restarted: `chrome://restart`). The same battle then goes on on a flat board, seen from above, and a
   note says how to get 3D back. To see that board in any browser, add `&flat=1`.
@@ -56,7 +60,7 @@ built-in sound; music without a file is silent. `"file.mp3#t=START,END"` plays j
 | `battle` | music during the battle, looped |
 | `fleetReady` | a side has hidden its ships |
 | `battleStations` | everyone is ready and the battle starts |
-| `turn` | the next side's turn to fire |
+| `turn` | the next side's turn to fire, and the last shot of a sunk fleet when it decides who wins |
 | `launch` | a missile takes off |
 | `bomb`, `torpedo`, `radar` | that special is used |
 | `scorched` | Scorched Earth is on its way (then an `explosion` for every hit) |

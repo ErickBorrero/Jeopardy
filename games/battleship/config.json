@@ -13,6 +13,7 @@
 	"refresh": 2,
 	"scorchedLines": 2,
 	"scorchedSeconds": 2.2,
+	"partingSeconds": 45,
 	"timeOptions": [0, 20, 30, 45, 60],
 	"flySeconds": 2.1,
 	"showSeconds": { "miss": 1.7, "hit": 2.3, "sunk": 4.6, "radar": 2.4 },

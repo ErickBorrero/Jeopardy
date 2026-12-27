@@ -2,11 +2,10 @@
 // board, when the phone won't do 3D).
 // The TV only sends a phone its own side's ships (game.secret).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, goodGuesses, isKids, randomFleet, shipCells, validFleet } from './game.js';
+import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, goodGuesses, isKids, lastChance, randomFleet, shipCells, validFleet } from './game.js';
 import useStage from './useStage.js';
-import { FlatNote, FleetIcons, News, accuracy } from './parts.jsx';
+import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
-import { secs, useNow } from '../../shared/time.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './battleship.css';
 
@@ -85,7 +84,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   const atMe = volley?.shots.find((s) => s.to === me && s.kind !== 'radar');
   const byMe = volley?.shots.find((s) => s.from === me);
   const watching = byMe && !(atMe && phase === 'land' && !byMe) ? byMe.to : atMe ? me : volley?.shots[0]?.to;
-  const shown = tab ?? (phase === 'place' ? me : phase === 'over' ? (x.winners.find((i) => i !== me) ?? target) : volley && ['fly', 'land'].includes(phase) ? watching ?? me : myTurn || pointing || (x.settings.turns === 'all' && side.out == null) ? target : side.out != null ? target : me);
+  const shown = tab ?? (phase === 'place' ? me : phase === 'over' ? (x.winners.find((i) => i !== me) ?? target) : volley && ['fly', 'land'].includes(phase) ? watching ?? me : lastChance(x) === me ? me : myTurn || pointing || (x.settings.turns === 'all' && side.out == null) ? target : side.out != null ? target : me);
   useEffect(() => {
     if (phase === 'land' && atMe?.cells?.some(([, h]) => h)) buzzPhone([120, 60, 220]);
   }, [phase, volley?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -235,8 +234,6 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
 
   // ---- words
   const clock = useMemo(() => () => Date.now() - skew, [skew]);
-  const ticking = useNow(200, Boolean(x.endsAt), clock);
-  const left = x.endsAt && phase === 'aim' ? Math.max(0, x.endsAt - ticking) : null;
   const waitNames = x.waiting.filter((i) => i !== me).map((i) => x.sides[i].name).join(', ');
   const won = phase === 'over' && x.winners.includes(me);
 
@@ -246,7 +243,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       return (
         <>
           {won && <Celebration duration={7000} fireworks={false} />}
-          <div className="bs-say big">{won ? (x.winners.length > 1 ? 'It’s a draw!' : 'You rule the sea! 🏆') : x.winners.length ? `${x.winners.map((i) => x.sides[i].name).join(' & ')} won` : 'Battle over'}</div>
+          <div className="bs-say big">{outcome(x, me)}</div>
           <p className="bs-note">{accuracy(side)}. Every ship is showing now: tap an ocean to look around.</p>
           {onAgain && (
             <div className="bs-row">
@@ -308,7 +305,9 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
           </div>
         </>
       );
-    if (side.out != null && !myTurn)
+    // A sunk fleet whose last shot is still to come: on a team it can be a teammate who fires it.
+    const parting = x.parting.includes(me);
+    if (side.out != null && !parting)
       return (
         <>
           <div className="bs-say">Your fleet is gone ☠️</div>
@@ -328,7 +327,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       const ok = aim && open(aim.cell);
       return (
         <>
-          {side.out != null && <div className="bs-say">☄️ One last shot!</div>}
+          {parting && <div className="bs-say">☄️ {pointing ? `${shooter} has one last shot!` : 'One last shot!'}</div>}
           {myTurn && side.out == null && powers.length > 0 && (
             <div className="bs-powers" role="group" aria-label="What to fire">
               <button className={`btn ${kind === 'shot' ? 'on' : ''}`} aria-pressed={kind === 'shot'} onClick={() => setKind('shot')}>
@@ -344,7 +343,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
             </div>
           )}
           <p className="bs-note">
-            {pointing ? `${shooter} is aiming. Tap a square to show them where!` : kind !== 'shot' ? POWERS[kind].text : aim ? (ok ? '' : 'Somebody already fired there.') : `Your turn! Tap a square in ${foe.name}’s ocean.`}
+            {pointing ? `${shooter} is aiming. Tap a square to show them where!` : kind !== 'shot' ? `${POWERS[kind].text}${parting && atStake(x) ? ` ${atStake(x)}` : ''}` : aim ? (ok ? '' : 'Somebody already fired there.') : `Your turn! Tap a square in ${foe.name}’s ocean.`}
             {!pointing && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
           </p>
           <div className="bs-row">
@@ -367,11 +366,11 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
         </>
       );
     }
-    if (x.parting.length)
+    if (x.parting.length && !parting)
       return (
         <>
-          <div className="bs-say">☄️ {x.parting.map((i) => x.sides[i].name).join(' and ')}: one last shot!</div>
-          <p className="bs-note">Hold your breath.</p>
+          <div className="bs-say">☄️ {nameList(x.parting.map((i) => x.sides[i].name))}: one last shot!</div>
+          <p className="bs-note">{atStake(x, me) ?? 'Hold your breath.'}</p>
         </>
       );
     return (
@@ -425,7 +424,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
             <FleetIcons ships={x.sides[shown].ships} />
           </div>
         )}
-        {left != null && upNext && <div className={`bs-clock ${left < 6000 ? 'low' : ''}`}>⏱ {secs(left)}</div>}
+        {x.endsAt && phase === 'aim' && upNext && <Clock endsAt={x.endsAt} clock={clock} icon="⏱ " />}
         {no3d != null && <FlatNote why={no3d} />}
       </div>
       <div className="bs-panel" ref={panelRef}>

@@ -1,9 +1,10 @@
 // Pieces the TV, the phones and the host remote share.
 import { useEffect, useRef, useState } from 'react';
 import config from './config.json';
-import { POWERS, SHIPS, SPECIALS, cellName, isKids, leadMs } from './game.js';
+import { POWERS, SHIPS, SPECIALS, cellName, isKids, lastChance, leadMs } from './game.js';
 import { HERE } from '../../shared/play.js';
 import { bringBack3D } from '../../shared/start3d.js';
+import { secs, useNow } from '../../shared/time.js';
 
 // Side views of the ships, for the "what's still afloat" lists. 20 wide per square.
 const SHAPES = {
@@ -56,6 +57,37 @@ const You = (n) => n === 'You';
 const poss = (n) => (You(n) ? 'your' : `${n}’s`);
 const them = (n) => (You(n) ? 'you' : n);
 const start = (s) => s[0].toUpperCase() + s.slice(1);
+
+// The time that's left to aim. Only there while there is a clock, so it never starts out with the time of an earlier one.
+export function Clock({ endsAt, clock, icon = '' }) {
+  const left = Math.max(0, endsAt - useNow(200, true, clock));
+  return (
+    <i className={`bs-clock ${left < 6000 ? 'low' : ''}`}>
+      {icon}
+      {secs(left)}
+    </i>
+  );
+}
+
+export const nameList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names[0]);
+
+// How it ended, in words. me: whose phone it's on (null: the TV and the host remote).
+export function outcome(view, me = null) {
+  const names = view.winners.map((i) => view.sides[i].name);
+  if (!names.length) return 'Battle over';
+  const mine = view.winners.includes(me);
+  if (names.length > 1) return mine ? 'It’s a draw!' : `It’s a draw: ${nameList(names)}`;
+  if (mine) return 'You rule the sea! 🏆';
+  return me == null ? `${names[0]} rules the sea!` : `${names[0]} won`;
+}
+
+// While a sunk fleet has its last shot: what's riding on it. null when it can't change who wins.
+export function atStake(view, me = null) {
+  const last = lastChance(view);
+  if (last == null) return null;
+  if (last === me) return 'If it sinks the rest of your fleet, it’s a draw.';
+  return `Sink ${view.sides[last].name} too, and it’s a draw!`;
+}
 
 // What a landed shot did, in words. me: whose phone it's on (null: the TV).
 export function describe(view, shot, me = null) {
@@ -124,7 +156,7 @@ export function howTo(view) {
       { icon: '🚢', title: 'Sink them all', text: `A ship goes down when every one of its squares is hit. ${s.who === 'ffa' ? 'The last fleet afloat wins!' : 'Sink the whole fleet to win!'}` },
       ...(s.who === 'teams' ? [{ icon: '👥', title: 'One fleet per team', text: 'Teammates take turns firing. Not your turn? Tap a square to show your teammate where you’d aim.' }] : []),
       ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}: ${POWERS[k].text}`).join(' ')}${s.who === 'ffa' ? ` When a fleet goes down, everyone left gets up to ${config.refresh} used specials back.` : ''}` }] : []),
-      ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? You get to bomb ${config.scorchedLines} whole rows or columns, once.${s.who === 'ffa' ? ' If you’re sunk first, you still fire it as a parting shot, unless only one fleet is left.' : ''}` }] : []),
+      ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? You get to bomb ${config.scorchedLines} whole rows or columns, once. If you’re sunk first, you still fire it as a parting shot. If that sinks the last fleet too, it’s a draw!` }] : []),
     ],
     tips: [kids ? 'After a hit, the squares worth trying next glow gold.' : 'Ships can touch each other, so two hits side by side may be two ships.', ...(HERE ? [] : ['The TV never shows where a ship is hiding, so everyone can watch it.'])],
   };

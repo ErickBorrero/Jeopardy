@@ -3,7 +3,7 @@
 // 📱 Phones panel (/?room=CODE&host=battleship).
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
-import { FleetIcons } from './parts.jsx';
+import { FleetIcons, atStake, nameList, outcome } from './parts.jsx';
 import './battleship.css';
 
 export default function BattleshipRemote({ code }) {
@@ -53,6 +53,7 @@ export default function BattleshipRemote({ code }) {
   if (x.phase === 'over')
     return wrap(
       <>
+        <p className="phone-msg">{outcome(x)}</p>
         {fleets}
         <button className="btn primary remote-big" onClick={() => press('next')}>
           Play again
@@ -61,9 +62,9 @@ export default function BattleshipRemote({ code }) {
     );
   return wrap(
     <>
-      <p className="phone-msg">{x.phase === 'place' ? 'Everyone is hiding their ships.' : x.phase === 'aim' ? `Waiting for ${x.waiting.map((i) => (x.teams && x.sides[i].shooter) || x.sides[i].name).join(', ')}` : 'Shots in the air…'}</p>
+      <p className="phone-msg">{x.phase === 'place' ? 'Everyone is hiding their ships.' : x.parting.length && x.phase === 'aim' ? `☄️ ${nameList(x.parting.map((i) => x.sides[i].name))}: one last shot! ${atStake(x) ?? ''}` : x.phase === 'aim' ? `Waiting for ${x.waiting.map((i) => (x.teams && x.sides[i].shooter) || x.sides[i].name).join(', ')}` : 'Shots in the air…'}</p>
       {fleets}
-      <p className="muted">“Fire for them” shoots at a random square.</p>
+      <p className="muted">“Fire for them” {x.parting.length && x.phase === 'aim' ? 'fires Scorched Earth somewhere at random.' : 'shoots at a random square.'}</p>
       <button className="btn small" onClick={() => window.confirm('End the battle now?') && press('end')}>
         🏁 End the battle
       </button>

@@ -3,7 +3,8 @@
 //
 // phase:  howto → place (everyone hides their ships) → aim → fly → land → aim … → over
 // A "volley" is everything in the air at once: one shot when sides take turns, or one from every
-// side when everyone fires together.
+// side when everyone fires together. A fleet that was sunk with its Scorched Earth still to come fires
+// that first, all by itself (g.parting), also when only one other fleet is left: nobody has won until then.
 import config from './config.json' with { type: 'json' };
 
 export const MAX_SIDES = 6;
@@ -109,6 +110,8 @@ const lastSquare = (side, n) => side.ships.flatMap((s) => shipCells(s, n)).filte
 const missing = (side) => SPECIALS.reduce((k, p) => k + config.powers[p] - (side.powers[p] ?? 0), 0);
 export const canRefill = (side, kind) => !isOut(side) && side.picks > 0 && SPECIALS.includes(kind) && (side.powers[kind] ?? 0) < config.powers[kind];
 export const alive = (g) => g.sides.map((_, i) => i).filter((i) => !isOut(g.sides[i]));
+// One fleet is left, but a parting shot can still make it a draw. Works on the game and on publicView().
+export const lastChance = (g) => (g.parting?.length > 0 && alive(g).length === 1 ? alive(g)[0] : null);
 
 // ---------------------------------------------------------------- starting a game
 
@@ -235,14 +238,14 @@ function land(g) {
   const parting = [];
   if (g.settings.scorched)
     sides.forEach((s, i) => {
-      // Sunk before ever getting it: it's fired as a parting shot, if there's still a battle to change.
-      const goodbye = lost.includes(i) && left.length > 1;
+      // Sunk before ever getting it: it's fired as a parting shot, if there's still a fleet to aim at.
+      const goodbye = lost.includes(i) && left.length > 0;
       if (s.scorched || !(goodbye || (!isOut(s) && lastSquare(s, g.n)))) return;
       s.scorched = true;
       s.powers.scorched = 1;
     });
   // Someone who had it but went down before using it gets to fire it too.
-  if (left.length > 1) lost.forEach((i) => sides[i].powers.scorched > 0 && parting.push(i));
+  if (left.length) lost.forEach((i) => sides[i].powers.scorched > 0 && parting.push(i));
   // A fleet went down in a free-for-all: everyone still in it gets some specials back.
   const refresh = g.settings.powers && g.settings.who === 'ffa' && lost.length > 0 && left.length > 1;
   if (refresh)
@@ -262,9 +265,10 @@ function refill(side, kind) {
 // The volley has been watched: on to the next one, or the end.
 function carryOn(g, now) {
   const left = alive(g);
-  if (left.length <= 1) {
-    // Everybody left went down in the same volley: they share it.
-    const winners = left.length ? left : g.volley.lost;
+  if (left.length <= 1 && !g.parting?.length) {
+    // Everybody left went down in the same volley: they share it. So does whoever sank the last ones with a parting shot.
+    const { lost, shots } = g.volley;
+    const winners = left.length ? left : g.sides.map((_, i) => i).filter((i) => lost.includes(i) || shots.some((s) => s.from === i && lost.includes(s.to) && s.cells.some(([, hit]) => hit)));
     const series = { ...g.series };
     winners.forEach((i) => (series[g.sides[i].name] = (series[g.sides[i].name] ?? 0) + 1));
     return { ...g, phase: 'over', winners, series, endsAt: null };
@@ -275,7 +279,12 @@ function carryOn(g, now) {
   if (g.settings.turns !== 'all') do turn = (turn + 1) % g.sides.length; while (isOut(g.sides[turn]));
   return aim({ ...g, turn, round: g.round + 1 }, now);
 }
-const aim = (g, now) => ({ ...g, phase: 'aim', orders: {}, points: {}, volley: null, endsAt: g.settings.time ? now + g.settings.time * 1000 : null });
+// When everyone only waits for a parting shot to know who won, there's always a clock: the one who has to fire it may have put
+// their phone away. Not on a phone by itself (solo), where nobody is waiting.
+function aim(g, now) {
+  const seconds = g.settings.time || (lastChance(g) != null && !g.settings.solo ? config.partingSeconds : 0);
+  return { ...g, phase: 'aim', orders: {}, points: {}, volley: null, endsAt: seconds ? now + seconds * 1000 : null };
+}
 
 export function reduce(g, a) {
   const now = a.now ?? Date.now();

@@ -4,12 +4,12 @@
 // Host keys:  Enter: next step · F: fire for whoever everyone is waiting for · C: action camera on / off · ?: how to play
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { COLORS, MAX_SIDES, POWERS, SPECIALS, area, flyMs, isKids, leadMs, oceanFor, playAgain, publicView, reduce, scorchedAt, secretFor, shooterOf, showMs, startGame, waitingFor } from './game.js';
+import { COLORS, MAX_SIDES, POWERS, SPECIALS, alive, area, flyMs, isKids, lastChance, leadMs, oceanFor, playAgain, publicView, reduce, scorchedAt, secretFor, shipCells, shooterOf, showMs, startGame, waitingFor } from './game.js';
 import { botOrder } from './bots.js';
 import useStage from './useStage.js';
 import { SEAS } from './sea.js';
 import { loopShip, playShip, sameSong } from './sounds.js';
-import { FlatNote, FleetIcons, News, accuracy, howTo } from './parts.jsx';
+import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, howTo, outcome } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
@@ -20,7 +20,6 @@ import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import { HERE, firstTime, saveKey, useAway } from '../../shared/play.js';
-import { secs, useNow } from '../../shared/time.js';
 import BattleshipPhone from './Phone.jsx';
 import './battleship.css';
 
@@ -29,14 +28,15 @@ const SETTINGS_KEY = 'battleship-settings-v1';
 const CAMERA_KEY = 'battleship-camera';
 const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '🤖 Skipper Dot', '🤖 Ensign Pixel'];
 
-// Test shortcuts: /?game=battleship&demo=place | battle | ffa | over (computer captains only).
+// Test shortcuts: /?game=battleship&demo=place | battle | ffa | last | over (computer captains only).
+// demo=last: two fleets are left, one goes down and still has its Scorched Earth. With &play=phone, that one is you.
 // Add &sea=0, 1 or 2 (day, sunset, moonlight), &level=kids, &flat=1 (the board without 3D). A demo game is never saved.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
 
 const baseSettings = { who: 'duel', level: 'regular', powers: true, scorched: false, turnsFor: { duel: 'one', teams: 'one', ffa: 'all' }, time: 0, size: 'auto', sea: 'switch', skill: 'normal' };
 // What a game needs from the setup screen's choices.
-const rulesOf = (s) => ({ who: s.who, level: s.level, powers: s.powers, scorched: Boolean(s.scorched), turns: s.turnsFor?.[s.who] ?? 'one', time: s.time, size: s.size, seaChoice: s.sea, skill: s.skill });
+const rulesOf = (s) => ({ who: s.who, level: s.level, powers: s.powers, scorched: Boolean(s.scorched), turns: s.turnsFor?.[s.who] ?? 'one', time: s.time, size: s.size, seaChoice: s.sea, skill: s.skill, solo: HERE });
 const seaNow = (choice) => (Number.isInteger(choice) ? choice : Math.floor(Math.random() * SEAS.length));
 
 function demoGame() {
@@ -53,8 +53,22 @@ function demoGame() {
   return g;
 }
 
+// The last two fleets: a missile is on its way to the first one's last square, and all that's left of the other one is
+// half a patrol boat.
+function lastShotDemo() {
+  const level = PARAMS.get('level') === 'kids' ? 'kids' : 'regular';
+  const names = HERE ? [{ name: 'You' }, { name: BOTS[0], bot: true }] : BOTS.slice(0, 2).map((name) => ({ name, bot: true }));
+  const g = startGame({ sides: names, settings: rulesOf({ ...baseSettings, level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
+  const last = g.sides.map((s) => shipCells(s.ships[s.ships.length - 1], g.n)[0]);
+  const sides = g.sides.map((s, i) => {
+    const hits = s.ships.flatMap((x) => shipCells(x, g.n)).filter((c) => c !== last[i]);
+    return { ...s, ready: true, shots: [...s.shots].map((x, c) => (hits.includes(c) ? 'h' : x)).join(''), ...(i === 0 ? { scorched: true, powers: { ...s.powers, scorched: 1 } } : {}) };
+  });
+  return reduce({ ...g, sides, phase: 'aim', round: 20, turn: 1 }, { type: 'order', side: 1, to: 0, cell: last[0] });
+}
+
 function loadSaved() {
-  if (DEMO) return demoGame();
+  if (DEMO) return DEMO === 'last' ? lastShotDemo() : demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));
     return g?.v === 1 && g.sides?.length ? g : null;
@@ -77,7 +91,7 @@ function scorchedSounds(g, shot, lead) {
 function soundsFor(prev, next) {
   if (next.phase === 'place' && next.sides.some((s, i) => s.ready && !prev.sides[i].ready)) playShip('fleetReady');
   if (prev.phase === 'place' && next.phase === 'aim') return playShip('battleStations');
-  if (next.phase === 'aim' && prev.phase === 'land' && next.settings.turns !== 'all') return playShip('turn');
+  if (next.phase === 'aim' && prev.phase === 'land' && (next.settings.turns !== 'all' || lastChance(next) != null)) return playShip('turn');
   if (next.phase === 'fly' && prev.phase !== 'fly') {
     next.volley.shots.forEach((s, k) => playShip({ shot: 'launch', bomb: 'bomb', torpedo: 'torpedo', radar: 'radar', scorched: 'scorched' }[s.kind], k * 130));
     return;
@@ -364,7 +378,7 @@ function Battle({ view, action, act, onNew }) {
 
   // Where the camera should be: over everything, or right where the shot lands.
   const direct = (stage, v) => {
-    const all = { kind: 'all', pad: padFor(v), lit: v.phase === 'aim' && v.settings.turns !== 'all' ? v.sides.map((_, i) => i).filter((i) => i !== v.turn && v.sides[i].out == null) : null, speed: 2.2 };
+    const all = { kind: 'all', pad: padFor(v), lit: v.phase !== 'aim' ? null : v.parting.length ? alive(v) : v.settings.turns !== 'all' ? alive(v).filter((i) => i !== v.turn) : null, speed: 2.2 };
     if (!latest.current.action || !v.volley || !['fly', 'land'].includes(v.phase)) return all;
     const since = (performance.now() - phaseAt.current.at) / 1000;
     const { shots } = v.volley;
@@ -433,8 +447,6 @@ function Battle({ view, action, act, onNew }) {
 }
 
 function Banner({ view }) {
-  const now = useNow(200, Boolean(view.endsAt));
-  const left = view.endsAt ? Math.max(0, view.endsAt - now) : null;
   if (view.phase === 'place') {
     const n = view.waiting.length;
     return (
@@ -453,8 +465,8 @@ function Banner({ view }) {
         <b>
           {POWERS.scorched.icon} {view.parting.map((i) => view.sides[i].name).join(' and ')}: one last shot!
         </b>
-        <span>Scorched Earth is on its way</span>
-        {left != null && <i className={`bs-clock ${left < 6000 ? 'low' : ''}`}>{secs(left)}</i>}
+        <span>{atStake(view) ?? 'Scorched Earth is on its way'}</span>
+        {view.endsAt && <Clock endsAt={view.endsAt} />}
       </div>
     );
   return (
@@ -470,19 +482,18 @@ function Banner({ view }) {
           {view.teams && side.shooter && <span>for {side.name}</span>}
         </>
       )}
-      {left != null && <i className={`bs-clock ${left < 6000 ? 'low' : ''}`}>{secs(left)}</i>}
+      {view.endsAt && <Clock endsAt={view.endsAt} />}
     </div>
   );
 }
 
 function Over({ view, act, onNew }) {
-  const names = view.winners.map((i) => view.sides[i].name);
   const tally = Object.entries(view.series).sort((a, b) => b[1] - a[1]);
   return (
     <>
-      {names.length > 0 && <Celebration duration={11000} sound />}
+      {view.winners.length > 0 && <Celebration duration={11000} sound />}
       <div className="bs-over">
-        <h1>{names.length === 1 ? `${names[0]} rules the sea!` : names.length ? `It’s a draw: ${names.join(' & ')}` : 'Battle over'}</h1>
+        <h1>{outcome(view)}</h1>
         <p>
           {view.sides.map((s, i) => (
             <span key={i} style={{ '--me': s.color }}>
@@ -506,7 +517,7 @@ function Over({ view, act, onNew }) {
 
 // ---------------------------------------------------------------- playing right on a phone
 
-const SCORCHED_NOTE = `Down to your very last square? You get to bomb ${config.scorchedLines} whole rows or columns.`;
+const SCORCHED_NOTE = `Down to your very last square, or just sunk? You get to bomb ${config.scorchedLines} whole rows or columns.`;
 
 function BattleshipPhoneStart({ onStart }) {
   return (

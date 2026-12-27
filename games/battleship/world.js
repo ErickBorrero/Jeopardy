@@ -316,7 +316,11 @@ export class Stage {
 
   // view: publicView(); own: this phone's ships, on ocean number me (the TV leaves them out).
   sync(view, { me = null, own = null } = {}) {
-    if (!this.scene || view.id !== this.id) this.load(view);
+    if (!this.scene || view.id !== this.id) {
+      this.load(view);
+      // A page that's opened while a shot is landing draws it right away.
+      this.last = { view, me, own };
+    }
     if (view.phase === 'fly' && view.volley && this.launched !== view.volley.id) this.launch(view);
     if (view.phase === 'land' && view.volley && this.landed !== view.volley.id) this.land(view, me);
     this.last = { view, me, own };

@@ -1,8 +1,10 @@
 // Bug of 2026-12-23: a battle of only computer captains never left the "place your ships" step.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { botOrder } from '../games/battleship/bots.js';
-import { area, publicView, reduce, shipCells, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
+import config from '../games/battleship/config.json';
+import { area, lastChance, publicView, reduce, shipCells, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
 import { describe as inWords } from '../games/battleship/parts.jsx';
+import { dice } from './play.jsx';
 
 const settings = { level: 'regular', turns: 'all', powers: false, time: 0 };
 function finish(sides, s) {
@@ -15,6 +17,7 @@ function finish(sides, s) {
     } else g = reduce(reduce(g, { type: 'land' }), { type: 'next', now: 0 });
   }
   expect(g.phase, 'the battle has to end').toBe('over');
+  return g;
 }
 
 describe('Battleship', () => {
@@ -109,12 +112,14 @@ describe('Battleship: Scorched Earth', () => {
     const g = next(order(battle(3, on, { 1: [0] }), 0, 1, { cell: 0 }));
     expect(reduce(g, { type: 'auto' }).volley.shots[0].kind).toBe('scorched');
   });
-  it('no parting shot with one fleet left, or when it was used, or when it is off', () => {
-    expect(next(order(battle(2, on, { 1: [0] }), 0, 1, { cell: 0 })).phase).toBe('over');
-    const used = battle(3, on, { 1: [0] });
-    used.sides[1] = { ...used.sides[1], scorched: true, powers: { ...used.sides[1].powers, scorched: 0 } };
-    expect(next(order(used, 0, 1, { cell: 0 })).parting).toEqual([]);
-    expect(next(order(battle(3, { turns: 'one' }, { 1: [0] }), 0, 1, { cell: 0 })).parting).toEqual([]);
+  it('no parting shot when it was used, or when it is off', () => {
+    for (const count of [2, 3]) {
+      const phase = count === 2 ? 'over' : 'aim';
+      const used = battle(count, on, { 1: [0] });
+      used.sides[1] = { ...used.sides[1], scorched: true, powers: { ...used.sides[1].powers, scorched: 0 } };
+      expect(next(order(used, 0, 1, { cell: 0 }))).toMatchObject({ phase, parting: [] });
+      expect(next(order(battle(count, { turns: 'one' }, { 1: [0] }), 0, 1, { cell: 0 }))).toMatchObject({ phase, parting: [] });
+    }
   });
   const bots = Array.from({ length: 6 }, (_, i) => ({ name: `Captain ${i + 1}`, bot: true }));
   it.each(['all', 'one'])('whole games with computer captains, firing: %s', (turns) => {
@@ -122,6 +127,123 @@ describe('Battleship: Scorched Earth', () => {
       finish(bots, { who: 'ffa', turns, powers: true, scorched: true });
       finish(bots.slice(0, 3), { who: 'ffa', turns, level: 'kids', powers: false, scorched: true });
     }
+  });
+});
+
+// 2026-12-27, after a game with six fleets: the last two were down to their last ships, and the one that was sunk still had
+// its Scorched Earth. It would have taken the other one along, but the battle was over before it could be fired.
+describe('Battleship: Scorched Earth when only two fleets are left', () => {
+  const on = { scorched: true, turns: 'one' };
+  const has = (g, ...who) => ({ ...g, sides: g.sides.map((s, i) => (who.includes(i) ? { ...s, scorched: true, powers: { ...s.powers, scorched: 1 } } : s)) });
+  const top = { kind: 'scorched', cell: 0, dir: 'row' }; // rows 1 and 2
+  const low = { kind: 'scorched', cell: 99, dir: 'row' }; // rows 9 and 10
+  // Side 1 loses its last square. What's left of side 0 is in row 1.
+  const sunk = (count = 2, s = {}, keep = { 0: [0, 1], 1: [0] }) => next(order(has(battle(count, { ...on, ...s }, keep), 1), 0, 1, { cell: 0 }));
+
+  it('waits for the one who was sunk, and nobody has won yet', () => {
+    const g = sunk();
+    expect(g).toMatchObject({ phase: 'aim', parting: [1], winners: null });
+    expect(waitingFor(g)).toEqual([1]);
+    expect(publicView(g)).toMatchObject({ firing: [1], waiting: [1], parting: [1], winners: null });
+    expect(lastChance(g)).toBe(0);
+    expect(lastChance(publicView(g))).toBe(0);
+    expect(order(g, 0, 1), 'the other one can’t fire').toBe(g);
+    expect(order(g, 1, 0), 'only Scorched Earth').toBe(g);
+  });
+  it('is a draw when it sinks the last fleet too, and a win for both', () => {
+    const g = next(order(sunk(), 1, 0, top));
+    expect(g).toMatchObject({ phase: 'over', winners: [0, 1], series: { P1: 1, P2: 1 }, parting: [], endsAt: null });
+  });
+  it('and otherwise the one still afloat wins', () => {
+    const g = next(order(sunk(), 1, 0, low));
+    expect(g).toMatchObject({ phase: 'over', winners: [0], series: { P1: 1, P2: 0 } });
+  });
+  it('one that was sunk before ever getting it fires it too, like with more fleets', () => {
+    const g = next(order(battle(2, on, { 0: [0, 1], 1: [0, 1] }), 0, 1, { kind: 'bomb', cell: 0 }));
+    expect(g).toMatchObject({ phase: 'aim', parting: [1] });
+    expect(g.sides[1].powers.scorched).toBe(1);
+  });
+  it('the one afloat can use it first, and then the other one answers', () => {
+    let g = has(battle(2, on, { 0: [0], 1: [0, 1] }), 0);
+    g = next(order(g, 0, 1, top));
+    expect(g).toMatchObject({ phase: 'aim', parting: [1] });
+    expect(next(order(g, 1, 0, top))).toMatchObject({ phase: 'over', winners: [0, 1] });
+  });
+  it('both sunk in the same round is a draw right away: there’s nobody left to aim at', () => {
+    let g = has(battle(2, { ...on, turns: 'all' }, { 0: [0], 1: [0] }), 0, 1);
+    g = next(order(order(g, 0, 1, { cell: 0 }), 1, 0, { cell: 0 }));
+    expect(g).toMatchObject({ phase: 'over', winners: [0, 1], parting: [] });
+  });
+  it('two sunk by the last one in the same round both fire, and only who sinks it shares the draw', () => {
+    // Everybody fires: side 1 is sunk by side 0, and side 2 by side 1.
+    const start = () => {
+      const g = has(battle(3, { ...on, turns: 'all' }, { 0: [0, 1], 1: [0], 2: [0] }), 1, 2);
+      return next(order(order(order(g, 0, 1, { cell: 0 }), 1, 2, { cell: 0 }), 2, 0));
+    };
+    expect(start()).toMatchObject({ phase: 'aim', parting: [1, 2] });
+    const both = (a, b) => next(order(order(start(), 1, 0, a), 2, 0, b));
+    expect(both(top, low)).toMatchObject({ phase: 'over', winners: [0, 1] });
+    expect(both(low, top)).toMatchObject({ phase: 'over', winners: [0, 2] });
+    expect(both(top, top)).toMatchObject({ phase: 'over', winners: [0, 1, 2] });
+    expect(both(low, low)).toMatchObject({ phase: 'over', winners: [0] });
+  });
+  it('a parting shot that leaves only one fleet: the one it sank gets to answer', () => {
+    // Three fleets: 0 sinks 1, 1 takes 2 along, and 2 takes 0 along.
+    let g = has(battle(3, on, { 0: [0, 1], 1: [0], 2: [0, 1] }), 1);
+    g = next(order(g, 0, 1, { cell: 0 }));
+    g = next(order(g, 1, 2, top));
+    expect(g).toMatchObject({ phase: 'aim', parting: [2] });
+    expect(next(order(g, 2, 0, low))).toMatchObject({ phase: 'over', winners: [0] });
+    // It’s between the last two. The one who was sunk before them is out of it.
+    expect(next(order(g, 2, 0, top))).toMatchObject({ phase: 'over', winners: [0, 2] });
+  });
+  it('works the same in teams, for kids and in Classic', () => {
+    for (const s of [{ who: 'teams' }, { level: 'kids' }, { powers: false }]) {
+      const g = sunk(2, s);
+      expect(g, JSON.stringify(s)).toMatchObject({ phase: 'aim', parting: [1] });
+      expect(next(order(g, 1, 0, top)), JSON.stringify(s)).toMatchObject({ phase: 'over', winners: [0, 1] });
+    }
+  });
+
+  it('has a clock, also when setup has none, and goes off by itself', () => {
+    const { partingSeconds } = config;
+    const g = sunk();
+    expect(g.endsAt).toBe(partingSeconds * 1000);
+    const auto = reduce(g, { type: 'auto' });
+    expect(auto.volley.shots).toMatchObject([{ from: 1, to: 0, kind: 'scorched' }]);
+    expect(next(auto).phase).toBe('over');
+    // The time to aim from setup goes first, and with more fleets left everything is as before.
+    expect(sunk(2, { time: 20 }).endsAt).toBe(20000);
+    expect(sunk(3).endsAt).toBe(null);
+    // Alone on a phone there’s nobody waiting.
+    expect(sunk(2, { solo: true }).endsAt).toBe(null);
+  });
+  it('the host can end the battle instead, and then the one afloat wins', () => {
+    expect(reduce(sunk(), { type: 'end' })).toMatchObject({ phase: 'over', winners: [0] });
+  });
+  it.each(['easy', 'normal', 'hard'])('a computer captain fires it where it counts (%s)', (skill) => {
+    const g = sunk();
+    const o = botOrder(g, 1, skill);
+    expect(o).toMatchObject({ to: 0, kind: 'scorched' });
+    const end = next(order(g, 1, 0, o));
+    expect(end.phase).toBe('over');
+    // What's left of side 0 is right next to its burning squares, so only an easy one can miss it.
+    if (skill !== 'easy') expect(end.winners).toEqual([0, 1]);
+  });
+  afterEach(() => vi.restoreAllMocks());
+  it('whole games end, and everybody who was sunk has had their Scorched Earth', () => {
+    vi.spyOn(Math, 'random').mockImplementation(dice(27));
+    const captains = Array.from({ length: 6 }, (_, i) => ({ name: `Captain ${i + 1}`, bot: true }));
+    let draws = 0;
+    for (let i = 0; i < 24; i++) {
+      const count = [2, 3, 6][i % 3];
+      const g = finish(captains.slice(0, count), { who: count > 2 ? 'ffa' : 'duel', turns: i % 2 ? 'one' : 'all', level: i % 4 ? 'kids' : 'regular', powers: i % 5 > 0, scorched: true });
+      draws += g.winners.length > 1 ? 1 : 0;
+      // Everybody who was sunk has fired it, unless they all went down together.
+      if (g.winners.length === 1) g.sides.forEach((s, k) => k !== g.winners[0] && expect([s.scorched, s.powers.scorched]).toEqual([true, 0]));
+      else g.winners.forEach((k) => expect(g.sides[k].out).not.toBe(null));
+    }
+    expect(draws).toBeGreaterThan(0);
   });
 });
 
