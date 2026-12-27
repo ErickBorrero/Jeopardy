@@ -72,29 +72,38 @@ async function open(address, before) {
   return t.show(<App />);
 }
 
-// The bottle never runs out. This is how it is when config.json says that it does.
-const withLimit = async () => {
-  (await import('../games/wallflowers/config.json')).default.spray.endless = false;
-};
 const hisses = () => noises.filter((n) => n.name === 'spray');
 const shakes = () => buzzes.filter((ms) => ms === 20).length;
 // The button is off when the bottle is empty, but in a browser a finger still gets through to it.
 const tap = (button) => button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
 
 // You seek, on your own phone. The computer players hide first, and then the hunt starts with a full bottle.
-async function solo(before) {
+async function solo(choose) {
   localStorage.setItem('wallflowers-phone-choices', JSON.stringify({ role: 's', bots: 2, map: 'house' }));
   localStorage.setItem('wallflowers-rules-seen', '1');
-  const game = await open('/?game=wallflowers&play=phone', before);
-  (await t.until('the start button', () => game.box.querySelector('.phone-start-go'))).click();
+  const game = await open('/?game=wallflowers&play=phone');
+  await t.until('the start button', () => game.box.querySelector('.phone-start-go'));
+  await choose?.(game);
+  game.box.querySelector('.phone-start-go').click();
   const button = await t.until('the bottle', () => game.box.querySelector('.spray'));
   for (let i = 0; i < 80 && !game.text().includes('hidden'); i++) await later(1000);
   await game.see('Go find them!');
   return { game, button, bottle: () => button.querySelector('em').textContent };
 }
 
-it('never runs out', async () => {
-  const { game, button, bottle } = await solo();
+const row = (game) => [...game.box.querySelectorAll('.phone-start-row')].find((o) => o.textContent.startsWith('Your spray bottle'));
+const chosen = (game) => row(game).querySelector('[aria-pressed="true"]').textContent;
+
+it('never runs out with unlimited sprays', async () => {
+  const { game, button, bottle } = await solo(async (start) => {
+    expect(chosen(start), 'how it always was').toBe(`${tank} sprays, then it refills`);
+    await start.tap('Unlimited sprays');
+    expect(chosen(start)).toContain('Unlimited sprays');
+    // It's about your own bottle, so it isn't there when all you do is hide.
+    await start.tap('🌱 Hide');
+    expect(row(start)).toBeUndefined();
+    await start.tap('🔎 Seek');
+  });
   expect(bottle()).toBe('∞');
   // Somebody who never stops, for longer than any bottle would last.
   const many = tank * 10;
@@ -110,7 +119,7 @@ it('never runs out', async () => {
 });
 
 it('is silent when it’s empty, and gets one spray back at a time', async () => {
-  const { button, bottle } = await solo(withLimit);
+  const { button, bottle } = await solo();
   const full = '●'.repeat(tank);
   expect(bottle()).toBe(full);
 
@@ -138,13 +147,11 @@ it('is silent when it’s empty, and gets one spray back at a time', async () =>
 });
 
 // A TV and two phones, on slow Wi-Fi. The seeker taps 40 times in 2 seconds. Returns how many sprays came out.
-async function fastFinger(before) {
-  const tv = await open('/?game=wallflowers', async () => {
-    await before?.();
-    await t.phonesOn();
-  });
+async function fastFinger(setup) {
+  const tv = await open('/?game=wallflowers', () => t.phonesOn());
   const { lines } = await import('./fake-peer.js');
   const phones = { Riley: await t.phone('Riley'), Ana: await t.phone('Ana') };
+  await setup?.(tv);
   await tv.tap('Next: how to play');
   const rules = tv.text();
   await tv.tap('Start round 1');
@@ -169,8 +176,16 @@ async function fastFinger(before) {
   return { came, rules };
 }
 
-it('never runs out, also when the TV is slow to answer', async () => {
-  const { came, rules } = await fastFinger();
+const box = (tv) => [...tv.box.querySelectorAll('.wf-option')].find((o) => o.textContent.startsWith('Unlimited sprays for seekers')).querySelector('input');
+
+it('never runs out with unlimited sprays, also when the TV is slow to answer', async () => {
+  const { came, rules } = await fastFinger(async (tv) => {
+    expect(box(tv).checked, 'off unless somebody turns it on').toBe(false);
+    box(tv).click();
+    await later(50);
+    expect(box(tv).checked).toBe(true);
+  });
+  expect(JSON.parse(localStorage.getItem('wallflowers-settings-v1')).endless, 'remembered for the next game').toBe(true);
   expect(came).toBe(40);
   expect(rules).toContain('The bottle never runs out!');
   expect(rules).not.toContain('refills');
@@ -178,9 +193,10 @@ it('never runs out, also when the TV is slow to answer', async () => {
 
 // The phone hears from the TV how many are left, and that's a moment late.
 it('is silent when it’s empty, also when the TV is slow to answer', async () => {
-  const { came, rules } = await fastFinger(withLimit);
+  const { came, rules } = await fastFinger();
   expect(came).toBe(tank);
   expect(rules).toContain(`The bottle holds ${tank} and refills slowly`);
+  expect(rules).not.toContain('never runs out');
 });
 
 // ---- how many sprays it takes to get somebody out is up to setup

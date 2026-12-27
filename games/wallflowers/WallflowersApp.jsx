@@ -44,7 +44,7 @@ const medal = (k) => ['🥇', '🥈', '🥉'][k] ?? `${k + 1}.`;
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
 
-const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', sprays: 1, arrows: true, cams: true };
+const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', sprays: 1, endless: false, arrows: true, cams: true };
 
 function publicView(g) {
   if (!g) return null;
@@ -568,13 +568,14 @@ function WallflowersPhoneStart({ onStart }) {
       game="wallflowers"
       title="WALLFLOWERS"
       blurb="Hide and seek with paint. Color yourself like the wallpaper, or go looking for the ones who did."
-      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, sprays: 1, rounds: 1, helper: 'no' }}
+      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, sprays: 1, endless: 'no', rounds: 1, helper: 'no' }}
       options={(c) => [
         { key: 'role', label: 'You', choices: [['h', '🌱 Hide'], ['s', '🔎 Seek'], ['both', '🔄 Take turns']] },
         { key: 'bots', label: 'Computer players', choices: [2, 4, 6].map((n) => [n, n]) },
         ...(Object.keys(MAPS).length > 1 ? [{ key: 'map', label: 'Where', choices: Object.entries(MAPS).map(([k, m]) => [k, m.name]) }] : []),
         ...(c.role !== 's' ? [{ key: 'hide', label: 'Time to hide and paint', choices: [[60, '1:00'], [90, '1:30'], [180, '3:00']] }, { key: 'helper', label: 'Paint helper', choices: [['no', 'Off'], ['yes', '✨ A button that paints me']] }] : []),
         { key: 'sprays', label: 'Sprays until a hider is out', choices: [1, 2, 3, 5, 10].map((n) => [n, n]) },
+        ...(c.role !== 'h' ? [{ key: 'endless', label: 'Your spray bottle', choices: [['no', `${config.spray.tank} sprays, then it refills`], ['yes', '∞ Unlimited sprays']] }] : []),
         { key: 'rounds', label: 'Rounds', choices: (c.role === 'both' ? [2, 4] : [1, 3]).map((n) => [n, n]) },
       ]}
       onStart={(c) => {
@@ -582,7 +583,7 @@ function WallflowersPhoneStart({ onStart }) {
         // Whoever has been a seeker the fewest times is next, so this decides when it's you.
         const mine = { h: 1000, s: -1000, both: 0.6 }[c.role];
         // When you seek, the computer doesn't need the whole time to hide.
-        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, sprays: c.sprays, hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
+        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, sprays: c.sprays, endless: c.role !== 'h' && c.endless === 'yes', hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
       }}
     >
       <MusicCredit lines={config.musicCredit} />
@@ -1006,6 +1007,7 @@ function Setup({ onStart, onPhones }) {
         {pick('Time to hunt', 'seek')}
         {pick('A hider is out after', 'sprays')}
         {pick('Hiders whistle', 'whistle')}
+        {check(`Unlimited sprays for seekers (off: ${config.spray.tank} sprays, and one back every ${config.spray.refill} seconds)`, 'endless')}
         {check('Show seekers which way a whistle came from (easier)', 'arrows')}
         {check('Security cameras on the TV during the hunt', 'cams')}
       </div>

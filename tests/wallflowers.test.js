@@ -53,6 +53,9 @@ describe('Wallflowers rules', () => {
     const h = g.roles.indexOf('h');
     expect(G.spray({ ...g, hits: undefined }, h, g.roles.indexOf('s'), 5000).roles[h]).toBe('x');
   });
+  test('sprays are only unlimited when setup says so', () => {
+    expect(['endless' in config.spray, G.endless({ settings: S }), G.endless({ settings: { ...S, endless: false } }), G.endless({ settings: { ...S, endless: true } })]).toEqual([false, false, false, true]);
+  });
   test('"a different place every round" really changes the place', () => {
     let at = placeFor('switch', null);
     for (let i = 0; i < 6; i++) {
