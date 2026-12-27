@@ -41,10 +41,11 @@ const COLOR_KEY = 'phone-color'; // and the color of its game piece
 const PENALTY_MS = 750;
 
 // Opened without a code (e.g. from the "join from a phone" link): ask for it.
-export default function PhoneEntry({ code: initial }) {
+// Line: how it gets to the TV, when that's not over the network (the join screen's demo in main.jsx).
+export default function PhoneEntry({ code: initial, Line = Peer }) {
   const [code, setCode] = useState(initial);
   const [typed, setTyped] = useState('');
-  if (code) return <BuzzerPhone code={code} />;
+  if (code) return <BuzzerPhone code={code} Line={Line} />;
   const go = (e) => {
     e.preventDefault();
     const c = typed.trim().toUpperCase();
@@ -72,7 +73,7 @@ export default function PhoneEntry({ code: initial }) {
   );
 }
 
-function BuzzerPhone({ code }) {
+function BuzzerPhone({ code, Line }) {
   const [status, setStatus] = useState('connecting'); // connecting | connected | missing | offline
   const [game, setGame] = useState(null); // latest state from the TV
   // Early-buzz penalty: tapping before buzzing opens locks this phone briefly,
@@ -272,7 +273,7 @@ function BuzzerPhone({ code }) {
 
     loadRelay().then(() => {
       if (dead) return;
-      peer = new Peer();
+      peer = new Line();
       peer.on('open', connectToHost);
       peer.on('error', (err) => {
         if (err.type === 'peer-unavailable') setStatus('missing');
@@ -302,7 +303,7 @@ function BuzzerPhone({ code }) {
       document.removeEventListener('visibilitychange', onVisible);
       peer?.destroy();
     };
-  }, [code]);
+  }, [code, Line]);
 
   // Family Feud says whose turn it is on every phone, and shakes the one that's up.
   const feud = game?.kind === 'feud';

@@ -584,6 +584,26 @@ export function pretendPhones(names) {
   emit();
 }
 
+// And one phone on this very page (…&phone), so that needs no connection either. A phone uses it like a Peer (peer.js).
+export class PeerHere {
+  on(name, hear) {
+    if (name === 'open') setTimeout(hear, 0);
+  }
+  connect() {
+    const ears = {};
+    const tell = (name, msg) => ears[name]?.forEach((hear) => hear(msg && structuredClone(msg)));
+    const line = { open: false, on: (name, hear) => (ears[name] ??= []).push(hear), send: (msg) => handle('phone', structuredClone(msg)), close: () => {} };
+    setTimeout(() => {
+      line.open = true;
+      conns.set('phone', { conn: { open: true, send: (msg) => tell('data', msg), close: () => {} }, team: null, name: '', id: 'phone', seen: Infinity });
+      tell('open');
+      send(conns.get('phone'));
+    }, 0);
+    return line;
+  }
+  destroy() {}
+}
+
 // Playing right on a phone (shared/play.js): this page is the TV and the only phone at once. The game
 // sees one phone on its first player, and that phone's messages go straight to onMessage(msg).
 // Returns { send(msg), stop() }, like a phone's connection.

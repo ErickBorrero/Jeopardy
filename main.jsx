@@ -54,17 +54,13 @@ if (room !== null && params.get('host') === 'bingo') {
   root.render(<PhoneEntry code={room.trim().toUpperCase()} />);
 } else if (which && params.get('demo') === 'join') {
   // The join screen with a few people in it, to look at it without phones. Real ones can still scan the code.
-  // &demo=join&phone: what a phone shows. It joins this very page, so its arrows work.
+  // &demo=join&phone: what a phone shows. It has joined this very page, so its arrows work.
   Promise.all([import('./shared/components/PhonesPanel.jsx'), import('./shared/phones/host.js')]).then(([{ default: PhonesPanel }, host]) => {
     host.syncGame(null, [], which);
     host.pretendPhones(['Ana', 'Ben', 'Cleo', 'Dan', 'Eva', 'Finn', 'Gus', 'Hope']);
+    if (params.has('phone')) return root.render(<PhoneEntry code="DEMO" Line={host.PeerHere} />);
     host.startHost();
-    const Phone = () => {
-      const { status, code } = host.useBuzzHost();
-      return status === 'ready' ? <PhoneEntry code={code} /> : null;
-    };
-    if (params.has('phone')) root.render(<Phone />);
-    else root.render(<PhonesPanel game={which} teams={[]} onClose={() => (window.location.search = `?game=${which}`)} />);
+    root.render(<PhonesPanel game={which} teams={[]} onClose={() => (window.location.search = `?game=${which}`)} />);
   });
 } else if (which === 'feud') {
   loading('Loading survey questions…');
