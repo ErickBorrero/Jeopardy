@@ -16,7 +16,8 @@ import { Stage, lookFrom, viewOf } from './world.js';
 import { Trail, eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
 import { loop, play as playSoundHere, volumeOf } from './sounds.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, pieceOf, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { playerColors } from '../../shared/phones/pawns.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -973,6 +974,8 @@ function Setup({ onStart, onPhones }) {
   const phones = phoneNames(host).slice(0, G.MAX_PLAYERS);
   const computer = bots.slice(0, G.MAX_PLAYERS - phones.length);
   const total = phones.length + computer.length;
+  const everybody = [...phones.map((name) => ({ name, piece: pieceOf(name), helper: helpers.includes(name.toLowerCase()) })), ...computer.map((name) => ({ name, bot: true }))];
+  const colors = playerColors(everybody, G.COLORS);
   const options = {
     seekers: [['auto', `Automatic (${G.autoSeekers(Math.max(2, total))} for ${Math.max(2, total)} players)`], [1, '1'], [2, '2'], [3, '3']],
     rounds: [['all', 'Until everyone has been a seeker'], [1, '1'], [2, '2'], [3, '3'], [5, '5']],
@@ -1005,7 +1008,7 @@ function Setup({ onStart, onPhones }) {
       className="setup wf-setup"
       onSubmit={(e) => {
         e.preventDefault();
-        if (ok) onStart([...phones.map((name) => ({ name, helper: helpers.includes(name.toLowerCase()) })), ...computer.map((name) => ({ name, bot: true }))], s);
+        if (ok) onStart(everybody, s);
       }}
     >
       <h1 className="logo wf-logo">Wallflowers</h1>
@@ -1034,7 +1037,7 @@ function Setup({ onStart, onPhones }) {
       <RemovedPhones />
       {phones.map((n, i) => (
         <div className="team-row" key={n}>
-          <span className="phone-player" style={{ '--me': G.COLORS[i] }}>
+          <span className="phone-player" style={{ '--me': colors[i] }}>
             <i className="wf-dot" /> {n}
           </span>
           <button
@@ -1053,7 +1056,7 @@ function Setup({ onStart, onPhones }) {
       ))}
       {computer.map((n, i) => (
         <div className="team-row" key={n}>
-          <span className="phone-player" style={{ '--me': G.COLORS[phones.length + i] }}>
+          <span className="phone-player" style={{ '--me': colors[phones.length + i] }}>
             <i className="wf-dot" /> {n}
           </span>
           <button type="button" className="btn small" onClick={() => setBots(bots.filter((b) => b !== n))} aria-label={`Remove ${n}`}>

@@ -6,9 +6,12 @@
 // side when everyone fires together. A fleet that was sunk with its Scorched Earth still to come fires
 // that first, all by itself (g.parting), also when only one other fleet is left: nobody has won until then.
 import config from './config.json' with { type: 'json' };
+import { playerColors } from '../../shared/phones/pawns.js';
 
 export const MAX_SIDES = 6;
-export const COLORS = ['#4da3ff', '#ff5a4d', '#ffc53d', '#4fd67a', '#c78bff', '#ff9a3d'];
+// A color for every game piece from the join screen (shared/phones/pawns.js), in the order teams and computer captains get
+// them. The black piece is gray in here, because black can't be seen on the dark signs.
+export const COLORS = { sky: '#4da3ff', red: '#ff5a4d', yellow: '#ffd23f', green: '#4fd67a', purple: '#c78bff', orange: '#ff9a3d', pink: '#ff86c8', teal: '#3fe0d6', lime: '#c2ec4a', white: '#f4f4f4', black: '#79818c', brown: '#a87444' };
 
 export const SHIPS = {
   carrier: { name: 'Aircraft Carrier', len: 5 },
@@ -118,11 +121,12 @@ export const lastChance = (g) => (g.parting?.length > 0 && alive(g).length === 1
 
 // ---------------------------------------------------------------- starting a game
 
-// sides: [{ name, members?: [names], bot?: true }]
+// sides: [{ name, members?: [names], piece?: the color they picked, bot?: true }]
 export function startGame({ sides, settings, series = {}, sea = 0 }) {
   const ocean = oceanFor(settings, sides);
   const n = (config.sizes[settings.level] ?? config.sizes.regular)[ocean];
   const fleet = fleetFor(settings, ocean);
+  const colors = playerColors(sides, COLORS);
   return {
     v: 1,
     id: Math.random().toString(36).slice(2, 9),
@@ -136,7 +140,8 @@ export function startGame({ sides, settings, series = {}, sea = 0 }) {
       name: s.name,
       members: s.members ?? [],
       ...(s.bot ? { bot: true } : {}),
-      color: COLORS[i % COLORS.length],
+      ...(s.piece ? { piece: s.piece } : {}),
+      color: colors[i],
       ships: randomFleet(fleet, n),
       ready: Boolean(s.bot),
       shots: '.'.repeat(n * n),

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Stage } from './world.js';
 import { Walker } from './walker.js';
-import { COLORS, DX, DY, distances, finishView, goalCells, isOpen, nextStep } from './game.js';
+import { DX, DY, distances, finishView, goalCells, isOpen, nextStep } from './game.js';
 import { EVENTS, MapView, ordinal } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
@@ -18,7 +18,7 @@ export default function LabyrinthPhone({ game, send, live, onChangePlayer }) {
   const clock = useMemo(() => () => Date.now() - skew, [skew]);
   const players = x.players ?? [];
   const mine = players[me];
-  const color = COLORS[me % COLORS.length];
+  const color = mine?.color;
   const scores = x.scores ?? [];
   const head = (
     <div className="phone-head lab-phone-head" style={{ '--me': color }}>

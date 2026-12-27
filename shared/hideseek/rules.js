@@ -1,6 +1,10 @@
 // The rules of hide and seek, the same in every game that uses them, with no screens in them. A game gives its own
 // numbers (points, whistles) from its config.json. Roles: 'h' hiding, 's' seeking, 'x' found (watching).
-export const COLORS = ['#e4573d', '#3f8fd2', '#5bb450', '#f2b134', '#8e5bc2', '#ff7fa8', '#2fa39c', '#a5672f', '#7a8794', '#b5c334'];
+import { playerColors } from '../phones/pawns.js';
+
+// A color for every game piece from the join screen (shared/phones/pawns.js), in the order computer players get them. The black
+// piece is gray in here, because black can't be seen on the dark signs.
+export const COLORS = { red: '#e4573d', sky: '#3f8fd2', green: '#5bb450', yellow: '#f7c62f', purple: '#8e5bc2', pink: '#ff7fa8', teal: '#2fa39c', brown: '#a5672f', black: '#74777c', lime: '#bfd93a', orange: '#f98d28', white: '#f4f0e6' };
 export const MAX_PLAYERS = 10;
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -9,12 +13,14 @@ export const seekerCount = (settings, n) => Math.max(1, Math.min(n - 1, settings
 // 'all': enough rounds for everybody to seek once.
 export const roundCount = (settings, n) => (settings.rounds === 'all' ? Math.ceil(n / seekerCount(settings, n)) : Number(settings.rounds) || 1);
 
+// players: [{ name, piece (the color they picked), bot }]
 export function newGame(players, settings) {
+  const colors = playerColors(players, COLORS);
   return {
     v: 1,
     phase: 'intro',
     settings,
-    players: players.map((p, i) => ({ ...p, color: COLORS[i % COLORS.length] })),
+    players: players.map((p, i) => ({ ...p, color: colors[i] })),
     round: 0,
     rounds: roundCount(settings, players.length),
     scores: players.map(() => 0),

@@ -7,6 +7,8 @@ import { useAwake } from '../awake.js';
 import { feudPhone, mayRead } from '../../games/feud/phone.js';
 import { GAMES, picture } from '../home/games.js';
 import { wide } from '../home/letters.js';
+import { DOT, PAWNS } from './pawns.js';
+import Pawn from './Pawn.jsx';
 import './join-phone.css';
 import CantReach from '../components/CantReach.jsx';
 import Celebration from '../components/Celebration.jsx';
@@ -35,6 +37,7 @@ const isSolo = (game) => SOLO_KINDS.includes(game.kind) && !game.extra?.teams;
 const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
 const LANG_KEY = 'phone-lang'; // this phone's own choice, for the next TV it joins
+const COLOR_KEY = 'phone-color'; // and the color of its game piece
 const PENALTY_MS = 750;
 
 // Opened without a code (e.g. from the "join from a phone" link): ask for it.
@@ -103,7 +106,7 @@ function BuzzerPhone({ code }) {
   const send = (msg) => connRef.current?.open && connRef.current.send({ ...msg, at: Date.now() });
   const sendJoin = (conn, msg) => {
     if (!conn?.open) return;
-    conn.send({ type: 'join', ...msg, back: backRef.current, lang: localStorage.getItem(LANG_KEY) });
+    conn.send({ type: 'join', ...msg, back: backRef.current, lang: localStorage.getItem(LANG_KEY), color: localStorage.getItem(COLOR_KEY) });
     backRef.current = false;
   };
 
@@ -165,6 +168,12 @@ function BuzzerPhone({ code }) {
   useEffect(() => {
     if (game?.me && game.lang && game.lang !== ownLang) saveLang(game.lang);
   }, [game?.me, game?.lang]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The color of our piece, for next time. (Only while it's ours to pick: in a game with teams it's the team's.)
+  const picked = game?.arrows ? game.color : null;
+  useEffect(() => {
+    if (picked) localStorage.setItem(COLOR_KEY, picked);
+  }, [picked]);
 
   // This browser opened the game in another tab (or reconnected there): this tab stands aside
   // until "Use this tab" is pressed. reclaim (re)starts the connection.
@@ -396,7 +405,10 @@ function BuzzerPhone({ code }) {
             <span className="join-sr">{t.youreIn(name)}</span>
             <span aria-hidden="true">{before.replace(/,\s*$/, '')}{after}</span>
           </h1>
-          {game.color && <img className="join-ppiece" src={`/join/${game.color}-front.webp`} alt="" />}
+          {game.color && <Pawn className="join-ppiece" color={game.color} front alt={t.colors[game.color]} />}
+          {game.arrows?.map((c, i) => (
+            <Arrow key={i} color={c} left={!i} label={i ? t.nextColor : t.lastColor} onClick={() => send({ type: 'color', step: i ? 1 : -1 })} />
+          ))}
           <div className="join-pplate" />
           <div className="join-pname" style={{ fontSize: size(Math.min(30, 270 / Math.max(1, wide(name.toUpperCase())))) }}>{name}</div>
           <p>{t.waitStart}</p>
@@ -755,6 +767,21 @@ function BuzzerPhone({ code }) {
       </button>
       <p className="phone-msg">{locked ? t.lockedMoment : sub}</p>
     </div>
+  );
+}
+
+// Next to your piece: a big arrow in the color it's going to be. No words, so that somebody who can't read yet can use it too.
+function Arrow({ color, left, label, onClick }) {
+  // All the pieces are loaded ahead of the first tap, so every color is there right away.
+  useEffect(() => {
+    if (left) PAWNS.forEach((c) => (new Image().src = `/join/${c}-front.webp`));
+  }, [left]);
+  return (
+    <button type="button" className={`join-arrow ${left ? 'left' : 'right'}`} style={{ background: DOT[color] }} aria-label={label} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={left ? 'M16 4 6.5 12 16 20Z' : 'M8 4 17.5 12 8 20Z'} />
+      </svg>
+    </button>
   );
 }
 

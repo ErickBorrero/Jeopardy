@@ -1,7 +1,8 @@
 // Sound engine shared by every game: mute, synthesized tones, and the sounds more than one game
 // uses (winner fanfare, fireworks pop, a phone buzzing in). The home screen's prize wheel has its two
-// here as well: a tick for every slice, and where it stops. Each game's own sounds are in its folder's
-// sounds.js. A file path in shared/config.json -> "sounds" overrides a shared sound.
+// here as well: a tick for every slice, and where it stops. So does the join screen: a game piece lands on the shelf, and
+// somebody changes its color. Each game's own sounds are in its folder's sounds.js. A file path in shared/config.json ->
+// "sounds" overrides a shared sound.
 import config from './config.json';
 
 let ctx = null;
@@ -63,6 +64,7 @@ export const synth = {
   },
   wheelTick: () => tone({ freq: 1900, dur: 0.045, type: 'triangle', gain: 0.22, slideTo: 800 }),
   joinIn: () => tone({ freq: 420, dur: 0.12, type: 'sine', gain: 0.25, slideTo: 900 }),
+  pickColor: () => tone({ freq: 760, dur: 0.06, type: 'sine', gain: 0.12, slideTo: 1100 }),
   wheelStop: () => {
     const notes = [[67, 0, 0.14], [72, 0.13, 0.14], [76, 0.26, 0.14], [79, 0.39, 0.7]];
     notes.forEach(([m, s, d]) => {

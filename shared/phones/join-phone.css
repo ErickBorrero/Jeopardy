@@ -8,6 +8,11 @@
 .join-phone .join-sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .join-ptoy { left: calc(50 * var(--u)); top: calc(190 * var(--u)); width: calc(290 * var(--u)); height: calc(290 * var(--u)); filter: drop-shadow(6px 8px 9px rgba(0, 0, 20, 0.45)); }
 .join-ppiece { left: calc(99 * var(--u)); top: calc(197 * var(--u)); width: calc(192 * var(--u)); height: calc(288 * var(--u)); filter: drop-shadow(10px 10px 9px rgba(0, 0, 20, 0.42)); animation: join-drop 0.55s cubic-bezier(0.3, 0.9, 0.4, 1) 0.2s backwards; }
+.join-arrow { top: calc(287 * var(--u)); width: calc(84 * var(--u)); height: calc(84 * var(--u)); display: flex; align-items: center; justify-content: center; border: calc(5 * var(--u)) solid #fff; border-radius: 50%; padding: 0; box-shadow: 0 calc(5 * var(--u)) 0 rgba(0, 0, 20, 0.45); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.join-arrow.left { left: calc(14 * var(--u)); }
+.join-arrow.right { right: calc(14 * var(--u)); }
+.join-arrow:active { transform: translateY(calc(4 * var(--u))); box-shadow: 0 calc(1 * var(--u)) 0 rgba(0, 0, 20, 0.45); }
+.join-arrow svg { width: 100%; height: 100%; fill: #fff; stroke: #14151c; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
 .join-pplate { left: calc(38 * var(--u)); top: calc(484 * var(--u)); width: calc(314 * var(--u)); height: calc(50 * var(--u)); border: solid transparent; border-width: calc(9 * var(--u)); border-image: url('/join/plate.webp') 56 fill / 1 stretch; }
 .join-pstage .name-input, .join-pname { left: calc(38 * var(--u)); top: calc(484 * var(--u)); width: calc(314 * var(--u)); height: calc(50 * var(--u)); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: #33180a; font-family: Anton, Impact, 'Arial Narrow Bold', sans-serif; letter-spacing: 0.03em; text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 .join-pstage .name-input { font-size: calc(28 * var(--u)); user-select: text; -webkit-user-select: text; }
@@ -15,7 +20,7 @@
 .join-pstage .name-input:focus { outline: calc(4 * var(--u)) solid #ffcc33; border-radius: 6px; }
 .join-go { left: calc(20 * var(--u)); top: calc(590 * var(--u)); width: calc(350 * var(--u)); height: calc(64 * var(--u)); border: 0; border-radius: calc(14 * var(--u)); background: #ffcc33; color: #1a1a1a; box-shadow: 0 calc(5 * var(--u)) 0 #a87400; font: 800 calc(21 * var(--u)) system-ui, sans-serif; cursor: pointer; }
 .join-go:disabled { cursor: default; }
-.join-pstage p { left: calc(20 * var(--u)); top: calc(578 * var(--u)); width: calc(350 * var(--u)); font-size: calc(20 * var(--u)); font-weight: 500; line-height: 1.4; }
+.join-pstage p { left: calc(20 * var(--u)); top: calc(578 * var(--u)); width: calc(350 * var(--u)); font-size: calc(18 * var(--u)); font-weight: 500; line-height: 1.4; }
 .join-pstage p.notice { top: calc(712 * var(--u)); font-size: calc(16 * var(--u)); }
 .join-change { left: calc(95 * var(--u)); top: calc(650 * var(--u)); width: calc(200 * var(--u)); height: calc(48 * var(--u)); border: 0; background: none; color: #fff; font: 700 calc(17 * var(--u)) system-ui, sans-serif; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 .join-pstage .lang-btn { left: 50%; top: calc(776 * var(--u)); transform: translateX(-50%); }

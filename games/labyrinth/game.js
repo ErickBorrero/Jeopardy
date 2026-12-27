@@ -6,8 +6,10 @@
 
 export const DX = [0, 1, 0, -1];
 export const DY = [-1, 0, 1, 0];
-export const COLORS = ['#ff4d5e', '#3fa9ff', '#ffd23f', '#4be08a', '#c77dff', '#ff9a3c', '#3fe6e0', '#ff86c8', '#f4f4f4', '#b6e34b', '#9c8bff', '#d9a066'];
-export const MAX_PLAYERS = COLORS.length;
+// A color for every game piece from the join screen (shared/phones/pawns.js), in the order computer players get them. The black
+// piece is gray in here, because black can't be seen on the map.
+export const COLORS = { red: '#ff4d5e', sky: '#3fa9ff', yellow: '#ffd23f', green: '#4be08a', purple: '#c77dff', orange: '#ff9a3c', teal: '#3fe6e0', pink: '#ff86c8', white: '#f4f4f4', lime: '#b6e34b', black: '#79818c', brown: '#a87444' };
+export const MAX_PLAYERS = 12;
 
 // maze: { n, open: one hex digit per cell (bit d set: you can walk that way), gates: [{ x, y, side }] }
 export const isOpen = (maze, x, y, d) => ((parseInt(maze.open[y * maze.n + x], 16) >> d) & 1) === 1;

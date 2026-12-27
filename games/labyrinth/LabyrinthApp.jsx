@@ -11,7 +11,8 @@ import { Walker } from './walker.js';
 import { loopLab, playLab, raceMusic } from './sounds.js';
 import { EVENTS, MODES, MapView, STYLES, WORLDS, medal } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, sendLive, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, pieceOf, sendLive, setHostInfo, removePhone, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { playerColors } from '../../shared/phones/pawns.js';
 import { Cushion } from '../../shared/phones/smooth.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
@@ -46,7 +47,8 @@ const shuffled = (list) => list.map((x) => [Math.random(), x]).sort((a, b) => a[
 
 // worlds: the order they come up in when there's a new one every round.
 function newGame(players, settings, worlds = shuffled(WORLDS)) {
-  return { v: 1, phase: 'intro', settings, players: players.map((p, i) => ({ ...p, color: COLORS[i % COLORS.length] })), round: 0, scores: players.map(() => 0), worlds, finish: [], times: {}, hints: {} };
+  const colors = playerColors(players, COLORS);
+  return { v: 1, phase: 'intro', settings, players: players.map((p, i) => ({ ...p, color: colors[i] })), round: 0, scores: players.map(() => 0), worlds, finish: [], times: {}, hints: {} };
 }
 
 function nextRound(g) {
@@ -699,6 +701,8 @@ function Setup({ onStart, onPhones }) {
   const host = useBuzzHost();
   const phones = phoneNames(host).slice(0, MAX_PLAYERS);
   const computer = bots.slice(0, MAX_PLAYERS - phones.length);
+  const everybody = [...phones.map((name) => ({ name, piece: pieceOf(name) })), ...computer.map((name) => ({ name, bot: true }))];
+  const colors = playerColors(everybody, COLORS);
   const pick = (label, key, options) => (
     <label className="lab-option">
       <span>{label}</span>
@@ -722,7 +726,7 @@ function Setup({ onStart, onPhones }) {
       className="setup lab-setup"
       onSubmit={(e) => {
         e.preventDefault();
-        if (phones.length) onStart([...phones.map((name) => ({ name })), ...computer.map((name) => ({ name, bot: true }))], s);
+        if (phones.length) onStart(everybody, s);
       }}
     >
       <h1 className="logo lab-logo">LABYRINTH</h1>
@@ -763,7 +767,7 @@ function Setup({ onStart, onPhones }) {
       <RemovedPhones />
       {phones.map((n, i) => (
         <div className="team-row" key={n}>
-          <span className="phone-player" style={{ '--me': COLORS[i] }}>
+          <span className="phone-player" style={{ '--me': colors[i] }}>
             <i className="lab-dot" /> {n}
           </span>
           <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
@@ -773,7 +777,7 @@ function Setup({ onStart, onPhones }) {
       ))}
       {computer.map((n, i) => (
         <div className="team-row" key={n}>
-          <span className="phone-player" style={{ '--me': COLORS[phones.length + i] }}>
+          <span className="phone-player" style={{ '--me': colors[phones.length + i] }}>
             <i className="lab-dot" /> {n}
           </span>
           <button type="button" className="btn small" onClick={() => setBots(bots.filter((b) => b !== n))} aria-label={`Remove ${n}`}>

@@ -64,6 +64,7 @@ What they check (`tests/`):
 | `spanish-phones.test.jsx` | A Spanish phone is all in Spanish, answers in the same order as in English, and no phone is sent an answer before the TV shows it |
 | `spanish-text.test.js` | Every built-in question, card and phone button has its Spanish |
 | `phones.test.jsx` | A removed player can come back; the TV remembers each player's language |
+| `pick-color.test.jsx` | On the join screen everybody picks the color of their game piece with two arrows, and nobody can take somebody else's. The TV and the games show the same color, a phone that went to sleep gets it back, and teams keep their own |
 | `battleship.test.js` | Battles start and end, also with only computer captains. The message after a shot names the square that was hit |
 | `ladder.test.jsx` | In Word Ladder on one screen, a letter that somebody picked but never played isn't there for the next player |
 | `ladder-sounds.test.jsx` | Whole games of Word Ladder, listening: the notes climb, the songs wait for "go", and the winner song is heard over the cheer and stops when the sound is turned off |
@@ -141,6 +142,7 @@ In **Jeopardy, Family Feud, Millionaire and Codenames**, any player's phone can 
 ## Phones and the host remote
 
 - **Players** scan the QR code in the 📱 panel on the TV (or open `/?room=CODE`) and type their name. There's no app to install.
+- **Everybody has a game piece**, and picks its color with the two arrows on their phone until the game starts. The arrows have the color that comes next, and skip the ones other people have. A phone remembers its color for the next game. In Labyrinth, Wallflowers, Prop Hunt and Battleship (not in teams) people play in the color of their piece. Teams have their own colors.
 - **The host** scans the "Host remote" code in the same panel. It shows the answers, so only the host should scan it.
 - Phones talk straight to the TV over WebRTC, using [PeerJS](https://peerjs.com). Its free cloud server only introduces them to each other.
 
@@ -182,7 +184,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
 - Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingle on Chain Reaction's start screen, play once.
 - Word Ladder, Wallflowers and Prop Hunt can have a list of songs that take turns. Word Ladder has a player of its own for that in its `sounds.js`; the other two share `shared/soundbox.js`.
-- The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`. The prize wheel's two sounds are there too (`wheelTick` and `wheelStop`), and their files go in `public/sounds/home/`. So is the join screen's (`joinIn`: a player's game piece lands on the shelf).
+- The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`. The prize wheel's two sounds are there too (`wheelTick` and `wheelStop`), and their files go in `public/sounds/home/`. So are the join screen's (`joinIn`: a player's game piece lands on the shelf, `pickColor`: somebody changes its color).
 
 ## How the repo is laid out
 
@@ -221,6 +223,7 @@ shared/                 what the games have in common
   components/           phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
     host.js             the TV's side
+    pawns.js, Pawn.jsx  the game pieces and their colors, on the join screen and in games with a color for every player
     smooth.js           other people's moves look smooth on the TV when messages come in unevenly
     PhoneEntry.jsx      what a player's phone opens: joining, the Jeopardy / Feud buzzer, or the game's own phone screen
     spanish.jsx         Spanish for the phones
@@ -240,6 +243,7 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
 2. `main.jsx`: add the `?game=<name>` page and the `&host=<name>` remote.
 3. Give it a picture of its own ([art/README.md](art/README.md)) and add it to `shared/home/games.js`. That puts its box in the closet and its slice on the prize wheel. The `phone` line there is what it's like to play it alone. Until all of that is there, `tests/home.test.jsx` fails.
 4. `shared/phones/PhoneEntry.jsx`: show the game's `Phone.jsx` when `game.kind` is `<name>`.
+   If every player has a color in it, let it be the one they picked: `playerColors` in `shared/phones/pawns.js`, like in Labyrinth. Add its colors to `tests/pick-color.test.jsx`.
 5. Show `shared/components/HowToPlay.jsx` after setup, and again from a ❓ button. Each game passes its own steps.
    A 3D game also uses `start3d.js`, `painted.js`, `sharpness.js` and `depth.js` from `shared/`, and `shared/phones/smooth.js` when the TV shows moves that come from phones.
 6. Put its sounds in `public/sounds/<name>/`, and its questions in a new tab of the Google Sheet if it has any.

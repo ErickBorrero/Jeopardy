@@ -11,7 +11,8 @@ import { SEAS } from './sea.js';
 import { loopShip, playShip, sameSong } from './sounds.js';
 import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, howTo, outcome } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, pieceOf, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { playerColors } from '../../shared/phones/pawns.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -585,9 +586,10 @@ function Setup({ onStart, onPhones }) {
   const needBots = s.who === 'duel' ? Math.max(0, 2 - playing.length) : s.who === 'ffa' ? Math.min(MAX_SIDES - playing.length, Math.max(bots, 2 - playing.length)) : 0;
   const sides = teamsMode
     ? teamNames.map((n, i) => ({ name: n.trim() || `Team ${i + 1}`, members: members[i], ...(!members[i].length && !loose ? { bot: true } : {}) }))
-    : [...playing.map((name) => ({ name })), ...BOTS.slice(0, needBots).map((name) => ({ name, bot: true }))];
+    : [...playing.map((name) => ({ name, piece: pieceOf(name) })), ...BOTS.slice(0, needBots).map((name) => ({ name, bot: true }))];
   if (teamsMode && normName(sides[0].name) === normName(sides[1].name)) sides[1].name += ' 2';
   const anyBots = sides.some((x) => x.bot);
+  const colors = playerColors(sides, COLORS);
   const ready = phones.length > 0 && sides.length > 1;
 
   const sizes = config.sizes[s.level];
@@ -672,7 +674,7 @@ function Setup({ onStart, onPhones }) {
             const at = playing.indexOf(n);
             return (
               <div className={`team-row phone-row ${at < 0 ? 'bs-sits' : ''}`} key={n}>
-                <span className="phone-player" style={{ '--me': COLORS[at] }}>
+                <span className="phone-player" style={{ '--me': colors[at] }}>
                   {at >= 0 && <i className="bs-dot" />} {n}
                   {at < 0 && ' (watching)'}
                 </span>
@@ -690,7 +692,7 @@ function Setup({ onStart, onPhones }) {
           {phones.length > 0 &&
             sides.filter((x) => x.bot).map((x, i) => (
               <div className="team-row" key={x.name}>
-                <span className="phone-player" style={{ '--me': COLORS[playing.length + i] }}>
+                <span className="phone-player" style={{ '--me': colors[playing.length + i] }}>
                   <i className="bs-dot" /> {x.name}
                 </span>
                 {s.who === 'ffa' && playing.length + needBots > 2 && (

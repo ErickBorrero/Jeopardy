@@ -86,16 +86,64 @@ function emit(patch = {}) {
 
 // Are the phones on teams (and not each one a player of its own)?
 export const onTeams = () => game.teams.length > 0 && (!SOLO_KINDS.includes(game.kind) || Boolean(game.extra?.teams));
-
-// Each player's game piece, by name: the first free color, and the same one from then on.
+// Each player's game piece, by name: { lowercased name: color }. They pick the color on their phone until the game starts.
 const pawns = new Map();
+export const pieceOf = (name) => pawns.get(nameKey(name)) ?? null;
+// The color of each team's pieces. A team can be one player under their own name: that's the color they picked.
+export function teamPieces() {
+  const own = game.teams.map((t) => pieceOf(t.name));
+  const rest = TEAM_PAWNS.filter((c) => !own.includes(c));
+  return own.map((c) => c ?? rest.shift() ?? TEAM_PAWNS[0]);
+}
+
+// The colors a player can have: the ones nobody else has. Somebody whose phone went to sleep keeps theirs for as long as
+// there's another one to pick, and with more players than colors two people can have the same.
+function openColors(key) {
+  const here = new Set([...conns.values()].filter((c) => c.role !== 'host').map((c) => nameKey(c.name)));
+  const others = [...pawns].filter(([k]) => k !== key);
+  const without = (list) => PAWNS.filter((c) => !list.some(([, taken]) => taken === c));
+  const own = pawns.get(key);
+  return [without(others), without(others.filter(([k]) => here.has(k)))].find((list) => list.some((c) => c !== own)) ?? PAWNS;
+}
+function takeColor(key, color) {
+  const here = new Set([...conns.values()].map((c) => nameKey(c.name)));
+  // It was still kept for somebody who's away: they get another one when they're back.
+  pawns.forEach((c, k) => c === color && k !== key && !here.has(k) && pawns.delete(k));
+  pawns.set(key, color);
+}
+// The next color to the left (-1) or the right (1).
+function colorAt(key, step) {
+  const open = openColors(key);
+  const from = PAWNS.indexOf(pawns.get(key));
+  for (let k = 1; k <= PAWNS.length; k++) {
+    const c = PAWNS[(from + step * k + PAWNS.length * k) % PAWNS.length];
+    if (open.includes(c)) return c;
+  }
+}
+// A player's first color on this TV: the one they had before, if nobody has it, or else the first that's open.
+function firstColor(key, wanted) {
+  const open = openColors(key);
+  if (open.includes(wanted)) return wanted;
+  const count = (c) => [...pawns.values()].filter((x) => x === c).length;
+  return open.reduce((best, c) => (count(c) < count(best) ? c : best));
+}
 function pawnOf(entry) {
   const key = nameKey(entry.name);
   if (!key) return null;
-  if (onTeams() && entry.team != null) return TEAM_PAWNS[entry.team % TEAM_PAWNS.length];
-  if (!pawns.has(key)) pawns.set(key, PAWNS.find((c) => ![...pawns.values()].includes(c)) ?? PAWNS[pawns.size % PAWNS.length]);
+  if (onTeams() && entry.team != null) return teamPieces()[entry.team];
+  if (!pawns.has(key)) takeColor(key, firstColor(key));
   return pawns.get(key);
 }
+// Somebody typed another name on their phone: the piece stays theirs, and the old name doesn't hold on to its color.
+function renamePawn(was, name, wanted) {
+  const key = nameKey(name);
+  if (was === key) return;
+  const color = pawns.get(was);
+  if (was && ![...conns.values()].some((c) => nameKey(c.name) === was)) pawns.delete(was);
+  if (key && !pawns.has(key)) takeColor(key, firstColor(key, color ?? wanted));
+}
+// Until the game starts, a phone has two arrows. These are the colors behind them.
+const arrowsFor = (entry) => (game.teams.length || !nameKey(entry.name) ? null : [colorAt(nameKey(entry.name), -1), colorAt(nameKey(entry.name), 1)]);
 
 // Is another phone on the same player? Only matters when every phone is one player; before the
 // game starts, it's two phones with the same name.
@@ -148,6 +196,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
   you: entry.team,
   me: entry.name,
   color: pawnOf(entry),
+  arrows: arrowsFor(entry),
   lang: langFor(entry),
   shared: isShared(entry),
   buzzers: buzzerNames,
@@ -236,7 +285,9 @@ function handle(id, msg) {
     if (entry.team != null && typeof msg.action === 'string') playerListeners.forEach((l) => l(entry.team, msg.action, msg.arg, entry.name, late));
   } else if (msg.type === 'join') {
     const t = msg.team;
+    const was = nameKey(entry.name);
     entry.name = typeof msg.name === 'string' ? msg.name.trim().slice(0, 20) : '';
+    renamePawn(was, entry.name, msg.color);
     entry.team = Number.isInteger(t) && t >= 0 && t < game.teams.length ? t : null;
     // auto: the phone is (re)joining on its own, so it goes back to the team the TV gave it.
     if (entry.team == null && msg.auto) entry.team = assignedTeam(entry.name);
@@ -252,6 +303,12 @@ function handle(id, msg) {
     if (entry.name) saveLang(entry.name, entry.lang);
     emit();
     broadcast();
+  } else if (msg.type === 'color') {
+    // One step per tap (and not a color), so fast taps all count, however late the phone hears back.
+    if (!arrowsFor(entry) || ![-1, 1].includes(msg.step)) return;
+    takeColor(nameKey(entry.name), colorAt(nameKey(entry.name), msg.step));
+    emit();
+    broadcast(); // everyone: what's behind their arrows may have changed
   } else if (msg.type === 'buzz') {
     const t = entry.team;
     const b = state.buzz;

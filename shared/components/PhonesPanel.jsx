@@ -6,16 +6,15 @@ import QRCode from 'qrcode';
 import { joinUrls } from '../phones/peer.js';
 import { GAMES, picture } from '../home/games.js';
 import { wide } from '../home/letters.js';
-import { TEAM_PAWNS } from '../phones/pawns.js';
+import { DOT } from '../phones/pawns.js';
+import Pawn from '../phones/Pawn.jsx';
 import Connections from './Connections.jsx';
 import { playSound } from '../sounds.js';
-import { langOfPhone, onTeams, setPhoneLang, speaksSpanish, startHost, stopHost, useBuzzHost } from '../phones/host.js';
+import { langOfPhone, onTeams, setPhoneLang, speaksSpanish, startHost, stopHost, teamPieces, useBuzzHost } from '../phones/host.js';
 import './join.css';
 
 const at = (left, top, width, height, more) => ({ left: u(left), top: u(top), width: width && u(width), height: height && u(height), ...more });
 const u = (n) => `calc(${Math.round(n * 100) / 100} * var(--u))`;
-const piece = (color) => `/join/${color}.webp`;
-const DOT = { sky: '#35a7ff', red: '#e8342b', green: '#2fb344', yellow: '#ffcc33', purple: '#8b3fe0', orange: '#ff8a1f', pink: '#ff6fae', teal: '#19c3b2', lime: '#9be22d', white: '#f4f4f4', black: '#2a2d36', brown: '#9a6434' };
 const FEET = 0.0036; // how far above its lower edge a toy's stand ends, in parts of the picture
 // The box's cover is wider than its side: a print that needs another cut there.
 const COVERS = { prophunt: 'repeating-linear-gradient(-55deg, #ff7420 0 calc(26 * var(--u)), #fff6e0 calc(26 * var(--u)) calc(52 * var(--u))) 100% 0 / calc(88 * var(--u)) 100% no-repeat, linear-gradient(100deg, #35267a, #6a50bb 60%, #35267a)' };
@@ -140,6 +139,16 @@ function Players({ teams }) {
     if (named.length > before.current) playSound('joinIn');
     before.current = named.length;
   }, [named.length]);
+  // So does one that changes its color, but not once for every tap when a few kids go through all of them at once.
+  const colors = useRef(new Map());
+  const quiet = useRef(0);
+  useEffect(() => {
+    const changed = named.some((p) => (colors.current.get(p.name.toLowerCase()) ?? p.color) !== p.color);
+    colors.current = new Map(named.map((p) => [p.name.toLowerCase(), p.color]));
+    if (!changed || team || Date.now() < quiet.current) return;
+    quiet.current = Date.now() + 150;
+    playSound('pickColor');
+  });
 
   const spanish = speaksSpanish();
   const n = named.length;
@@ -150,10 +159,10 @@ function Players({ teams }) {
     <>
       <h3 className="join-title" style={at(1236, top, 640, 88, { fontSize: u(size) })}>WHO’S PLAYING?</h3>
       <p className="join-say" style={at(1236, line, 640, 42, { fontSize: u(shelfPerTeam ? 27 : 29) })}>{say}{spanish && shelfPerTeam && n ? '. Tap a name for Spanish.' : ''}</p>
-      {team && !shelfPerTeam && (
+      {team && !shelfPerTeam && named.some((p) => p.team != null && teams[p.team]?.name !== p.name) && (
         <p className="join-say join-legend" style={at(1236, line + 40, 640, 34, { fontSize: u(24), gap: u(22) })}>
           {teams.map((t, i) => (
-            <span key={i}><i style={{ background: DOT[TEAM_PAWNS[i % TEAM_PAWNS.length]] }} />{t.name}</span>
+            <span key={i}><i style={{ background: DOT[teamPieces()[i]] }} />{t.name}</span>
           ))}
         </p>
       )}
@@ -174,7 +183,7 @@ function Players({ teams }) {
           const Plate = spanish && !p.typing ? 'button' : 'div';
           return (
             <div key={p.typing ? `typing-${r}-${i}` : p.name.toLowerCase()}>
-              <img className="join-piece" src={piece(p.color)} alt="" style={at(x - w / 2, shelves[r] - h * 0.976, w, h)} />
+              <Pawn className="join-piece" color={p.color} style={at(x - w / 2, shelves[r] - h * 0.976, w, h)} />
               <Plate
                 className="join-plate"
                 {...(Plate === 'button' && { type: 'button', 'aria-pressed': es, 'aria-label': `${p.name}'s phone in Spanish`, onClick: () => setPhoneLang(p.name, es ? 'en' : 'es') })}

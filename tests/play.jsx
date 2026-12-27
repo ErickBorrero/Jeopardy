@@ -112,12 +112,14 @@ export const key = async (k) => {
 
 // A player's phone. es: they tap the 🌐 button before joining. The TV remembers that by name for the rest of the file, so
 // give them a name that nobody has in the other checks. late: the game is already on, and they still have to pick a team.
-export async function phone(name, { es = false, late = false } = {}) {
+// color: the game piece they had last time.
+export async function phone(name, { es = false, late = false, color = null } = {}) {
   // Every phone is its own device.
-  ['buzz-device', 'phone-lang', 'jeopardy-phone-name', 'jeopardy-phone-team'].forEach((k) => {
+  ['buzz-device', 'phone-lang', 'phone-color', 'jeopardy-phone-name', 'jeopardy-phone-team'].forEach((k) => {
     localStorage.removeItem(k);
     sessionStorage.removeItem(k);
   });
+  if (color) localStorage.setItem('phone-color', color);
   const p = show(<PhoneEntry code={localStorage.getItem('jeopardy-room')} />);
   await until('the name box', () => p.box.querySelector('.name-input'));
   if (es) {

@@ -17,7 +17,8 @@ import { Stage, lookFrom, viewOf } from './world.js';
 import { pack, unpack } from './actor.js';
 import { loop, play as playSoundHere, volumeOf } from './sounds.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, pieceOf, removePhone, sendLiveTo, setHostInfo, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { playerColors } from '../../shared/phones/pawns.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -958,6 +959,8 @@ function Setup({ onStart, onPhones }) {
   const phones = phoneNames(host).slice(0, G.MAX_PLAYERS);
   const computer = bots.slice(0, G.MAX_PLAYERS - phones.length);
   const total = phones.length + computer.length;
+  const everybody = [...phones.map((name) => ({ name, piece: pieceOf(name) })), ...computer.map((name) => ({ name, bot: true }))];
+  const colors = playerColors(everybody, G.COLORS);
   const options = {
     seekers: [['auto', `Automatic (${G.autoSeekers(Math.max(2, total))} for ${Math.max(2, total)} players)`], [1, '1'], [2, '2'], [3, '3']],
     rounds: [['all', 'Until everyone has been a seeker'], [1, '1'], [2, '2'], [3, '3'], [5, '5']],
@@ -989,7 +992,7 @@ function Setup({ onStart, onPhones }) {
   const ok = phones.length >= 1 && total >= 2;
   const row = (n, i, onRemove) => (
     <div className="team-row" key={n}>
-      <span className="phone-player" style={{ '--me': G.COLORS[i] }}>
+      <span className="phone-player" style={{ '--me': colors[i] }}>
         <i className="ph-dot" /> {n}
       </span>
       <button type="button" className="btn small" onClick={onRemove} aria-label={`Remove ${n}`}>
@@ -1002,7 +1005,7 @@ function Setup({ onStart, onPhones }) {
       className="setup ph-setup"
       onSubmit={(e) => {
         e.preventDefault();
-        if (ok) onStart([...phones.map((name) => ({ name })), ...computer.map((name) => ({ name, bot: true }))], s);
+        if (ok) onStart(everybody, s);
       }}
     >
       <h1 className="logo ph-logo">Prop Hunt</h1>
