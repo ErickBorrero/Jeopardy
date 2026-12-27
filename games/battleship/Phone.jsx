@@ -62,6 +62,8 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   const kind = must ? 'scorched' : weapon;
   const [dir, setDir] = useState('col');
   const [fired, setFired] = useState(null); // the round we fired in, until the TV says so too
+  // A free special for somebody who was ganged up on (gangUp in game.js). With Scorched Earth to fire first, it's for the shot after it.
+  const gift = side.out == null && !must ? mine.gift : null;
   const inTeam = x.teams && side.members.length > 1;
   const upNext = x.firing.includes(me) && x.waiting.includes(me) && fired !== x.round;
   const shooter = side.shooter;
@@ -77,8 +79,8 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
     setWeapon('shot');
   }, [x.round, phase === 'aim']); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (myTurn) buzzPhone([60, 50, 60]);
-  }, [myTurn]);
+    if (myTurn) buzzPhone(gift ? [60, 50, 60, 50, 60, 50, 200] : [60, 50, 60]);
+  }, [myTurn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- which ocean is on the screen: the one that matters right now, unless another one is tapped
   const [tab, setTab] = useState(null);
@@ -332,13 +334,14 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
         <>
           {parting && <div className="bs-say">☄️ {pointing ? `${shooter} has one last shot!` : 'One last shot!'}</div>}
           {must && !parting && <div className="bs-say">☄️ {pointing ? `${shooter} has` : 'You’ve got'} Scorched Earth!</div>}
+          {gift && <div className="bs-say">🎁 Free {POWERS[gift].name.toLowerCase()}!</div>}
           {myTurn && side.out == null && powers.length > 0 && (
             <div className="bs-powers" role="group" aria-label="What to fire">
               <button className={`btn ${kind === 'shot' ? 'on' : ''}`} aria-pressed={kind === 'shot'} disabled={must} onClick={() => setWeapon('shot')}>
                 <i>{must ? '🔒' : '🚀'}</i>Missile
               </button>
               {powers.map(([k, count]) => (
-                <button key={k} className={`btn ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} disabled={must && k !== 'scorched'} onClick={() => setWeapon(k)}>
+                <button key={k} className={`btn ${kind === k ? 'on' : ''} ${gift === k ? 'gift' : ''}`} aria-pressed={kind === k} disabled={must && k !== 'scorched'} onClick={() => setWeapon(k)}>
                   <i>{must && k !== 'scorched' ? '🔒' : POWERS[k].icon}</i>
                   {POWERS[k].name}
                   {count > 1 && ` ×${count}`}
@@ -347,6 +350,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
             </div>
           )}
           <p className="bs-note">
+            {gift && kind === 'shot' && !aim && 'They ganged up on you! '}
             {pointing ? `${shooter} is aiming. Tap a square to show them where!` : must && !parting ? `It has to be your next shot. ${POWERS.scorched.text} You pick where.` : kind !== 'shot' ? `${POWERS[kind].text}${parting && atStake(x) ? ` ${atStake(x)}` : ''}` : aim ? (ok ? '' : 'Somebody already fired there.') : `Your turn! Tap a square in ${foe.name}’s ocean.`}
             {!pointing && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
           </p>

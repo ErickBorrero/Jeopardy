@@ -61,7 +61,7 @@ export function botOrder(g, me, skill = 'normal') {
   const sum = (cells) => cells.reduce((t, c) => t + p[c], 0);
   const best = (list, score) => list.reduce((b, c) => (score(c) > score(b) ? c : b), list[0]);
   const has = (k) => mine.powers[k] > 0;
-  if (g.round > 2 && Math.random() < 0.3) {
+  if (mine.gift || (g.round > 2 && Math.random() < 0.3)) {
     if (has('bomb') && near.length) return { to, kind: 'bomb', cell: best(open, (c) => sum(area(n, 'bomb', c))) };
     if (has('radar') && !near.length) return { to, kind: 'radar', cell: best(open, (c) => sum(area(n, 'radar', c)) * (0.8 + Math.random() * 0.4)) };
     if (has('torpedo') && !near.length) {

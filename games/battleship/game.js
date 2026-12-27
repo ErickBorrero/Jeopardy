@@ -109,12 +109,14 @@ export const afloat = (side, n) => side.ships.filter((s) => !isSunk(side, s, n))
 export const isOut = (side) => side.out != null;
 // One square away from losing everything: that's when Scorched Earth is handed out.
 const lastSquare = (side, n) => side.ships.flatMap((s) => shipCells(s, n)).filter((c) => side.shots[c] !== 'h').length === 1;
+// Its own specials, without the free ones that come on top (see gangUp).
+const own = (side, kind) => (side.powers[kind] ?? 0) - (side.free?.[kind] ?? 0);
 // How many specials a side has used up, and so could get back.
-const missing = (side) => SPECIALS.reduce((k, p) => k + config.powers[p] - (side.powers[p] ?? 0), 0);
+const missing = (side) => SPECIALS.reduce((k, p) => k + config.powers[p] - own(side, p), 0);
 // Whoever has Scorched Earth fires it with their very next shot: until then their other weapons are locked, so it can't be
 // forgotten or lost. There's always something to aim it at, because a fleet that's afloat has a square that isn't hit yet.
 export const mustScorch = (side) => side.powers.scorched > 0;
-export const canRefill = (side, kind) => !isOut(side) && side.picks > 0 && SPECIALS.includes(kind) && (side.powers[kind] ?? 0) < config.powers[kind];
+export const canRefill = (side, kind) => !isOut(side) && side.picks > 0 && SPECIALS.includes(kind) && own(side, kind) < config.powers[kind];
 export const alive = (g) => g.sides.map((_, i) => i).filter((i) => !isOut(g.sides[i]));
 // One fleet is left, but a parting shot can still make it a draw. Works on the game and on publicView().
 export const lastChance = (g) => (g.parting?.length > 0 && alive(g).length === 1 ? alive(g)[0] : null);
@@ -147,6 +149,9 @@ export function startGame({ sides, settings, series = {}, sea = 0 }) {
       shots: '.'.repeat(n * n),
       powers: settings.powers ? { ...config.powers } : {},
       picks: 0, // specials this side may still take back after a fleet went down
+      free: {}, // specials it got for being ganged up on: on top of its own, and used up first
+      gift: null, // the one it just got, until it has had a shot to use it with
+      aimed: [], // who has aimed at it since its own last shot
       scorched: false, // had its Scorched Earth already
       fired: 0,
       hits: 0,
@@ -225,12 +230,38 @@ function launch(g) {
   return { ...g, phase: 'fly', endsAt: null, volley: { id: `${g.round}-${Object.keys(g.orders).join('')}`, shots: resolve(g) } };
 }
 
+// A hidden extra in a free-for-all with specials: when everybody else who's afloat aims at the same fleet in one round, that
+// fleet gets a free special before it fires again. It isn't in the rules, and only that player's phone says so. A radar or a miss
+// counts too. Only with this many fleets or more in that round (gangUp in config.json): with three, two aim at the same one in
+// three of four rounds anyway.
+function gangUp(g, sides) {
+  const afloat = alive(g);
+  if (!config.gangUp || afloat.length < Math.max(3, config.gangUp) || !g.settings.powers || g.settings.who !== 'ffa' || g.parting?.length) return;
+  const { shots } = g.volley;
+  // Everybody who fires starts counting again: when sides take turns, a round is everything between two shots of your own.
+  shots.forEach(({ from }) => (sides[from].aimed = []));
+  shots.forEach(({ from, to }) => (sides[to].aimed = [...(sides[to].aimed ?? []), from]));
+  new Set(shots.map((s) => s.to)).forEach((i) => {
+    const side = sides[i];
+    if (isOut(side) || !afloat.every((k) => k === i || side.aimed.includes(k))) return;
+    // A surprise, but one they're short of.
+    const few = Math.min(...SPECIALS.map((k) => side.powers[k] ?? 0));
+    side.gift = pick(SPECIALS.filter((k) => (side.powers[k] ?? 0) === few));
+    side.powers[side.gift] = few + 1;
+    side.free = { ...side.free, [side.gift]: (side.free?.[side.gift] ?? 0) + 1 };
+    side.aimed = [];
+  });
+}
+
 function land(g) {
   const sides = g.sides.map((s) => ({ ...s, powers: { ...s.powers } }));
   for (const s of g.volley.shots) {
     const me = sides[s.from];
     me.fired++;
     if (s.kind !== 'shot') me.powers[s.kind]--;
+    if (me.free?.[s.kind] > 0) me.free = { ...me.free, [s.kind]: me.free[s.kind] - 1 };
+    // Scorched Earth has to go first, so a free special waits for the shot after it.
+    if (s.kind !== 'scorched') me.gift = null;
     if (s.kind === 'radar') {
       me.scans = [...me.scans, { to: s.to, cell: s.cell, count: s.scan.count, ...(isKids(g) ? { cells: s.scan.cells } : {}) }];
       continue;
@@ -262,6 +293,7 @@ function land(g) {
       // Nothing to choose (it all comes back), or a computer captain: done right away.
       if (s.bot || s.picks === missing(s)) while (s.picks > 0) refill(s, REFILL_FIRST.find((k) => canRefill(s, k)));
     });
+  gangUp(g, sides);
   return { ...g, sides, phase: 'land', orders: {}, points: {}, parting, volley: { ...g.volley, lost, refresh } };
 }
 const REFILL_FIRST = ['bomb', 'radar', 'torpedo'];
@@ -406,6 +438,7 @@ export function publicView(g, online = null) {
       shots: s.shots,
       powers: s.powers,
       picks: s.picks ?? 0,
+      free: s.free ?? {},
       fired: s.fired,
       hits: s.hits,
       out: s.out,
@@ -425,7 +458,7 @@ export function publicView(g, online = null) {
 
 export function secretFor(g, i) {
   const s = g.sides[i];
-  return s && { ships: s.ships, scans: s.scans, points: g.points[i] ?? {}, order: g.orders[i] ?? null };
+  return s && { ships: s.ships, scans: s.scans, points: g.points[i] ?? {}, order: g.orders[i] ?? null, gift: s.gift ?? null };
 }
 
 // Squares worth trying next to a hit that isn't a sunk ship yet (they glow for kids). side: from publicView().

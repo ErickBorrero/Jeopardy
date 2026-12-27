@@ -26,6 +26,13 @@ least one phone; the computer can take the other side.
 - **Specials come back**: in a free-for-all, when a fleet goes down, everyone still afloat picks 2 used specials to
   get back on their phone (`refresh` in `config.json`), never more than they started with. When there's nothing to
   choose, they come back by themselves.
+- **Ganged up on** (a hidden extra: it isn't in How to play, and the TV says nothing): in a free-for-all with specials, when
+  everybody else who's still afloat aims at the same fleet in one round, that fleet gets a free special before it fires again. So it
+  takes five with six fleets, four with five and three with four. With three left there's no bonus anymore (`gangUp` in `config.json` is
+  how few fleets it still works with; `false` turns it off). It's a surprise, one that player is short of, and it comes on top of
+  their own: they can end up with more than they started with, and it takes nothing away from the specials that come back when a
+  fleet goes down. Only their own phone says so. A miss or a radar counts as aiming at them too. It waits when Scorched Earth has to
+  go first, and it's kept until it's used. Computer captains get it too.
 - **Scorched Earth** (on or off in setup, with Classic too): down to the last square of your last ship, your very next
   shot has to be this one: it bombs 2 whole rows or columns, end to end, and you pick which. Your other weapons are locked until
   you've fired it, so nobody forgets it, and it only comes once per game. When the time to aim runs out, it goes off somewhere
@@ -43,7 +50,8 @@ least one phone; the computer can take the other side.
 - Host keys: **Enter** next step · **F** fire for whoever everyone is waiting for · **C** action camera on / off (the camera
   flies in for every shot) · **?** how to play. Test screens with computer captains:
   `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=scorched` (one of the last two has
-  its Scorched Earth), `&demo=last` (that one is sunk before it could fire it; with `&play=phone` it's you in both), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
+  its Scorched Earth), `&demo=last` (that one is sunk before it could fire it), `&demo=gang` (three captains have just fired at the
+  same fleet; with `&play=phone` it's you in all three), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
 - **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves
   3D off until it's restarted: `chrome://restart`). The same battle then goes on on a flat board, seen from above, and a
   note says how to get 3D back. To see that board in any browser, add `&flat=1`.

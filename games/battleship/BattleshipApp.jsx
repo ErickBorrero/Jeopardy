@@ -29,9 +29,10 @@ const SETTINGS_KEY = 'battleship-settings-v1';
 const CAMERA_KEY = 'battleship-camera';
 const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '🤖 Skipper Dot', '🤖 Ensign Pixel'];
 
-// Test shortcuts: /?game=battleship&demo=place | battle | ffa | scorched | last | over (computer captains only).
+// Test shortcuts: /?game=battleship&demo=place | battle | ffa | scorched | last | gang | over (computer captains only).
 // demo=scorched: two fleets are left, and one has its Scorched Earth. demo=last: that one is sunk before it could fire it.
-// With &play=phone, that one is you.
+// demo=gang: three captains have just fired at the same fleet, which gets a free special for it. With &play=phone, that one is
+// you in all three.
 // Add &sea=0, 1 or 2 (day, sunset, moonlight), &level=kids, &flat=1 (the board without 3D). A demo game is never saved.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
@@ -70,7 +71,16 @@ function scorchedDemo(sunk) {
   return sunk ? reduce(ready, { type: 'order', side: 1, to: 0, cell: last[0] }) : ready;
 }
 
+// Four fleets, early on, and three of them have just fired at the first one.
+function gangDemo() {
+  const names = [HERE ? { name: 'You' } : { name: BOTS[3], bot: true }, ...BOTS.slice(0, 3).map((name) => ({ name, bot: true }))];
+  const g = startGame({ sides: names, settings: rulesOf({ ...baseSettings, who: 'ffa', level: PARAMS.get('level') === 'kids' ? 'kids' : 'regular' }), sea: Number(PARAMS.get('sea') ?? 0) });
+  const ready = { ...g, sides: g.sides.map((s) => ({ ...s, ready: true })), phase: 'aim', round: 5 };
+  return g.sides.reduce((x, _, side) => reduce(x, { type: 'order', side, to: side ? 0 : 1, cell: side * 2 }), ready);
+}
+
 function loadSaved() {
+  if (DEMO === 'gang') return gangDemo();
   if (DEMO) return ['scorched', 'last'].includes(DEMO) ? scorchedDemo(DEMO === 'last') : demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));

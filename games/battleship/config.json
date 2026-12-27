@@ -11,6 +11,7 @@
 	},
 	"powers": { "radar": 2, "bomb": 1, "torpedo": 1 },
 	"refresh": 2,
+	"gangUp": 4,
 	"scorchedLines": 2,
 	"scorchedSeconds": 2.2,
 	"partingSeconds": 45,
