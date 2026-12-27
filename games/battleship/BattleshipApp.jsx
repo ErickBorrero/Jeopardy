@@ -696,7 +696,7 @@ function Setup({ onStart, onPhones }) {
         {choice('who', 'ffa', '🌊 Free-for-all', `Up to ${MAX_SIDES} fleets`)}
       </div>
       <div className="bs-choices" role="radiogroup" aria-label="Regular or kids">
-        {choice('level', 'regular', '⚓ Regular', 'Letters, numbers and 5 ships')}
+        {choice('level', 'regular', '⚓ Regular', salvo ? 'Letters, numbers and lots of ships' : 'Letters, numbers and 5 ships')}
         {choice('level', 'kids', '🐙 Kids', 'Small ocean, pictures, fewer ships')}
       </div>
       <div className="bs-choices" role="radiogroup" aria-label="Classic or specials">

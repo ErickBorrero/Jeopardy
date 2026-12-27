@@ -508,9 +508,11 @@ describe('Battleship teams, all at once: on the screens', () => {
     await until('setup', () => tv.box.querySelector('.bs-setup'));
     expect(firing(tv).value).toBe('all');
     await tv.see('everybody fires');
+    await tv.see('lots of ships');
     // Taking turns is still there, and then it's remembered.
     await tv.type('.bs-option:nth-child(2) select', 'one');
     expect(firing(tv).value).toBe('one');
+    await tv.see('5 ships');
     await closeAll();
     tv = await tvWith(null);
     await until('setup', () => tv.box.querySelector('.bs-setup'));
