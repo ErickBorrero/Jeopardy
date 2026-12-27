@@ -1,7 +1,7 @@
 // Pieces the TV, the phones and the host remote share.
 import { useEffect, useRef, useState } from 'react';
 import config from './config.json';
-import { POWERS, SHIPS, SPECIALS, cellName, isKids, lastChance, leadMs } from './game.js';
+import { POWERS, SHIPS, SPECIALS, cellName, isKids, lastChance, leadMs, same } from './game.js';
 import { HERE } from '../../shared/play.js';
 import { bringBack3D } from '../../shared/start3d.js';
 import { secs, useNow } from '../../shared/time.js';
@@ -25,8 +25,8 @@ export function ShipIcon({ type, sunk = false, title }) {
 }
 export const FleetIcons = ({ ships }) => (
   <span className="bs-fleet">
-    {ships.map((s) => (
-      <ShipIcon key={s.type} type={s.type} sunk={s.sunk} />
+    {ships.map((s, k) => (
+      <ShipIcon key={k} type={s.type} sunk={s.sunk} />
     ))}
   </span>
 );
@@ -71,6 +71,14 @@ export function Clock({ endsAt, clock, icon = '' }) {
 
 export const nameList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names[0]);
 
+// Who everybody is waiting for: the sides, or with whole teams at once the people in them who still have to fire.
+export const waitingNames = (view, me = null) => view.waiting.flatMap((i) => Object.keys(view.sides[i].left ?? {}).concat(Object.keys(view.sides[i].left ?? {}).length ? [] : [view.sides[i].name])).filter((n) => !same(n, me));
+// …on one line. A whole crowd is only counted.
+export const waitingLine = (view, me = null) => {
+  const names = waitingNames(view, me);
+  return names.length > 5 ? `${names.length} players` : names.join(', ');
+};
+
 // How it ended, in words. me: whose phone it's on (null: the TV and the host remote).
 export function outcome(view, me = null) {
   const names = view.winners.map((i) => view.sides[i].name);
@@ -106,8 +114,36 @@ export function describe(view, shot, me = null) {
   return { tone: 'miss', text: shot.kind === 'torpedo' ? `💦 ${start(poss(who))} torpedo found nothing` : `💦 ${who} missed${shot.kind === 'bomb' ? ' with the big bomb' : ''} at ${at}` };
 }
 
-// The news of a volley, one line at a time as each shot lands.
-export function News({ view, me = null, className = '' }) {
+// The news of one team's shots: who sank and hit what, a line each, and everybody who missed on one line.
+// me, by: whose phone it's on, and their name (null: the TV).
+export function teamNews(view, shots, me = null, by = null) {
+  const lines = [];
+  const names = {}; // { hit: { name: [squares] }, miss: … }
+  const who = (s) => (same(s.by, by) && s.from === me ? 'You' : (s.by ?? view.sides[s.from].name));
+  for (const s of shots) {
+    const hits = s.cells?.filter(([, h]) => h).length ?? 0;
+    if (s.kind === 'radar' || s.kind === 'scorched' || s.sunk.length) {
+      const d = describe({ ...view, teams: true }, { ...s, by: who(s) }, me);
+      lines.push({ ...d, tone: d.tone });
+      continue;
+    }
+    const at = cellName(view, s.cells.find(([, h]) => h)?.[0] ?? s.cell);
+    const kind = hits ? 'hit' : 'miss';
+    ((names[kind] ??= {})[who(s)] ??= []).push(hits > 1 ? `${at} ×${hits}` : at);
+  }
+  const { hit, miss } = names;
+  if (hit) {
+    const all = Object.entries(hit).map(([n, at]) => [n, at.join(' and ')]);
+    const mine = shots[0].to === me;
+    lines.push({ tone: 'hit', text: all.length === 1 ? `🔥 ${all[0][0]} hit ${mine ? 'you at ' : ''}${all[0][1]}` : `🔥 ${mine ? 'You were hit' : 'Hits'}: ${all.map((x) => x.join(' ')).join(', ')}` });
+  }
+  if (miss) lines.push({ tone: 'miss', text: `💦 ${nameList(Object.entries(miss).map(([n, at]) => (at.length > 1 ? `${n} (${at.length})` : n)))} missed` });
+  const order = ['sunk', 'hit', 'scan', 'miss'];
+  return lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
+}
+
+// The news of a volley, one line at a time as each shot lands. by: the player whose phone it is.
+export function News({ view, me = null, by = null, className = '' }) {
   const { volley } = view;
   const [shown, setShown] = useState(0);
   const id = view.phase === 'land' ? volley?.id : null;
@@ -120,6 +156,27 @@ export function News({ view, me = null, className = '' }) {
     return () => timers.forEach(clearTimeout);
   }, [id]);
   if (!id) return null;
+  if (volley.salvo) {
+    // Two teams, two columns on the TV: each ocean's news is right under it. A phone has them one below the other.
+    const landed = volley.shots.slice(0, shown);
+    return (
+      <div className={`bs-news salvo ${className}`} role="status">
+        {view.sides.map((side, i) => {
+          const shots = landed.filter((s) => s.to === i);
+          return (
+            <div key={i} style={{ '--me': side.color }}>
+              {shots.length > 0 && teamNews(view, shots, me, by).map((d) => (
+                <p key={d.text} className={d.tone}>
+                  {d.text}
+                </p>
+              ))}
+              {shown === volley.shots.length && volley.lost.includes(i) && <p className="lost">☠️ {i === me ? 'Your' : `${side.name}’s`} whole fleet is gone!</p>}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className={`bs-news ${className}`} role="status">
       {volley.shots.slice(0, shown).map((s, k) => {
@@ -146,17 +203,24 @@ export function howTo(view) {
   const { settings: s } = view;
   const kids = isKids(view);
   const all = s.turns === 'all';
+  const team = view.salvo > 0;
+  const counts = view.sides.map((x) => x.members.length);
+  const uneven = team && counts.every((k) => k > 0) && Math.min(...counts) < Math.max(...counts);
   return {
     title: 'How to play Battleship',
     tagline: 'Find their ships before they find yours!',
     steps: [
       { icon: '🫣', title: 'Hide your ships', text: `${HERE ? 'Drag' : 'On your phone, drag'} a ship to move it and tap it to turn it. Or press Shuffle.${HERE ? '' : ' Don’t let anyone see your phone!'}` },
-      { icon: '🎯', title: 'Take aim', text: `Tap a square ${s.who === 'ffa' ? 'in anyone’s ocean' : 'in the other ocean'}${kids ? ' (find it by its pictures)' : ''}, then press FIRE. ${all ? 'Everybody aims at the same time, and all the missiles fly together.' : 'You get one shot, then it’s the other side’s turn.'}` },
+      { icon: '🎯', title: 'Take aim', text: `Tap a square ${s.who === 'ffa' ? 'in anyone’s ocean' : 'in the other ocean'}${kids ? ' (find it by its pictures)' : ''}, then press FIRE. ${team ? 'Everybody on both teams aims at the same time, and all the missiles fly together.' : all ? 'Everybody aims at the same time, and all the missiles fly together.' : 'You get one shot, then it’s the other side’s turn.'}` },
       { icon: '🔥', title: 'Hit or miss?', text: 'Fire means you hit something: try the squares next to it. A white buoy means only water.' },
       { icon: '🚢', title: 'Sink them all', text: `A ship goes down when every one of its squares is hit. ${s.who === 'ffa' ? 'The last fleet afloat wins!' : 'Sink the whole fleet to win!'}` },
-      ...(s.who === 'teams' ? [{ icon: '👥', title: 'One fleet per team', text: 'Teammates take turns firing. Not your turn? Tap a square to show your teammate where you’d aim.' }] : []),
-      ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}: ${POWERS[k].text}`).join(' ')}${s.who === 'ffa' ? ` When a fleet goes down, everyone left gets up to ${config.refresh} used specials back.` : ''}` }] : []),
-      ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? Then your next shot has to be this one: it bombs ${config.scorchedLines} whole rows or columns, and you pick which. You only get it once. If you’re sunk first, you still fire it as a parting shot. If that sinks the last fleet too, it’s a draw!` }] : []),
+      ...(team
+        ? [{ icon: '👥', title: 'One big fleet per team', text: `You all hide it together, and everybody fires in every round. Two of you can’t fire at the same square.${uneven ? ` Both teams get ${view.salvo} shots a round, so on the smaller team somebody gets to fire twice.` : ''}` }]
+        : s.who === 'teams'
+          ? [{ icon: '👥', title: 'One fleet per team', text: 'Teammates take turns firing. Not your turn? Tap a square to show your teammate where you’d aim.' }]
+          : []),
+      ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}: ${POWERS[k].text}`).join(' ')}${s.who === 'ffa' ? ` When a fleet goes down, everyone left gets up to ${config.refresh} used specials back.` : s.who === 'teams' ? ` Your team shares ${SPECIALS.map((k) => `${config.teamPowers[k]} ${POWERS[k].icon}`).join(', ')}.` : ''}` }] : []),
+      ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? Then your next shot has to be this one: it bombs ${config.scorchedLines} whole rows or columns, and you pick which. You only get it once.${team ? ' One of your team gets to fire it, and the others fire as usual.' : ''} If you’re sunk first, you still fire it as a parting shot. If that sinks the last fleet too, it’s a draw!` }] : []),
     ],
     tips: [kids ? 'After a hit, the squares worth trying next glow gold.' : 'Ships can touch each other, so two hits side by side may be two ships.', ...(HERE ? [] : ['The TV never shows where a ship is hiding, so everyone can watch it.'])],
   };

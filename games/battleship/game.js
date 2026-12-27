@@ -5,6 +5,7 @@
 // A "volley" is everything in the air at once: one shot when sides take turns, or one from every
 // side when everyone fires together. A fleet that was sunk with its Scorched Earth still to come fires
 // that first, all by itself (g.parting), also when only one other fleet is left: nobody has won until then.
+// Two teams that fire all at once (g.salvo) get as many shots each as the bigger team has players, every round.
 import config from './config.json' with { type: 'json' };
 import { playerColors } from '../../shared/phones/pawns.js';
 
@@ -31,8 +32,8 @@ export const POWERS = {
 export const SPECIALS = Object.keys(config.powers);
 
 // Kids get pictures along the edges instead of letters and numbers.
-export const KID_COLS = ['🐙', '🐬', '🐢', '🦀', '🐠', '🐳', '🦈', '🐧', '🦞', '🐡'];
-export const KID_ROWS = ['⭐', '🌙', '☀️', '🌈', '⚓', '🌴', '🔥', '🍕', '🎈', '🍎'];
+export const KID_COLS = ['🐙', '🐬', '🐢', '🦀', '🐠', '🐳', '🦈', '🐧', '🦞', '🐡', '🐊', '🦆'];
+export const KID_ROWS = ['⭐', '🌙', '☀️', '🌈', '⚓', '🌴', '🔥', '🍕', '🎈', '🍎', '🎁', '🌻'];
 export const colName = (kids, x) => (kids ? KID_COLS[x] : 'ABCDEFGHIJKLMNOP'[x]);
 export const rowName = (kids, y) => (kids ? KID_ROWS[y] : String(y + 1));
 export const cellName = (g, c) => `${colName(isKids(g), c % g.n)}${isKids(g) ? ' ' : ''}${rowName(isKids(g), Math.floor(c / g.n))}`;
@@ -43,6 +44,11 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 // ---------------------------------------------------------------- the ocean
 
 export const shipCells = (s, n) => Array.from({ length: SHIPS[s.type].len }, (_, i) => (s.v ? (s.y + i) * n + s.x : s.y * n + s.x + i));
+// A name for every ship of a fleet. There can be two of a kind: the second destroyer is 'destroyer2'.
+export const shipNames = (ships) => ships.map((s, k) => {
+  const nth = ships.slice(0, k + 1).filter((o) => o.type === s.type).length;
+  return `${s.type}${nth > 1 ? nth : ''}`;
+});
 const inside = (s, n) => s.x >= 0 && s.y >= 0 && s.x + (s.v ? 1 : SHIPS[s.type].len) <= n && s.y + (s.v ? SHIPS[s.type].len : 1) <= n;
 
 // Is this a fair way to hide the fleet: every ship once, inside the ocean, none on top of another?
@@ -75,15 +81,29 @@ export function randomFleet(fleet, n) {
   }
 }
 
+// Two teams, and everybody fires in every round: how many shots each team gets. Both get the same number, so a team
+// with fewer people isn't outgunned: some of them fire twice (shares()). 0: not that kind of game.
+export const salvoFor = (settings, sides) => (settings.who === 'teams' && settings.turns === 'all' ? Math.max(1, ...sides.map((s) => s.members?.length ?? 0)) : 0);
+
+// The oceans to choose from: { name: how many squares wide }. Whole teams at once need more room (teamOceans: one for
+// every number of shots, and the last one for more than that).
+const levelOf = (list, settings) => list[settings.level] ?? list.regular;
+const teamOcean = (settings, sides) => {
+  const list = levelOf(config.teamOceans, settings);
+  return list[Math.min(salvoFor(settings, sides), list.length) - 1];
+};
+export const sizesFor = (settings) => (salvoFor(settings, []) ? Object.fromEntries(levelOf(config.teamOceans, settings).map(({ size }) => [`team${size}`, size])) : levelOf(config.sizes, settings));
+
 // How big is the ocean? With more people it grows, so nobody is found in the first few rounds.
 export function oceanFor(settings, sides) {
-  const sizes = config.sizes[settings.level] ?? config.sizes.regular;
+  const sizes = sizesFor(settings);
   if (sizes[settings.size]) return settings.size;
+  if (salvoFor(settings, sides)) return `team${teamOcean(settings, sides).size}`;
   const people = sides.reduce((n, s) => n + Math.max(1, s.members?.length ?? 1), 0);
   if (sides.length >= 5) return 'huge';
   return sides.length > 2 || people > 2 ? 'large' : 'duel';
 }
-export const fleetFor = (settings, ocean) => (settings.level === 'kids' ? (ocean === 'duel' ? config.fleets.kids : config.fleets.kidsLarge) : config.fleets.regular);
+export const fleetFor = (settings, ocean, sides = []) => (salvoFor(settings, sides) ? teamOcean(settings, sides).fleet : settings.level === 'kids' ? (ocean === 'duel' ? config.fleets.kids : config.fleets.kidsLarge) : config.fleets.regular);
 
 // What each order would touch: squares of the ocean, in the order they're reached.
 export function area(n, kind, cell, dir = 'col') {
@@ -126,14 +146,16 @@ export const lastChance = (g) => (g.parting?.length > 0 && alive(g).length === 1
 // sides: [{ name, members?: [names], piece?: the color they picked, bot?: true }]
 export function startGame({ sides, settings, series = {}, sea = 0 }) {
   const ocean = oceanFor(settings, sides);
-  const n = (config.sizes[settings.level] ?? config.sizes.regular)[ocean];
-  const fleet = fleetFor(settings, ocean);
+  const n = sizesFor(settings)[ocean];
+  const fleet = fleetFor(settings, ocean, sides);
+  const powers = settings.who === 'teams' ? config.teamPowers : config.powers;
   const colors = playerColors(sides, COLORS);
   return {
     v: 1,
     id: Math.random().toString(36).slice(2, 9),
     phase: 'howto',
     settings,
+    salvo: salvoFor(settings, sides),
     n,
     fleet,
     sea,
@@ -147,7 +169,7 @@ export function startGame({ sides, settings, series = {}, sea = 0 }) {
       ships: randomFleet(fleet, n),
       ready: Boolean(s.bot),
       shots: '.'.repeat(n * n),
-      powers: settings.powers ? { ...config.powers } : {},
+      powers: settings.powers ? { ...powers } : {},
       picks: 0, // specials this side may still take back after a fleet went down
       free: {}, // specials it got for being ganged up on: on top of its own, and used up first
       gift: null, // the one it just got, until it has had a shot to use it with
@@ -173,7 +195,58 @@ export const playAgain = (g) => startGame({ sides: g.sides, settings: g.settings
 
 // Who has to fire before this volley goes off?
 export const firing = (g) => (g.parting?.length ? g.parting : g.settings.turns === 'all' ? alive(g) : [g.turn]);
-export const waitingFor = (g) => (g.phase === 'aim' ? firing(g).filter((i) => !g.orders[i]) : g.phase === 'place' ? g.sides.map((_, i) => i).filter((i) => !g.sides[i].ready) : []);
+export const waitingFor = (g) => (g.phase === 'aim' ? firing(g).filter((i) => shotsLeft(g, i) > 0) : g.phase === 'place' ? g.sides.map((_, i) => i).filter((i) => !g.sides[i].ready) : []);
+
+// What a side has ordered so far this round: one shot, or a list when whole teams fire at once.
+export const ordersOf = (g, i) => [g.orders[i] ?? []].flat();
+// A sunk team's last shot is only one, whoever fires it.
+export const allAtOnce = (g) => g.salvo > 0 && !g.parting?.length;
+export const shotsLeft = (g, i) => (allAtOnce(g) ? g.salvo : 1) - ordersOf(g, i).length;
+// A special that a teammate is firing this round is gone for the others.
+export const powerLeft = (g, i, kind) => (g.sides[i].powers[kind] ?? 0) - ordersOf(g, i).filter((o) => o.kind === kind).length;
+// Squares of ocean `to` that these orders of one side are already going to hit. (A torpedo may stop anywhere on its way.)
+// shots: what that ocean looks like.
+export function covered(orders, to, shots, n) {
+  const cells = new Set(orders.filter((o) => o.to === to && !['radar', 'torpedo'].includes(o.kind)).flatMap((o) => area(n, o.kind, o.cell, o.dir)));
+  // Hardly any squares left: then two may fire at the same one.
+  return [...shots].some((x, c) => x === '.' && !cells.has(c)) ? cells : new Set();
+}
+// The very same radar scan or torpedo run as a teammate's.
+export const repeats = (orders, o, n) => ['radar', 'torpedo'].includes(o.kind) && orders.some((p) => p.kind === o.kind && p.to === o.to && area(n, p.kind, p.cell, p.dir).join() === area(n, o.kind, o.cell, o.dir).join());
+export const taken = (g, i, to) => covered(ordersOf(g, i), to, g.sides[to].shots, g.n);
+
+export const same = (a, b) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+const onHand = (side, online) => (online ? side.members.filter((m) => online.some((o) => same(o, m))) : side.members);
+
+// Whole teams at once: who still fires this round, and how often: { name: shots }. When a team has more shots than people, the
+// extra ones go around. Someone whose phone is gone (online: see shooterOf) leaves theirs to the others.
+export function shares(g, i, online = null) {
+  const here = onHand(g.sides[i], online);
+  if (g.phase !== 'aim' || !allAtOnce(g) || !here.length) return {};
+  const line = here.map((_, k) => here[(g.round + k) % here.length]);
+  const fired = line.map((m) => ordersOf(g, i).filter((o) => same(o.by, m)).length);
+  const left = line.map(() => 0);
+  for (let k = shotsLeft(g, i); k > 0; k--) {
+    const least = line.reduce((b, _, j) => (fired[j] + left[j] < fired[b] + left[b] ? j : b), 0);
+    left[least]++;
+  }
+  return Object.fromEntries(line.map((m, j) => [m, left[j]]).filter(([, k]) => k > 0));
+}
+// …and which one of them has to fire Scorched Earth. null: nobody, or it's on its way.
+const scorchedNow = (g, i) => mustScorch(g.sides[i]) && powerLeft(g, i, 'scorched') > 0;
+export const scorcherOf = (g, i, online = null) => (allAtOnce(g) && scorchedNow(g, i) ? Object.keys(shares(g, i, online))[0] ?? null : null);
+
+// May this player fire this now? The rest of the order is up to validOrder().
+export function mayFire(g, i, by, kind = 'shot', online = null) {
+  if (g.settings.who !== 'teams') return true;
+  if (!allAtOnce(g)) {
+    const shooter = shooterOf(g.sides[i], online);
+    return !shooter || same(shooter, by);
+  }
+  if (!Object.keys(shares(g, i, online)).some((m) => same(m, by))) return false;
+  const holder = scorcherOf(g, i, online);
+  return holder == null || same(holder, by) === (kind === 'scorched');
+}
 
 // On a team, everyone fires in turn. online: the names of the phones that are connected (someone
 // who has left is skipped). null: anyone on the side may fire.
@@ -192,22 +265,31 @@ export function shooterOf(side, online = null) {
 export function validOrder(g, from, o) {
   const me = g.sides[from];
   const target = g.sides[o?.to];
-  if (g.phase !== 'aim' || !me || !target || o.to === from || isOut(target) || !firing(g).includes(from) || g.orders[from]) return false;
+  if (g.phase !== 'aim' || !me || !target || o.to === from || isOut(target) || !firing(g).includes(from) || shotsLeft(g, from) <= 0) return false;
   if (!Number.isInteger(o.cell) || o.cell < 0 || o.cell >= g.n * g.n) return false;
-  if (o.kind !== 'shot' && !(me.powers[o.kind] > 0)) return false;
-  if ((isOut(me) || mustScorch(me)) && o.kind !== 'scorched') return false;
-  return o.kind === 'radar' || area(g.n, o.kind, o.cell, o.dir).some((c) => target.shots[c] === '.');
+  if (o.kind !== 'shot' && !(powerLeft(g, from, o.kind) > 0)) return false;
+  // With a whole team firing, there only has to be a shot left for Scorched Earth.
+  if (o.kind !== 'scorched' && (isOut(me) || (scorchedNow(g, from) && shotsLeft(g, from) === 1))) return false;
+  if (repeats(ordersOf(g, from), o, g.n)) return false;
+  if (o.kind === 'radar') return true;
+  const ours = taken(g, from, o.to);
+  return area(g.n, o.kind, o.cell, o.dir).some((c) => target.shots[c] === '.' && !ours.has(c));
 }
+
+// A team's shots land one after the other, the biggest last.
+const LAST = ['shot', 'bomb', 'torpedo', 'scorched'];
+const inOrder = (list) => [...list].sort((a, b) => LAST.indexOf(a.kind) - LAST.indexOf(b.kind));
 
 // Everything in the air, worked out: which squares each one touches and what's there.
 function resolve(g) {
   const shots = {};
   const board = (i) => (shots[i] ??= g.sides[i].shots);
-  return Object.entries(g.orders).map(([from, o]) => {
+  return Object.keys(g.orders).flatMap((from) => inOrder(ordersOf(g, from)).map((o) => [from, o])).map(([from, o]) => {
     const target = g.sides[o.to];
     const ships = new Set(target.ships.flatMap((s) => shipCells(s, g.n)));
     const out = { from: Number(from), to: o.to, kind: o.kind, cell: o.cell, dir: o.dir, by: o.by ?? null, cells: [], sunk: [] };
     const cells = area(g.n, o.kind, o.cell, o.dir);
+    const before = board(o.to);
     if (o.kind === 'radar') {
       const seen = cells.filter((c) => ships.has(c) && board(o.to)[c] === '.');
       return { ...out, scan: { count: seen.length, cells: seen } };
@@ -222,12 +304,14 @@ function resolve(g) {
       if (o.kind === 'torpedo' && hit) break;
     }
     out.sunk = target.ships.filter((s) => shipCells(s, g.n).every((c) => board(o.to)[c] === 'h') && shipCells(s, g.n).some((c) => out.cells.some(([k]) => k === c)) && !isSunk(target, s, g.n));
+    // Two teammates can't sink the same ship.
+    if (g.salvo) out.sunk = out.sunk.filter((s) => !shipCells(s, g.n).every((c) => before[c] === 'h'));
     return out;
   });
 }
 
 function launch(g) {
-  return { ...g, phase: 'fly', endsAt: null, volley: { id: `${g.round}-${Object.keys(g.orders).join('')}`, shots: resolve(g) } };
+  return { ...g, phase: 'fly', endsAt: null, volley: { id: `${g.round}-${Object.keys(g.orders).join('')}`, ...(allAtOnce(g) ? { salvo: true } : {}), shots: resolve(g) } };
 }
 
 // A hidden extra in a free-for-all with specials: when everybody else who's afloat aims at the same fleet in one round, that
@@ -352,8 +436,17 @@ export function reduce(g, a) {
     case 'order': {
       const o = { to: a.to, kind: a.kind ?? 'shot', cell: a.cell, dir: a.dir === 'row' ? 'row' : 'col', by: a.by ?? null };
       if (!validOrder(g, a.side, o)) return g;
-      const next = { ...g, orders: { ...g.orders, [a.side]: o } };
-      return firing(next).every((i) => next.orders[i]) ? launch(next) : next;
+      const next = { ...g, orders: { ...g.orders, [a.side]: g.salvo ? [...ordersOf(g, a.side), o] : o } };
+      return waitingFor(next).length ? next : launch(next);
+    }
+    case 'join': {
+      // Somebody who came to a team (or changed teams) in the middle of a battle fires for it from now on. Both teams still
+      // get as many shots.
+      const s = g.sides[a.side];
+      if (!g.salvo || g.phase === 'over' || !s || s.bot || !a.name?.trim() || s.members.some((m) => same(m, a.name))) return g;
+      const sides = g.sides.map((p, i) => ({ ...p, members: i === a.side ? [...p.members, a.name.trim()] : p.members.filter((m) => !same(m, a.name)) }));
+      const next = { ...g, sides, salvo: salvoFor(g.settings, sides) };
+      return next.phase === 'aim' && !waitingFor(next).length ? launch(next) : next;
     }
     case 'refill': {
       // One of the specials a side may take back.
@@ -365,11 +458,17 @@ export function reduce(g, a) {
     case 'auto': {
       // Fire a random shot for everyone who hasn't (time's up, or the host is done waiting): Scorched Earth for whoever has it.
       if (g.phase === 'place') return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => reduce(s, { type: 'ready', side, now }), g);
-      return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => {
+      // by: only for this one of a team, who has this many shots.
+      const auto = (s, side) => {
         const to = pick(alive(s).filter((i) => i !== side));
-        const cells = [...s.sides[to].shots].map((x, c) => (x === '.' ? c : -1)).filter((c) => c >= 0);
-        const kind = mustScorch(s.sides[side]) ? 'scorched' : 'shot';
-        return reduce(s, { type: 'order', side, to, kind, cell: pick(cells), dir: pick(['row', 'col']), now });
+        const ours = taken(s, side, to);
+        const cells = [...s.sides[to].shots].map((x, c) => (x === '.' && !ours.has(c) ? c : -1)).filter((c) => c >= 0);
+        const kind = scorchedNow(s, side) && (a.by == null || a.scorched || shotsLeft(s, side) === 1) ? 'scorched' : 'shot';
+        return reduce(s, { type: 'order', side, to, kind, cell: pick(cells), dir: pick(['row', 'col']), by: a.by, now });
+      };
+      return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => {
+        for (let k = Math.min(shotsLeft(s, side), a.shots ?? Infinity); k > 0; k--) s = auto(s, side);
+        return s;
       }, g);
     }
     case 'land':
@@ -400,10 +499,24 @@ const onlyRadar = (volley) => volley.shots.every((s) => s.kind === 'radar');
 export const flyMs = (volley) => (onlyRadar(volley) ? 0.7 : config.flySeconds) * 1000;
 // When each shot of a landed volley hits, in ms after the first: one after the other, and a
 // torpedo still has to run down its line.
-export const leadMs = (volley, k) => k * 420 + (volley.shots[k].kind === 'scorched' ? config.scorchedSeconds * 1000 : 0) + (volley.shots[k].kind === 'torpedo' ? 250 + (volley.shots[k].cells?.length ?? 0) * 110 : 0);
+const plainLeadMs = (volley, k) => k * 420 + (volley.shots[k].kind === 'scorched' ? config.scorchedSeconds * 1000 : 0) + (volley.shots[k].kind === 'torpedo' ? 250 + (volley.shots[k].cells?.length ?? 0) * 110 : 0);
+// When whole teams fire, one team's shots come in, and then the other's: easier to follow than all over the place.
+function salvoLeadMs({ shots }, k) {
+  let at = 0;
+  for (let j = 0; j <= k; j++) {
+    const s = shots[j];
+    if (j) at += s.from === shots[j - 1].from ? config.salvoGapMs : config.salvoTurnMs;
+    if (s.kind === 'scorched') at += config.scorchedSeconds * 1000;
+    if (s.kind === 'torpedo') at += 250 + (s.cells?.length ?? 0) * 110;
+  }
+  return at;
+}
+export const leadMs = (volley, k) => (volley.salvo ? salvoLeadMs : plainLeadMs)(volley, k);
 export function showMs(volley) {
   const t = config.showSeconds;
-  return Math.max(...volley.shots.map((s, k) => leadMs(volley, k) + 1000 * (s.kind === 'radar' ? t.radar : s.sunk.length ? t.sunk : s.cells.some(([, hit]) => hit) ? t.hit : t.miss)));
+  // Time to go and look at what sank, after the last one has landed.
+  const look = volley.salvo && volley.shots.some((s) => s.sunk.length) ? leadMs(volley, volley.shots.length - 1) + 3000 : 0;
+  return Math.max(look, ...volley.shots.map((s, k) => leadMs(volley, k) + 1000 * (s.kind === 'radar' ? t.radar : s.sunk.length ? t.sunk : s.cells.some(([, hit]) => hit) ? t.hit : t.miss)));
 }
 
 // ---------------------------------------------------------------- who may know what
@@ -416,6 +529,7 @@ export function publicView(g, online = null) {
     phase: g.phase,
     settings: g.settings,
     teams: g.settings.who === 'teams', // phones are members of a side, not a player each
+    salvo: g.salvo ?? 0, // whole teams at once: how many shots each team has in every round
     n: g.n,
     fleet: g.fleet,
     sea: g.sea,
@@ -429,7 +543,7 @@ export function publicView(g, online = null) {
     firing: g.phase === 'aim' ? firing(g) : [],
     parting: g.parting ?? [],
     waiting: waitingFor(g),
-    sides: g.sides.map((s) => ({
+    sides: g.sides.map((s, i) => ({
       name: s.name,
       members: s.members,
       bot: Boolean(s.bot),
@@ -443,12 +557,14 @@ export function publicView(g, online = null) {
       hits: s.hits,
       out: s.out,
       shooter: shooterOf(s, online),
+      ...(g.salvo ? { left: shares(g, i, online), scorcher: scorcherOf(g, i, online), locked: ordersOf(g, i).length } : {}),
       // Ships still hiding are only given by type; where they are shows once they're sunk (or it's over).
       ships: s.ships.map((x) => ({ type: x.type, sunk: isSunk(s, x, g.n), ...(over || isSunk(s, x, g.n) ? { x: x.x, y: x.y, v: x.v } : {}) })),
     })),
     // While it's in the air nobody gets to know how it ends, and a radar's result is never shown.
     volley: g.volley && {
       id: g.volley.id,
+      ...(g.volley.salvo ? { salvo: true } : {}),
       lost: g.phase === 'land' ? g.volley.lost : [],
       refresh: g.phase === 'land' && Boolean(g.volley.refresh),
       shots: g.volley.shots.map(({ from, to, kind, cell, dir, by, cells, sunk }) => ({ from, to, kind, cell, dir, by, ...(g.phase === 'land' ? { cells, sunk } : {}) })),
@@ -458,7 +574,7 @@ export function publicView(g, online = null) {
 
 export function secretFor(g, i) {
   const s = g.sides[i];
-  return s && { ships: s.ships, scans: s.scans, points: g.points[i] ?? {}, order: g.orders[i] ?? null, gift: s.gift ?? null };
+  return s && { ships: s.ships, scans: s.scans, points: g.points[i] ?? {}, ...(allAtOnce(g) ? { order: null, orders: ordersOf(g, i) } : { order: ordersOf(g, i)[0] ?? null }), gift: s.gift ?? null };
 }
 
 // Squares worth trying next to a hit that isn't a sunk ship yet (they glow for kids). side: from publicView().

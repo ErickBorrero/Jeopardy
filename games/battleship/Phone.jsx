@@ -2,9 +2,9 @@
 // board, when the phone won't do 3D).
 // The TV only sends a phone its own side's ships (game.secret).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, goodGuesses, isKids, lastChance, mustScorch, randomFleet, shipCells, validFleet } from './game.js';
+import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, covered, goodGuesses, isKids, lastChance, leadMs, mustScorch, randomFleet, repeats, same, shipCells, shipNames, validFleet } from './game.js';
 import useStage from './useStage.js';
-import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome } from './parts.jsx';
+import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome, waitingLine } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './battleship.css';
@@ -57,27 +57,33 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   const [target, setTarget] = useState(standing[0] ?? foes[0]);
   const [aim, setAim] = useState(null); // { cell }
   const [weapon, setWeapon] = useState('shot');
+  // Whole teams at once: how many shots this player still has in this round, and what the team is firing already.
+  const all = x.salvo > 0 && !x.parting.length;
+  const shots = all ? (Object.entries(side.left ?? {}).find(([m]) => same(m, name))?.[1] ?? 0) : 0;
+  const ours = (all && mine.orders) || [];
+  const left = (k) => (side.powers[k] ?? 0) - ours.filter((o) => o.kind === k).length;
   // Scorched Earth goes first: whoever has it can't fire anything else.
-  const must = mustScorch(side);
-  const kind = must ? 'scorched' : weapon;
+  const must = all ? same(side.scorcher, name) : mustScorch(side);
+  const kind = must ? 'scorched' : weapon !== 'shot' && left(weapon) < 1 ? 'shot' : weapon;
   const [dir, setDir] = useState('col');
-  const [fired, setFired] = useState(null); // the round we fired in, until the TV says so too
+  const shot = `${x.round}:${ours.filter((o) => same(o.by, name)).length}`; // which shot is next
+  const [fired, setFired] = useState(null); // the shot we fired, until the TV says so too
   // A free special for somebody who was ganged up on (gangUp in game.js). With Scorched Earth to fire first, it's for the shot after it.
   const gift = side.out == null && !must ? mine.gift : null;
   const inTeam = x.teams && side.members.length > 1;
-  const upNext = x.firing.includes(me) && x.waiting.includes(me) && fired !== x.round;
+  const upNext = x.firing.includes(me) && x.waiting.includes(me) && fired !== shot;
   const shooter = side.shooter;
-  const isShooter = !x.teams || !shooter || shooter.trim().toLowerCase() === (name || '').trim().toLowerCase();
+  const isShooter = all ? shots > 0 : !x.teams || !shooter || same(shooter, name);
   const myTurn = phase === 'aim' && upNext && isShooter && (side.out == null || x.parting.includes(me));
   const refilling = phase === 'aim' && side.out == null && side.picks > 0 && isShooter;
-  const pointing = phase === 'aim' && inTeam && !isShooter && upNext;
+  const pointing = phase === 'aim' && inTeam && !all && !isShooter && upNext;
   useEffect(() => {
     if (x.sides[target]?.out != null && standing.length) setTarget(standing[0]);
   }, [x.round]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAim(null);
     setWeapon('shot');
-  }, [x.round, phase === 'aim']); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shot, phase === 'aim']); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (myTurn) buzzPhone(gift ? [60, 50, 60, 50, 60, 50, 200] : [60, 50, 60]);
   }, [myTurn]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,8 +93,17 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   useEffect(() => setTab(null), [phase, x.round]);
   const volley = x.volley;
   const atMe = volley?.shots.find((s) => s.to === me && s.kind !== 'radar');
-  const byMe = volley?.shots.find((s) => s.from === me);
-  const watching = byMe && !(atMe && phase === 'land' && !byMe) ? byMe.to : atMe ? me : volley?.shots[0]?.to;
+  const byMe = volley?.shots.find((s) => s.from === me && (!volley.salvo || same(s.by, name)));
+  // Whole teams: one ocean gets it first, and then the other one. The phone looks where it's happening.
+  const turnOver = volley?.salvo ? volley.shots.findIndex((s) => s.to !== volley.shots[0].to) : -1;
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    setOver(false);
+    if (phase !== 'land' || turnOver < 0) return undefined;
+    const id = setTimeout(() => setOver(true), leadMs(volley, turnOver) - 650);
+    return () => clearTimeout(id);
+  }, [phase, volley?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const watching = volley?.salvo ? volley.shots[over && phase === 'land' && turnOver > 0 ? turnOver : 0].to : byMe && !(atMe && phase === 'land' && !byMe) ? byMe.to : atMe ? me : volley?.shots[0]?.to;
   const shown = tab ?? (phase === 'place' ? me : phase === 'over' ? (x.winners.find((i) => i !== me) ?? target) : volley && ['fly', 'land'].includes(phase) ? watching ?? me : lastChance(x) === me ? me : myTurn || pointing || (x.settings.turns === 'all' && side.out == null) ? target : side.out != null ? target : me);
   useEffect(() => {
     if (phase === 'land' && atMe?.cells?.some(([, h]) => h)) buzzPhone([120, 60, 220]);
@@ -109,10 +124,13 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   const drawn = useRef(null);
   const canAim = (myTurn || pointing) && shown === target && shown !== me;
   const foe = x.sides[target];
-  const open = (c) => (kind === 'radar' ? true : area(n, kind, c, dir).some((k) => foe.shots[k] === '.'));
-  const good = kids && canAim ? goodGuesses(foe, n) : [];
-  const points = Object.entries(mine.points ?? {}).filter(([who]) => who !== name);
-  const now = { x, me, ships, held, picked, placing, clash, shown, aim, kind, dir, canAim, target, good, points, mine, tilt: phase === 'place' || canAim || phase === 'over' ? 66 : 52 };
+  const busy = covered(ours, target, foe.shots, n); // a teammate's shot is going there
+  const twice = (c) => repeats(ours, { kind, to: target, cell: c, dir }, n);
+  const open = (c) => !twice(c) && (kind === 'radar' || area(n, kind, c, dir).some((k) => foe.shots[k] === '.' && !busy.has(k)));
+  const good = kids && canAim ? goodGuesses(foe, n).filter((c) => !busy.has(c)) : [];
+  // Where teammates are aiming. With whole teams at once only the ones who haven't fired yet.
+  const points = Object.entries(mine.points ?? {}).filter(([who]) => !same(who, name) && (!all || Object.keys(side.left ?? {}).some((m) => same(m, who))));
+  const now = { x, me, ships, held, picked, placing, clash, shown, aim, kind, dir, canAim, target, good, points, mine, ours, name, tilt: phase === 'place' || canAim || phase === 'over' ? 66 : 52 };
   const latest = useRef(now);
   latest.current = now;
 
@@ -122,13 +140,14 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       const c = latest.current;
       const prev = drawn.current;
       if (!prev || stage.id !== c.x.id || prev.x !== c.x || prev.ships !== c.ships || prev.held !== c.held) {
-        stage.lifted = c.held ? c.ships[c.held.i].type : null;
+        stage.lifted = c.held ? shipNames(c.ships)[c.held.i] : null;
         stage.sync(c.x, { me: c.me, own: c.placing ? c.ships : c.mine.ships });
       }
       if (prev !== c) {
         const spots = c.placing && c.picked != null ? shipCells(c.ships[c.picked], c.x.n) : [];
         stage.mark({
           aim: c.canAim && c.aim ? { to: c.target, cell: c.aim.cell, kind: c.kind, dir: c.dir, color: c.kind === 'radar' ? '#7dffa8' : '#ffe14d' } : c.mine.order ? { ...c.mine.order, color: '#ff6a4d' } : null,
+          locked: c.ours.map((o) => ({ ...o, color: same(o.by, c.name) ? '#ff6a4d' : '#7fd8ff' })),
           points: [...c.points.map(([, p]) => p), ...spots.map((cell) => ({ to: c.me, cell, color: c.clash ? '#ff4d3d' : '#7dffa8' }))],
           hints: c.good.length ? { to: c.target, cells: c.good } : null,
           scans: c.mine.scans,
@@ -209,7 +228,18 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
     setShips(list);
     tell('place', { ships: list });
   };
+  // The arrows under a big ocean: one square over, for when a finger is too wide.
+  const nudge = (dx, dy) => {
+    const c = aim?.cell ?? Math.floor(n / 2) * n + Math.floor(n / 2);
+    const inside = (v) => Math.max(0, Math.min(n - 1, v));
+    const cell = aim ? inside(Math.floor(c / n) + dy) * n + inside((c % n) + dx) : c;
+    setAim({ cell });
+    buzzPhone(8);
+    if (all && inTeam) tell('point', { to: target, cell });
+  };
   const up = () => {
+    // The rest of the team sees where this one is aiming.
+    if (canAim && all && inTeam && aim) tell('point', { to: target, cell: aim.cell });
     if (!held) return;
     setHeld(null);
     if (!held.moved) {
@@ -226,23 +256,23 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   const fire = () => {
     if (!myTurn || !aim || !open(aim.cell)) return;
     tell('order', { to: target, kind, cell: aim.cell, dir });
-    setFired(x.round);
+    setFired(shot);
     buzzPhone([30, 30, 90]);
   };
   // The TV didn't take it (somebody's ship had just gone down): let them try again.
   useEffect(() => {
-    if (fired == null || fired !== x.round || mine.order || phase !== 'aim') return undefined;
+    if (fired == null || fired !== shot || mine.order || phase !== 'aim') return undefined;
     const id = setTimeout(() => setFired(null), 2500);
     return () => clearTimeout(id);
-  }, [fired, x.round, mine.order, phase]);
+  }, [fired, shot, mine.order, phase]);
   const point = () => aim && tell('point', { to: target, cell: aim.cell });
 
   // ---- words
   const clock = useMemo(() => () => Date.now() - skew, [skew]);
-  const waitNames = x.waiting.filter((i) => i !== me).map((i) => x.sides[i].name).join(', ');
+  const waitNames = all ? waitingLine(x, name) : x.waiting.filter((i) => i !== me).map((i) => x.sides[i].name).join(', ');
   const won = phase === 'over' && x.winners.includes(me);
 
-  const powers = Object.entries(side.powers).filter(([, k]) => k > 0);
+  const powers = Object.keys(side.powers).map((k) => [k, left(k)]).filter(([k, count]) => count > 0 && (k !== 'scorched' || must || !all));
   const panel = () => {
     if (phase === 'over')
       return (
@@ -289,9 +319,9 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
     if (['fly', 'land'].includes(phase))
       return (
         <>
-          {phase === 'fly' && <div className="bs-say">{byMe ? { shot: 'Missile away!', bomb: 'Big bomb away!', torpedo: 'Torpedo running…', scorched: 'Scorched Earth! ☄️', radar: 'Scanning…' }[byMe.kind] : atMe ? '⚠️ Incoming!' : 'Shots fired!'}</div>}
-          <News view={x} me={me} className="on-phone" />
-          {phase === 'land' && byMe?.kind === 'radar' && <RadarResult scan={mine.scans[mine.scans.length - 1]} />}
+          {phase === 'fly' && <div className="bs-say">{byMe ? { shot: 'Missile away!', bomb: 'Big bomb away!', torpedo: 'Torpedo running…', scorched: 'Scorched Earth! ☄️', radar: 'Scanning…' }[byMe.kind] : volley.salvo ? 'Everybody’s shots are away!' : atMe ? '⚠️ Incoming!' : 'Shots fired!'}</div>}
+          <News view={x} me={me} by={x.teams ? name : null} className="on-phone" />
+          {phase === 'land' && byMe?.kind === 'radar' && <RadarResult team={inTeam} scan={volley.salvo ? mine.scans.findLast((s) => s.to === byMe.to && s.cell === byMe.cell) : mine.scans[mine.scans.length - 1]} />}
         </>
       );
     if (refilling)
@@ -333,6 +363,8 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       return (
         <>
           {parting && <div className="bs-say">☄️ {pointing ? `${shooter} has one last shot!` : 'One last shot!'}</div>}
+          {all && !must && side.scorcher && <div className="bs-say">☄️ {side.scorcher} has Scorched Earth!</div>}
+          {all && shots > 1 && !must && <div className="bs-say">You’ve got {shots} shots</div>}
           {must && !parting && <div className="bs-say">☄️ {pointing ? `${shooter} has` : 'You’ve got'} Scorched Earth!</div>}
           {gift && <div className="bs-say">🎁 Free {POWERS[gift].name.toLowerCase()}!</div>}
           {myTurn && side.out == null && powers.length > 0 && (
@@ -351,9 +383,19 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
           )}
           <p className="bs-note">
             {gift && kind === 'shot' && !aim && 'They ganged up on you! '}
-            {pointing ? `${shooter} is aiming. Tap a square to show them where!` : must && !parting ? `It has to be your next shot. ${POWERS.scorched.text} You pick where.` : kind !== 'shot' ? `${POWERS[kind].text}${parting && atStake(x) ? ` ${atStake(x)}` : ''}` : aim ? (ok ? '' : 'Somebody already fired there.') : `Your turn! Tap a square in ${foe.name}’s ocean.`}
-            {!pointing && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
+            {pointing ? `${shooter} is aiming. Tap a square to show them where!` : aim && twice(aim.cell) ? 'A teammate is doing that already.' : must && !parting ? `It has to be your next shot. ${POWERS.scorched.text} You pick where.` : kind !== 'shot' ? `${POWERS[kind].text}${parting && atStake(x) ? ` ${atStake(x)}` : ''}` : aim ? (ok ? '' : busy.has(aim.cell) ? 'A teammate is firing there already.' : 'Somebody already fired there.') : `${all ? 'Take aim!' : 'Your turn!'} Tap a square in ${foe.name}’s ocean.`}
+            {!pointing && !all && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
           </p>
+          {all && ours.length > 0 && <p className="bs-note bs-ours">🎯 {ours.map((o) => `${same(o.by, name) ? 'You' : (o.by ?? 'Somebody')} ${o.kind === 'shot' ? '' : `${POWERS[o.kind].icon} `}${cellName(x, o.cell)}`).join(' · ')}</p>}
+          {n > 13 && (
+            <div className="bs-arrows" role="group" aria-label="Move the aim one square">
+              {[['◀', 'left', -1, 0], ['▲', 'up', 0, -1], ['▼', 'down', 0, 1], ['▶', 'right', 1, 0]].map(([icon, where, dx, dy]) => (
+                <button key={where} className="btn" aria-label={`One square ${where}`} onClick={() => nudge(dx, dy)}>
+                  {icon}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="bs-row">
             {myTurn && ['torpedo', 'scorched'].includes(kind) && (
               <button className="btn" onClick={() => setDir(dir === 'col' ? 'row' : 'col')}>
@@ -374,6 +416,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
         </>
       );
     }
+    const locked = mine.order || fired === shot || (all && !shots);
     if (x.parting.length && !parting)
       return (
         <>
@@ -383,8 +426,8 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       );
     return (
       <>
-        <div className="bs-say">{mine.order || fired === x.round ? 'Locked on! 🎯' : x.settings.turns === 'all' ? 'Take aim' : `${x.teams ? x.sides[x.turn].shooter ?? x.sides[x.turn].name : x.sides[x.turn].name} is taking aim…`}</div>
-        <p className="bs-note">{mine.order || fired === x.round ? (waitNames ? `Waiting for ${waitNames}` : '') : shown === me ? 'Hold your breath.' : ''}</p>
+        <div className="bs-say">{locked ? 'Locked on! 🎯' : x.settings.turns === 'all' ? 'Take aim' : `${x.teams ? x.sides[x.turn].shooter ?? x.sides[x.turn].name : x.sides[x.turn].name} is taking aim…`}</div>
+        <p className="bs-note">{locked ? (waitNames ? `Waiting for ${waitNames}` : '') : shown === me ? 'Hold your breath.' : ''}</p>
       </>
     );
   };
@@ -442,12 +485,12 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   );
 }
 
-function RadarResult({ scan }) {
+function RadarResult({ scan, team }) {
   if (!scan) return null;
   return (
     <p className="bs-radar">
       {scan.cells ? (scan.count ? 'Ships are hiding in the pink squares!' : 'Nothing here but fish.') : scan.count ? `${scan.count} ship square${scan.count === 1 ? '' : 's'} in there!` : 'Nothing but water in there.'}
-      {!HERE && <small>Only you can see this</small>}
+      {!HERE && <small>Only {team ? 'your team' : 'you'} can see this</small>}
     </p>
   );
 }

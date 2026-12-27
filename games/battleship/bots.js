@@ -1,6 +1,6 @@
 // The computer captains. They only use what a player in their seat would know: publicView() and
 // their own radar.
-import { alive, area, goodGuesses, mustScorch, publicView, shipCells, SHIPS } from './game.js';
+import { alive, area, goodGuesses, ordersOf, powerLeft, publicView, shipCells, SHIPS, taken } from './game.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -41,10 +41,12 @@ export function botOrder(g, me, skill = 'normal') {
   const wounded = foes.filter((i) => goodGuesses(view.sides[i], n).length);
   const to = wounded.length && Math.random() < { easy: 0.4, normal: 0.7, hard: 0.9 }[skill] ? pick(wounded) : pick(foes);
   const side = view.sides[to];
-  const open = [...side.shots].map((x, c) => (x === '.' ? c : -1)).filter((c) => c >= 0);
-  const near = goodGuesses(side, n);
+  // Not where another shot of this team is already going.
+  const ours = taken(g, me, to);
+  const open = [...side.shots].map((x, c) => (x === '.' && !ours.has(c) ? c : -1)).filter((c) => c >= 0);
+  const near = goodGuesses(side, n).filter((c) => !ours.has(c));
   // Scorched Earth has to be the next shot.
-  if (mustScorch(mine)) {
+  if (powerLeft(g, me, 'scorched') > 0) {
     const lines = foes.flatMap((i) => {
       const p = skill === 'easy' ? null : chances(view.sides[i], n, mine.scans.filter((s) => s.to === i));
       return Array.from({ length: n }, (_, k) => [{ cell: k, dir: 'col' }, { cell: k * n, dir: 'row' }]).flat().map((l) => {
@@ -60,12 +62,12 @@ export function botOrder(g, me, skill = 'normal') {
   const p = chances(side, n, mine.scans.filter((s) => s.to === to));
   const sum = (cells) => cells.reduce((t, c) => t + p[c], 0);
   const best = (list, score) => list.reduce((b, c) => (score(c) > score(b) ? c : b), list[0]);
-  const has = (k) => mine.powers[k] > 0;
+  const has = (k) => powerLeft(g, me, k) > 0 && (k === 'bomb' || !ordersOf(g, me).some((o) => o.kind === k));
   if (mine.gift || (g.round > 2 && Math.random() < 0.3)) {
     if (has('bomb') && near.length) return { to, kind: 'bomb', cell: best(open, (c) => sum(area(n, 'bomb', c))) };
     if (has('radar') && !near.length) return { to, kind: 'radar', cell: best(open, (c) => sum(area(n, 'radar', c)) * (0.8 + Math.random() * 0.4)) };
     if (has('torpedo') && !near.length) {
-      const lines = Array.from({ length: n }, (_, i) => [{ cell: i, dir: 'col' }, { cell: i * n, dir: 'row' }]).flat().filter((l) => area(n, 'torpedo', l.cell, l.dir).some((c) => side.shots[c] === '.'));
+      const lines = Array.from({ length: n }, (_, i) => [{ cell: i, dir: 'col' }, { cell: i * n, dir: 'row' }]).flat().filter((l) => area(n, 'torpedo', l.cell, l.dir).some((c) => side.shots[c] === '.' && !ours.has(c)));
       if (lines.length) return { to, kind: 'torpedo', ...best(lines, (l) => sum(area(n, 'torpedo', l.cell, l.dir))) };
     }
   }

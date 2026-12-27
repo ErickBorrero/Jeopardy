@@ -117,3 +117,16 @@
 .bs-news.many { bottom: 0.7rem; width: 98vw; max-width: 98vw; flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .bs-news.many p { font-size: clamp(0.95rem, 1.5vw, 1.5rem); padding: 0.25rem 0.9rem; }
 .bs-news.many .sunk { font-size: clamp(1.2rem, 2.1vw, 2.1rem); }
+/* Whole teams at once: each ocean's news right under it on the TV, one below the other on a phone. */
+.bs-news.salvo { bottom: 0.7rem; width: 98vw; max-width: 98vw; display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 0 1rem; }
+.bs-news.salvo > div { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.bs-news.salvo p { font-size: clamp(0.95rem, 1.5vw, 1.5rem); padding: 0.25rem 0.9rem; }
+.bs-news.salvo .sunk { font-size: clamp(1.2rem, 2.1vw, 2.1rem); }
+.bs-news.salvo.on-phone { grid-template-columns: 1fr; gap: 0.3rem; }
+.bs-news.salvo.on-phone p { font-size: 1.05rem; padding: 0.3rem 0.7rem; border-left: 5px solid var(--me); }
+.bs-pips { display: inline-flex; gap: 0.35em; font-size: 0.8em; }
+.bs-pips i { width: 0.8em; height: 0.8em; border-radius: 50%; border: 2px solid var(--me); opacity: 0.6; }
+.bs-pips i.on { background: var(--me); opacity: 1; }
+.bs-ours { font-size: 0.95rem; opacity: 0.9; min-height: 0; }
+.bs-arrows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.bs-arrows .btn { padding: 0.55rem 0; font-size: 1.05rem; line-height: 1; touch-action: manipulation; }

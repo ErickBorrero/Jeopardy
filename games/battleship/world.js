@@ -4,7 +4,7 @@
 // and flat.js paints it.
 import * as THREE from 'three';
 import config from './config.json';
-import { SHIPS, area, isKids, colName, leadMs, rowName, scorchedAt, shipCells } from './game.js';
+import { SHIPS, area, isKids, colName, leadMs, rowName, scorchedAt, shipCells, shipNames } from './game.js';
 import { SEAS, makeSky, makeWater, swell } from './sea.js';
 import { C, makeMissile, makePlatform, makeShip } from './ships.js';
 import { Puffs } from './fx.js';
@@ -232,8 +232,8 @@ export class Stage {
     this.hitDots = new Tiles(dot(), max, { y: 0.18, blending: THREE.AdditiveBlending, order: 4 });
     this.glows = new Tiles(dot(), 60, { y: 0.15, blending: THREE.AdditiveBlending, order: 3 });
     this.scanTiles = new Tiles(brackets(), 90, { y: 0.15, order: 3 });
-    this.pointTiles = new Tiles(brackets(), 12, { y: 0.19, order: 4 });
-    this.aimTiles = new Tiles(brackets(), 80, { y: 0.22, order: 5 });
+    this.pointTiles = new Tiles(brackets(), 40, { y: 0.19, order: 4 });
+    this.aimTiles = new Tiles(brackets(), 160, { y: 0.22, order: 5 });
     this.scanTiles.mesh.material.opacity = 0.42;
     this.scanNumbers = new THREE.Group();
     scene.add(this.buoys, this.missDots.mesh, this.hitDots.mesh, this.glows.mesh, this.scanTiles.mesh, this.pointTiles.mesh, this.aimTiles.mesh, this.scanNumbers);
@@ -251,7 +251,7 @@ export class Stage {
       return m;
     });
 
-    this.ships = {}; // 'side-type' → { mesh, side, ship, sunk, sink }
+    this.ships = {}; // 'side-name' (shipNames) → { mesh, side, ship, sunk, sink }
     this.fires = [];
     this.flying = [];
     this.later = []; // [{ at, run }]: what still has to happen, by this.time
@@ -330,20 +330,21 @@ export class Stage {
   refresh() {
     const { view, me, own } = this.last;
     const want = {};
-    view.sides.forEach((s, i) =>
+    view.sides.forEach((s, i) => {
+      const names = shipNames(s.ships);
       s.ships.forEach((x, k) => {
         const ship = i === me && own?.[k] ? { ...own[k], sunk: x.sunk } : x;
-        if (ship.x == null || this.hidden.has(`${i}:${x.type}`)) return;
-        want[`${i}-${x.type}`] = { side: i, ship };
-      })
-    );
-    if (me != null && own) own.forEach((x) => (want[`${me}-${x.type}`] ??= { side: me, ship: { ...x, sunk: false } }));
+        if (ship.x == null || this.hidden.has(`${i}:${names[k]}`)) return;
+        want[`${i}-${names[k]}`] = { side: i, name: names[k], ship };
+      });
+    });
+    if (me != null && own) shipNames(own).forEach((name, k) => (want[`${me}-${name}`] ??= { side: me, name, ship: { ...own[k], sunk: false } }));
     for (const key of Object.keys(this.ships))
       if (!want[key]) {
         this.scene.remove(this.ships[key].mesh);
         delete this.ships[key];
       }
-    for (const [key, { side, ship }] of Object.entries(want)) {
+    for (const [key, { side, name, ship }] of Object.entries(want)) {
       let e = this.ships[key];
       const fresh = !e;
       const spot = this.shipSpot(side, ship);
@@ -354,7 +355,7 @@ export class Stage {
       if (ship.sunk && !e.sunk && !fresh && !this.justSunk?.has(key) && e.sink === 0) e.sink = 0.001;
       Object.assign(e, { ship, sunk: ship.sunk, to: spot });
       if (this.justSunk?.delete(key)) e.sink = 0.001;
-      e.lifted = this.lifted === ship.type && side === me;
+      e.lifted = this.lifted === name && side === me;
     }
 
     // Buoys and hits
@@ -417,10 +418,12 @@ export class Stage {
       };
       if (s.kind === 'scorched') {
         // A whole swarm: every other square of the lines, each landing when the run gets there.
+        const wait = view.volley.salvo ? leadMs(view.volley, k) / 1000 - config.scorchedSeconds : 0;
         area(this.n, s.kind, s.cell, s.dir).forEach((c, i) => {
-          if ((i + Math.floor(i / config.scorchedLines)) % 2 === 0) fly(c, true, (-scorchedAt(this.n, i) * config.scorchedSeconds) / seconds, { swarm: true });
+          const at = scorchedAt(this.n, i) * config.scorchedSeconds;
+          if ((i + Math.floor(i / config.scorchedLines)) % 2 === 0) fly(c, true, -(wait + at) / seconds, { swarm: true, early: config.scorchedSeconds - at });
         });
-      } else fly(s.cell, s.kind === 'bomb', -k * 0.12);
+      } else fly(s.cell, s.kind === 'bomb', view.volley.salvo ? -leadMs(view.volley, k) / 1000 / seconds : -k * 0.12);
       for (let i = 0; i < 16; i++) this.puffs.add(from.x, 1, from.z, rand(-2, 2), rand(0.3, 1.6), rand(-2, 2), { life: rand(1, 2), size: 0.8, grow: 2.2, color: [0.8, 0.8, 0.82], alpha: 0.5, drag: 1.6 });
     });
   }
@@ -437,7 +440,17 @@ export class Stage {
       const lead = leadMs(volley, k) / 1000;
       const cells = s.cells.map(([c]) => c);
       cells.forEach((c) => this.hidden.add(`${s.to}:${c}`));
-      if (s.to !== me) s.sunk.forEach((x) => this.hidden.add(`${s.to}:${x.type}`));
+      const fleet = view.sides[s.to].ships;
+      const names = shipNames(fleet);
+      const nameOf = (x) => names[fleet.findIndex((f) => f.type === x.type && f.x === x.x && f.y === x.y)] ?? x.type;
+      if (s.to !== me) s.sunk.forEach((x) => this.hidden.add(`${s.to}:${nameOf(x)}`));
+      // A team's missiles wait their turn: each one gets there right when it's supposed to land.
+      if (volley.salvo)
+        this.flying.filter((f) => f.k === k && f.mesh).forEach((f) => {
+          const left = Math.max(0.05, lead - (f.early ?? 0));
+          if (f.t > 0) f.seconds = left / Math.max(1 - f.t, 0.02);
+          else f.t = 1 - left / f.seconds;
+        });
       const boom = ([c, hit], quiet = false) => {
         this.hidden.delete(`${s.to}:${c}`);
         const p = this.spot(s.to, c);
@@ -446,8 +459,8 @@ export class Stage {
       };
       const done = () => {
         s.sunk.forEach((x) => {
-          this.hidden.delete(`${s.to}:${x.type}`);
-          this.justSunk.add(`${s.to}-${x.type}`);
+          this.hidden.delete(`${s.to}:${nameOf(x)}`);
+          this.justSunk.add(`${s.to}-${nameOf(x)}`);
           const cs = shipCells(x, this.n);
           // It goes up from one end to the other.
           cs.forEach((c, i) => this.after(0.35 + i * 0.16, () => { const p = this.spot(s.to, c); this.explode(p.x, p.z, 1.15); }));
@@ -550,11 +563,11 @@ export class Stage {
 
   // ---------------------------------------------------------------- aiming (phones)
 
-  // aim: { to, cell, kind, dir, color }, points: [{ to, cell }], hints: { to, cells }, scans: [{ to, cell, count, cells }]
-  mark({ aim = null, points = [], hints = null, scans = [] } = {}) {
+  // aim: { to, cell, kind, dir, color }, locked: [the same] (what's been ordered already), points: [{ to, cell }], hints: { to, cells }, scans: [{ to, cell, count, cells }]
+  mark({ aim = null, locked = [], points = [], hints = null, scans = [] } = {}) {
     if (!this.scene) return;
     const tile = (to, c, color, size) => ({ ...this.spot(to, c), color, size });
-    this.aimTiles.set(aim ? area(this.n, aim.kind ?? 'shot', aim.cell, aim.dir).map((c) => tile(aim.to, c, aim.color ?? '#ffe14d', C * 1.02)) : []);
+    this.aimTiles.set([...locked, aim].flatMap((a) => (a ? area(this.n, a.kind ?? 'shot', a.cell, a.dir).map((c) => tile(a.to, c, a.color ?? '#ffe14d', C * 1.02)) : [])));
     this.pointTiles.set(points.map((p) => tile(p.to, p.cell, '#7fd8ff', C * 0.8)));
     this.glows.set(hints ? hints.cells.map((c) => tile(hints.to, c, '#ffc23d', C * 1.15)) : []);
     this.scanTiles.set(scans.flatMap((s) => area(this.n, 'radar', s.cell).map((c) => tile(s.to, c, s.cells?.includes(c) ? '#ff5fd0' : '#4dff88', C * 0.96))));

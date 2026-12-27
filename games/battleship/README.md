@@ -13,14 +13,38 @@ Every player's ships are on their own phone and nowhere else. The TV shows every
 the misses and the wrecks, but never where a ship is still hiding, so everyone can watch it. Needs at
 least one phone; the computer can take the other side.
 
-- **One on one**: two players. **Two teams**: one fleet per team; teammates take turns firing, and the others
-  can tap a square to show the shooter where they'd aim. If the shooter's phone is gone, the next teammate
-  fires. **Free-for-all**: up to 6 fleets, computer captains included, last one afloat wins.
-- **Ocean size**: 10 × 10 for two people. It grows by itself with more: 12 × 12 for teams or 3–4 fleets, 13 × 13
-  for 5–6. You can also pick it in setup.
-- **Firing**: take turns, or everybody at once (the default in a free-for-all, so nobody waits long).
+- **One on one**: two players. **Two teams**: one big fleet per team, and everybody on both teams fires in every
+  round (see below). **Free-for-all**: up to 6 fleets, computer captains included, last one afloat wins.
+- **Teams, all at once**: everybody aims at the same time, and the shots fly together once the last one is locked in.
+  - Both teams always get the same number of shots a round: as many as the bigger team has players. On a smaller team
+    somebody fires twice, and it's somebody else every round. (With one shot each, three against two would win about 8
+    battles in 10.) A team without anybody is played by the computer, with as many shots.
+  - The oceans have more room and more ships, by how many shots a team gets (`teamOceans` in `config.json`):
+
+    | Shots a round | Regular | Kids |
+    | --- | --- | --- |
+    | 1 | 10 × 10, 5 ships | 6 × 6, 3 ships |
+    | 2 | 14 × 14, 7 ships | 9 × 9, 5 ships |
+    | 3 | 15 × 15, 8 ships | 11 × 11, 6 ships |
+    | 4 | 16 × 16, 9 ships | 12 × 12, 8 ships |
+    | 5 and more | 16 × 16, 10 ships | 12 × 12, 8 ships |
+
+  - On the phones, teammates see where the others are aiming (blue), and two of them can't fire at the same square. Under
+    a big ocean there are arrows that move the aim by one square.
+  - The team shares its specials: 3 radars, 2 big bombs and 2 torpedoes (`teamPowers`), one more of each than anybody else
+    gets. Whoever fires one first has it.
+  - Scorched Earth goes to one of the team, who has to fire it in that round. The others fire as usual. A sunk team's last
+    shot is one shot, by one of them.
+  - If somebody's phone is gone, a teammate gets their shot. Somebody who joins a team in the middle of a battle fires too.
+  - On the TV, one team's shots land and then the other's, with the news of each ocean right under it.
+- **Teams that take turns** (Firing in setup): one shot per team, on the smaller ocean with 5 ships. Teammates take turns
+  firing, and the others can tap a square to show the shooter where they'd aim. If the shooter's phone is gone, the next
+  teammate fires.
+- **Ocean size**: 10 × 10 for two people. It grows by itself with more: 12 × 12 for 3–4 fleets or teams that take turns,
+  13 × 13 for 5–6, and the table above for teams that fire all at once. You can also pick it in setup.
+- **Firing**: take turns, or everybody at once (the default in teams and in a free-for-all, so nobody waits long).
   When the last fleets go down together, it's a draw, and it counts as a win for each of them.
-- **Classic**: one shot per turn. **Specials**: each side also gets 2 radars (how many ship squares are in a 3 by 3
+- **Classic**: only plain shots. **Specials**: each side also gets 2 radars (how many ship squares are in a 3 by 3
   area; only that phone gets to know), 1 big bomb (a square and the four around it) and 1 torpedo (runs
   down a row or column until it hits). A special takes the place of that turn's shot.
 - **Specials come back**: in a free-for-all, when a fleet goes down, everyone still afloat picks 2 used specials to
@@ -41,15 +65,16 @@ least one phone; the computer can take the other side.
   you've fired, and if you sink that last fleet too, it's a draw. That last shot always has a clock, so the game can't get
   stuck on a phone that's been put away: 45 seconds (`partingSeconds` in `config.json`), or the time to aim from setup. Then it
   goes off by itself, somewhere at random. Solo on a phone it waits for you. `scorchedLines` sets how many rows or columns.
-- **Kids**: 6 × 6 with 3 ships (8 × 8 with 4 ships for more people), pictures along the edges instead of letters
+- **Kids**: 6 × 6 with 3 ships (8 × 8 with 4 ships for more people, and see the table for teams), pictures along the edges instead of letters
   and numbers, squares next to a hit glow, and the radar shows exactly where.
 - **Hiding ships**: drag to move, tap to turn, or 🔀 Shuffle. Ships can touch.
-- **Host remote** (📱 Phones → Host remote): start, play again, and **Fire for them** when someone takes too long. It
-  never shows a ship, so the host can play too.
+- **Host remote** (📱 Phones → Host remote): start, play again, and **Fire for them** when someone takes too long. When whole
+  teams fire at once, there's a button for every player who still has to. It never shows a ship, so the host can play too.
 - Three seas: clear day, sunset and moonlight, a new one each game or the one you pick.
 - Host keys: **Enter** next step · **F** fire for whoever everyone is waiting for · **C** action camera on / off (the camera
   flies in for every shot) · **?** how to play. Test screens with computer captains:
-  `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=scorched` (one of the last two has
+  `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=teams` (three against three, all at once;
+  with `&play=phone` you're one of them), `&demo=scorched` (one of the last two has
   its Scorched Earth), `&demo=last` (that one is sunk before it could fire it), `&demo=gang` (three captains have just fired at the
   same fleet; with `&play=phone` it's you in all three), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
 - **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves

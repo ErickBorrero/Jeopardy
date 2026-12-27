@@ -9,7 +9,23 @@
 		"kids": ["destroyer", "submarine", "patrol"],
 		"kidsLarge": ["battleship", "destroyer", "submarine", "patrol"]
 	},
+	"teamOceans": {
+		"regular": [
+			{ "size": 10, "fleet": ["carrier", "battleship", "destroyer", "submarine", "patrol"] },
+			{ "size": 14, "fleet": ["carrier", "battleship", "destroyer", "destroyer", "submarine", "patrol", "patrol"] },
+			{ "size": 15, "fleet": ["carrier", "battleship", "battleship", "destroyer", "destroyer", "submarine", "patrol", "patrol"] },
+			{ "size": 16, "fleet": ["carrier", "battleship", "battleship", "destroyer", "destroyer", "submarine", "submarine", "patrol", "patrol"] },
+			{ "size": 16, "fleet": ["carrier", "battleship", "battleship", "destroyer", "destroyer", "submarine", "submarine", "patrol", "patrol", "patrol"] }
+		],
+		"kids": [
+			{ "size": 6, "fleet": ["destroyer", "submarine", "patrol"] },
+			{ "size": 9, "fleet": ["battleship", "destroyer", "submarine", "patrol", "patrol"] },
+			{ "size": 11, "fleet": ["battleship", "destroyer", "destroyer", "submarine", "patrol", "patrol"] },
+			{ "size": 12, "fleet": ["battleship", "destroyer", "destroyer", "submarine", "submarine", "patrol", "patrol", "patrol"] }
+		]
+	},
 	"powers": { "radar": 2, "bomb": 1, "torpedo": 1 },
+	"teamPowers": { "radar": 3, "bomb": 2, "torpedo": 2 },
 	"refresh": 2,
 	"gangUp": 4,
 	"scorchedLines": 2,
@@ -17,6 +33,8 @@
 	"partingSeconds": 45,
 	"timeOptions": [0, 20, 30, 45, 60],
 	"flySeconds": 2.1,
+	"salvoGapMs": 300,
+	"salvoTurnMs": 1200,
 	"showSeconds": { "miss": 1.7, "hit": 2.3, "sunk": 4.6, "radar": 2.4 },
 	"musicVolume": { "intro": 0.4, "placeMusic": 0.4, "battle": 0.3 },
 	"sounds": {
