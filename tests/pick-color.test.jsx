@@ -34,10 +34,17 @@ async function openTv(game) {
 
 const pieceOn = (p) => p.box.querySelector('.join-ppiece')?.getAttribute('src').match(/join\/(\w+)-front/)[1];
 const arrow = (p, side) => p.box.querySelector(`.join-arrow.${side}`);
-const step = async (p, side) => {
+// Everything here waits for what should happen and not for a time: the computer that builds the site is slower than most.
+async function step(p, side) {
+  const was = pieceOn(p);
   arrow(p, side).click();
-  await t.wait(30);
-};
+  await t.until('another color', () => pieceOn(p) !== was);
+}
+async function join(name, how) {
+  const p = await t.phone(name, how);
+  await t.until(`${name}’s piece`, () => pieceOn(p));
+  return p;
+}
 // Who's on the TV's shelves, with their color.
 const shelf = (tv) => Object.fromEntries([...tv.box.querySelectorAll('.join-plate')].map((x) => [x.textContent, x.parentElement.querySelector('.join-piece').getAttribute('src').match(/join\/(\w+)\./)[1]]));
 const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
@@ -45,7 +52,7 @@ const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 1
 describe('picking a color', () => {
   it('the arrows go through the colors and back again, on the phone and on the TV', async () => {
     const tv = await openTv('millionaire');
-    const sam = await t.phone('Sam');
+    const sam = await join('Sam');
     await tv.tap('📱');
     await t.until('Sam’s piece on the TV', () => shelf(tv).SAM);
     const seen = [pieceOn(sam)];
@@ -53,7 +60,7 @@ describe('picking a color', () => {
       const next = arrow(sam, 'right').style.background;
       await step(sam, 'right');
       seen.push(pieceOn(sam));
-      expect(shelf(tv).SAM, 'the TV has the same piece').toBe(pieceOn(sam));
+      await t.until('the same piece on the TV', () => shelf(tv).SAM === pieceOn(sam));
       expect(next, 'the arrow has the color that comes next').toBe(rgb(DOT[pieceOn(sam)]));
     }
     expect(new Set(seen).size, 'every color comes up').toBe(PAWNS.length);
@@ -64,7 +71,7 @@ describe('picking a color', () => {
 
   it('every tap counts, also when they come faster than the TV answers', async () => {
     await openTv('millionaire');
-    const sam = await t.phone('Sam');
+    const sam = await join('Sam');
     const from = PAWNS.indexOf(pieceOn(sam));
     for (let i = 0; i < 4; i++) arrow(sam, 'right').click();
     await t.until('four colors on', () => pieceOn(sam) === PAWNS[(from + 4) % PAWNS.length]);
@@ -72,8 +79,8 @@ describe('picking a color', () => {
 
   it('nobody can take a color that somebody else has', async () => {
     await openTv('millionaire');
-    const sam = await t.phone('Sam');
-    const lily = await t.phone('Lily');
+    const sam = await join('Sam');
+    const lily = await join('Lily');
     const hers = pieceOn(lily);
     expect(hers).not.toBe(pieceOn(sam));
     for (let i = 0; i < PAWNS.length + 2; i++) {
@@ -94,8 +101,8 @@ describe('picking a color', () => {
 
   it('a phone that goes to sleep gets its color back, and nobody can take it in the meantime', async () => {
     await openTv('millionaire');
-    const sam = await t.phone('Sam');
-    const lily = await t.phone('Lily');
+    const sam = await join('Sam');
+    const lily = await join('Lily');
     await step(sam, 'left');
     const his = pieceOn(sam);
     sam.sleep();
@@ -104,24 +111,24 @@ describe('picking a color', () => {
       await step(lily, 'right');
       expect(pieceOn(lily)).not.toBe(his);
     }
-    expect(pieceOn(await t.phone('Sam'))).toBe(his);
+    expect(pieceOn(await join('Sam'))).toBe(his);
   });
 
   it('the phone remembers the color for the next game night, unless somebody was faster', async () => {
     await openTv('millionaire');
-    const sam = await t.phone('Sam', { color: 'lime' });
+    const sam = await join('Sam', { color: 'lime' });
     expect(pieceOn(sam)).toBe('lime');
-    const lily = await t.phone('Lily', { color: 'lime' });
+    const lily = await join('Lily', { color: 'lime' });
     expect(pieceOn(lily)).not.toBe('lime');
     await step(sam, 'right');
     await step(lily, 'right');
     expect(localStorage.getItem('phone-color'), 'the last pick is the one it keeps').toBe(pieceOn(lily));
-    expect(pieceOn(await t.phone('Leo', { color: 'sparkles' })), 'no such color').toMatch(new RegExp(`^(${PAWNS.join('|')})$`));
+    expect(pieceOn(await join('Leo', { color: 'sparkles' })), 'no such color').toMatch(new RegExp(`^(${PAWNS.join('|')})$`));
   });
 
   it('another name keeps the color, and the old name doesn’t hold on to it', async () => {
     await openTv('millionaire');
-    const sam = await t.phone('Sma');
+    const sam = await join('Sma');
     await step(sam, 'right');
     const his = pieceOn(sam);
     await sam.tap('Change name');
@@ -130,14 +137,14 @@ describe('picking a color', () => {
     await sam.see("You're in, Sam!");
     await t.until('the same piece', () => pieceOn(sam) === his);
     await step(sam, 'right');
-    const lily = await t.phone('Lily', { color: his });
+    const lily = await join('Lily', { color: his });
     expect(pieceOn(lily)).toBe(his);
   });
 
   it('with more players than colors, everybody still has a piece and arrows that do something', async () => {
     await openTv('millionaire');
     const phones = [];
-    for (let i = 0; i < 13; i++) phones.push(await t.phone(`P${i + 1}`));
+    for (let i = 0; i < 13; i++) phones.push(await join(`P${i + 1}`));
     expect(new Set(phones.slice(0, 12).map(pieceOn)).size, 'twelve people, twelve colors').toBe(12);
     const last = phones[12];
     const before = pieceOn(last);
@@ -148,7 +155,7 @@ describe('picking a color', () => {
 
   it('works without words, and what’s read out loud is in Spanish on a Spanish phone', async () => {
     await openTv('millionaire');
-    const ana = await t.phone('Ana', { es: true });
+    const ana = await join('Ana', { es: true });
     for (const side of ['left', 'right']) expect(arrow(ana, side).textContent).toBe('');
     expect(arrow(ana, 'right').getAttribute('aria-label')).toBe(PHONE_TEXT.es.nextColor);
     expect(ana.box.querySelector('.join-ppiece').alt).toBe(PHONE_TEXT.es.colors[pieceOn(ana)]);
@@ -160,19 +167,20 @@ describe('picking a color', () => {
     const tv = await openTv('millionaire');
     const { synth } = await import('../shared/sounds.js');
     const heard = vi.spyOn(synth, 'pickColor');
-    const sam = await t.phone('Sam');
+    const sam = await join('Sam');
     await tv.tap('📱');
     await t.until('Sam’s piece on the TV', () => shelf(tv).SAM);
     expect(heard).not.toHaveBeenCalled();
     await step(sam, 'right');
-    expect(heard).toHaveBeenCalledTimes(1);
+    await t.until('a sound', () => heard.mock.calls.length === 1);
+    // Six more, all in the same moment.
     await t.wait(200);
-    for (let i = 0; i < 6; i++) {
-      arrow(sam, 'right').click();
-      await t.wait(5);
-    }
-    await t.wait(60);
-    expect(heard.mock.calls.length).toBeLessThan(5);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    for (let i = 0; i < 6; i++) await step(sam, 'right');
+    await t.until('the last one on the TV', () => shelf(tv).SAM === pieceOn(sam));
+    clock.mockRestore();
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -180,8 +188,8 @@ describe('the color goes along into the game', () => {
   const RULES = { labyrinth: LABYRINTH, wallflowers: HIDESEEK, prophunt: HIDESEEK, battleship: BATTLESHIP };
   it.each(Object.keys(RULES))('%s', async (game) => {
     const tv = await openTv(game);
-    const sam = await t.phone('Sam');
-    const lily = await t.phone('Lily');
+    const sam = await join('Sam');
+    const lily = await join('Lily');
     for (let i = 0; i < 3; i++) await step(sam, 'left');
     await step(lily, 'right');
     const want = [sam, lily].map((p) => RULES[game][pieceOn(p)]);
@@ -215,7 +223,7 @@ describe('the color goes along into the game', () => {
 
   it('in a game where everybody plays for themselves, the join screen keeps their colors', async () => {
     const tv = await openTv('jeopardy');
-    const phones = [await t.phone('Sam'), await t.phone('Lily'), await t.phone('Leo')];
+    const phones = [await join('Sam'), await join('Lily'), await join('Leo')];
     for (const p of phones) await step(p, 'left');
     const want = Object.fromEntries(['SAM', 'LILY', 'LEO'].map((n, i) => [n, pieceOn(phones[i])]));
     await tv.tap('Click to start');
@@ -230,8 +238,8 @@ describe('the color goes along into the game', () => {
 describe('teams', () => {
   it('have their own colors, whatever their players picked', async () => {
     const tv = await openTv('battleship');
-    const sam = await t.phone('Sam', { color: 'lime' });
-    const lily = await t.phone('Lily', { color: 'white' });
+    const sam = await join('Sam', { color: 'lime' });
+    const lily = await join('Lily', { color: 'white' });
     await tv.tap('Two teams');
     await tv.tap('Next: how to play');
     await sam.tap('Red Fleet');
@@ -243,6 +251,21 @@ describe('teams', () => {
 });
 
 describe('the pieces', () => {
+  it('&demo=join shows the join screen with a few people in it, each in a color of their own', async () => {
+    const root = await t.openPage('/?game=battleship&demo=join');
+    const pieces = await t.until('their pieces', () => root.querySelectorAll('.join-piece').length === 8 && [...root.querySelectorAll('.join-piece')]);
+    expect(new Set(pieces.map((x) => x.src)).size).toBe(8);
+    // And on the phone's page, a phone that has joined them.
+    localStorage.setItem('jeopardy-phone-name', 'Sam');
+    const sam = { box: await t.openPage('/?game=battleship&demo=join&phone') };
+    await t.until('Sam’s piece', () => pieceOn(sam));
+    const seen = new Set();
+    for (let i = 0; i < 4; i++) {
+      await step(sam, 'right');
+      seen.add(pieceOn(sam));
+    }
+    expect(seen.size, 'the four colors that are left').toBe(4);
+  });
   it('there’s a picture of every one, for the TV and for the phone', () => {
     for (const c of PAWNS) for (const end of ['', '-front']) expect(existsSync(`public/join/${c}${end}.webp`), c + end).toBe(true);
   });

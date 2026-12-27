@@ -577,6 +577,13 @@ export function endPoll() {
   if (state.poll) setPoll(null);
 }
 
+// To look at the join screen without phones (?game=…&demo=join): these people are in, and they stay in.
+export function pretendPhones(names) {
+  const conn = { open: true, send: () => {}, close: () => {} };
+  names.forEach((name) => conns.set(`pretend ${name}`, { conn, team: null, name, id: `pretend ${name}`, seen: Infinity }));
+  emit();
+}
+
 // Playing right on a phone (shared/play.js): this page is the TV and the only phone at once. The game
 // sees one phone on its first player, and that phone's messages go straight to onMessage(msg).
 // Returns { send(msg), stop() }, like a phone's connection.

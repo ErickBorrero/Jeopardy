@@ -142,7 +142,7 @@ In **Jeopardy, Family Feud, Millionaire and Codenames**, any player's phone can 
 ## Phones and the host remote
 
 - **Players** scan the QR code in the 📱 panel on the TV (or open `/?room=CODE`) and type their name. There's no app to install.
-- **Everybody has a game piece**, and picks its color with the two arrows on their phone until the game starts. The arrows have the color that comes next, and skip the ones other people have. A phone remembers its color for the next game. In Labyrinth, Wallflowers, Prop Hunt and Battleship (not in teams) people play in the color of their piece. Teams have their own colors.
+- **Everybody has a game piece**, and picks its color with the two arrows on their phone until the game starts. The arrows have the color that comes next, and skip the ones other people have. A phone remembers its color for the next game. In Labyrinth, Wallflowers, Prop Hunt and Battleship (not in teams) people play in the color of their piece. Teams have their own colors. To look at the TV's join screen without phones: `/?game=<name>&demo=join`, and with `&phone` behind it, what a phone shows.
 - **The host** scans the "Host remote" code in the same panel. It shows the answers, so only the host should scan it.
 - Phones talk straight to the TV over WebRTC, using [PeerJS](https://peerjs.com). Its free cloud server only introduces them to each other.
 
