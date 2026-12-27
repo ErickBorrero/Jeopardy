@@ -156,7 +156,7 @@ export function howTo(view) {
       { icon: '🚢', title: 'Sink them all', text: `A ship goes down when every one of its squares is hit. ${s.who === 'ffa' ? 'The last fleet afloat wins!' : 'Sink the whole fleet to win!'}` },
       ...(s.who === 'teams' ? [{ icon: '👥', title: 'One fleet per team', text: 'Teammates take turns firing. Not your turn? Tap a square to show your teammate where you’d aim.' }] : []),
       ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}: ${POWERS[k].text}`).join(' ')}${s.who === 'ffa' ? ` When a fleet goes down, everyone left gets up to ${config.refresh} used specials back.` : ''}` }] : []),
-      ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? You get to bomb ${config.scorchedLines} whole rows or columns, once. If you’re sunk first, you still fire it as a parting shot. If that sinks the last fleet too, it’s a draw!` }] : []),
+      ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? Then your next shot has to be this one: it bombs ${config.scorchedLines} whole rows or columns, and you pick which. You only get it once. If you’re sunk first, you still fire it as a parting shot. If that sinks the last fleet too, it’s a draw!` }] : []),
     ],
     tips: [kids ? 'After a hit, the squares worth trying next glow gold.' : 'Ships can touch each other, so two hits side by side may be two ships.', ...(HERE ? [] : ['The TV never shows where a ship is hiding, so everyone can watch it.'])],
   };

@@ -1,6 +1,6 @@
 // The computer captains. They only use what a player in their seat would know: publicView() and
 // their own radar.
-import { alive, area, goodGuesses, publicView, shipCells, SHIPS } from './game.js';
+import { alive, area, goodGuesses, mustScorch, publicView, shipCells, SHIPS } from './game.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -43,8 +43,8 @@ export function botOrder(g, me, skill = 'normal') {
   const side = view.sides[to];
   const open = [...side.shots].map((x, c) => (x === '.' ? c : -1)).filter((c) => c >= 0);
   const near = goodGuesses(side, n);
-  // Scorched Earth is only for the very end, so it's fired right away.
-  if (mine.powers.scorched > 0) {
+  // Scorched Earth has to be the next shot.
+  if (mustScorch(mine)) {
     const lines = foes.flatMap((i) => {
       const p = skill === 'easy' ? null : chances(view.sides[i], n, mine.scans.filter((s) => s.to === i));
       return Array.from({ length: n }, (_, k) => [{ cell: k, dir: 'col' }, { cell: k * n, dir: 'row' }]).flat().map((l) => {

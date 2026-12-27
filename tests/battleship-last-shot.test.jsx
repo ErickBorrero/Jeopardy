@@ -1,6 +1,6 @@
 // Battleship's last two (2026-12-27): the one who's sunk still fires its Scorched Earth, and only then somebody has won. It
 // can end in a draw. Here on the screens: the TV, the phones, the host's phone, and solo on a phone. The rules are checked
-// in battleship.test.js.
+// in battleship.test.js. Also here: whoever has it can't fire anything else first.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BattleshipApp from '../games/battleship/BattleshipApp.jsx';
 import BattleshipRemote from '../games/battleship/Remote.jsx';
@@ -39,8 +39,8 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-// Every ship lies in rows 1, 3, 5…, and all of them are gone but these squares. The last to be sunk has its Scorched Earth.
-function endgame(sides, left, s = {}) {
+// Every ship lies in rows 1, 3, 5…, and all of them are gone but these squares. has: whose Scorched Earth is still to come.
+function endgame(sides, left, s = {}, has = [1]) {
   const g = startGame({ sides, settings: { who: 'duel', level: 'regular', powers: true, scorched: true, turns: 'one', time: 0, skill: 'normal', seaChoice: 0, ...s } });
   return {
     ...g,
@@ -50,7 +50,7 @@ function endgame(sides, left, s = {}) {
     sides: g.sides.map((side, i) => {
       const ships = g.fleet.map((type, k) => ({ type, x: 0, y: k * 2, v: false }));
       const hits = ships.flatMap((x) => shipCells(x, g.n)).filter((c) => !left[i].includes(c));
-      return { ...side, ships, ready: true, shots: [...side.shots].map((x, c) => (hits.includes(c) ? 'h' : x)).join(''), ...(i === 1 ? { scorched: true, powers: { ...side.powers, scorched: 1 } } : {}) };
+      return { ...side, ships, ready: true, shots: [...side.shots].map((x, c) => (hits.includes(c) ? 'h' : x)).join(''), ...(has.includes(i) ? { scorched: true, powers: { ...side.powers, scorched: 1 } } : {}) };
     }),
   };
 }
@@ -180,9 +180,8 @@ describe('Battleship on the TV: the last two', () => {
   });
 
   it('three can share it, and somebody who was out before says who', async () => {
-    const g = endgame([{ name: 'Mom' }, { name: 'Dad' }, { name: 'Ana' }, { name: 'Leo' }], [[0, 1], [0], [0], []], { who: 'ffa', turns: 'all' });
+    const g = endgame([{ name: 'Mom' }, { name: 'Dad' }, { name: 'Ana' }, { name: 'Leo' }], [[0, 1], [0], [0], []], { who: 'ffa', turns: 'all' }, []);
     g.sides[3].out = 12;
-    g.sides[2] = { ...g.sides[2], scorched: true, powers: { ...g.sides[2].powers, scorched: 1 } };
     // Mom sinks Dad, and Dad sinks Ana.
     const fly = [[0, 1, 0], [1, 2, 0], [2, 0, 99]].reduce((s, [side, to, cell]) => reduce(s, { type: 'order', side, to, cell }), g);
     const tv = await tvWith(fly);
@@ -220,6 +219,51 @@ describe('Battleship in teams: the last shot', () => {
     await tv.see('It’s a draw: Blue Fleet & Red Fleet');
     await dad.see('It’s a draw!');
     await ana.see('It’s a draw!');
+  });
+});
+
+describe('Battleship: whoever has Scorched Earth can’t fire anything else', () => {
+  const locked = (p) => [...p.box.querySelectorAll('.bs-powers button')].filter((b) => b.disabled).map((b) => b.textContent);
+
+  it('on their phone, and the host sees who has it', async () => {
+    // Mom has two squares left, and Dad hits one of them.
+    const tv = await tvWith({ ...endgame([{ name: 'Mom' }, { name: 'Dad' }], [[0, 1], [0, 1, 2]], {}, []), turn: 1 });
+    const mom = await join('Mom');
+    const dad = await join('Dad');
+    const host = words(await hostPhone(BattleshipRemote));
+    await dad.see('Your turn!');
+    expect(locked(dad)).toEqual([]);
+    await fireAt(dad, 1);
+    await mom.see('You’ve got Scorched Earth!');
+    await mom.see('It has to be your next shot.');
+    await mom.see('You pick where.');
+    expect(locked(mom)).toEqual(['🔒Missile', '🔒Radar ×2', '🔒Big bomb', '🔒Torpedo']);
+    expect(mom.box.querySelector('.bs-powers .on').textContent).toBe('☄️Scorched Earth');
+    await host.see('fires Scorched Earth (☄️) somewhere at random');
+    await fireAt(mom, 99);
+    // Dad's turn: nothing is locked. Then Mom's again, and she's back to normal.
+    await dad.see('Your turn!');
+    expect(locked(dad)).toEqual([]);
+    await fireAt(dad, 55);
+    await mom.see('Your turn!');
+    expect(locked(mom)).toEqual([]);
+    expect(mom.text()).not.toContain('Scorched Earth');
+    expect(tv.text()).not.toContain('last shot');
+  });
+
+  it('in a team, the others hear who has it', async () => {
+    const teams = [{ name: 'Red Fleet', members: ['Dad', 'Ana'] }, { name: 'Blue Fleet', members: ['Mom'] }];
+    await tvWith(endgame(teams, [[0], [0, 1]], { who: 'teams' }, [0]));
+    const dad = await join('Dad', 'Red Fleet');
+    const ana = await join('Ana', 'Red Fleet');
+    await dad.see('You’ve got Scorched Earth!');
+    await ana.see('Dad has Scorched Earth!');
+    await ana.see('Tap a square to show them where!');
+  });
+
+  it('solo on a phone', async () => {
+    const root = await openPage('/?game=battleship&play=phone&demo=scorched');
+    await until('the lock', () => root.textContent.includes('You’ve got Scorched Earth!') && root.textContent.includes('🔒Missile'));
   });
 });
 

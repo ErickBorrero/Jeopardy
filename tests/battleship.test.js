@@ -130,6 +130,51 @@ describe('Battleship: Scorched Earth', () => {
   });
 });
 
+// 2026-12-27: Erick wants it to be the next shot as soon as somebody gets it, so it can't be forgotten or lost by accident.
+describe('Battleship: whoever gets Scorched Earth has to fire it next', () => {
+  const at = { kind: 'scorched', cell: 0, dir: 'col' };
+  // Side 1 is down to its last square and it's their turn.
+  const earned = (count = 2, s = {}) => next(order(battle(count, { scorched: true, turns: 'one', ...s }, { 1: [0, 1] }), 0, 1, { cell: 0 }));
+
+  it('every other weapon is locked, and they still pick where', () => {
+    for (const s of [{}, { who: 'teams' }, { level: 'kids' }, { powers: false }]) {
+      const g = earned(2, s);
+      expect(g.sides[1].powers.scorched, JSON.stringify(s)).toBe(1);
+      expect(waitingFor(g)).toEqual([1]);
+      for (const o of [{}, { cell: 0 }, { kind: 'radar', cell: 0 }, { kind: 'bomb', cell: 0 }, { kind: 'torpedo', cell: 0 }]) expect(order(g, 1, 0, o), JSON.stringify({ ...s, ...o })).toBe(g);
+      expect(order(g, 1, 0, { ...at, cell: 3 }).volley.shots).toMatchObject([{ kind: 'scorched', cell: 3, dir: 'col', to: 0 }]);
+    }
+  });
+  it('and after that they go on as usual', () => {
+    let g = next(order(earned(), 1, 0, at));
+    g = next(order(g, 0, 1));
+    expect(g).toMatchObject({ phase: 'aim', turn: 1 });
+    expect(order(g, 1, 0, at), 'a second one').toBe(g);
+    expect(order(g, 1, 0, { kind: 'bomb' }).phase).toBe('fly');
+    expect(order(g, 1, 0).phase).toBe('fly');
+  });
+  it('when everybody fires at once, only theirs has to be that one', () => {
+    let g = battle(3, { scorched: true, turns: 'all' }, { 1: [0, 1] });
+    g = next(order(order(order(g, 0, 1, { cell: 0 }), 1, 2), 2, 0));
+    expect(g.phase).toBe('aim');
+    g = order(order(g, 0, 2, { cell: 0 }), 2, 0, { cell: 0 });
+    expect(order(g, 1, 2, { cell: 5 })).toBe(g);
+    expect(waitingFor(g)).toEqual([1]);
+    expect(order(g, 1, 2, at).volley.shots.map((s) => s.kind)).toEqual(['shot', 'scorched', 'shot']);
+  });
+  it('goes off somewhere when their time runs out, or when the host fires for them', () => {
+    for (let i = 0; i < 20; i++) expect(reduce(earned(2, { time: 20 }), { type: 'auto', side: 1 }).volley.shots).toMatchObject([{ from: 1, to: 0, kind: 'scorched' }]);
+    // Everybody else gets a normal shot, like before.
+    expect(reduce(battle(2, { scorched: true, turns: 'one' }), { type: 'auto' }).volley.shots[0].kind).toBe('shot');
+  });
+  it.each(['easy', 'normal', 'hard'])('a computer captain does too (%s)', (skill) => {
+    for (let i = 0; i < 20; i++) {
+      const g = earned(3);
+      expect(order({ ...g, turn: 1 }, 1, 0, botOrder({ ...g, turn: 1 }, 1, skill)).volley.shots[0].kind).toBe('scorched');
+    }
+  });
+});
+
 // 2026-12-27, after a game with six fleets: the last two were down to their last ships, and the one that was sunk still had
 // its Scorched Earth. It would have taken the other one along, but the battle was over before it could be fired.
 describe('Battleship: Scorched Earth when only two fleets are left', () => {
@@ -170,14 +215,14 @@ describe('Battleship: Scorched Earth when only two fleets are left', () => {
     expect(next(order(g, 1, 0, top))).toMatchObject({ phase: 'over', winners: [0, 1] });
   });
   it('both sunk in the same round is a draw right away: there’s nobody left to aim at', () => {
-    let g = has(battle(2, { ...on, turns: 'all' }, { 0: [0], 1: [0] }), 0, 1);
-    g = next(order(order(g, 0, 1, { cell: 0 }), 1, 0, { cell: 0 }));
-    expect(g).toMatchObject({ phase: 'over', winners: [0, 1], parting: [] });
+    const g = battle(2, { ...on, turns: 'all' }, { 0: [0], 1: [0] });
+    for (const [ready, o] of [[g, { cell: 0 }], [has(g, 0, 1), top]])
+      expect(next(order(order(ready, 0, 1, o), 1, 0, o))).toMatchObject({ phase: 'over', winners: [0, 1], parting: [] });
   });
   it('two sunk by the last one in the same round both fire, and only who sinks it shares the draw', () => {
     // Everybody fires: side 1 is sunk by side 0, and side 2 by side 1.
     const start = () => {
-      const g = has(battle(3, { ...on, turns: 'all' }, { 0: [0, 1], 1: [0], 2: [0] }), 1, 2);
+      const g = battle(3, { ...on, turns: 'all' }, { 0: [0, 1], 1: [0], 2: [0] });
       return next(order(order(order(g, 0, 1, { cell: 0 }), 1, 2, { cell: 0 }), 2, 0));
     };
     expect(start()).toMatchObject({ phase: 'aim', parting: [1, 2] });

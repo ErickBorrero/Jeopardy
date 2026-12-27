@@ -26,8 +26,10 @@ least one phone; the computer can take the other side.
 - **Specials come back**: in a free-for-all, when a fleet goes down, everyone still afloat picks 2 used specials to
   get back on their phone (`refresh` in `config.json`), never more than they started with. When there's nothing to
   choose, they come back by themselves.
-- **Scorched Earth** (on or off in setup, with Classic too): down to the last square of your last ship, you get to bomb
-  2 whole rows or columns, end to end, once per game. Sunk before you could fire it? Then it's your parting shot, and
+- **Scorched Earth** (on or off in setup, with Classic too): down to the last square of your last ship, your very next
+  shot has to be this one: it bombs 2 whole rows or columns, end to end, and you pick which. Your other weapons are locked until
+  you've fired it, so nobody forgets it, and it only comes once per game. When the time to aim runs out, it goes off somewhere
+  at random. Sunk before you could fire it? Then it's your parting shot, and
   everybody waits for it. That's also so when only one other fleet is left, in every kind of game: nobody has won until
   you've fired, and if you sink that last fleet too, it's a draw. That last shot always has a clock, so the game can't get
   stuck on a phone that's been put away: 45 seconds (`partingSeconds` in `config.json`), or the time to aim from setup. Then it
@@ -40,8 +42,8 @@ least one phone; the computer can take the other side.
 - Three seas: clear day, sunset and moonlight, a new one each game or the one you pick.
 - Host keys: **Enter** next step · **F** fire for whoever everyone is waiting for · **C** action camera on / off (the camera
   flies in for every shot) · **?** how to play. Test screens with computer captains:
-  `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=last` (one of the last two is sunk
-  and fires its Scorched Earth; with `&play=phone` that's you), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
+  `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=scorched` (one of the last two has
+  its Scorched Earth), `&demo=last` (that one is sunk before it could fire it; with `&play=phone` it's you in both), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
 - **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves
   3D off until it's restarted: `chrome://restart`). The same battle then goes on on a flat board, seen from above, and a
   note says how to get 3D back. To see that board in any browser, add `&flat=1`.

@@ -28,8 +28,9 @@ const SETTINGS_KEY = 'battleship-settings-v1';
 const CAMERA_KEY = 'battleship-camera';
 const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '🤖 Skipper Dot', '🤖 Ensign Pixel'];
 
-// Test shortcuts: /?game=battleship&demo=place | battle | ffa | last | over (computer captains only).
-// demo=last: two fleets are left, one goes down and still has its Scorched Earth. With &play=phone, that one is you.
+// Test shortcuts: /?game=battleship&demo=place | battle | ffa | scorched | last | over (computer captains only).
+// demo=scorched: two fleets are left, and one has its Scorched Earth. demo=last: that one is sunk before it could fire it.
+// With &play=phone, that one is you.
 // Add &sea=0, 1 or 2 (day, sunset, moonlight), &level=kids, &flat=1 (the board without 3D). A demo game is never saved.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
@@ -53,9 +54,9 @@ function demoGame() {
   return g;
 }
 
-// The last two fleets: a missile is on its way to the first one's last square, and all that's left of the other one is
-// half a patrol boat.
-function lastShotDemo() {
+// The last two fleets: the first one has one square left and its Scorched Earth, and all that's left of the other one is half
+// a patrol boat. sunk: a missile is on its way to that last square. Otherwise it's the first one's turn.
+function scorchedDemo(sunk) {
   const level = PARAMS.get('level') === 'kids' ? 'kids' : 'regular';
   const names = HERE ? [{ name: 'You' }, { name: BOTS[0], bot: true }] : BOTS.slice(0, 2).map((name) => ({ name, bot: true }));
   const g = startGame({ sides: names, settings: rulesOf({ ...baseSettings, level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
@@ -64,11 +65,12 @@ function lastShotDemo() {
     const hits = s.ships.flatMap((x) => shipCells(x, g.n)).filter((c) => c !== last[i]);
     return { ...s, ready: true, shots: [...s.shots].map((x, c) => (hits.includes(c) ? 'h' : x)).join(''), ...(i === 0 ? { scorched: true, powers: { ...s.powers, scorched: 1 } } : {}) };
   });
-  return reduce({ ...g, sides, phase: 'aim', round: 20, turn: 1 }, { type: 'order', side: 1, to: 0, cell: last[0] });
+  const ready = { ...g, sides, phase: 'aim', round: 20, turn: sunk ? 1 : 0 };
+  return sunk ? reduce(ready, { type: 'order', side: 1, to: 0, cell: last[0] }) : ready;
 }
 
 function loadSaved() {
-  if (DEMO) return DEMO === 'last' ? lastShotDemo() : demoGame();
+  if (DEMO) return ['scorched', 'last'].includes(DEMO) ? scorchedDemo(DEMO === 'last') : demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));
     return g?.v === 1 && g.sides?.length ? g : null;
@@ -517,7 +519,7 @@ function Over({ view, act, onNew }) {
 
 // ---------------------------------------------------------------- playing right on a phone
 
-const SCORCHED_NOTE = `Down to your very last square, or just sunk? You get to bomb ${config.scorchedLines} whole rows or columns.`;
+const SCORCHED_NOTE = `Down to your very last square, or just sunk? Your next shot bombs ${config.scorchedLines} whole rows or columns.`;
 
 function BattleshipPhoneStart({ onStart }) {
   return (

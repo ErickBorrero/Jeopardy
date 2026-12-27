@@ -2,7 +2,7 @@
 // board, when the phone won't do 3D).
 // The TV only sends a phone its own side's ships (game.secret).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, goodGuesses, isKids, lastChance, randomFleet, shipCells, validFleet } from './game.js';
+import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, goodGuesses, isKids, lastChance, mustScorch, randomFleet, shipCells, validFleet } from './game.js';
 import useStage from './useStage.js';
 import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
@@ -56,7 +56,10 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   // ---- aiming
   const [target, setTarget] = useState(standing[0] ?? foes[0]);
   const [aim, setAim] = useState(null); // { cell }
-  const [kind, setKind] = useState('shot');
+  const [weapon, setWeapon] = useState('shot');
+  // Scorched Earth goes first: whoever has it can't fire anything else.
+  const must = mustScorch(side);
+  const kind = must ? 'scorched' : weapon;
   const [dir, setDir] = useState('col');
   const [fired, setFired] = useState(null); // the round we fired in, until the TV says so too
   const inTeam = x.teams && side.members.length > 1;
@@ -71,7 +74,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   }, [x.round]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAim(null);
-    setKind(x.parting.includes(me) ? 'scorched' : 'shot');
+    setWeapon('shot');
   }, [x.round, phase === 'aim']); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (myTurn) buzzPhone([60, 50, 60]);
@@ -328,14 +331,15 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       return (
         <>
           {parting && <div className="bs-say">☄️ {pointing ? `${shooter} has one last shot!` : 'One last shot!'}</div>}
+          {must && !parting && <div className="bs-say">☄️ {pointing ? `${shooter} has` : 'You’ve got'} Scorched Earth!</div>}
           {myTurn && side.out == null && powers.length > 0 && (
             <div className="bs-powers" role="group" aria-label="What to fire">
-              <button className={`btn ${kind === 'shot' ? 'on' : ''}`} aria-pressed={kind === 'shot'} onClick={() => setKind('shot')}>
-                <i>🚀</i>Missile
+              <button className={`btn ${kind === 'shot' ? 'on' : ''}`} aria-pressed={kind === 'shot'} disabled={must} onClick={() => setWeapon('shot')}>
+                <i>{must ? '🔒' : '🚀'}</i>Missile
               </button>
               {powers.map(([k, count]) => (
-                <button key={k} className={`btn ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
-                  <i>{POWERS[k].icon}</i>
+                <button key={k} className={`btn ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} disabled={must && k !== 'scorched'} onClick={() => setWeapon(k)}>
+                  <i>{must && k !== 'scorched' ? '🔒' : POWERS[k].icon}</i>
                   {POWERS[k].name}
                   {count > 1 && ` ×${count}`}
                 </button>
@@ -343,7 +347,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
             </div>
           )}
           <p className="bs-note">
-            {pointing ? `${shooter} is aiming. Tap a square to show them where!` : kind !== 'shot' ? `${POWERS[kind].text}${parting && atStake(x) ? ` ${atStake(x)}` : ''}` : aim ? (ok ? '' : 'Somebody already fired there.') : `Your turn! Tap a square in ${foe.name}’s ocean.`}
+            {pointing ? `${shooter} is aiming. Tap a square to show them where!` : must && !parting ? `It has to be your next shot. ${POWERS.scorched.text} You pick where.` : kind !== 'shot' ? `${POWERS[kind].text}${parting && atStake(x) ? ` ${atStake(x)}` : ''}` : aim ? (ok ? '' : 'Somebody already fired there.') : `Your turn! Tap a square in ${foe.name}’s ocean.`}
             {!pointing && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
           </p>
           <div className="bs-row">

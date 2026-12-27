@@ -108,6 +108,9 @@ export const isOut = (side) => side.out != null;
 const lastSquare = (side, n) => side.ships.flatMap((s) => shipCells(s, n)).filter((c) => side.shots[c] !== 'h').length === 1;
 // How many specials a side has used up, and so could get back.
 const missing = (side) => SPECIALS.reduce((k, p) => k + config.powers[p] - (side.powers[p] ?? 0), 0);
+// Whoever has Scorched Earth fires it with their very next shot: until then their other weapons are locked, so it can't be
+// forgotten or lost. There's always something to aim it at, because a fleet that's afloat has a square that isn't hit yet.
+export const mustScorch = (side) => side.powers.scorched > 0;
 export const canRefill = (side, kind) => !isOut(side) && side.picks > 0 && SPECIALS.includes(kind) && (side.powers[kind] ?? 0) < config.powers[kind];
 export const alive = (g) => g.sides.map((_, i) => i).filter((i) => !isOut(g.sides[i]));
 // One fleet is left, but a parting shot can still make it a draw. Works on the game and on publicView().
@@ -182,7 +185,7 @@ export function validOrder(g, from, o) {
   if (g.phase !== 'aim' || !me || !target || o.to === from || isOut(target) || !firing(g).includes(from) || g.orders[from]) return false;
   if (!Number.isInteger(o.cell) || o.cell < 0 || o.cell >= g.n * g.n) return false;
   if (o.kind !== 'shot' && !(me.powers[o.kind] > 0)) return false;
-  if (isOut(me) && o.kind !== 'scorched') return false;
+  if ((isOut(me) || mustScorch(me)) && o.kind !== 'scorched') return false;
   return o.kind === 'radar' || area(g.n, o.kind, o.cell, o.dir).some((c) => target.shots[c] === '.');
 }
 
@@ -323,12 +326,12 @@ export function reduce(g, a) {
       return { ...g, sides };
     }
     case 'auto': {
-      // Fire a random shot for everyone who hasn't (time's up, or the host is done waiting).
+      // Fire a random shot for everyone who hasn't (time's up, or the host is done waiting): Scorched Earth for whoever has it.
       if (g.phase === 'place') return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => reduce(s, { type: 'ready', side, now }), g);
       return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => {
         const to = pick(alive(s).filter((i) => i !== side));
         const cells = [...s.sides[to].shots].map((x, c) => (x === '.' ? c : -1)).filter((c) => c >= 0);
-        const kind = s.parting?.length ? 'scorched' : 'shot';
+        const kind = mustScorch(s.sides[side]) ? 'scorched' : 'shot';
         return reduce(s, { type: 'order', side, to, kind, cell: pick(cells), dir: pick(['row', 'col']), now });
       }, g);
     }
