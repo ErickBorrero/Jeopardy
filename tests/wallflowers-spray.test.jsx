@@ -154,7 +154,7 @@ async function fastFinger(setup) {
   await setup?.(tv);
   await tv.tap('Next: how to play');
   const rules = tv.text();
-  await tv.tap('Start round 1');
+  await t.startRound(tv, 'Start round 1');
   const now = (line) => line.log.findLast((m) => m.type === 'state');
   const line = await t.until('the seeker', () => lines.find((l) => now(l)?.extra?.roles?.[now(l).you] === 's' && now(l).extra.phase === 'hide'));
   const { me, you } = now(line);
@@ -215,7 +215,7 @@ async function together(settings) {
 }
 // Everybody hides right where they start, so the seeker is close enough to all of them.
 async function hunt({ tv, phones, who }) {
-  await tv.tap('Start round 1');
+  await t.startRound(tv, 'Start round 1');
   await t.until('everybody in the house', () => phones.every((p) => p.box.querySelector('.wf-play')));
   for (const i of who('h')) await phones[i].tap('[aria-label="I\'m hidden"]');
   await later(4500);

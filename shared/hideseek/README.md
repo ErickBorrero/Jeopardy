@@ -17,9 +17,12 @@ is made of boxes, cylinders, balls and roofs, with patterns that are drawn in co
      them (stripes, stars, leaves, eyes, a smile, a picture that isn't square) is in `textures.js`.
    - `scenery`: what's behind the walls and on top of the rooms, all with `far: true`. A roof starts a few centimeters above the
      ceiling (`H + 0.06`), or it covers up the ceiling.
-2. Add it to the list in `index.js`, and make a file for it in `tests/places/`. Its name shows up in the setup of both games by itself.
-3. Run `npx vitest run tests/places/<name>.test.js`, and then `npm test`.
-4. Add it to the lists in the READMEs of [Wallflowers](../../games/wallflowers/README.md) and [Prop Hunt](../../games/prophunt/README.md).
+2. Add it to the list in `index.js`, and make a file for it in `tests/places/`. It turns up in the vote before every round by itself.
+3. Give it a picture for that vote. `node art/maps.mjs <name> --look` shows what all of its cameras see. Pick the one that says at a glance where
+   you are, even to somebody who can't read, add it to `VIEWS` in `art/maps.mjs`, and run it again without `--look`. It needs
+   `npm install --no-save @napi-rs/canvas` once.
+4. Run `npx vitest run tests/places/<name>.test.js`, and then `npm test`.
+5. Add it to the lists in the READMEs of [Wallflowers](../../games/wallflowers/README.md) and [Prop Hunt](../../games/prophunt/README.md).
 
 ## What makes it work
 
@@ -43,3 +46,12 @@ For Prop Hunt, where about 90 things are shuffled every round:
 
 For the TV and the phones: up to about 2,000 parts and 250 patterns, and no more than about 120,000 triangles. Balls cost the most, so
 tiny ones like light bulbs get `sides: 6`. Scenery behind the walls gets `far: true`, so nobody can bump into it and it doesn't cost shadows.
+
+## The vote on the map
+
+`MapVote.jsx` has its screens (the TV, a player's phone, the host's phone), `mapvote.css` their looks, and `rules.js` the rules, from `startVote` on. How
+it goes is in the games' READMEs. While the winner's picture is up, the TV puts up the map behind it and the phones paint its patterns
+(`paintAhead` in `textures.js`), which is most of the work of a big one on a slow phone.
+
+When a map changes a lot, draw its picture again: `node art/maps.mjs <name>`. The pictures are in `public/maps/`, a big one for the TV and a small one to
+choose from.

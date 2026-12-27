@@ -8,6 +8,7 @@ import { RADIUS, SHORT, SLIM, TALL, ahead, rayBoxes, roomAt, walk } from '../../
 import { aThing, bareOf, inReach, placeOf, reaches, settle, sizeOf, solidsOf } from './place.js';
 import { Stage, lookFrom } from './world.js';
 import Stick from '../../shared/hideseek/Stick.jsx';
+import { VoteOnPhone } from '../../shared/hideseek/MapVote.jsx';
 import { eyes, glide, lasted, turn } from '../../shared/hideseek/moves.js';
 import { pack, unpack } from './actor.js';
 import { play, wakeSound } from './sounds.js';
@@ -68,6 +69,7 @@ export default function PropHuntPhone({ game, send, live, onChangePlayer }) {
       </>
     );
   }
+  if (x.phase === 'vote') return wrap(<VoteOnPhone game={game} send={send} getMap={bareOf} />);
   if (x.phase === 'over') {
     const won = x.winners?.includes(me);
     return wrap(

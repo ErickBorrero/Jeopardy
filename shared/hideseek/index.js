@@ -24,12 +24,13 @@ export const MAPS = {
   town: { name: 'The small town', make: town },
 };
 
-// Which map this round is in. 'switch' in setup: a different one every round.
-export function placeFor(choice, last) {
-  const all = Object.keys(MAPS);
-  if (choice !== 'switch') return MAPS[choice] ? choice : 'house';
-  return last ? all[(all.indexOf(last) + 1) % all.length] : all[Math.floor(Math.random() * all.length)];
+// The maps to vote on before a round: this many, at random, and never the one that was just played.
+export function someMaps(many, last) {
+  const left = Object.keys(MAPS).filter((id) => id !== last);
+  return Array.from({ length: Math.min(many, left.length) }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
 }
+// Without a vote, on a phone by itself, it's the one that was picked at the start.
+export const placeFor = (choice) => (MAPS[choice] ? choice : 'house');
 
 const made = {};
 export const getMap = (id) => (made[id] ??= (MAPS[id] ?? MAPS.house).make());

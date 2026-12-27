@@ -15,7 +15,7 @@ places, artworks and sounds are our own, and everything is drawn in code, so the
 
 ## Places
 
-Pick one in setup, or **A different place every round**.
+Everybody votes for one before every round (see below).
 
 - **The big house:** kitchen, study, bathroom, bedroom, hallway, living room, dining room, playroom.
 - **The art museum:** lobby, sculpture hall, modern art, pattern room, gift shop, art studio, portrait gallery, ancient world,
@@ -39,6 +39,22 @@ Pick one in setup, or **A different place every round**.
   pumpkins, a diner, a toy store, a movie theater, a fire station, a town square with the biggest pumpkin of the year, a backyard,
   a car wash, a grocery store, a barbershop, a post office, and a bowling alley.
 
+## The vote on the map
+
+Before every round, and not only before the first one, everybody votes on where it's played.
+
+- The TV shows three maps with a picture of each, drawn at random. The one that was just played is never one of them.
+- Everybody taps the one they want on their own phone, and can change their mind until it's over. The TV and the host remote show the votes as
+  they come in. Computer players don't vote.
+- It takes 20 seconds, so nobody has to wait for a phone that's asleep. Once everybody has voted it's over right away. The host can end it sooner:
+  **Count the votes now** on the TV or the host remote, or Enter.
+- The most votes win. A tie is settled at random, and so is a vote that nobody took part in. The winner fills the TV for 4 seconds, and
+  meanwhile the TV and the phones get that map ready. Then the round starts by itself.
+
+`mapVote` in `config.json` has how many `maps` there are to choose from, how many `seconds` it takes, and how long the `result` is up.
+
+On a phone by itself there's nobody to vote with, so there you still pick the map at the start.
+
 ## How a round goes
 
 1. **Hide** (1 to 3 minutes). Hiders run around, pick a spot, pose and paint. Seekers can walk
@@ -56,7 +72,7 @@ Pick one in setup, or **A different place every round**.
 
 Seekers change every round. By default there are enough rounds for everybody to seek once.
 The host can pick who seeks first, on the TV or on the host remote: next to the rules, and again before "Play again". Without a pick
-the game decides.
+the game decides. The vote on the map comes right after that.
 
 **Whistles:** each hider whistles on their own every 20 to 30 seconds (often / normal / rarely in setup), and every
 8 to 10 seconds at the end. It plays on the seekers' phones, louder when close and from the side it's on; an
@@ -83,9 +99,9 @@ Seekers 4 per hider. Best disguise 3.
 
 - During the hunt it switches between the seekers' views and security cameras. Those show the hiders as they
   are, painted, and are never chosen by where somebody is hiding. While hiders paint, it only tours the empty rooms.
-- **Host remote** (📱 Phones → Host remote): pick who seeks first, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
+- **Host remote** (📱 Phones → Host remote): pick who seeks first, end the vote on the map, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
-- Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`).
+- Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`), and `&demo=vote` for the vote on the map.
 
 ## Your own sounds
 
@@ -99,9 +115,13 @@ Only `winner` plays once.
 | Slot | When it plays | Where |
 | --- | --- | --- |
 | `intro` | music: setup and How to play | TV |
+| `vote` | music: the vote on the map | TV |
 | `hide` | music: while hiders paint | TV |
 | `hunt` | music: during the hunt (use quiet files, see below) | TV |
 | `reveal` | music: visiting the hiding spots | TV |
+| `voted` | somebody votes for a map | TV |
+| `voteTick` | the last 5 seconds of the vote, once a second | TV |
+| `mapPicked` | the map that won comes up | TV |
 | `count` | the last 5 seconds of hiding | TV |
 | `go` | a round starts, the hunt starts | TV, seekers' phones |
 | `ready` | a hider says they're hidden | TV |
@@ -128,7 +148,7 @@ made quieter in the files themselves, by about 5 dB. Do the same with your own.
 
 | File | Song |
 | --- | --- |
-| `intro-music.mp3` | ["Fun in a Bottle"](https://archive.org/details/fun-in-a-bottle), Kevin MacLeod |
+| `intro-music.mp3` (also for the vote) | ["Fun in a Bottle"](https://archive.org/details/fun-in-a-bottle), Kevin MacLeod |
 | `hiding-music-1.mp3`, `hiding-music-2.mp3` | "Managing Mischief", Bryan Teoh, and "Lurking Sloth", Alexander Nakarada |
 | `hunt-music-1.mp3` | ["Le Grand Chase"](https://archive.org/details/le-grand-chase), Kevin MacLeod |
 | `hunt-music-2.mp3`, `hunt-music-3.mp3` | "Busybody", Bryan Teoh, and "Village Tarantella", Kevin MacLeod |
@@ -174,4 +194,4 @@ behind a curtain.
 
 What [Prop Hunt](../prophunt/README.md) uses too is in `shared/hideseek/`: the places (a file for each: rooms, furniture, cameras; its
 [README](../../shared/hideseek/README.md) says how to make one), wallpapers and pictures (`textures.js`), how big everybody is, walls
-and walking (`map.js`), and the characters with their poses and paint (`bud.js`). A change there changes both games. Playing sound files and music is in `shared/soundbox.js`.
+and walking (`map.js`), the characters with their poses and paint (`bud.js`), and the vote on the map (`MapVote.jsx`). A change there changes both games. Playing sound files and music is in `shared/soundbox.js`.

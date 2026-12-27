@@ -15,7 +15,7 @@ Needs one phone per player (2 to 10 players; computer players can fill in). It's
 
 ## Places, and what's in them
 
-Pick one in setup, or **A different place every round**.
+Everybody votes for one before every round (see below).
 
 - **The big house**, with 41 things to turn into: chairs, lamps, plants, crates of fruit, toy blocks, a teddy bear, a giant
   rubber duck, a birthday cake, a gumball machine, traffic cones, even the fridge and the toilet.
@@ -44,6 +44,22 @@ Everything that's loose is somewhere else every round: about 75 to 120 things, s
 it's no use knowing where the chairs were last time. Big furniture, like beds and bookcases, stays where it is, and nobody can turn
 into it. The fridge and the toilet don't move either, but those you can be.
 
+## The vote on the map
+
+Before every round, and not only before the first one, everybody votes on where it's played.
+
+- The TV shows three maps with a picture of each, drawn at random. The one that was just played is never one of them.
+- Everybody taps the one they want on their own phone, and can change their mind until it's over. The TV and the host remote show the votes as
+  they come in. Computer players don't vote.
+- It takes 20 seconds, so nobody has to wait for a phone that's asleep. Once everybody has voted it's over right away. The host can end it sooner:
+  **Count the votes now** on the TV or the host remote, or Enter.
+- The most votes win. A tie is settled at random, and so is a vote that nobody took part in. The winner fills the TV for 4 seconds, and
+  meanwhile the TV and the phones get that map ready. Then the round starts by itself.
+
+`mapVote` in `config.json` has how many `maps` there are to choose from, how many `seconds` it takes, and how long the `result` is up.
+
+On a phone by itself there's nobody to vote with, so there you still pick the map at the start.
+
 ## How a round goes
 
 1. **Hide** (1 to 3 minutes). Hiders walk up to a thing until it glows, tap the button, and look just like it. Then they find a
@@ -59,7 +75,7 @@ into it. The fridge and the toilet don't move either, but those you can be.
 
 Seekers change every round. By default there are enough rounds for everybody to seek once.
 The host can pick who seeks first, on the TV or on the host remote: next to the rules, and again before "Play again". Without a pick
-the game decides.
+the game decides. The vote on the map comes right after that.
 
 **A hider looks exactly like the real thing**: a real chair and a hider who's a chair are drawn by the very same code. What
 gives them away: walking (then little feet stick out), standing somewhere odd, and the whistle.
@@ -84,16 +100,17 @@ Seekers 4 per hider. Best hiding spot 3.
 
 - During the hunt it switches between the seekers' views and security cameras. Those are never chosen by where somebody is
   hiding. While the hiders pick something, it only tours the rooms, without showing anybody.
-- **Host remote** (📱 Phones → Host remote): pick who seeks first, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding
+- **Host remote** (📱 Phones → Host remote): pick who seeks first, end the vote on the map, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding
   spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
-- Test screens with computer players: `/?game=prophunt&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`).
+- Test screens with computer players: `/?game=prophunt&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`), and `&demo=vote` for the vote on the map.
 
 ## Settings in `config.json`
 
 | Setting | What it is |
 | --- | --- |
 | `hideOptions`, `seekOptions`, `zapOptions`, `reloadOptions` | what setup offers for the time to hide, the time to hunt (both in seconds), zaps until a hider is out, and the seconds the blaster loads |
+| `mapVote` | the vote on the map, see above |
 | `laser` | seconds to load after a `hit` and after a `miss`, unless setup says something else, how far it `reach`es (meters), and how long somebody who just got zapped can't be zapped again (`shield`) |
 | `change` | seconds between two changes while hiding (`hide`) and in the hunt (`hunt`), and from how far you can turn into something (`reach`, in meters) |
 | `whistles`, `lastWhistles` | seconds between two whistles, and how many `seconds` before the end they get more frequent |
@@ -113,10 +130,14 @@ For music, every round starts with the next song, and when a song ends, the next
 | Slot | When it plays | Where |
 | --- | --- | --- |
 | `intro` | music: setup and How to play | TV |
+| `vote` | music: the vote on the map | TV |
 | `hide` | music: while hiders pick something | TV |
 | `hunt` | music: during the hunt | TV |
 | `reveal` | music: visiting the hiding spots | TV |
 | `winner` | music: the final winner, once, along with the shared crowd cheer and fireworks | TV |
+| `voted` | somebody votes for a map | TV |
+| `voteTick` | the last 5 seconds of the vote, once a second | TV |
+| `mapPicked` | the map that won comes up | TV |
 | `go` | a round starts | TV |
 | `ready` | a hider says they're hidden | TV |
 | `count` | the last 5 seconds of hiding, once a second | TV |
@@ -204,5 +225,5 @@ Changing how a thing looks changes it in Wallflowers too, where it stands still.
 | `sounds.js` | built-in sounds |
 | `config.json` | times, speeds, points, sounds, music credits |
 
-The places, the characters, walking, cameras and whistles are in `shared/hideseek/`, because Wallflowers has the same ones. Playing
+The places, the vote on the map, the characters, walking, cameras and whistles are in `shared/hideseek/`, because Wallflowers has the same ones. Playing
 sound files and music is in `shared/soundbox.js`.

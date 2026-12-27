@@ -6,7 +6,7 @@ import config from '../games/wallflowers/config.json';
 import * as G from '../games/wallflowers/game.js';
 import * as M from '../shared/hideseek/map.js';
 import { BLANK, Bud, packSkin, unpackSkin } from '../shared/hideseek/bud.js';
-import { MAPS, getMap, placeFor } from '../shared/hideseek/index.js';
+import { getMap, placeFor } from '../shared/hideseek/index.js';
 import { Stage } from '../games/wallflowers/world.js';
 
 const S = { map: 'house', seekers: 'auto', rounds: 'all', hide: 90, seek: 180, whistle: 'normal' };
@@ -56,16 +56,8 @@ describe('Wallflowers rules', () => {
   test('sprays are only unlimited when setup says so', () => {
     expect(['endless' in config.spray, G.endless({ settings: S }), G.endless({ settings: { ...S, endless: false } }), G.endless({ settings: { ...S, endless: true } })]).toEqual([false, false, false, true]);
   });
-  test('"a different place every round" really changes the place', () => {
-    let at = placeFor('switch', null);
-    for (let i = 0; i < 6; i++) {
-      const next = placeFor('switch', at);
-      expect(MAPS[next]).toBeTruthy();
-      expect(next).not.toBe(at);
-      at = next;
-    }
-    expect(placeFor('museum', 'house')).toBe('museum');
-    expect(placeFor('gone', null)).toBe('house');
+  test('on a phone by itself it’s the map that was picked, and the house when that one is gone', () => {
+    expect([placeFor('museum'), placeFor('gone'), placeFor(undefined)]).toEqual(['museum', 'house', 'house']);
   });
 });
 

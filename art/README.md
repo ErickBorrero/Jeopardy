@@ -25,6 +25,10 @@ Every game has a picture of its own: a toy on a round stand. It's on the game's 
 
 The Price Is Right, Pictionary and Lingo are drawn already (`priceright`, `pictionary` and `lingo` in `games.py`), so for those only the last three steps are left.
 
+## The maps of Wallflowers and Prop Hunt
+
+The pictures for the vote on the map come from `maps.mjs`, which draws them from the maps themselves, without Blender. See [its README](../shared/hideseek/README.md).
+
 ## The rest
 
 | Name for `draw.py` | What it is | Code |

@@ -6,8 +6,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
-import { MAPS, getMap, placeFor } from '../../shared/hideseek/index.js';
+import { MAPS, getMap, placeFor, someMaps } from '../../shared/hideseek/index.js';
 import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
+import { VoteOnTV } from '../../shared/hideseek/MapVote.jsx';
 import { MIDDLE, roomAt } from '../../shared/hideseek/map.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
@@ -40,16 +41,18 @@ const BOTS = ['🤖 Fern', '🤖 Moss', '🤖 Clover', '🤖 Basil', '🤖 Junip
 const rand = (a, b) => a + Math.random() * (b - a);
 const medal = (k) => ['🥇', '🥈', '🥉'][k] ?? `${k + 1}.`;
 
-// Test screens: /?game=wallflowers&demo=hide | seek | round | over (computer players only, never saved). Add &map=museum.
+// Test screens: /?game=wallflowers&demo=vote | hide | seek | round | over (nobody has a phone, never saved). Add &map=museum.
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
+// Before every round there's a vote on the map. Not on a phone by itself, where the only one to ask picked it at the start.
+const VOTES = !HERE && (!DEMO || DEMO === 'vote');
 
 const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', sprays: 1, endless: false, arrows: true, cams: true };
 
 function publicView(g) {
   if (!g) return null;
-  const { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, settings } = g;
-  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, sprays: G.spraysToWin(g), endless: G.endless(g) };
+  const { phase, round, rounds, rid, players, picked, ballot, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, settings } = g;
+  return { phase, round, rounds, rid, players, picked, ballot, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, sprays: G.spraysToWin(g), endless: G.endless(g) };
 }
 
 function startSpot(map, k) {
@@ -58,7 +61,7 @@ function startSpot(map, k) {
 
 function loadSaved() {
   if (DEMO) {
-    const g = G.newGame(BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60, map: DEMO_MAP });
+    const g = G.newGame(DEMO === 'vote' ? ['Ana', 'Ben', 'Cleo', 'Dan', 'Eva'].map((name) => ({ name })) : BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60, map: DEMO_MAP });
     return { game: g, live: [], spots: {} };
   }
   try {
@@ -123,7 +126,7 @@ export default function WallflowersApp() {
     (g) => {
       // both: on a phone, taking turns hiding and seeking.
       const turn = G.nextRound(g.settings.both ? { ...g, sought: g.sought.map((n, i) => (i ? n : g.round % 2 ? -1000 : 1000)) } : g);
-      const next = { ...turn, place: placeFor(g.settings.map, g.place) };
+      const next = { ...turn, place: VOTES ? g.place : placeFor(g.settings.map) };
       const map = getMap(next.place);
       live.current = next.players.map((_, i) => ({ ...startSpot(map, i), fix: (live.current[i]?.fix ?? 0) + 1, at: Date.now(), skin: null, tank: config.spray.tank, dareAt: 0 }));
       spots.current = {};
@@ -137,6 +140,19 @@ export default function WallflowersApp() {
     },
     [commit]
   );
+
+  // Right before a round: which map? Without a vote it starts at once.
+  const beforeRound = useCallback(
+    (g) => {
+      if (!VOTES) startRound(g);
+      else commit(G.startVote(g, someMaps(config.mapVote.maps, g.place), config.mapVote.seconds));
+    },
+    [commit, startRound]
+  );
+  const endVote = useCallback(() => {
+    play('mapPicked');
+    commit(G.closeVote(gameRef.current, config.mapVote.result));
+  }, [commit]);
 
   const beginHunt = useCallback(() => {
     const g = gameRef.current;
@@ -232,15 +248,19 @@ export default function WallflowersApp() {
       const g = gameRef.current;
       if (!g) return;
       if (action === 'next') {
-        if (g.phase === 'intro') startRound(g);
-        else if (g.phase === 'hide') beginHunt();
+        if (G.justUp(g)) return;
+        if (g.phase === 'intro') beforeRound(g);
+        else if (g.phase === 'vote') {
+          if (g.ballot.pick == null) endVote();
+          else startRound(g);
+        } else if (g.phase === 'hide') beginHunt();
         else if (g.phase === 'round') {
           const done = G.withBonus(g);
           if (g.round >= g.rounds) {
             playSound('fanfare', volumeOf('cheer')); // over the winner song (see "The music" below)
             commit(G.finish(done));
-          } else startRound(done);
-        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, picked: g.picked, place: g.place });
+          } else beforeRound(done);
+        } else if (g.phase === 'over') beforeRound({ ...G.newGame(g.players, g.settings), sought: g.sought, picked: g.picked, place: g.place });
       } else if (action === 'first') commit(G.pickFirst(g, arg));
       else if (action === 'camera') {
         if (arg === 'auto' || arg === 'cams' || (Number.isInteger(arg) && g.roles[arg] === 's')) setCamera(arg);
@@ -248,7 +268,7 @@ export default function WallflowersApp() {
       else if (action === 'more' && ['hide', 'seek'].includes(g.phase)) commit({ ...g, endsAt: g.endsAt + 30000 });
       else if (action === 'endRound') closeRound();
     },
-    [beginHunt, closeRound, commit, startRound]
+    [beforeRound, beginHunt, closeRound, commit, endVote, startRound]
   );
 
   // What the phones ask for
@@ -261,6 +281,12 @@ export default function WallflowersApp() {
         const now = Date.now();
         if (action === 'vote') {
           commit(G.vote(g, i, Number(arg)));
+          return;
+        }
+        if (action === 'map') {
+          const next = G.voteMap(g, i, arg);
+          if (next !== g) play('voted');
+          commit(next);
           return;
         }
         if (!['hide', 'seek'].includes(g.phase) || !a) return;
@@ -321,6 +347,15 @@ export default function WallflowersApp() {
       const now = Date.now();
       const dt = Math.min(0.5, (now - before) / 1000);
       before = now;
+      if (g?.phase === 'vote') {
+        const s = Math.ceil((g.endsAt - now) / 1000);
+        if (g.ballot.pick != null) {
+          if (s <= 0) startRound(g);
+        } else if (s <= 0) endVote();
+        else if (s !== lastTick && s <= 5) play('voteTick');
+        lastTick = s;
+        return;
+      }
       if (!g || !['hide', 'seek'].includes(g.phase)) return;
       const map = getMap(g.place);
       const all = live.current;
@@ -413,7 +448,7 @@ export default function WallflowersApp() {
       }
     }, 50);
     return () => clearInterval(id);
-  }, [beginHunt, closeRound, commit, save, spray, tell, tellSkin, whistle]);
+  }, [beginHunt, closeRound, commit, endVote, save, spray, startRound, tell, tellSkin, whistle]);
 
   // Phones: every player is a "team" of one on the phones.
   useEffect(() => {
@@ -431,6 +466,7 @@ export default function WallflowersApp() {
   useEffect(() => onRemote((action, arg) => act(action, arg)), [act]);
 
   const playing = game && ['hide', 'seek'].includes(game.phase);
+  const voting = game?.phase === 'vote';
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.('input, textarea, select') || e.metaKey || e.altKey || e.ctrlKey) return;
@@ -440,7 +476,7 @@ export default function WallflowersApp() {
       const on = ['hide', 'seek'].includes(g.phase);
       if (k === 'enter' && !on) {
         if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
-        act('next');
+        if (!e.repeat) act('next');
       } else if (k === '?' || k === 'h') setHowTo(true);
       else if (k === 'arrowright') act('cam', 1);
       else if (k === 'arrowleft') act('cam', -1);
@@ -456,8 +492,8 @@ export default function WallflowersApp() {
   }, [act, howTo, showPhones]);
 
   // The music. The sound that starts or ends a part of the round comes first: wait for it.
-  const music = !game || game.phase === 'intro' ? 'intro' : { hide: 'hide', seek: 'hunt', round: 'reveal', over: 'winner' }[game.phase];
-  const round = music === 'intro' ? '' : game.rid;
+  const music = !game || game.phase === 'intro' ? 'intro' : { vote: 'vote', hide: 'hide', seek: 'hunt', round: 'reveal', over: 'winner' }[game.phase];
+  const round = music === 'intro' ? '' : music === 'vote' ? `vote ${game.round}` : game.rid;
   const away = useAway();
   useEffect(() => (away ? undefined : loop(music, round, { wait: { hide: 600, hunt: 600, reveal: 1200 }[music], once: music === 'winner' })), [music, round, muted, away]);
 
@@ -465,6 +501,10 @@ export default function WallflowersApp() {
   useEffect(() => {
     if (!DEMO) return undefined;
     if (gameRef.current?.phase === 'intro') act('next');
+    if (DEMO === 'vote') {
+      const timers = [1, 0, 1, 2].map((k, i) => setTimeout(() => commit(G.voteMap(gameRef.current, i, k)), 1200 * (i + 1)));
+      return () => timers.forEach(clearTimeout);
+    }
     if (DEMO === 'hide' || gameRef.current.phase !== 'hide') return undefined;
     const t = setInterval(() => {
       const st = stageRef.current;
@@ -509,7 +549,7 @@ export default function WallflowersApp() {
   };
 
   return (
-    <div className={`app wf-app ${playing || game?.phase === 'round' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
+    <div className={`app wf-app ${playing || voting || game?.phase === 'round' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
       {HERE && <HereBar title={config.title} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game && game.phase !== 'intro' ? () => setHowTo(true) : null} onNew={leave} />}
       {!HERE && <header className="topbar">
         <span className="topbar-title">{config.title}</span>
@@ -550,7 +590,7 @@ export default function WallflowersApp() {
       {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'intro' && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} startLabel="Start round 1" onStart={() => act('next')}>{firstSeekers}</HowToPlay>}
       {playing && HERE && <HerePhone screen={WallflowersPhone} stageRef={stageRef} onLeave={leave} />}
-      {game && ((playing && !HERE) || game.phase === 'round') && <House game={game} live={live} trails={trails} spots={spots} fx={fx} stageRef={stageRef} camera={camera} camAt={camAt} act={act} />}
+      {game && ((playing && !HERE) || voting || game.phase === 'round') && <House game={game} view={view} live={live} trails={trails} spots={spots} fx={fx} stageRef={stageRef} camera={camera} camAt={camAt} act={act} />}
       {game?.phase === 'over' && <Over game={game} act={act}>{firstSeekers}</Over>}
 
       {howTo && rules && <HowToPlay className="wf-howto" title="How to play Wallflowers" {...rules} overlay onClose={() => setHowTo(false)} />}
@@ -597,7 +637,8 @@ function howToSteps(s) {
   return {
     tagline: 'Hide and seek with paint. Blend in, hold still, and hope nobody looks twice!',
     steps: [
-      { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run around ${s.map === 'switch' ? 'the place' : getMap(s.map).where} and pick a spot. Hop up on things, too!` },
+      ...(VOTES ? [{ icon: '🗳️', title: 'Vote for a map', text: `Before every round the TV shows ${config.mapVote.maps} maps. Tap the one you want on your phone: the most votes win.` }] : []),
+      { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run around ${VOTES ? 'the place' : getMap(s.map).where} and pick a spot. Hop up on things, too!` },
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
       { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Then hold still.' },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
@@ -616,7 +657,11 @@ function howToSteps(s) {
 
 // ---------------------------------------------------------------- the house on the TV
 
-function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) {
+// The map that won the vote goes up behind its picture, so it's there when the round starts. A blink later: that keeps the
+// TV busy for a moment, and the picture has to be up by then.
+const upNext = (g) => g.ballot.pick != null && Date.now() - g.startAt > 700;
+
+function House({ game, view, live, trails, spots, fx, stageRef, camera, camAt, act }) {
   const canvasRef = useRef(null);
   const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [showing, setShowing] = useState({ kind: 'cam', i: 0 });
@@ -651,8 +696,15 @@ function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) 
       const dt = Math.min(0.25, (t - last) / 1000);
       last = t;
       const { game: g, camera: want, camAt: n } = latest.current;
+      if (g.phase === 'vote' && !upNext(g)) return;
       const map = getMap(g.place);
       stage.loadMap(map);
+      if (g.phase === 'vote') {
+        rid = null;
+        stage.tick(dt, []);
+        stage.draw(lookFrom(map.cams[0].at, map.cams[0].to));
+        return;
+      }
       if (rid !== g.rid) {
         rid = g.rid;
         stage.setPlayers(g.players);
@@ -760,6 +812,14 @@ function House({ game, live, trails, spots, fx, stageRef, camera, camAt, act }) 
     };
   }, [fx, live, spots, stageRef, trails]);
 
+  if (game.phase === 'vote') {
+    return (
+      <div className="wf-stage">
+        <canvas ref={canvasRef} className="wf-canvas" />
+        <VoteOnTV view={view} onNext={() => act('next')} />
+      </div>
+    );
+  }
   const map = getMap(game.place);
   const left = Math.max(0, game.endsAt - now);
   const hidden = G.hidersLeft(game);
@@ -906,7 +966,6 @@ function Setup({ onStart, onPhones }) {
   const computer = bots.slice(0, G.MAX_PLAYERS - phones.length);
   const total = phones.length + computer.length;
   const options = {
-    map: [...Object.entries(MAPS).map(([k, m]) => [k, m.name]), ['switch', 'A different place every round']],
     seekers: [['auto', `Automatic (${G.autoSeekers(Math.max(2, total))} for ${Math.max(2, total)} players)`], [1, '1'], [2, '2'], [3, '3']],
     rounds: [['all', 'Until everyone has been a seeker'], [1, '1'], [2, '2'], [3, '3'], [5, '5']],
     hide: config.hideOptions.map((n) => [n, secs(n * 1000) + (n < 60 ? ' seconds' : ' minutes')]),
@@ -999,8 +1058,8 @@ function Setup({ onStart, onPhones }) {
           + Add a computer player
         </button>
       )}
+      <p className="muted">🗳️ No need to pick a map: everybody votes for one before every round.</p>
       <div className="wf-options">
-        {pick('Where', 'map')}
         {pick('Seekers', 'seekers')}
         {pick('Rounds', 'rounds')}
         {pick('Time to hide and paint', 'hide')}

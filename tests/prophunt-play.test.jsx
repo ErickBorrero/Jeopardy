@@ -231,7 +231,7 @@ it('how long the blaster loads is up to setup, on the TV and on a phone by itsel
   await choose('Laser reloads after a miss', 3);
   await tv.tap('Next: how to play');
   await tv.see('It takes 2 seconds to load after a hit, and 3 after a miss.');
-  await same(() => tv.tap('Start round 1'));
+  await same(() => t.startRound(tv, 'Start round 1'));
   await t.until('both in the house', () => hands.length === 2 && hands.every((c) => c.p));
   // Practicing while the others hide: a miss every 3 seconds, on that phone and on the TV
   noises.length = 0;
@@ -256,7 +256,7 @@ it('one shot at a time, also when the TV is slow to answer', async () => {
   const { lines } = await import('./fake-peer.js');
   const phones = { Ana: await t.phone('Ana'), Ben: await t.phone('Ben') };
   await tv.tap('Next: how to play');
-  await same(() => tv.tap('Start round 1'));
+  await same(() => t.startRound(tv, 'Start round 1'));
   const now = (line) => line.log.findLast((m) => m.type === 'state');
   const line = await t.until('the seeker', () => lines.find((l) => now(l)?.extra?.roles?.[now(l).you] === 's' && now(l).extra.phase === 'hide'));
   await t.until('the seeker in the house', () => hands.length === 2 && hands.every((c) => c.p));
@@ -280,7 +280,7 @@ it('a whole game with four phones: hiding, zapping, running, votes and a winner'
   for (const name of names) phones.push(await t.phone(name));
   await tv.tap('Next: how to play');
   await tv.see('2 zaps and you’re out');
-  await same(() => tv.tap('Start round 1'));
+  await same(() => t.startRound(tv, 'Start round 1'));
   await tv.see('Pick a thing! 0 of 2 hidden');
   // Everything the TV has said to a phone, and what it said last about the game.
   const told = (i) => lines.find((l) => l.log.some((m) => m.me === names[i])).log;
@@ -365,7 +365,7 @@ it('a whole game with four phones: hiding, zapping, running, votes and a winner'
   for (const i of [h1, s1, s2]) await phones[i].tap(names[h2]);
   await phones[h2].tap(names[h1]);
   const first = game().scores;
-  await tv.tap('Next round');
+  await t.startRound(tv, 'Next round');
   await tv.see('Round 2 of 2');
   expect(game().scores.map((n, i) => n - first[i])).toEqual(names.map((_, i) => (i === h2 ? disguise : 0)));
   expect(who('s'), 'the others’ turn').toEqual([h1, h2].sort());
@@ -394,7 +394,7 @@ it('a whole game with four phones: hiding, zapping, running, votes and a winner'
   await tv.see(`${best.join(' & ')}`);
   await tv.see('🏆');
   for (const i of [0, 1, 2, 3]) await phones[i].see(`You finished with ${scores[i]} points`);
-  await tv.tap('Play again');
+  await t.startRound(tv, 'Play again');
   await tv.see('Round 1 of 2');
   expect(game().scores).toEqual([0, 0, 0, 0]);
 });

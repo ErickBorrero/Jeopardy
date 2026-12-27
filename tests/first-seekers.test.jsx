@@ -67,7 +67,7 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
     await both('Cleo');
     await host.tap('Ben');
     await both('Ben');
-    await host.tap('Start round 1');
+    await t.startRound(host, 'Start round 1');
     for (const screen of [tv, host]) await screen.see('🔎 Ben');
 
     // To the end of the game. Whoever has just been a seeker wouldn't be the next one, unless somebody says so.
@@ -78,7 +78,7 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
     await both('🎲 Automatic');
     await tv.tap('Ben');
     await both('Ben');
-    await host.tap('Play again');
+    await t.startRound(host, 'Play again');
     for (const screen of [tv, host]) await screen.see('🔎 Ben');
   });
 

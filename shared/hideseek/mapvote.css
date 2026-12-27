@@ -1,0 +1,51 @@
+/* The vote on the map, in the colors of the game it's in */
+.wf-app, .wf-phone { --mv-font: var(--wf-round); --mv-weight: 800; --mv-light: var(--wf-cream); --mv-sun: var(--wf-sun); --mv-ink: var(--wf-ink); --mv-back: repeating-linear-gradient(90deg, #1d4f55 0 60px, #22595f 60px 120px); --mv-card: #17393e; }
+.ph-app, .ph-phone { --mv-font: var(--ph-font); --mv-weight: 900; --mv-light: var(--ph-cream); --mv-sun: var(--ph-sun); --mv-ink: var(--ph-ink); --mv-back: radial-gradient(circle at 50% -10%, #4a3690 0, #2f2463 45%, #241b4a 100%); --mv-card: #1c1540; }
+
+/* ---- the TV */
+.map-vote { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(0.6rem, 2vh, 1.6rem); padding: 1rem; text-align: center; background: var(--mv-back); }
+.map-vote h1 { margin: 0; font: var(--mv-weight) clamp(2rem, 7vh, 4.6rem) / 1.05 var(--mv-font); color: var(--mv-light); }
+.map-round { margin: 0; font-weight: 700; font-size: clamp(1rem, 2.6vh, 1.7rem); }
+.map-cards { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: stretch; gap: clamp(0.8rem, 2vw, 2.4rem); }
+.map-cards li { width: min(29vw, 62vh); display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--mv-card); border: 6px solid transparent; transition: border-color 0.2s, transform 0.2s; }
+.map-cards li.ahead { border-color: var(--mv-sun); transform: translateY(-1vh); }
+.map-cards img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: rgba(0, 0, 0, 0.3); }
+.map-cards b { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem 1rem 0.3rem; font: var(--mv-weight) clamp(1.1rem, 1.9vw, 2.1rem) / 1.15 var(--mv-font); color: var(--mv-light); text-align: left; }
+.map-count { flex: none; min-width: 1.6em; padding: 0.1em 0.3em; border-radius: 999px; background: var(--mv-sun); color: var(--mv-ink); text-align: center; font-variant-numeric: tabular-nums; }
+.map-fans { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.4rem; min-height: clamp(3.4rem, 9vh, 6rem); padding: 0.3rem 1rem 0.9rem; }
+.map-fans span { padding: 0.15rem 0.7rem; border-radius: 999px; background: rgba(0, 0, 0, 0.35); border: 3px solid var(--me); font-weight: 700; font-size: clamp(0.85rem, 1.2vw, 1.25rem); animation: map-in 0.25s ease-out; }
+.map-foot { display: flex; align-items: center; justify-content: center; gap: 1.4rem; font-weight: 800; font-size: clamp(1.1rem, 2.6vh, 1.7rem); }
+.map-clock { min-width: 2.4em; padding: 0.15rem 0.7rem; border-radius: 14px; background: rgba(0, 0, 0, 0.4); color: var(--mv-light); font: var(--mv-weight) 1.5em / 1.2 var(--mv-font); font-variant-numeric: tabular-nums; }
+.map-clock.low { background: #b8321f; }
+@keyframes map-in { from { transform: scale(0.4); opacity: 0; } }
+
+/* The winner fills the screen while the TV and the phones put it up. */
+.map-vote.over { padding: 0; background: #000; }
+.map-vote.over > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: map-near 4.5s linear forwards; }
+.map-won { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem 4rem; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.8), 0 0 4px #000; }
+.map-won::before { content: ''; position: absolute; inset: -4rem -8rem; z-index: -1; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent); }
+.map-won h1 { font-size: clamp(3rem, 16vh, 9rem); animation: map-in 0.35s ease-out; }
+.map-won p { margin: 0; font-weight: 800; font-size: clamp(1.1rem, 3.4vh, 2.2rem); }
+@keyframes map-near { to { transform: scale(1.08); } }
+
+/* ---- phones */
+.map-choices { flex: 1; min-height: 0; width: 100%; max-width: 26rem; display: flex; flex-direction: column; gap: 0.6rem; text-align: center; }
+.map-ask { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font: var(--mv-weight) 1.35rem / 1.15 var(--mv-font); color: var(--mv-light); text-align: left; }
+.map-ask .map-clock { font-size: 1.3rem; }
+.map-choice { position: relative; flex: 1 1 0; min-height: 5.2rem; max-height: 11rem; padding: 0; border-radius: 18px; overflow: hidden; border: 5px solid rgba(255, 255, 255, 0.25); background: var(--mv-card); color: #fff; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.map-choice img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.map-choice b { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4rem 0.8rem 0.45rem; text-align: left; font: var(--mv-weight) 1.35rem / 1.1 var(--mv-font); background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); }
+.map-choice.on { border-color: var(--mv-sun); }
+.map-choice.on b { color: var(--mv-sun); }
+.map-choices p { margin: 0; }
+.map-choices.over { justify-content: center; }
+.map-tally { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 22rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.map-tally li { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.5rem 0.9rem; border-radius: 10px; background: rgba(0, 0, 0, 0.32); font-weight: 700; }
+.map-tally li.won { background: var(--mv-sun); color: var(--mv-ink); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .map-choices { max-width: none; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto 1fr auto; }
+  .map-choices > .map-ask, .map-choices > p { grid-column: 1 / -1; }
+  .map-choices.over { grid-template-columns: 1fr; }
+  .map-choice { min-height: 7rem; max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) { .map-won h1, .map-fans span, .map-vote.over > img { animation: none; } }

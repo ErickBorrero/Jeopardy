@@ -6,8 +6,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import config from './config.json';
 import * as G from './game.js';
-import { MAPS, getMap, placeFor } from '../../shared/hideseek/index.js';
+import { MAPS, getMap, placeFor, someMaps } from '../../shared/hideseek/index.js';
 import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
+import { VoteOnTV } from '../../shared/hideseek/MapVote.jsx';
 import { roomAt } from '../../shared/hideseek/map.js';
 import { Trail, eyes, glide, lasted } from '../../shared/hideseek/moves.js';
 import { aThing, bareOf, packLoose, placeOf, reaches, settle, shuffle } from './place.js';
@@ -42,16 +43,18 @@ const BOTS = ['🤖 Bolt', '🤖 Pixel', '🤖 Gizmo', '🤖 Widget', '🤖 Spro
 const medal = (k) => ['🥇', '🥈', '🥉'][k] ?? `${k + 1}.`;
 const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
-// Test screens: /?game=prophunt&demo=hide | seek | round | over (computer players only, never saved). Add &map=museum.
+// Test screens: /?game=prophunt&demo=vote | hide | seek | round | over (nobody has a phone, never saved). Add &map=museum.
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
+// Before every round there's a vote on the map. Not on a phone by itself, where the only one to ask picked it at the start.
+const VOTES = !HERE && (!DEMO || DEMO === 'vote');
 
 const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', zaps: 2, reloadHit: config.laser.hit, reloadMiss: config.laser.miss, arrows: true, cams: true };
 
 function publicView(g) {
   if (!g) return null;
-  const { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, settings } = g;
-  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, zaps: G.zapsToWin(g), reload: G.reloadTimes(g) };
+  const { phase, round, rounds, rid, players, picked, ballot, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, settings } = g;
+  return { phase, round, rounds, rid, players, picked, ballot, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, loose, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, zaps: G.zapsToWin(g), reload: G.reloadTimes(g) };
 }
 // The place of the round that's on, with everything that's loose in it.
 const placeNow = (g) => placeOf(g.place, g.loose, g.rid);
@@ -64,7 +67,7 @@ const spotOf = ({ x, y, z, yaw, kind, fix }) => ({ x, y, z, yaw, pitch: 0, kind,
 
 function loadSaved() {
   if (DEMO) {
-    const g = G.newGame(BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60, map: DEMO_MAP });
+    const g = G.newGame(DEMO === 'vote' ? ['Ana', 'Ben', 'Cleo', 'Dan', 'Eva'].map((name) => ({ name })) : BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60, map: DEMO_MAP });
     return { game: g, live: [], spots: {} };
   }
   try {
@@ -120,7 +123,7 @@ export default function PropHuntApp() {
     (g) => {
       // both: on a phone, taking turns hiding and seeking.
       const turn = G.nextRound(g.settings.both ? { ...g, sought: g.sought.map((n, i) => (i ? n : g.round % 2 ? -1000 : 1000)) } : g);
-      const id = placeFor(g.settings.map, g.place);
+      const id = VOTES ? g.place : placeFor(g.settings.map);
       const next = { ...turn, place: id, loose: packLoose(shuffle(id)) };
       live.current = next.players.map((_, i) => ({ ...startSpot(bareOf(id), i), fix: (live.current[i]?.fix ?? 0) + 1, at: Date.now(), changeAt: 0, loadAt: 0, safeUntil: 0, dareAt: 0 }));
       spots.current = {};
@@ -134,6 +137,19 @@ export default function PropHuntApp() {
     },
     [commit]
   );
+
+  // Right before a round: which map? Without a vote it starts at once.
+  const beforeRound = useCallback(
+    (g) => {
+      if (!VOTES) startRound(g);
+      else commit(G.startVote(g, someMaps(config.mapVote.maps, g.place), config.mapVote.seconds));
+    },
+    [commit, startRound]
+  );
+  const endVote = useCallback(() => {
+    play('mapPicked');
+    commit(G.closeVote(gameRef.current, config.mapVote.result));
+  }, [commit]);
 
   const beginHunt = useCallback(() => {
     const g = gameRef.current;
@@ -236,15 +252,19 @@ export default function PropHuntApp() {
       const g = gameRef.current;
       if (!g) return;
       if (action === 'next') {
-        if (g.phase === 'intro') startRound(g);
-        else if (g.phase === 'hide') beginHunt();
+        if (G.justUp(g)) return;
+        if (g.phase === 'intro') beforeRound(g);
+        else if (g.phase === 'vote') {
+          if (g.ballot.pick == null) endVote();
+          else startRound(g);
+        } else if (g.phase === 'hide') beginHunt();
         else if (g.phase === 'round') {
           const done = G.withBonus(g);
           if (g.round >= g.rounds) {
             playSound('fanfare', volumeOf('cheer')); // over the winner song (see "The music" below)
             commit(G.finish(done));
-          } else startRound(done);
-        } else if (g.phase === 'over') startRound({ ...G.newGame(g.players, g.settings), sought: g.sought, picked: g.picked, place: g.place });
+          } else beforeRound(done);
+        } else if (g.phase === 'over') beforeRound({ ...G.newGame(g.players, g.settings), sought: g.sought, picked: g.picked, place: g.place });
       } else if (action === 'first') commit(G.pickFirst(g, arg));
       else if (action === 'camera') {
         if (arg === 'auto' || arg === 'cams' || (Number.isInteger(arg) && g.roles[arg] === 's')) setCamera(arg);
@@ -252,7 +272,7 @@ export default function PropHuntApp() {
       else if (action === 'more' && ['hide', 'seek'].includes(g.phase)) commit({ ...g, endsAt: g.endsAt + 30000 });
       else if (action === 'endRound') closeRound();
     },
-    [beginHunt, closeRound, commit, startRound]
+    [beforeRound, beginHunt, closeRound, commit, endVote, startRound]
   );
 
   // What the phones ask for
@@ -265,6 +285,12 @@ export default function PropHuntApp() {
         const now = Date.now();
         if (action === 'vote') {
           commit(G.vote(g, i, Number(arg)));
+          return;
+        }
+        if (action === 'map') {
+          const next = G.voteMap(g, i, arg);
+          if (next !== g) play('voted');
+          commit(next);
           return;
         }
         if (!['hide', 'seek'].includes(g.phase) || !a) return;
@@ -321,6 +347,15 @@ export default function PropHuntApp() {
       const now = Date.now();
       const dt = Math.min(0.5, (now - before) / 1000);
       before = now;
+      if (g?.phase === 'vote') {
+        const s = Math.ceil((g.endsAt - now) / 1000);
+        if (g.ballot.pick != null) {
+          if (s <= 0) startRound(g);
+        } else if (s <= 0) endVote();
+        else if (s !== lastTick && s <= 5) play('voteTick');
+        lastTick = s;
+        return;
+      }
       if (!g || !['hide', 'seek'].includes(g.phase)) return;
       const place = placeNow(g);
       const all = live.current;
@@ -400,7 +435,7 @@ export default function PropHuntApp() {
       }
     }, 50);
     return () => clearInterval(id);
-  }, [beginHunt, closeRound, commit, save, tell, whistle, zap]);
+  }, [beginHunt, closeRound, commit, endVote, save, startRound, tell, whistle, zap]);
 
   // Phones: every player is a "team" of one on the phones.
   useEffect(() => {
@@ -419,6 +454,7 @@ export default function PropHuntApp() {
   useEffect(() => onRemote((action, arg) => act(action, arg)), [act]);
 
   const playing = game && ['hide', 'seek'].includes(game.phase);
+  const voting = game?.phase === 'vote';
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.('input, textarea, select') || e.metaKey || e.altKey || e.ctrlKey || HERE) return;
@@ -428,7 +464,7 @@ export default function PropHuntApp() {
       const on = ['hide', 'seek'].includes(g.phase);
       if (k === 'enter' && !on) {
         if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
-        act('next');
+        if (!e.repeat) act('next');
       } else if (k === '?' || k === 'h') setHowTo(true);
       else if (k === 'arrowright') act('cam', 1);
       else if (k === 'arrowleft') act('cam', -1);
@@ -444,8 +480,8 @@ export default function PropHuntApp() {
   }, [act, howTo, showPhones]);
 
   // The music. The sound that starts or ends a part of the round comes first: wait for it.
-  const music = !game || game.phase === 'intro' ? 'intro' : { hide: 'hide', seek: 'hunt', round: 'reveal', over: 'winner' }[game.phase];
-  const round = music === 'intro' ? '' : game.rid;
+  const music = !game || game.phase === 'intro' ? 'intro' : { vote: 'vote', hide: 'hide', seek: 'hunt', round: 'reveal', over: 'winner' }[game.phase];
+  const round = music === 'intro' ? '' : music === 'vote' ? `vote ${game.round}` : game.rid;
   const away = useAway();
   useEffect(
     () => (away ? undefined : loop(music, round, { wait: { hide: 600, hunt: 600, reveal: 1200 }[music], after: ['go', 'huntStart', 'hidersWin', 'seekersWin'], once: music === 'winner' })),
@@ -456,7 +492,8 @@ export default function PropHuntApp() {
   useEffect(() => {
     if (!DEMO) return;
     if (gameRef.current?.phase === 'intro') act('next');
-    if (DEMO === 'hide' || gameRef.current.phase !== 'hide') return;
+    if (DEMO === 'vote') [1, 0, 1, 2].forEach((k, i) => setTimeout(() => commit(G.voteMap(gameRef.current, i, k)), 1200 * (i + 1)));
+    if (['vote', 'hide'].includes(DEMO) || gameRef.current.phase !== 'hide') return;
     const place = placeNow(gameRef.current);
     const taken = [];
     G.hidersLeft(gameRef.current).forEach((i) => {
@@ -491,7 +528,7 @@ export default function PropHuntApp() {
   };
 
   return (
-    <div className={`app ph-app ${playing || game?.phase === 'round' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
+    <div className={`app ph-app ${playing || voting || game?.phase === 'round' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
       {HERE && <HereBar title={config.title} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game && game.phase !== 'intro' ? () => setHowTo(true) : null} onNew={leave} />}
       {!HERE && <header className="topbar">
         <span className="topbar-title">{config.title}</span>
@@ -532,7 +569,7 @@ export default function PropHuntApp() {
       {!game && !HERE && <Setup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'intro' && <HowToPlay className="ph-howto" title="How to play Prop Hunt" {...rules} startLabel="Start round 1" onStart={() => act('next')}>{firstSeekers}</HowToPlay>}
       {playing && HERE && <HerePhone screen={PropHuntPhone} onLeave={leave} />}
-      {game && ((playing && !HERE) || game.phase === 'round') && <Place game={game} live={live} trails={trails} spots={spots} fx={fx} camera={camera} camAt={camAt} act={act} />}
+      {game && ((playing && !HERE) || voting || game.phase === 'round') && <Place game={game} view={view} live={live} trails={trails} spots={spots} fx={fx} camera={camera} camAt={camAt} act={act} />}
       {game?.phase === 'over' && <Over game={game} act={act}>{firstSeekers}</Over>}
 
       {howTo && rules && <HowToPlay className="ph-howto" title="How to play Prop Hunt" {...rules} overlay onClose={() => setHowTo(false)} />}
@@ -581,8 +618,9 @@ function howToSteps(s) {
   return {
     tagline: 'Hide and seek where the chairs might be somebody. Turn into a thing, hold still, and don’t get zapped!',
     steps: [
+      ...(VOTES ? [{ icon: '🗳️', title: 'Vote for a map', text: `Before every round the TV shows ${config.mapVote.maps} maps. Tap the one you want on your phone: the most votes win.` }] : []),
       { icon: '🪑', title: 'Hiders turn into things', text: `You get ${secs(s.hide * 1000)} to hide. Walk up to a chair, a plant or a traffic cone until it glows, and tap the button: now you look just like it.` },
-      { icon: '🤫', title: 'Stand where it belongs', text: `Everything that’s loose in ${s.map === 'switch' ? 'the place' : getMap(s.map).where} is somewhere else every round, so nobody knows what’s real. Move or change whenever you like, but not when somebody’s looking!` },
+      { icon: '🤫', title: 'Stand where it belongs', text: `Everything that’s loose in ${VOTES ? 'the place' : getMap(s.map).where} is somewhere else every round, so nobody knows what’s real. Move or change whenever you like, but not when somebody’s looking!` },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
       { icon: '⚡', title: 'Seekers zap', text: `Does something look odd? Aim and fire! The blaster has one shot. It takes ${hit} seconds to load ${hit === miss ? 'again' : `after a hit, and ${miss} after a miss`}.` },
       zaps === 1
@@ -601,7 +639,11 @@ function howToSteps(s) {
 
 // ---------------------------------------------------------------- the place on the TV
 
-function Place({ game, live, trails, spots, fx, camera, camAt, act }) {
+// The map that won the vote goes up behind its picture, so it's there when the round starts. A blink later: that keeps the
+// TV busy for a moment, and the picture has to be up by then.
+const upNext = (g) => g.ballot.pick != null && Date.now() - g.startAt > 700;
+
+function Place({ game, view, live, trails, spots, fx, camera, camAt, act }) {
   const canvasRef = useRef(null);
   const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [showing, setShowing] = useState({ kind: 'cam', i: 0 });
@@ -636,8 +678,16 @@ function Place({ game, live, trails, spots, fx, camera, camAt, act }) {
       const dt = Math.min(0.25, (t - last) / 1000);
       last = t;
       const { game: g, camera: want, camAt: n } = latest.current;
+      if (g.phase === 'vote' && !upNext(g)) return;
+      const bare = bareOf(g.place);
+      stage.loadMap(bare);
+      if (g.phase === 'vote') {
+        rid = null;
+        stage.tick(dt, []);
+        stage.draw(lookFrom(bare.cams[0].at, bare.cams[0].to));
+        return;
+      }
       const place = placeNow(g);
-      stage.loadMap(bareOf(g.place));
       stage.setPlace(place);
       if (rid !== g.rid) {
         rid = g.rid;
@@ -750,6 +800,14 @@ function Place({ game, live, trails, spots, fx, camera, camAt, act }) {
     };
   }, [fx, live, spots, trails]);
 
+  if (game.phase === 'vote') {
+    return (
+      <div className="ph-stage">
+        <canvas ref={canvasRef} className="ph-canvas" />
+        <VoteOnTV view={view} onNext={() => act('next')} />
+      </div>
+    );
+  }
   const map = bareOf(game.place);
   const left = Math.max(0, game.endsAt - now);
   const hidden = G.hidersLeft(game);
@@ -899,7 +957,6 @@ function Setup({ onStart, onPhones }) {
   const computer = bots.slice(0, G.MAX_PLAYERS - phones.length);
   const total = phones.length + computer.length;
   const options = {
-    map: [...Object.entries(MAPS).map(([k, m]) => [k, m.name]), ['switch', 'A different place every round']],
     seekers: [['auto', `Automatic (${G.autoSeekers(Math.max(2, total))} for ${Math.max(2, total)} players)`], [1, '1'], [2, '2'], [3, '3']],
     rounds: [['all', 'Until everyone has been a seeker'], [1, '1'], [2, '2'], [3, '3'], [5, '5']],
     hide: config.hideOptions.map((n) => [n, secs(n * 1000) + (n < 60 ? ' seconds' : ' minutes')]),
@@ -977,8 +1034,8 @@ function Setup({ onStart, onPhones }) {
           + Add a computer player
         </button>
       )}
+      <p className="muted">🗳️ No need to pick a map: everybody votes for one before every round.</p>
       <div className="ph-options">
-        {pick('Where', 'map')}
         {pick('Seekers', 'seekers')}
         {pick('Rounds', 'rounds')}
         {pick('Time to hide', 'hide')}

@@ -1,6 +1,7 @@
 {
 	"title": "PROP HUNT",
 	"speed": { "hider": 2.8, "seeker": 3.2 },
+	"mapVote": { "maps": 3, "seconds": 20, "result": 4 },
 	"hideOptions": [60, 90, 120, 180],
 	"seekOptions": [120, 180, 240, 300],
 	"zapOptions": [1, 2, 3],
@@ -15,7 +16,7 @@
 	"laser": { "hit": 5, "miss": 8, "reach": 16, "shield": 1.5 },
 	"dare": { "wait": 8, "most": 5 },
 	"points": { "every": 15, "survived": 5, "find": 4, "disguise": 3, "dare": 1 },
-	"musicVolume": { "intro": 0.7, "hide": 0.6, "hunt": 0.7, "reveal": 0.7, "winner": 0.9, "cheer": 0.5, "fireworks": 0.2 },
+	"musicVolume": { "intro": 0.7, "vote": 0.7, "hide": 0.6, "hunt": 0.7, "reveal": 0.7, "winner": 0.9, "cheer": 0.5, "fireworks": 0.2 },
 	"musicCredit": [
 		"\"Adventures of Flying Jack\", \"Land of Pirates\" and \"Fanfare X\" by Alexander Nakarada (alexandernakarada.bandcamp.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0).",
 		"\"Heroic Adventure\", \"Desert Fox\", \"Kings Trailer\", \"Video Game Blockbuster\" and \"Expedition\" by Rafael Krux, \"Patron Saint of Heists\" by Bryan Teoh, \"Running Fanfare\" and \"New Hero in Town\" by Kevin MacLeod: public domain (CC0). All from FreePD.",
@@ -23,6 +24,10 @@
 	],
 	"sounds": {
 		"intro": ["/sounds/prophunt/intro-music-1.mp3", "/sounds/prophunt/intro-music-2.mp3"],
+		"vote": "/sounds/prophunt/intro-music-2.mp3",
+		"voted": "/sounds/prophunt/ready.mp3",
+		"voteTick": "/sounds/prophunt/countdown.mp3",
+		"mapPicked": "/sounds/prophunt/laser-loaded.mp3",
 		"hide": ["/sounds/prophunt/hiding-music-1.mp3", "/sounds/prophunt/hiding-music-2.mp3"],
 		"hunt": ["/sounds/prophunt/hunt-music-1.mp3", "/sounds/prophunt/hunt-music-2.mp3", "/sounds/prophunt/hunt-music-3.mp3"],
 		"reveal": "/sounds/prophunt/reveal-music.mp3",

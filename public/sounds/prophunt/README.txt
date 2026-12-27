@@ -1,9 +1,9 @@
 Put your own Prop Hunt sounds (mp3) in this folder, then add them to games/prophunt/config.json
 under "sounds", e.g. "whistle": "/sounds/prophunt/whistle.mp3".
 
-Music: intro (the start screens), hide (while hiders pick something), hunt (during the hunt), reveal (visiting
+Music: intro (the start screens), vote (the vote on the map), hide (while hiders pick something), hunt (during the hunt), reveal (visiting
 the hiding spots), winner (the end of the game, once)
-Sounds: go, ready, count, huntStart, change, zap, miss, loaded, hit, found, whistle, hurry, tick, hidersWin,
+Sounds: voted, voteTick, mapPicked (all three: the vote on the map), go, ready, count, huntStart, change, zap, miss, loaded, hit, found, whistle, hurry, tick, hidersWin,
 seekersWin
 
 games/prophunt/README.md says when each one plays, and where the songs and sounds that are here now come from.

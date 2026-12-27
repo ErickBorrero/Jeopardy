@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
 import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
+import { VoteOnRemote } from '../../shared/hideseek/MapVote.jsx';
 import { winLine } from '../../shared/format.js';
 import { secs, useNow } from '../../shared/time.js';
 import './prophunt.css';
@@ -22,9 +23,9 @@ export default function PropHuntRemote({ code }) {
     <div className="phone ph-phone ph-remote">
       <div className="remote-head">
         <span>🎤 Host remote</span>
-        {v?.round > 0 && (
+        {(v?.round > 0 || v?.phase === 'vote') && (
           <span>
-            Round {v.round} of {v.rounds}
+            Round {v.round + (v.phase === 'vote' ? 1 : 0)} of {v.rounds}
           </span>
         )}
       </div>
@@ -49,6 +50,7 @@ export default function PropHuntRemote({ code }) {
       </>
     );
   }
+  if (v.phase === 'vote') return wrap(<VoteOnRemote view={v} now={now} onNext={() => press('next')} />);
   if (v.phase === 'round' || v.phase === 'over') {
     const table = v.players.map((_, i) => i).sort((a, b) => v.scores[b] - v.scores[a]);
     const votes = Object.keys(v.votes).length;

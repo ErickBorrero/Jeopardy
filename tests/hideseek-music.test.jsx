@@ -126,7 +126,15 @@ describe.each(Object.entries(GAMES))('%s', (game, { config, load, rules, hiding 
       expect(song().since - tapped, `the music after "${button}"`).toBeGreaterThan(500);
     };
     for (let round = 0; round < 3; round++) {
-      await next(round ? 'Next round' : 'Start round 1', hiding);
+      // First the vote on the map, with a song of its own from the top.
+      await tv.tap(round ? 'Next round' : 'Start round 1');
+      await tv.see('Vote for a map!');
+      expect([round, music(), song().currentTime]).toEqual([round, files('vote')[round % files('vote').length], 0]);
+      expect(song().volume).toBe(config.musicVolume.vote);
+      song().currentTime = 7;
+      await tv.tap('Count the votes now');
+      expect([music(), song().currentTime], 'it goes on while the winner is up').toEqual([files('vote')[round % files('vote').length], 7]);
+      await next('Go now', hiding);
       expect([round, music(), song().currentTime]).toEqual([round, hide[round % hide.length], 0]);
       expect(song().volume).toBe(config.musicVolume.hide);
       song().currentTime = 50;
@@ -151,7 +159,8 @@ describe.each(Object.entries(GAMES))('%s', (game, { config, load, rules, hiding 
     expect(music()).toBe('');
     await tv.tap('Sound off');
     expect(music()).toBe(files('winner')[0]);
-    await next('Play again', hiding);
+    await t.startRound(tv, 'Play again');
+    await later(1300);
     expect(music()).toBe(hide[3 % hide.length]);
   });
 
@@ -160,7 +169,7 @@ describe.each(Object.entries(GAMES))('%s', (game, { config, load, rules, hiding 
     const tv = await open('', () => t.phonesOn());
     await t.phone('Ava');
     await tv.tap('Add a computer player');
-    for (const button of ['Next: how to play', 'Start round 1', 'Start the hunt now', 'End round', 'Final results']) await tv.tap(button);
+    for (const button of ['Next: how to play', 'Start round 1', 'Count the votes now', 'Go now', 'Start the hunt now', 'End round', 'Final results']) await tv.tap(button);
     expect(music()).toBe(files('winner')[0]);
     song().finish();
     await later(3000);
@@ -179,7 +188,7 @@ describe.each(Object.entries(GAMES))('%s', (game, { config, load, rules, hiding 
     await tv.tap('Next: how to play');
     // Ava seeks. A computer player would find somebody who doesn't move, and that ends the hunt.
     const dice = vi.spyOn(Math, 'random').mockReturnValue(0);
-    await tv.tap('Start round 1');
+    await t.startRound(tv, 'Start round 1');
     dice.mockRestore();
     await tv.tap('Start the hunt now');
     await later(700);

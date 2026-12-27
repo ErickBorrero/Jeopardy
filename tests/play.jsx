@@ -94,6 +94,17 @@ export async function closeAll() {
   await wait(20);
 }
 
+// Start a round of Wallflowers or Prop Hunt on the TV: tap this button, and get past the vote on the map. Nobody votes, and the
+// dice see to it that it's the big house. (Or the museum, right after a round in the house: the same one never comes back at once.)
+export async function startRound(tv, button) {
+  const own = Math.random;
+  Math.random = () => 0;
+  await tv.tap(button);
+  await tv.tap('Count the votes now');
+  Math.random = own;
+  await tv.tap('Go now');
+}
+
 export const key = async (k) => {
   window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
   await wait(20);

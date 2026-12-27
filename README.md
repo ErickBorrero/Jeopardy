@@ -80,6 +80,7 @@ What they check (`tests/`):
 | `places/` | Every place of Wallflowers and Prop Hunt, in a file of its own. Every room can be reached, nobody runs through a wall, and no hider can disappear inside something. However the things are shuffled, nothing sticks into anything else, doorways stay free and every room can be reached. A hider who stops walking is put down neatly, and nobody can turn into something on the other side of a wall. Computer hiders and seekers find their way. Nothing is in front of the camera that shows the hiding spots at the end |
 | `hideseek.test.js` | Every place of those two games has its checks, there's always a way to walk to a spot, and computer players end up in the room they were going to |
 | `first-seekers.test.jsx` | In Wallflowers and Prop Hunt, whoever the host picks on the TV or on their phone seeks first, also after Play again, and then everybody else gets a turn |
+| `map-vote.test.jsx` | In Wallflowers and Prop Hunt, three maps come up for a vote before every round, never the one that was just played, and the one with the most votes is played. A phone that's asleep doesn't hold it up, and every map has its picture |
 | `hideseek-music.test.jsx` | Whole games of Wallflowers and Prop Hunt, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
 | `soundbox.test.js` | What plays the sounds and songs of those two: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
 | `home.test.jsx` | Every game in `games/` has its own picture, a box in the closet and a slice on the prize wheel, on the TV and on a phone, and its name can be read everywhere. The wheel stops at the game it says, and every game has the same chance |
@@ -215,6 +216,7 @@ shared/                 what the games have in common
     stage.js              the 3D scene and its cameras, with textures.js for the wallpapers and pictures
     rules.js              rounds, seekers, hits, points, whistles, votes
     FirstSeekers.jsx      "Who seeks first?", on the TV and on the host's phone
+    MapVote.jsx           the vote on the map before every round, on the TV and all the phones
     moves.js, Stick.jsx, whistle.js   smooth moves, the thumb stick, and the built-in whistle
   components/           phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
@@ -225,6 +227,7 @@ shared/                 what the games have in common
     useHostRemote.js    the host remote's side, and its microphone
 public/sounds/<game>/   sound files
 public/home/            the home screen's pictures: one for every game, the wooden closet and the wheel
+public/maps/            pictures of the maps of Wallflowers and Prop Hunt, for the vote (`art/maps.mjs` draws them)
 art/                    draws those pictures. Its README says how to make one for a new game
 tests/                  the checks that run before every deploy
 ```

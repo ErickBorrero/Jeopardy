@@ -28,6 +28,9 @@ function hiss() {
   src.start();
 }
 const synth = {
+  voted: () => run([72, 79], 0.07, { gain: 0.1 }),
+  voteTick: () => tone({ freq: 660, dur: 0.1, type: 'triangle', gain: 0.12 }),
+  mapPicked: () => run([60, 64, 67, 72, 76], 0.09, { gain: 0.16 }),
   count: () => tone({ freq: 520, dur: 0.16, type: 'square', gain: 0.08 }),
   go: () => run([67, 72, 79], 0.11, { gain: 0.16 }),
   ready: () => run([76, 83], 0.09),

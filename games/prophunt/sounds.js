@@ -30,6 +30,9 @@ function puff(volume, long, from, to) {
 }
 
 const synth = {
+  voted: () => run([72, 79], 0.07, { gain: 0.1 }),
+  voteTick: () => tone({ freq: 660, dur: 0.1, type: 'triangle', gain: 0.12 }),
+  mapPicked: () => run([60, 64, 67, 72, 76], 0.09, { gain: 0.16 }),
   count: () => tone({ freq: 520, dur: 0.16, type: 'square', gain: 0.08 }),
   go: () => run([60, 67, 72, 79], 0.09, { type: 'square', gain: 0.09 }),
   huntStart: () => run([58, 58, 62, 65, 70], 0.13, { type: 'sawtooth', gain: 0.07 }),

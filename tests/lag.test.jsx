@@ -2,7 +2,7 @@
 // TV now, also when their messages come in unevenly, and the 📱 panel tells whose phone is slow, or that it's the
 // computer. (sharpness.test.js and no-3d.test.jsx check that a 3D picture isn't too much work for it.)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closeAll, phone, phonesOn, show, until } from './play.jsx';
+import { closeAll, phone, phonesOn, show, startRound, until } from './play.jsx';
 import { lines } from './fake-peer.js';
 import LabyrinthApp from '../games/labyrinth/LabyrinthApp.jsx';
 import MillionaireApp from '../games/millionaire/MillionaireApp.jsx';
@@ -155,7 +155,7 @@ describe('on the TV', () => {
     await phone('Riley');
     await phone('Ana');
     await tv.tap('Next: how to play');
-    await tv.tap('Start round 1');
+    await startRound(tv, 'Start round 1');
     const line = lines[0];
     const { extra, you } = await until('the round on the phone', () => (heard(line, 'state')?.extra?.phase === 'hide' && heard(line, 'state').you != null ? heard(line, 'state') : null));
     const me = await until('my place', () => {

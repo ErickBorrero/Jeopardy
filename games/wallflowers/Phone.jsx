@@ -8,6 +8,7 @@ import { LOW, RADIUS, SHORT, SLIM, SMALL, TALL, ahead, fits, groundAt, openSide,
 import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from '../../shared/hideseek/bud.js';
 import Stick from '../../shared/hideseek/Stick.jsx';
+import { VoteOnPhone } from '../../shared/hideseek/MapVote.jsx';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
 import { play, wakeSound } from './sounds.js';
 import { useAwake } from '../../shared/awake.js';
@@ -70,6 +71,7 @@ export default function WallflowersPhone({ game, send, live, onChangePlayer, sta
       </>
     );
   }
+  if (x.phase === 'vote') return wrap(<VoteOnPhone game={game} send={send} getMap={getMap} />);
   if (x.phase === 'over') {
     const won = x.winners?.includes(me);
     return wrap(

@@ -52,6 +52,35 @@ export function pickFirst(g, i) {
   return { ...g, picked: picked.includes(i) ? picked.filter((j) => j !== i) : [...picked, i].slice(-seekerCount(g.settings, g.players.length)) };
 }
 
+// ---- which map: before every round everybody with a phone votes on a few of them. (Computer players don't.)
+// ballot: { maps (what there is to choose from), votes: { player: which one }, pick (the winner, or null while the vote is on),
+// how: 'votes', 'tie' or 'nobody' }. startAt: when the vote started, and later when the winner came up. endsAt: when that's over.
+export function startVote(g, maps, seconds, now = Date.now()) {
+  return { ...g, phase: 'vote', ballot: { maps, votes: {}, pick: null, how: null }, startAt: now, endsAt: now + seconds * 1000 };
+}
+export const voters = (g) => g.players.map((p, i) => (p.bot ? -1 : i)).filter((i) => i >= 0);
+// The last one counts, so everybody can change their mind until it's over.
+export function voteMap(g, by, k, now = Date.now()) {
+  if (g.phase !== 'vote' || g.ballot.pick != null || !voters(g).includes(by) || !g.ballot.maps[k] || g.ballot.votes[by] === k) return g;
+  const votes = { ...g.ballot.votes, [by]: k };
+  // Everybody has voted: no need to wait for the clock, but whoever tapped the wrong one has a moment.
+  const all = voters(g).every((i) => votes[i] != null);
+  return { ...g, ballot: { ...g.ballot, votes }, endsAt: all ? Math.min(g.endsAt, now + LAST_CHANCE) : g.endsAt };
+}
+const LAST_CHANCE = 1500; // ms
+export const countVotes = ({ maps, votes }) => maps.map((_, k) => Object.values(votes).filter((v) => v === k).length);
+// The most votes win. A tie is settled at random, and so is a vote that nobody took part in. seconds: how long the winner is up.
+export function closeVote(g, seconds, now = Date.now()) {
+  if (g.phase !== 'vote' || g.ballot.pick != null) return g;
+  const counts = countVotes(g.ballot);
+  const most = Math.max(...counts);
+  const best = counts.map((n, k) => (n === most ? k : -1)).filter((k) => k >= 0);
+  const pick = best[Math.floor(Math.random() * best.length)];
+  return { ...g, place: g.ballot.maps[pick], ballot: { ...g.ballot, pick, how: !most ? 'nobody' : best.length > 1 ? 'tie' : 'votes' }, startAt: now, endsAt: now + seconds * 1000 };
+}
+// A second tap, or a key that's still held down, was meant for the screen before: the host can't rush past the vote by accident.
+export const justUp = (g, now = Date.now()) => g.phase === 'vote' && now - g.startAt < 800;
+
 export function nextRound(g, now = Date.now()) {
   const seekers = pickSeekers(g.sought, seekerCount(g.settings, g.players.length), g.picked);
   const roles = g.players.map((_, i) => (seekers.includes(i) ? 's' : 'h'));

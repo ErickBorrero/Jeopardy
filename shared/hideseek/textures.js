@@ -729,6 +729,24 @@ export function pattern(name) {
   return done.get(name);
 }
 
+// Paints all the patterns of a map (or a place of Prop Hunt, with its kinds of things) ahead of time, a few at a time so the
+// screen keeps up. They're most of the work when a phone puts up a big map. Returns a function that stops it.
+export function paintAhead({ parts, far = [], kinds = [] }) {
+  const looks = [...parts, ...far, ...kinds.flatMap((k) => k?.parts ?? [])].flatMap((p) => [...(p.looks ?? []), p.look, p.cap]);
+  const names = [...new Set(looks.map((l) => l?.tex))].filter((name) => name && !done.has(name));
+  let timer = 0;
+  const some = () => {
+    try {
+      for (const end = performance.now() + 12; names.length && performance.now() < end; ) pattern(names.pop());
+    } catch {
+      return; // It's only a head start. Whatever is wrong shows when the map goes up.
+    }
+    if (names.length) timer = setTimeout(some, 10);
+  };
+  timer = setTimeout(some, 300);
+  return () => clearTimeout(timer);
+}
+
 // The color at a spot in a pattern (u, v in repeats, v going up): [r, g, b] 0–255.
 export function colorAt(name, u, v) {
   const { data } = pattern(name);
