@@ -103,7 +103,8 @@ Seekers 4 per hider. Best hiding spot 3.
 - **Host remote** (📱 Phones → Host remote): pick who seeks first, end the vote on the map, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding
   spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
-- Test screens with computer players: `/?game=prophunt&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`), and `&demo=vote` for the vote on the map.
+- Test screens with computer players: `/?game=prophunt&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`), and `&demo=vote` for the vote on the map (`&demo=vote&phone` for what somebody's phone
+  shows then).
 
 ## Settings in `config.json`
 

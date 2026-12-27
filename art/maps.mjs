@@ -2,6 +2,7 @@
 // It takes the same shapes, patterns and light as the games, and doesn't need a graphics chip or a browser.
 //   node art/maps.mjs castle              the picture of one map (or of a few). Without a name: all of them
 //   node art/maps.mjs castle --look       what every camera there sees, small, to choose from
+// Most maps get a second picture (tidy/), without the small things that Wallflowers puts away (games/wallflowers/place.js).
 // It paints with @napi-rs/canvas, which the site itself doesn't need. Once: npm install --no-save @napi-rs/canvas
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
@@ -11,6 +12,7 @@ globalThis.document = { createElement: () => createCanvas(1, 1) }; // for the pa
 const { MAPS, getMap } = await import('../shared/hideseek/index.js');
 const { lookFrom, shapesOf } = await import('../shared/hideseek/stage.js');
 const { pattern } = await import('../shared/hideseek/textures.js');
+const { hasClutter, placeOf } = await import('../games/wallflowers/place.js');
 
 // For each map, one of its cameras that says at a glance which one it is, and how wide it looks (70 is what the TV has; less shows
 // less of the ceiling).
@@ -207,6 +209,18 @@ function draw(map, triangles, sun, { at, to, fov = 70 }, width, fine) {
   return canvas;
 }
 
+function save(name, big) {
+  const small = createCanvas(WIDE / 2, HIGH / 2);
+  const g = small.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(big, 0, 0, WIDE / 2, HIGH / 2);
+  mkdirSync('public/maps/small/tidy', { recursive: true });
+  mkdirSync('public/maps/tidy', { recursive: true });
+  writeFileSync(`public/maps/${name}.webp`, big.toBuffer('image/webp', 80));
+  writeFileSync(`public/maps/small/${name}.webp`, small.toBuffer('image/webp', 80));
+  console.log(`public/maps/${name}.webp and small/${name}.webp`);
+}
+
 const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const look = process.argv.includes('--look');
 for (const id of names.length ? names : Object.keys(MAPS)) {
@@ -230,13 +244,10 @@ for (const id of names.length ? names : Object.keys(MAPS)) {
     continue;
   }
   const [name, fov] = VIEWS[id] ?? [map.cams[0].name, 70];
-  const big = draw(map, triangles, sun, { ...map.cams.find((c) => c.name === name), fov }, WIDE, 3);
-  const small = createCanvas(WIDE / 2, HIGH / 2);
-  const g = small.getContext('2d');
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(big, 0, 0, WIDE / 2, HIGH / 2);
-  mkdirSync('public/maps/small', { recursive: true });
-  writeFileSync(`public/maps/${id}.webp`, big.toBuffer('image/webp', 80));
-  writeFileSync(`public/maps/small/${id}.webp`, small.toBuffer('image/webp', 80));
-  console.log(`public/maps/${id}.webp and small/${id}.webp`);
+  const cam = { ...map.cams.find((c) => c.name === name), fov };
+  save(id, draw(map, triangles, sun, cam, WIDE, 3));
+  if (!hasClutter(id)) continue;
+  const tidy = placeOf(id, false);
+  const fewer = trianglesOf(tidy);
+  save(`tidy/${id}`, draw(tidy, fewer, sunOver(tidy, fewer), cam, WIDE, 3));
 }

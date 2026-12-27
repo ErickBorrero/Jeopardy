@@ -49,6 +49,7 @@ const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'hous
 const DEMO_CLUTTER = new URLSearchParams(window.location.search).get('clutter') === '1';
 // Before every round there's a vote on the map. Not on a phone by itself, where the only one to ask picked it at the start.
 const VOTES = !HERE && (!DEMO || DEMO === 'vote');
+const DEMO_PHONE = DEMO === 'vote' && new URLSearchParams(window.location.search).has('phone'); // &demo=vote&phone: Eva's phone, instead of the TV
 
 const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', sprays: 1, endless: false, clutter: false, arrows: true, cams: true };
 // Where a round is played: the TV, the phones and the computer players all go by the same place.
@@ -553,6 +554,7 @@ export default function WallflowersApp() {
     if (HERE && !firstTime('wallflowers')) act('next');
   };
 
+  if (DEMO_PHONE && voting) return <WallflowersPhone game={{ you: 4, extra: view }} send={(m) => commit(G.voteMap(gameRef.current, 4, m.arg))} />;
   return (
     <div className={`app wf-app ${playing || voting || game?.phase === 'round' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
       {HERE && <HereBar title={config.title} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game && game.phase !== 'intro' ? () => setHowTo(true) : null} onNew={leave} />}
@@ -643,7 +645,6 @@ function howToSteps(s) {
   return {
     tagline: 'Hide and seek with paint. Blend in, hold still, and hope nobody looks twice!',
     steps: [
-      ...(VOTES ? [{ icon: '🗳️', title: 'Vote for a map', text: `Before every round the TV shows ${config.mapVote.maps} maps. Tap the one you want on your phone: the most votes win.` }] : []),
       { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run around ${VOTES ? 'the place' : getMap(s.map).where} and pick a spot. Hop up on things, too!` },
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
       { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Then hold still.' },
@@ -653,6 +654,7 @@ function howToSteps(s) {
       { icon: '🏆', title: 'Points', text: `Hiders: 1 for every ${config.points.every} seconds, ${config.points.survived} more if nobody finds you. Seekers: ${config.points.find} for each hider.${HERE ? '' : ` Best disguise, by vote: ${config.points.disguise}.`}` },
     ],
     tips: [
+      ...(VOTES ? [`Before every round everybody votes for one of ${config.mapVote.maps} maps on their phone 🗳️ The most votes win.`] : []),
       'Feeling brave? 😗 whistles early for an extra point.',
       `In the last ${config.lastWhistles.seconds} seconds everybody whistles a lot more.`,
       ...(HERE ? [] : [s.cams ? 'The TV cuts between the seekers’ views and security cameras. Sharp eyes on the couch may spot somebody!' : 'The TV shows the hunt through the seekers’ eyes.',
@@ -822,7 +824,7 @@ function House({ game, view, live, trails, spots, fx, stageRef, camera, camAt, a
     return (
       <div className="wf-stage">
         <canvas ref={canvasRef} className="wf-canvas" />
-        <VoteOnTV view={view} onNext={() => act('next')} />
+        <VoteOnTV view={view} isTidy={(id) => !view.clutter && hasClutter(id)} onNext={() => act('next')} />
       </div>
     );
   }

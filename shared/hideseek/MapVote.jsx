@@ -7,12 +7,15 @@ import { paintAhead } from './textures.js';
 import { secs, useNow } from '../time.js';
 import './mapvote.css';
 
-// A picture of every map, for whoever can't read its name yet. How they're made: README.md in this folder.
-const Picture = ({ id, big = false }) => <img src={`/maps/${big ? '' : 'small/'}${id}.webp`} alt="" />;
+// A picture of every map, for whoever can't read its name yet. How they're made: README.md in this folder. tidy: the one without
+// the small things (Wallflowers puts those away).
+const Picture = ({ id, big = false, tidy = false }) => <img src={`/maps/${big ? '' : 'small/'}${tidy ? 'tidy/' : ''}${id}.webp`} alt="" />;
 const HOW = { votes: 'The most votes!', tie: 'It was a tie, so this one is picked at random.', nobody: 'Nobody voted, so this one is picked at random.' };
 const nameOf = (id) => MAPS[id]?.name ?? '';
 
-export function VoteOnTV({ view, onNext }) {
+// isTidy: for which maps to show the picture without the small things.
+const never = () => false;
+export function VoteOnTV({ view, isTidy = never, onNext }) {
   const now = useNow(200);
   const { ballot, players, endsAt, round, rounds } = view;
   const next = (label) => (
@@ -24,7 +27,9 @@ export function VoteOnTV({ view, onNext }) {
     const id = ballot.maps[ballot.pick];
     return (
       <div className="map-vote over">
-        <Picture id={id} big />
+        {/* The small one is there already, and the big one goes over it once it has come in. */}
+        <Picture id={id} tidy={isTidy(id)} />
+        <Picture id={id} tidy={isTidy(id)} big />
         <div className="map-won">
           <h1>{`${nameOf(id)}!`}</h1>
           <p>{HOW[ballot.how]}</p>
@@ -45,7 +50,7 @@ export function VoteOnTV({ view, onNext }) {
       <ol className="map-cards">
         {ballot.maps.map((id, k) => (
           <li key={id} className={counts[k] && counts[k] === Math.max(...counts) ? 'ahead' : ''}>
-            <Picture id={id} />
+            <Picture id={id} tidy={isTidy(id)} />
             <b>
               {nameOf(id)}
               <span className="map-count">{counts[k]}</span>
@@ -72,7 +77,7 @@ export function VoteOnTV({ view, onNext }) {
 }
 
 // getMap: the game's own, for the map that won. While its picture is up, the phone paints that map's patterns.
-export function VoteOnPhone({ game, send, getMap }) {
+export function VoteOnPhone({ game, send, getMap, isTidy = never }) {
   const { you: me, extra: view } = game;
   const skew = (game.got ?? Date.now()) - (game.now ?? Date.now());
   const clock = useMemo(() => () => Date.now() - skew, [skew]);
@@ -85,7 +90,7 @@ export function VoteOnPhone({ game, send, getMap }) {
     return (
       <div className="map-choices over">
         <div className="map-choice on">
-          <Picture id={id} />
+          <Picture id={id} tidy={isTidy(id)} />
           <b>{`${nameOf(id)}!`}</b>
         </div>
         <p className="phone-msg">{mine === ballot.pick && ballot.how === 'votes' ? 'Your pick won! 🎉 Get ready…' : 'Get ready…'}</p>
@@ -109,7 +114,7 @@ export function VoteOnPhone({ game, send, getMap }) {
             send({ type: 'player', action: 'map', arg: k });
           }}
         >
-          <Picture id={m} />
+          <Picture id={m} tidy={isTidy(m)} />
           <b>
             {mine === k && '✓ '}
             {nameOf(m)}

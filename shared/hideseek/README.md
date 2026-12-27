@@ -56,4 +56,4 @@ it goes is in the games' READMEs. While the winner's picture is up, the TV puts 
 (`paintAhead` in `textures.js`), which is most of the work of a big one on a slow phone.
 
 When a map changes a lot, draw its picture again: `node art/maps.mjs <name>`. The pictures are in `public/maps/`, a big one for the TV and a small one to
-choose from.
+choose from. The ones in `tidy/` are without the small things that Wallflowers puts away.

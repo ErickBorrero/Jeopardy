@@ -1,8 +1,9 @@
 // The vote on the map in Wallflowers and Prop Hunt: three maps before every round, on the TV and on everybody's phone.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as G from '../shared/hideseek/rules.js';
 import { MAPS, someMaps } from '../shared/hideseek/index.js';
+import { hasClutter } from '../games/wallflowers/place.js';
 
 vi.mock('../shared/components/Celebration.jsx', () => ({ default: () => null })); // it needs a real canvas
 
@@ -54,6 +55,14 @@ describe('The rules', () => {
 
 it.each(Object.keys(MAPS))('there’s a picture of %s, a big one and a small one (art/maps.mjs draws them)', (id) => {
   for (const file of [`public/maps/${id}.webp`, `public/maps/small/${id}.webp`]) expect(existsSync(file), file).toBe(true);
+  // And without the small things, for Wallflowers.
+  if (hasClutter(id)) for (const file of [`public/maps/tidy/${id}.webp`, `public/maps/small/tidy/${id}.webp`]) expect(existsSync(file), file).toBe(true);
+});
+
+it('on a phone the vote starts below the bar with their name, which lies over the top of the page', () => {
+  const css = readFileSync('shared/hideseek/mapvote.css', 'utf8');
+  const [, rem] = css.match(/\n\.map-choices \{[^}]*padding-top: ([\d.]+)rem/) ?? [];
+  expect(Number(rem) + 1.2, 'with the 1.2rem that .phone has: the bar is about 3.1rem high').toBeGreaterThan(3.2);
 });
 
 const GAMES = {
@@ -89,7 +98,7 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
     const game = () => lines.findLast((l) => l.open && l.log.some((m) => m.type === 'state' && m.me)).log.findLast((m) => m.type === 'state').extra;
     expect(tv.text(), 'nothing to choose in setup').not.toMatch(/The big house|A different place every round/);
     await tv.tap('Next: how to play');
-    await tv.see('Vote for a map');
+    await tv.see('everybody votes for one of 3 maps');
     return { tv, phones, game };
   }
   const onOffer = (screen) => [...screen.box.querySelectorAll('.map-choice')].map((b) => b.textContent.replace('✓ ', ''));
@@ -108,7 +117,10 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
       const names = maps.map((m) => MAPS[m].name);
       expect(cards(tv)).toEqual(names);
       for (const p of phones) expect(onOffer(p)).toEqual(names);
-      expect([...tv.box.querySelectorAll('.map-cards img')].map((i) => i.getAttribute('src'))).toEqual(maps.map((m) => `/maps/small/${m}.webp`));
+      // The pictures show the maps the way they'll be: in Wallflowers the small things are put away.
+      const pictures = maps.map((m) => `/maps/small/${id === 'wallflowers' && hasClutter(m) ? 'tidy/' : ''}${m}.webp`);
+      expect([...tv.box.querySelectorAll('.map-cards img')].map((i) => i.getAttribute('src'))).toEqual(pictures);
+      for (const p of phones) expect([...p.box.querySelectorAll('.map-choice img')].map((i) => i.getAttribute('src'))).toEqual(pictures);
 
       // Ana changes her vote, and then two of the three want the last one.
       await phones[0].tap(names[0]);
@@ -118,10 +130,9 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
       await phones[1].tap(names[1]);
       await t.until('two votes', () => counts(tv).join() === '0,1,1');
       expect(phones[0].box.querySelector('[aria-pressed="true"]').textContent).toBe(`✓ ${names[2]}`);
+      expect([...tv.box.querySelectorAll('.map-cards li')].map((li) => [...li.querySelectorAll('.map-fans span')].map((s) => s.textContent))).toEqual([[], ['Ben'], ['Ana']]);
+      // The last one. Nobody has to press anything from here on.
       await phones[2].tap(names[2]);
-      await tv.see('Everybody voted!');
-      expect([...tv.box.querySelectorAll('.map-cards li')].map((li) => [...li.querySelectorAll('.map-fans span')].map((s) => s.textContent))).toEqual([[], ['Ben'], ['Ana', 'Cleo']]);
-      // Nobody has to press anything from here on.
       await tv.see(`${names[2]}!`);
       await tv.see('The most votes!');
       await phones[0].see('Your pick won!');
@@ -152,9 +163,10 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
     const { maps } = game().ballot;
     await phones[0].tap(MAPS[maps[1]].name);
     await tv.see('1 of 2 voted');
-    await t.pass((config.mapVote.seconds - 3) * 1000);
-    expect(game().phase).toBe('vote');
-    await t.pass(3500);
+    expect(game().endsAt - game().startAt).toBe(config.mapVote.seconds * 1000);
+    await t.pass(game().endsAt - Date.now() - 1500);
+    expect(game().ballot.pick, 'not over yet').toBe(null);
+    await t.pass(2000);
     await tv.see(`${MAPS[maps[1]].name}!`);
     await t.pass(config.mapVote.result * 1000 + 100);
     await t.until('the round', () => game().phase === 'hide');
@@ -164,10 +176,10 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
   it('the host’s phone sees the votes and can end it, but a second tap doesn’t rush past it', async () => {
     const { tv, phones, game } = await together('Ana', 'Ben');
     const host = await t.hostPhone((await getRemote()).default);
-    await host.tap('Start round 1');
+    await host.see('Start round 1');
+    // Twice, one right after the other.
+    for (const key of ['Enter', 'Enter']) window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
     await tv.see('Vote for a map!');
-    const held = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
-    window.dispatchEvent(held); // the TV's keyboard, right after it came up
     await t.wait(100);
     expect(game().ballot.pick).toBe(null);
     await host.see('Round 1 of 3');
@@ -180,6 +192,19 @@ describe.each(Object.keys(GAMES))('%s', (name) => {
     await host.tap('Go now');
     await t.until('the round', () => game().phase === 'hide');
     expect(game().map).toBe(maps[0]);
+  });
+
+  it('the test screens: &demo=vote on the TV, and &demo=vote&phone for a phone', async () => {
+    const tv = await open(`/?game=${id}&demo=vote`);
+    await tv.see('Vote for a map!');
+    expect(cards(tv)).toHaveLength(3);
+    await t.closeAll();
+    const phone = await open(`/?game=${id}&demo=vote&phone`);
+    await phone.see('Vote for a map!');
+    expect(phone.text()).toContain('Eva');
+    const [, second] = onOffer(phone);
+    await phone.tap(second);
+    expect(phone.box.querySelector('[aria-pressed="true"]').textContent).toBe(`✓ ${second}`);
   });
 
   it('a TV that’s refreshed in the middle of a vote goes on with it', async () => {

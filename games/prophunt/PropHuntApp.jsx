@@ -48,6 +48,7 @@ const DEMO = new URLSearchParams(window.location.search).get('demo');
 const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
 // Before every round there's a vote on the map. Not on a phone by itself, where the only one to ask picked it at the start.
 const VOTES = !HERE && (!DEMO || DEMO === 'vote');
+const DEMO_PHONE = DEMO === 'vote' && new URLSearchParams(window.location.search).has('phone'); // &demo=vote&phone: Eva's phone, instead of the TV
 
 const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', zaps: 2, reloadHit: config.laser.hit, reloadMiss: config.laser.miss, arrows: true, cams: true };
 
@@ -527,6 +528,7 @@ export default function PropHuntApp() {
     if (HERE && !firstTime('prophunt')) act('next');
   };
 
+  if (DEMO_PHONE && voting) return <PropHuntPhone game={{ you: 4, extra: view }} send={(m) => commit(G.voteMap(gameRef.current, 4, m.arg))} />;
   return (
     <div className={`app ph-app ${playing || voting || game?.phase === 'round' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
       {HERE && <HereBar title={config.title} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game && game.phase !== 'intro' ? () => setHowTo(true) : null} onNew={leave} />}
@@ -618,7 +620,6 @@ function howToSteps(s) {
   return {
     tagline: 'Hide and seek where the chairs might be somebody. Turn into a thing, hold still, and don’t get zapped!',
     steps: [
-      ...(VOTES ? [{ icon: '🗳️', title: 'Vote for a map', text: `Before every round the TV shows ${config.mapVote.maps} maps. Tap the one you want on your phone: the most votes win.` }] : []),
       { icon: '🪑', title: 'Hiders turn into things', text: `You get ${secs(s.hide * 1000)} to hide. Walk up to a chair, a plant or a traffic cone until it glows, and tap the button: now you look just like it.` },
       { icon: '🤫', title: 'Stand where it belongs', text: `Everything that’s loose in ${VOTES ? 'the place' : getMap(s.map).where} is somewhere else every round, so nobody knows what’s real. Move or change whenever you like, but not when somebody’s looking!` },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
@@ -629,6 +630,7 @@ function howToSteps(s) {
       { icon: '🏆', title: 'Points', text: `Hiders: 1 for every ${config.points.every} seconds, ${config.points.survived} more if you’re still in at the end. Seekers: ${config.points.find} for each hider they get out.${HERE ? '' : ` Best hiding spot, by vote: ${config.points.disguise}.`}` },
     ],
     tips: [
+      ...(VOTES ? [`Before every round everybody votes for one of ${config.mapVote.maps} maps on their phone 🗳️ The most votes win.`] : []),
       'A teddy bear can jump up on a table. So can you, when you’re small.',
       'Feeling brave? 😗 whistles early for an extra point.',
       `In the last ${config.lastWhistles.seconds} seconds everybody whistles a lot more.`,

@@ -3,7 +3,7 @@
 // decides what counts (who was found, whose whistle, when it's over).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { placeOf } from './place.js';
+import { hasClutter, placeOf } from './place.js';
 import { LOW, RADIUS, SHORT, SLIM, SMALL, TALL, ahead, fits, groundAt, openSide, rayBoxes, roomAt, walk, wallBehind, wallNear } from '../../shared/hideseek/map.js';
 import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from '../../shared/hideseek/bud.js';
@@ -73,7 +73,7 @@ export default function WallflowersPhone({ game, send, live, onChangePlayer, sta
       </>
     );
   }
-  if (x.phase === 'vote') return wrap(<VoteOnPhone game={game} send={send} getMap={mapOf} />);
+  if (x.phase === 'vote') return wrap(<VoteOnPhone game={game} send={send} getMap={mapOf} isTidy={(id) => !clutter && hasClutter(id)} />);
   if (x.phase === 'over') {
     const won = x.winners?.includes(me);
     return wrap(

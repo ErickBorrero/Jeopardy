@@ -108,7 +108,8 @@ Seekers 4 per hider. Best disguise 3.
   are, painted, and are never chosen by where somebody is hiding. While hiders paint, it only tours the empty rooms.
 - **Host remote** (📱 Phones → Host remote): pick who seeks first, end the vote on the map, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
-- Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`), and `&demo=vote` for the vote on the map.
+- Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`), and `&demo=vote` for the vote on the map (`&demo=vote&phone` for what somebody's phone
+  shows then).
   `&clutter=1` brings all the small things: compare `&demo=seek&map=castle` with `&demo=seek&map=castle&clutter=1`.
 
 ## Your own sounds
