@@ -147,10 +147,11 @@ describe('Battleship: a free special and everything else', () => {
     expect(land(g, { 0: [1, { kind: gift }], 1: 2, 2: 3, 3: 1 }).sides[0]).toMatchObject({ gift: null, powers: { [gift]: 1 } });
   });
   it('a parting shot doesn’t count', () => {
-    // Side 3 is sunk, and its Scorched Earth is the third shot at side 0.
-    let g = round(battle(4, { scorched: true }, { 3: [0] }), { 0: [3, { cell: 0 }], 1: 0, 2: 0, 3: 1 });
-    expect(g.parting).toEqual([3]);
-    g = round(g, { 3: [0, { kind: 'scorched', cell: 99, dir: 'row' }] });
+    // Side 4 is sunk while the three others aim at side 0, and then fires its Scorched Earth at side 0 too.
+    let g = round(battle(5, { scorched: true }, { 4: [0] }), { 0: [4, { cell: 0 }], 1: 0, 2: 0, 3: 0, 4: 1 });
+    expect(g.parting).toEqual([4]);
+    expect(gifted(g)).toEqual([]);
+    g = round(g, { 4: [0, { kind: 'scorched', cell: 99, dir: 'row' }] });
     expect(gifted(g)).toEqual([]);
   });
   it('takes nothing away from the specials that come back when a fleet goes down', () => {
