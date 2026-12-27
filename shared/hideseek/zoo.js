@@ -943,6 +943,7 @@ export default function zoo() {
   const barn = facing(1.98, 19.2, 2);
   barn.box(0, 0, 0, 3.8, 2.1, 1.44, RED, { sides: { [barn.front]: picture('barnfront'), 0: PRINT('barnwood', 1, 1), 1: PRINT('barnwood', 1, 1) } });
   barn.roof(0, 2.1, 0, 4.0, 0.95, 1.6, 'x', '#6b4a3a', { end: RED });
+  barn.bump(0, 2.1, -0.47, 4.0, H - 2.1, 0.66); // nobody gets behind the roof: no seeker could ever see them there
   const tractor = facing(6.35, 19.05, 1);
   tractor.box(0, 0.34, 0.42, 0.62, 0.5, 1.1, GREEN);
   tractor.box(0, 0.34, -0.5, 0.8, 0.34, 0.8, GREEN);

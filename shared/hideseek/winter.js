@@ -581,8 +581,8 @@ export default function winter() {
   box(27.25, 0, 10.1, 1.34, 1.9, 1.3, RED);
   box(26.56, 0.6, 10.1, 0.04, 0.7, 0.8, '#2b2b2f', unseen);
   hang(27.2, 10.67, 0, 0.7, 0.9, 0.9, 'gears', GOLD);
-  cyl(27.2, 1.9, 10.1, 0.3, 0.5, GOLD, { r2: 0.14, solid: false });
-  ball(27.2, 2.52, 10.1, 0.2, SNOW, unseen);
+  cyl(27.2, 1.9, 10.1, 0.3, 0.5, GOLD, { r2: 0.14 });
+  ball(27.2, 2.52, 10.1, 0.2, SNOW);
   // Workbench, shelves full of toys, rolls of paper
   T.table(2.4, 0.75, 0.8, PALE)(facing(21.4, 7.0));
   box(21.4, 0, 7.0, 2.2, 0.2, 0.6, DARK);

@@ -91,6 +91,9 @@ Seekers 4 per hider. Best disguise 3.
 ## On the phone
 
 - Left thumb walks, dragging anywhere else looks around, ⤴ jumps (beds, tables and counters too).
+- Seekers jump just over 2 meters high, twice as high as hiders (`jump` in `config.json`, in meters). Hiders can climb a wall in a pose and hop onto a
+  shelf or a cupboard from there, and that's how seekers get up there after them. What's too close to the ceiling for a seeker to stand on, they can see
+  from something else that's high, or in the middle of a jump. Computer seekers hop up on things now and then too.
 - Hiders are slim, and about two thirds as tall as a seeker (seekers are round). They can walk under tables, and the camera ducks under there with them.
 - 🤸 poses: stand, tuck (small enough to crawl under a chair or a coffee table), on the wall, on the floor, stretch, star, L shape and beach.
   On the wall, ▲ ▼ slide up and down; ↺ ↻ turn.
@@ -208,7 +211,7 @@ behind a curtain.
 | `actor.js` | packing positions small for sending |
 | `poses.js` | where somebody goes who sits or lies on one side: up against a wall, and never into one |
 | `sounds.js` | built-in sounds |
-| `config.json` | times, speeds, sprays (`sprayOptions`: what setup offers), points, sounds, music credits |
+| `config.json` | times, speeds, how high seekers jump, sprays (`sprayOptions`: what setup offers), points, sounds, music credits |
 
 What [Prop Hunt](../prophunt/README.md) uses too is in `shared/hideseek/`: the places (a file for each: rooms, furniture, cameras; its
 [README](../../shared/hideseek/README.md) says how to make one), wallpapers and pictures (`textures.js`), how big everybody is, walls

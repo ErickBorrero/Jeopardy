@@ -32,6 +32,8 @@ For the hiders in Wallflowers, who paint themselves to look like what's behind t
 - Whatever you can see has to be as solid as it looks, or somebody can disappear in it. Round things need `bumpRound`, because a
   cylinder of more than 0.8 m is solid as a square. Hanging things, like curtains and branches, are fine from 0.75 m up.
 - Nothing hollow, and no gap behind a counter or a bed: fill it up, or leave 0.7 m or more.
+- Hiders climb walls, and get onto everything that's high from there. Seekers jump 2 meters high, so they can follow them, up to 95 cm below the
+  ceiling. Somebody on top of something higher than that has to be in sight from something else, or from the top of a jump.
 - No picture on a wall that's hidden behind something else.
 - It also has to look good without its loose things, because that's how Wallflowers is played unless setup says something else
   (`games/wallflowers/place.js`). Only what's taller than 1.15 m and has `at: 'wall'` stays then. The checks go through the place both ways.

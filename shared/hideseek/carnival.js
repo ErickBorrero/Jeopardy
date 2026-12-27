@@ -594,7 +594,7 @@ export default function carnival() {
   loose('stand-mirror', 23.2, 6.65);
   loose('prize-octopus', 27.4, 5.9, 1);
   loose('seat-bean', 25.95, 6.3);
-  loose('clown-balloons', 24.7, 2.4);
+  loose('clown-balloons', 24.81, 2.4);
 
   // ---- where the clowns get dressed
   const vanity = facing(0.36, 11.5, 3);

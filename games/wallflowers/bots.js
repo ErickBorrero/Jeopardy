@@ -1,6 +1,7 @@
 // Computer players: picking somewhere to hide, and looking for people. (How they get there: shared/hideseek/paths.js.)
-import { OFF_WALL, SMALL, canSee, rayBoxes, roomAt, wallBehind, wallNear } from '../../shared/hideseek/map.js';
+import { OFF_WALL, SMALL, canSee, groundAt, rayBoxes, roomAt, walk, wallBehind, wallNear } from '../../shared/hideseek/map.js';
 import { follow, randomSpot, route } from '../../shared/hideseek/paths.js';
+import { BOOST } from './game.js';
 import { middleOf } from './poses.js';
 
 export { follow, randomSpot, route };
@@ -67,13 +68,61 @@ function lookAround(map, a, hiders, mind, dt) {
   return pick;
 }
 
+// ---- up on things. A hider can be on top of a cupboard, so a computer seeker jumps up there too.
+const HIGH = 0.7; // anything lower it can look at from the floor
+const FLOOR = 0.25; // a rug or a curb is as good as the floor
+const landed = (map, a) => !a.vy && Math.abs(a.y - groundAt(map, a.x, a.y, a.z)) < 0.001;
+const leap = (map, a, way, speed, dt, jump) => walk(map, a, Math.cos(way) * speed, Math.sin(way) * speed, dt, { jump, up: BOOST });
+
+// What it can jump onto from here: { way (the direction), x, z, y (where it lands) } for the one closest to near, or any of them.
+export function perch(map, a, speed, near) {
+  const all = [];
+  for (let way = 0; way < 6.2; way += Math.PI / 4) {
+    const p = { x: a.x, y: a.y, z: a.z, vy: 0 };
+    leap(map, p, way, speed, 0.03, true);
+    for (let k = 0; k < 50 && !landed(map, p); k++) leap(map, p, way, speed, 0.03);
+    if (landed(map, p) && p.y > HIGH) all.push({ way, x: p.x, y: p.y, z: p.z, far: near ? Math.hypot(p.x - near[0], p.z - near[1]) : Math.random() });
+  }
+  return all.sort((p, q) => p.far - q.far)[0] ?? null;
+}
+// One moment of that. hop: { way, from (the floor it came from), start, till (when it's seen enough up there), down }.
+// Returns 'up' (in the air), 'there', 'down' (on its way back) or 'done'.
+function hopStep(map, a, hop, now, dt, speed) {
+  if (hop.start || (!hop.down && !landed(map, a))) {
+    leap(map, a, hop.way, hop.still ? 0 : speed, dt, hop.start);
+    hop.start = false;
+    if (!landed(map, a)) return 'up';
+    if (a.y < FLOOR) return 'done';
+    hop.till = now + rand(1500, 3500);
+  }
+  if (now < hop.till) return 'there';
+  hop.down ??= now;
+  const [dx, dz] = [hop.from[0] - a.x, hop.from[1] - a.z];
+  // Back the way it came. Something in the way? Over it.
+  leap(map, a, Math.atan2(dz, dx), Math.min(speed, Math.hypot(dx, dz) / dt), dt, now - hop.down > 1000);
+  a.yaw = Math.atan2(-dx, -dz);
+  if (now - hop.down < 6000) return a.y < FLOOR && landed(map, a) ? 'done' : 'down';
+  Object.assign(a, { x: hop.from[0], z: hop.from[1] }); // stuck
+  return 'done';
+}
+
 // One moment of a computer seeker: walk the rooms, look around, close in on anything odd.
 // Returns who it sprays now, or -1.
 export function seekerStep(map, a, hiders, mind, now, dt, speed) {
-  if (mind.go) {
+  // Still up there after the TV was refreshed: down to the nearest floor.
+  if (!mind.hop && a.y > 0) mind.hop = { way: 0, from: route(map, a.x, a.z, a.x, a.z)[0], still: true, till: now };
+  const up = mind.hop ? hopStep(map, a, mind.hop, now, dt, speed) : null;
+  if (up === 'done') {
+    a.y = 0;
+    mind.hop = null;
+    mind.hopped = true;
+  }
+  if (mind.go && !mind.hop) {
     a.path = route(map, a.x, a.z, ...mind.go);
+    mind.near = mind.go;
     mind.go = null;
     mind.pause = 0;
+    mind.hopped = false;
   }
   const seen = lookAround(map, a, hiders, mind, dt);
   if (seen >= 0) {
@@ -88,11 +137,23 @@ export function seekerStep(map, a, hiders, mind, now, dt, speed) {
       mind.wet[seen] = 1;
       return seen;
     }
-    if (mind.chase !== seen || !a.path?.length) {
+    const there = [b.x - Math.sin(b.yaw) * 1.2, b.z - Math.cos(b.yaw) * 1.2];
+    if (mind.hop) {
+      // Down first, then over there
+      mind.go = there;
+      mind.hop.till = Math.min(mind.hop.till ?? now, now);
+    } else if (mind.chase !== seen || !a.path?.length) {
       mind.chase = seen;
-      a.path = route(map, a.x, a.z, b.x - Math.sin(b.yaw) * 1.2, b.z - Math.cos(b.yaw) * 1.2);
+      a.path = route(map, a.x, a.z, ...there);
+      mind.near = [b.x, b.z];
       mind.pause = 0;
+      mind.hopped = false;
     }
+  }
+  if (mind.hop) {
+    if (up === 'there') a.yaw += dt * 1.5 * (mind.spin ?? 1);
+    a.mv = up === 'there' ? 0 : 1;
+    return -1;
   }
   if (now < (mind.pause ?? 0)) {
     a.yaw += dt * 1.5 * (mind.spin ?? 1);
@@ -100,6 +161,21 @@ export function seekerStep(map, a, hiders, mind, now, dt, speed) {
     return -1;
   }
   if (!follow(a, speed * 0.72, dt)) return -1;
+  // Up on something first: always when somebody's around here, and else about every other time.
+  if (!mind.hopped && (mind.near || Math.random() < 0.5)) {
+    const onto = perch(map, a, speed, mind.near);
+    // Nothing it fits on? Then a look from the air.
+    const way = onto?.way ?? (mind.near ? Math.atan2(mind.near[1] - a.z, mind.near[0] - a.x) : null);
+    mind.near = null;
+    if (way != null) {
+      mind.hop = { way, from: [a.x, a.z], start: true, still: !onto };
+      a.yaw = Math.atan2(-Math.cos(way), -Math.sin(way));
+      a.vy = 0;
+      return -1;
+    }
+  }
+  mind.hopped = false;
+  mind.near = null;
   // Look around for a bit, then on: a couple of stops in each room.
   mind.pause = now + rand(1500, 3500);
   mind.spin = Math.random() < 0.5 ? 1 : -1;

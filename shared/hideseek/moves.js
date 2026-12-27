@@ -49,7 +49,7 @@ export class Trail {
   }
 }
 
-// Looking through a seeker's eyes
-export const eyes = (a) => ({ x: a.x, y: a.y + 0.74 + (a.bob ?? 0), z: a.z, yaw: a.yaw, pitch: a.pitch ?? 0, fov: 64 });
+// Looking through a seeker's eyes. map: only where seekers get so high up that they'd look over the walls into the next room.
+export const eyes = (a, map) => ({ x: a.x, y: Math.min(a.y + 0.74 + (a.bob ?? 0), (map?.height ?? Infinity) - 0.12), z: a.z, yaw: a.yaw, pitch: a.pitch ?? 0, fov: 64 });
 
 export const lasted = (ms) => (ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} seconds` : `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`);

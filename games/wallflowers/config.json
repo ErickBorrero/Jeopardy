@@ -1,6 +1,7 @@
 {
 	"title": "WALLFLOWERS",
 	"speed": { "hider": 2.8, "seeker": 3.2, "tucked": 1.3 },
+	"jump": { "seeker": 2.2 },
 	"mapVote": { "maps": 3, "seconds": 20, "result": 4 },
 	"hideOptions": [60, 90, 120, 180],
 	"seekOptions": [120, 180, 240, 300],

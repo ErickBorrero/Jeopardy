@@ -604,7 +604,7 @@ export default function prison() {
   box(26.0, 0, 12.1, 1.6, 0.6, 1.3, GREEN);
   box(26.0, 0.6, 12.1, 0.5, 0.9, 1.1, STEEL);
   box(26.0, 1.35, 12.1, 1.6, 0.75, 1.3, GREEN);
-  cyl(26.0, 2.1, 12.1, 0.3, 0.4, YELLOW, unseen);
+  cyl(26.0, 2.1, 12.1, 0.3, 0.4, YELLOW);
   box(25.18, 1.45, 12.1, 0.03, 0.5, 0.9, { tex: 'hazard', fit: [3, 1] }, unseen);
   ball(25.6, 2.18, 12.5, 0.09, { tex: 'plain', color: '#ff5a45', glow: true }, unseen);
   bump(26.0, 0, 12.1, 1.6, 1.4, 1.3);

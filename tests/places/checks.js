@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import * as WB from '../../games/wallflowers/bots.js';
+import { BOOST } from '../../games/wallflowers/game.js';
 import { placeOf as wallflowersPlace } from '../../games/wallflowers/place.js';
 import { middleOf, settle } from '../../games/wallflowers/poses.js';
 import { viewOf as wallflowersView } from '../../games/wallflowers/world.js';
@@ -15,8 +16,10 @@ import { Bud, POSES } from '../../shared/hideseek/bud.js';
 import { MAPS, getMap } from '../../shared/hideseek/index.js';
 import * as M from '../../shared/hideseek/map.js';
 import { blocksOf, boxAround } from '../../shared/hideseek/parts.js';
+import { eyes } from '../../shared/hideseek/moves.js';
 import { randomSpot, route } from '../../shared/hideseek/paths.js';
 import { SCALE } from '../../shared/hideseek/textures.js';
+import { around, climb } from '../climb.js';
 import { dice as diceFrom } from '../play.jsx';
 import { holds, inSight, inside, nearby } from '../sight.js';
 
@@ -49,7 +52,29 @@ const insideOf = (map) => {
   return (x, y, z) => near(x, z).some((p) => holds(p, x, y, z));
 };
 
+// Everything a hider can stand on, sit on or lie on that isn't the floor: [[x, y, z]]. They climb walls and hop onto things from
+// there, so that's nearly everything.
+const topsOf = (map, step) =>
+  map.solid.flatMap((b) => {
+    const out = [];
+    for (let x = b[0] + step / 2; x < b[3]; x += step)
+      for (let z = b[2] + step / 2; z < b[5]; z += step) if (b[4] > 0.24 && M.groundAt(map, x, b[4], z, M.SLIM) === b[4] && M.fits(map, x, b[4], z, M.LOW, M.SLIM)) out.push([x, b[4], z]);
+    return out;
+  });
+
 function wallflowers(map) {
+  // Where seekers get to, with their higher jump
+  let seekers;
+  const climbed = () => (seekers ??= climb(map, { tall: M.TALL, r: M.RADIUS, up: BOOST }, 3.2));
+  // Hiders press themselves against a wall, climb it, and hop onto a cupboard that seekers couldn't get up on.
+  test('a seeker can jump up everywhere they fit, and always gets down again', () => {
+    const spots = climbed();
+    const tops = topsOf(map, 0.3).filter(([x, y, z]) => M.fits(map, x, y, z, M.TALL, 0.1));
+    expect(tops.length).toBeGreaterThan(300);
+    const away = tops.filter(([x, y, z]) => !spots.some((s) => Math.abs(s.y - y) < 0.35 && Math.hypot(s.x - x, s.z - z) < 1));
+    expect(away.map((t) => t.map((v) => v.toFixed(2)).join(' '))).toEqual([]);
+    expect(spots.filter((s) => !s.home).map((s) => `${s.x.toFixed(2)} ${s.y.toFixed(2)} ${s.z.toFixed(2)}`)).toEqual([]);
+  });
   test('every room can be walked to from the start', () => {
     map.rooms.forEach((r) => {
       const [x, z] = randomSpot(map, r.id);
@@ -145,18 +170,14 @@ function wallflowers(map) {
   });
   // Bug: once hiders got slim, next to nothing of them showed behind a curtain.
   test('at least two hands of a hider always show, flat on a wall, sitting or lying down', () => {
-    // Everywhere somebody can get to: the floor, and whatever they can jump onto from there
     const apart = (a, b) => Math.hypot(Math.max(0, a[0] - b[3], b[0] - a[3]), Math.max(0, a[2] - b[5], b[2] - a[5]));
-    const tops = [[0, 0, 0, map.size[0], 0, map.size[1]]];
-    [...map.solid].sort((a, b) => a[4] - b[4]).forEach((b) => tops.some((c) => c[4] > b[4] - 1.3 && apart(b, c) < 0.9) && tops.push(b));
-    const places = (tall, r) =>
-      tops.flatMap((b) => {
-        const out = [];
-        for (let x = b[0] + 0.15; x < b[3]; x += 0.3)
-          for (let z = b[2] + 0.15; z < b[5]; z += 0.3) if (M.groundAt(map, x, b[4], z, r) === b[4] && M.fits(map, x, b[4], z, tall, r)) out.push([x, b[4], z]);
-        return out;
-      });
-    const eyes = places(M.TALL, M.RADIUS).map(([x, y, z]) => [x, y + 0.74, z]);
+    // Everywhere a hider can get to: the floor, and whatever they can jump onto from there or from up on a wall
+    const places = topsOf(map, 0.3);
+    for (let x = 0.15; x < map.size[0]; x += 0.3) for (let z = 0.15; z < map.size[1]; z += 0.3) if (M.groundAt(map, x, 0, z, M.SLIM) === 0 && M.fits(map, x, 0, z, M.LOW, M.SLIM)) places.push([x, 0, z]);
+    // What seekers see from. One in every 30 cm is plenty.
+    const eyesFrom = (y) => [...new Map(climbed().map((s) => [[s.x / 0.3, y(s) / 0.15, s.z / 0.3].map(Math.round).join(), [s.x, eyes({ ...s, y: y(s) }, map).y, s.z]])).values()];
+    const standing = eyesFrom((s) => s.y);
+    const jumping = eyesFrom((s) => s.high);
     // What's in the way: everything you can see, but not leaves. Round things count as the boxes that fit inside them.
     const blocks = map.parts.filter((p) => p.look?.tex !== 'bush').flatMap((p) => {
       if (p.tilt || p.k === 'roof') return blocksOf(p);
@@ -168,9 +189,10 @@ function wallflowers(map) {
     });
     const once = (make, kept = {}) => (...key) => (kept[key] ??= make(...key));
     // Where seekers can stand to look at this square meter (they spray up to 3.4 m), and what could be in the way
-    const around = once((x, z) => {
+    const look = once((x, z) => {
       const far = (p) => Math.hypot(p[0] - x, p[2] - z);
-      return { eyes: eyes.filter((e) => far(e) < 3.4).sort((a, b) => far(a) - far(b)), blocks: blocks.filter((b) => apart(b, [x, 0, z, x, 0, z]) < 4.4) };
+      const near = (all) => all.filter((e) => far(e) < 3.4).sort((a, b) => far(a) - far(b));
+      return { standing: near(standing), jumping: near(jumping), blocks: blocks.filter((b) => apart(b, [x, 0, z, x, 0, z]) < 4.4) };
     });
     // Spots on the hider: near the six ends of the body, both hands, both feet and both leaves
     const bud = new Bud({});
@@ -184,29 +206,35 @@ function wallflowers(map) {
       });
     });
     const shows = ([x, y, z], pose, yaw) => {
-      const near = around(Math.round(x), Math.round(z));
+      const near = look(Math.round(x), Math.round(z));
       const parts = body(pose, yaw);
-      return near.eyes.some((e) => {
-        const seen = parts.filter((s) => {
+      // What's right under the ceiling can take a jump to see.
+      const from = (e) => {
+        let seen = 0;
+        return parts.some((s) => {
           const d = [s[0] + x - e[0], s[1] + y - e[1], s[2] + z - e[2]];
           const far = Math.hypot(...d);
-          return !M.rayBoxes(near.blocks, e, d.map((v) => v / far), far - 0.03);
+          return far < 3.6 && !M.rayBoxes(near.blocks, e, d.map((v) => v / far), far - 0.03) && ++seen > 1;
         });
-        return seen.length > 1;
-      });
+      };
+      return near.standing.some(from) || (y > 1.8 && near.jumping.some(from));
     };
     let tried = 0;
     const lost = [];
     const hide = (at, pose, yaw) => ++tried && !shows(at, pose, yaw) && lost.push(`${pose} at ${at.map((v) => v.toFixed(2)).join(' ')}`);
-    places(M.LOW, M.SLIM).forEach((p) => {
+    // Up high, also tucked into a ball
+    topsOf(map, 0.15).forEach((p) => p[1] > 1.3 && hide(p, 'tuck', 0));
+    const local = around(map, 1, 2);
+    places.forEach((p) => {
+      const here = local(p[0], p[2]); // only what's near, which is quicker
       [0, Math.PI / 2].forEach((yaw) => hide(p, 'rug', yaw));
       // Sitting or on one side, facing two ways: if that's against a wall, it's the same twice.
       ['sit', 'beach'].forEach((pose) => {
-        const [a, b] = [0, Math.PI / 2].map((yaw) => settle(map, { x: p[0], y: p[1], z: p[2], yaw }, POSES[pose]));
+        const [a, b] = [0, Math.PI / 2].map((yaw) => settle(here, { x: p[0], y: p[1], z: p[2], yaw }, POSES[pose]));
         [a, b?.leans ? null : b].forEach((to) => to && hide([to.x, to.y, to.z], pose, Math.round(to.yaw * 1000) / 1000));
       });
-      const w = M.wallNear(map, { x: p[0], y: p[1], z: p[2] }, 0.4);
-      if (w) for (let y = p[1]; M.wallBehind(map, w, y) && y < map.height - M.SHORT; y += 0.4) hide([w.x, y, w.z], 'wall', w.yaw);
+      const w = M.wallNear(here, { x: p[0], y: p[1], z: p[2] }, 0.4);
+      if (w) for (let y = p[1]; M.wallBehind(here, w, y) && y < map.height - M.SHORT; y += 0.4) hide([w.x, y, w.z], 'wall', w.yaw);
     });
     expect(tried).toBeGreaterThan(10000);
     expect(lost).toEqual([]);

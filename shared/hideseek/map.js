@@ -311,8 +311,14 @@ function pushOut(map, p, tall, R) {
   return fits(map, p.x, p.y, p.z, tall, R - 0.02);
 }
 
-// One moment of walking. p: { x, y, z, vy }, changed in place. vx, vz: meters per second. tall, r: how big I am.
-export function walk(map, p, vx, vz, dt, { tall = TALL, r = RADIUS, jump = false } = {}) {
+const PULL = 14; // gravity
+export const JUMP = 5.5; // how fast everybody takes off, in meters per second. That's about a meter high
+// How fast somebody has to take off to get this many meters high
+export const takeoff = (high) => Math.sqrt(2 * PULL * high);
+
+// One moment of walking. p: { x, y, z, vy }, changed in place. vx, vz: meters per second. tall, r: how big I am. up: how fast
+// I take off when I jump.
+export function walk(map, p, vx, vz, dt, { tall = TALL, r = RADIUS, jump = false, up = JUMP } = {}) {
   const [W, D] = map.size;
   let left = Math.min(dt, 0.25);
   while (left > 0) {
@@ -331,10 +337,10 @@ export function walk(map, p, vx, vz, dt, { tall = TALL, r = RADIUS, jump = false
     p.z = Math.max(r, Math.min(D - r, p.z));
     const ground = groundAt(map, p.x, p.y, p.z, r);
     if (jump && p.y <= ground + 0.02) {
-      p.vy = 5.5;
+      p.vy = up;
       jump = false;
     }
-    p.vy = (p.vy ?? 0) - 14 * s;
+    p.vy = (p.vy ?? 0) - PULL * s;
     let y = p.y + p.vy * s;
     if (p.vy > 0) {
       // Bump your head

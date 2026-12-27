@@ -38,15 +38,16 @@ afterEach(async () => {
   await until('the game to close', () => !root.querySelector('canvas'));
 });
 
-// Alone on a phone, as a hider in the house. Returns what the phone knows about itself (window.__wf).
-async function hider() {
+// Alone on a phone in the house, hiding or seeking. Returns what the phone knows about itself (window.__wf).
+async function alone(role) {
   delete window.__wf;
-  localStorage.setItem('wallflowers-phone-choices', JSON.stringify({ role: 'h', bots: 2, map: 'house', hide: 180 }));
+  localStorage.setItem('wallflowers-phone-choices', JSON.stringify({ role, bots: 2, map: 'house', hide: 180 }));
   localStorage.setItem('wallflowers-rules-seen', '1');
   root = await openPage('/?game=wallflowers&play=phone');
   (await until('the start button', () => root.querySelector('.phone-start-go'))).click();
-  return until('the hider', () => window.__wf?.p && window.__wf);
+  return until('the player', () => window.__wf?.p && window.__wf);
 }
+const hider = () => alone('h');
 
 // Bug: under a table the camera looked down on it from above, or came so close that you weren't in the picture.
 it('the camera comes along under a table, and you can see yourself', async () => {
@@ -105,4 +106,18 @@ it('every pose is in the picker, and you get up again where you were', async () 
   button('Stand').click();
   await until('standing', () => button('Stand').className === 'on');
   expect(fits(map, me.p.x, me.p.y, me.p.z, SHORT, SLIM * 0.77)).toBe(true);
+});
+
+// Erick, 2026-12-27: hiders get onto cupboards from up on a wall, so seekers need a higher jump to get up there too.
+it.each([['h', 0.9, 1.1], ['s', 1.7, 1.86]])('the jump button (%s): a seeker nearly touches the ceiling, and a hider stays as they were', async (role, least, most) => {
+  const me = await alone(role);
+  let top = 0;
+  root.querySelector('[aria-label="Jump"]').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  for (let k = 0; k < 90; k++) {
+    await wait(16);
+    top = Math.max(top, me.p.y);
+  }
+  expect(top).toBeGreaterThan(least);
+  expect(top).toBeLessThan(most);
+  expect(me.p.y).toBe(0);
 });

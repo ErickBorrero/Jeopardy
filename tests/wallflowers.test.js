@@ -1,15 +1,16 @@
 // Wallflowers: the rules, how a hider is built, and the paint helper. (The places you hide in are checked in places/.)
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import { seekerStep } from '../games/wallflowers/bots.js';
 import config from '../games/wallflowers/config.json';
-import { glide, pack, unpack } from '../games/wallflowers/actor.js';
+import { eyes, glide, pack, unpack } from '../games/wallflowers/actor.js';
 import * as G from '../games/wallflowers/game.js';
 import * as M from '../shared/hideseek/map.js';
 import { BLANK, Bud, POSES, packSkin, unpackSkin } from '../shared/hideseek/bud.js';
 import { getMap, placeFor } from '../shared/hideseek/index.js';
 import { Stage } from '../games/wallflowers/world.js';
 import { roomFor, settle, turned } from '../games/wallflowers/poses.js';
+import { dice } from './play.jsx';
 
 const S = { map: 'house', seekers: 'auto', rounds: 'all', hide: 90, seek: 180, whistle: 'normal' };
 const people = (n) => Array.from({ length: n }, (_, i) => ({ name: `P${i}` }));
@@ -91,6 +92,81 @@ describe('A computer seeker, when it takes a few sprays', () => {
     Object.assign(it.b, { x: x + 30 });
     look(it, first + 50, first + 100);
     expect(it.mind.doubt[1]).toBe(0);
+  });
+});
+
+// Erick, 2026-12-27: hiders climb a wall in a pose and hop onto shelves and cupboards that no seeker could get up on. (Every place is
+// checked for that in places/.)
+describe('A seeker’s jump', () => {
+  // How high somebody gets on a phone that draws this many pictures a second
+  const high = (who, pictures) => {
+    const p = { x: 14, y: 0, z: 9, vy: 0 };
+    const open = { size: [28, 20], height: 9, solid: [] };
+    let top = 0;
+    for (let k = 0; k < pictures * 2; k++) top = Math.max(top, M.walk(open, p, 0, 0, 1 / pictures, { ...who, jump: k === 0 }).y);
+    expect(p.y).toBe(0);
+    return top;
+  };
+  test('is twice as high as a hider’s, also on a slow phone', () => {
+    [15, 30, 60, 120].forEach((pictures) => {
+      expect(high({ tall: M.TALL, r: M.RADIUS, up: G.BOOST }, pictures)).toBeGreaterThan(2);
+      expect(high({ tall: M.TALL, r: M.RADIUS, up: G.BOOST }, pictures)).toBeLessThan(2.25);
+      // Hiders, and everybody in Prop Hunt
+      expect(high({ tall: M.SHORT, r: M.SLIM }, pictures)).toBeGreaterThan(0.95);
+      expect(high({ tall: M.SHORT, r: M.SLIM }, pictures)).toBeLessThan(1.1);
+    });
+  });
+  // The ceiling can't be seen from above, so they'd look down into the next room.
+  test('never gets their eyes above the ceiling', () => {
+    const map = getMap('castle');
+    expect(eyes({ x: 1, y: 2.48, z: 1, yaw: 0, bob: 0.018 }, map).y).toBeLessThan(map.height - 0.1);
+    expect(eyes({ x: 1, y: 0, z: 1, yaw: 0 }, map).y).toBeCloseTo(0.74);
+  });
+});
+
+// Bug: up there somebody could sit inside the light on the prison's press, or inside the chimney of the machine that makes toys.
+test.each([['prison', 26.0, 2.1, 12.1], ['winter', 27.2, 1.9, 10.1]])('nobody can sit inside what’s on top of the machine in the %s', (id, x, y, z) => {
+  const map = getMap(id);
+  for (const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) expect(M.fits(map, x + dx, y, z + dz, M.LOW, M.SLIM)).toBe(false);
+});
+
+describe('A computer seeker', () => {
+  const map = getMap('school');
+  const lockers = map.solid.filter((b) => b[4] > 2 && b[4] < 2.2 && b[3] - b[0] > 0.3 && b[5] - b[2] > 0.3 && M.fits(map, (b[0] + b[3]) / 2, b[4], (b[2] + b[5]) / 2, M.LOW, M.SLIM));
+  // Three minutes of looking for somebody who lies on top of there, painted, and whistles now and then
+  const hunt = (b) => {
+    const a = { x: map.spawn.x, y: 0, z: map.spawn.z, yaw: 0, tank: 5, mv: 0 };
+    const h = { x: (b[0] + b[3]) / 2, y: b[4], z: (b[2] + b[5]) / 2, yaw: 0, pose: 'rug', mv: 0 };
+    const mind = {};
+    let top = 0;
+    let found = false;
+    for (let now = 0; now < 180000; now += 50) {
+      if (now % 25000 === 24000) mind.go = [h.x + Math.random() - 0.5, h.z + Math.random() - 0.5];
+      found ||= seekerStep(map, a, [{ i: 1, a: h, painted: true }], mind, now, 0.05, 3.2) === 1;
+      top = Math.max(top, a.y);
+      if (!mind.hop) expect(a.y, 'back on the floor').toBe(0);
+      expect(M.roomAt(map, a.x, a.z), 'still in the school').toBeTruthy();
+    }
+    return { top, found };
+  };
+  test('jumps up on things too, finds who’s up there, and comes down again', () => {
+    vi.spyOn(Math, 'random').mockImplementation(dice(5));
+    expect(lockers.length).toBeGreaterThan(5);
+    const hunts = lockers.slice(0, 6).map(hunt);
+    vi.restoreAllMocks();
+    hunts.forEach(({ top }) => expect(top).toBeGreaterThan(1.5));
+    expect(hunts.filter((h) => h.found).length).toBeGreaterThan(3);
+  });
+  test('gets down from there when the TV is refreshed in the middle of it', () => {
+    const [b] = lockers;
+    [0, 0.3].forEach((above) => {
+      const a = { x: (b[0] + b[3]) / 2, y: b[4] + above, z: (b[2] + b[5]) / 2, yaw: 0, tank: 5, mv: 0 };
+      const mind = {};
+      let now = 0;
+      for (; now < 8000 && (mind.hop || !now); now += 50) seekerStep(map, a, [], mind, now, 0.05, 3.2);
+      expect(a.y).toBe(0);
+      expect(now).toBeLessThan(5500);
+    });
   });
 });
 

@@ -10,6 +10,7 @@ import { BLANK, POSES } from '../../shared/hideseek/bud.js';
 import Stick from '../../shared/hideseek/Stick.jsx';
 import { VoteOnPhone } from '../../shared/hideseek/MapVote.jsx';
 import { eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
+import { BOOST } from './game.js';
 import { settle, turned } from './poses.js';
 import { play, wakeSound } from './sounds.js';
 import { useAwake } from '../../shared/awake.js';
@@ -451,7 +452,7 @@ function Play({ game, x, me, send, live, stageRef, map }) {
         if (moving && p.pose !== 'stand' && p.pose !== 'tuck' && push > 0.35) c.setPose('stand');
         const free = p.pose === 'stand' || p.pose === 'tuck';
         const speed = p.pose === 'tuck' ? config.speed.tucked : r === 's' ? config.speed.seeker : config.speed.hider;
-        const size = r === 's' ? { tall: TALL, r: RADIUS } : { tall: p.pose === 'tuck' ? LOW : SHORT, r: SLIM };
+        const size = r === 's' ? { tall: TALL, r: RADIUS, up: BOOST } : { tall: p.pose === 'tuck' ? LOW : SHORT, r: SLIM };
         if (free) {
           let vx = 0;
           let vz = 0;
@@ -484,12 +485,12 @@ function Play({ game, x, me, send, live, stageRef, map }) {
         const n = watch % (seekers.length + map.cams.length);
         if (n < seekers.length) {
           const a = c.drawn[seekers[n]];
-          view = eyes(a);
+          view = eyes(a, map);
           hide.push(seekers[n]);
         } else view = lookFrom(map.cams[n - seekers.length].at, map.cams[n - seekers.length].to);
       } else if (!p) view = lookFrom(map.cams[0].at, map.cams[0].to);
       else if (r === 's') {
-        view = eyes({ ...p, yaw: c.yaw, pitch: c.pitch, bob: p.mv ? Math.sin(t / 95) * 0.018 : 0 });
+        view = eyes({ ...p, yaw: c.yaw, pitch: c.pitch, bob: p.mv ? Math.sin(t / 95) * 0.018 : 0 }, map);
         hide.push(me);
       } else {
         const o = painting ? c.orbit : { yaw: c.yaw, pitch: c.pitch - 0.22, dist: 1.3 + SMALL, x: 0, y: 0 };
