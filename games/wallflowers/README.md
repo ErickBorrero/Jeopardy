@@ -94,6 +94,8 @@ Seekers 4 per hider. Best disguise 3.
 - Hiders are slim, and about two thirds as tall as a seeker (seekers are round). They can walk under tables, and the camera ducks under there with them.
 - 🤸 poses: stand, tuck (small enough to crawl under a chair or a coffee table), on the wall, on the floor, stretch, star. On the wall, ▲ ▼ slide up
   and down; ↺ ↻ turn.
+- In a pose your eyes are gone, on every screen, so seekers only have your outline to go by. That goes for any pose, also for standing still
+  (after a second or so). They're back when you walk.
 - 🎨 paint: 💧 tap any color in the room to pick it up (the true color, without shadows), then rub it on. Thin,
   Brush, Wide; Part colors one body part, All everything; 🌑 ☀️ make the color darker or lighter; Undo.
   Moving the camera while painting: two fingers zoom and slide, one finger beside your body (or anywhere with ✋ Move or 💧 Pick) turns around you, and ＋ － ⟲ zoom and go back to the front. With 💧, hold still for a magnifier.

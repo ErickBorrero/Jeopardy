@@ -648,7 +648,7 @@ function howToSteps(s) {
     steps: [
       { icon: '🌱', title: 'Hiders start out blank', text: `Everyone has ${secs(s.hide * 1000)} to run around ${VOTES ? 'the place' : getMap(s.map).where} and pick a spot. Hop up on things, too!` },
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
-      { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Then hold still.' },
+      { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Your eyes disappear, so hold still.' },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
       { icon: '💦', title: 'Seekers spray', text: `Look around, point and spray. ${G.endless({ settings: s }) ? 'The bottle never runs out!' : `The bottle holds ${config.spray.tank} and refills slowly, so don’t spray everything!`}${sprays === 1 ? ' Whoever gets sprayed is out and watches.' : ''}` },
       ...(sprays === 1 ? [] : [{ icon: '🏃', title: `${sprays} sprays and you’re out`, text: `Sprayed? Run! Nobody can spray you again for ${config.spray.shield} seconds. Hide somewhere else, and paint yourself again. After ${sprays} sprays you’re out and watch.` }]),

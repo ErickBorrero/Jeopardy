@@ -256,7 +256,7 @@ export class Bud {
     });
     const [, armL, armR, footL, footR, leafL, leafR] = this.parts;
     Object.assign(this, { armL, armR, footL, footR, leafL, leafR });
-    // Eyes: two dots that close to thin lines when it holds still. They can't be painted over.
+    // Eyes: two dots that can't be painted over, so a hider who's blending in has none (see place).
     this.eyes = [0, 1].map(() => {
       const e = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), this.dark);
       this.shape.add(e);
@@ -392,9 +392,13 @@ export class Bud {
     to('ax', pose.arm[0]);
     to('ay', pose.arm[1]);
     to('foot', pose.foot ?? 0);
-    const still = !a.moving;
-    this.stillFor = still ? (this.stillFor ?? 0) + dt : 0;
-    to('eye', !this.seeker && still && this.stillFor > 1.2 ? 0.14 : 1);
+    // Whoever is there when you first look has been holding still all along, so no eyes flash up when the hunt starts.
+    if (this.stillFor === undefined) [this.stillFor, n.eye] = a.pose ? [99, 0] : [0, 1];
+    this.stillFor = a.moving ? 0 : this.stillFor + dt;
+    // A hider in a pose has no eyes, whichever pose it is: only the outline gives them away. Just standing there counts too, once
+    // they've held still for a moment. (Prop Hunt has no poses. There the eyes only close to thin lines.)
+    const posing = pose !== POSES.stand || this.stillFor > 1.2;
+    to('eye', this.seeker || !posing ? 1 : a.pose ? 0 : 0.14);
     this.step += a.moving ? dt * 11 : 0;
     const swing = a.moving ? Math.sin(this.step) : 0;
 
@@ -429,7 +433,10 @@ export class Bud {
     this.leafR.position.set(0, 0.79, 0);
     this.leafL.rotation.set(0, 0, 0.62 + swing * 0.08);
     this.leafR.rotation.set(0, 0, -0.62 + swing * 0.08);
-    this.eyes.forEach((e) => e.scale.set(1.1 * eye[2], 1.5 * eye[2] * n.eye, 0.5));
+    this.eyes.forEach((e) => {
+      e.visible = n.eye > 0.05;
+      e.scale.set(1.1 * eye[2], 1.5 * eye[2] * n.eye, 0.5);
+    });
     this.blob.visible = !pose.flat && !pose.lie;
   }
 }

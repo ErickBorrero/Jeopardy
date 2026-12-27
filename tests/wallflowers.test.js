@@ -3,9 +3,10 @@ import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
 import { seekerStep } from '../games/wallflowers/bots.js';
 import config from '../games/wallflowers/config.json';
+import { glide, pack, unpack } from '../games/wallflowers/actor.js';
 import * as G from '../games/wallflowers/game.js';
 import * as M from '../shared/hideseek/map.js';
-import { BLANK, Bud, packSkin, unpackSkin } from '../shared/hideseek/bud.js';
+import { BLANK, Bud, POSES, packSkin, unpackSkin } from '../shared/hideseek/bud.js';
 import { getMap, placeFor } from '../shared/hideseek/index.js';
 import { Stage } from '../games/wallflowers/world.js';
 
@@ -148,6 +149,59 @@ describe('A hider', () => {
         expect(b.colorAtUV(b.touch(ray).uv)).toEqual(color);
       });
     });
+  });
+});
+
+// The eyes can't be painted over, so they gave everybody away, however well they had painted themselves.
+describe('The eyes', () => {
+  // How it's shown on the TV and on every phone: a player's spot goes there in a small package, and the Stage draws it, 30 times a second.
+  const screen = (seeker = false) => {
+    const bud = new Bud({});
+    bud.setSeeker(seeker);
+    const stage = Object.assign(Object.create(Stage.prototype), { buds: [bud], fx: [], sharp: { keepUp() {} } });
+    let drawn = null;
+    const show = (a, seconds) => {
+      const seen = [];
+      for (let t = 0; t < seconds; t += 1 / 30) {
+        drawn = glide(drawn, unpack(pack({ x: 0, y: 0, z: 0, yaw: 0, roll: 0, mv: 0, ...a })), 1 / 30);
+        stage.tick(1 / 30, [drawn]);
+        seen.push(bud.eyes.filter((e) => e.visible).length);
+      }
+      return seen;
+    };
+    return show;
+  };
+  const poses = Object.keys(POSES).filter((id) => id !== 'stand');
+
+  test.each(poses)('are gone in a pose (%s), and back when you walk', (pose) => {
+    const show = screen();
+    expect(show({ pose: 'stand', mv: 1 }, 1).at(-1)).toBe(2);
+    expect(show({ pose }, 0.4).at(-1), 'soon after').toBe(0);
+    expect(show({ pose, mv: 1 }, 3), 'crawling along').not.toContain(2);
+    expect(show({ pose: 'stand', mv: 1 }, 0.4).at(-1)).toBe(2);
+  });
+  test('are gone when you stand still, after a moment', () => {
+    const show = screen();
+    expect(show({ pose: 'stand', mv: 1 }, 1).at(-1)).toBe(2);
+    expect(show({ pose: 'stand' }, 1)).not.toContain(0);
+    expect(show({ pose: 'stand' }, 1).at(-1)).toBe(0);
+  });
+  test.each(['stand', ...poses])('don’t flash up when the hunt starts (%s)', (pose) => {
+    expect(screen()({ pose }, 2)).not.toContain(2);
+  });
+  test('of a seeker are always there', () => {
+    const show = screen(true);
+    show({ pose: 'stand' }, 0.4);
+    expect(show({ pose: 'stand' }, 3)).not.toContain(0);
+  });
+  test('only close in Prop Hunt, where nobody has a pose', () => {
+    const bud = new Bud({});
+    const at = { x: 0, y: 0, z: 0, yaw: 0 };
+    bud.place({ ...at, moving: true }, 1);
+    const [{ scale }] = bud.eyes;
+    const open = scale.y;
+    for (let i = 0; i < 60; i++) bud.place(at, 1 / 30);
+    expect([bud.eyes[0].visible, scale.y / open]).toEqual([true, expect.closeTo(0.14, 2)]);
   });
 });
 
