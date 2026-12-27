@@ -33,6 +33,8 @@ For the hiders in Wallflowers, who paint themselves to look like what's behind t
   cylinder of more than 0.8 m is solid as a square. Hanging things, like curtains and branches, are fine from 0.75 m up.
 - Nothing hollow, and no gap behind a counter or a bed: fill it up, or leave 0.7 m or more.
 - No picture on a wall that's hidden behind something else.
+- It also has to look good without its loose things, because that's how Wallflowers is played unless setup says something else
+  (`games/wallflowers/place.js`). Only what's taller than 1.15 m and has `at: 'wall'` stays then. The checks go through the place both ways.
 
 For Prop Hunt, where about 90 things are shuffled every round:
 

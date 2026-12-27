@@ -10,4 +10,7 @@ export const spraysToWin = (g) => Number(g.settings.sprays) || 1;
 export const spray = (g, i, by, now) => hit(g, i, by, spraysToWin(g), now);
 // Does a seeker's bottle never run out? Up to setup, and it's off unless somebody turns it on.
 export const endless = (g) => Boolean(g.settings.endless);
+// Are all the small things there? Up to setup, and they're put away unless somebody wants them. (A game from before there was a
+// choice keeps them.)
+export const clutter = (g) => g.settings.clutter !== false;
 export const POSE_IDS = ['stand', 'tuck', 'wall', 'rug', 'tall', 'star'];

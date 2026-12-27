@@ -10,6 +10,7 @@ import { MAPS, getMap, placeFor, someMaps } from '../../shared/hideseek/index.js
 import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
 import { VoteOnTV } from '../../shared/hideseek/MapVote.jsx';
 import { MIDDLE, roomAt } from '../../shared/hideseek/map.js';
+import { hasClutter, placeOf } from './place.js';
 import { follow, hidingSpot, route, seekerStep } from './bots.js';
 import { Stage, lookFrom, viewOf } from './world.js';
 import { Trail, eyes, glide, hexRgb, lasted, pack, unpack } from './actor.js';
@@ -41,18 +42,22 @@ const BOTS = ['🤖 Fern', '🤖 Moss', '🤖 Clover', '🤖 Basil', '🤖 Junip
 const rand = (a, b) => a + Math.random() * (b - a);
 const medal = (k) => ['🥇', '🥈', '🥉'][k] ?? `${k + 1}.`;
 
-// Test screens: /?game=wallflowers&demo=vote | hide | seek | round | over (nobody has a phone, never saved). Add &map=museum.
+// Test screens: /?game=wallflowers&demo=vote | hide | seek | round | over (nobody has a phone, never saved). Add &map=museum,
+// and &clutter=1 for all of its small things.
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 const DEMO_MAP = new URLSearchParams(window.location.search).get('map') ?? 'house';
+const DEMO_CLUTTER = new URLSearchParams(window.location.search).get('clutter') === '1';
 // Before every round there's a vote on the map. Not on a phone by itself, where the only one to ask picked it at the start.
 const VOTES = !HERE && (!DEMO || DEMO === 'vote');
 
-const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', sprays: 1, endless: false, arrows: true, cams: true };
+const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, seek: 180, whistle: 'normal', sprays: 1, endless: false, clutter: false, arrows: true, cams: true };
+// Where a round is played: the TV, the phones and the computer players all go by the same place.
+const mapOf = (g) => placeOf(g.place, G.clutter(g));
 
 function publicView(g) {
   if (!g) return null;
   const { phase, round, rounds, rid, players, picked, ballot, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, settings } = g;
-  return { phase, round, rounds, rid, players, picked, ballot, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, sprays: G.spraysToWin(g), endless: G.endless(g) };
+  return { phase, round, rounds, rid, players, picked, ballot, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, map: g.place, clutter: G.clutter(g), seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, sprays: G.spraysToWin(g), endless: G.endless(g) };
 }
 
 function startSpot(map, k) {
@@ -61,7 +66,7 @@ function startSpot(map, k) {
 
 function loadSaved() {
   if (DEMO) {
-    const g = G.newGame(DEMO === 'vote' ? ['Ana', 'Ben', 'Cleo', 'Dan', 'Eva'].map((name) => ({ name })) : BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60, map: DEMO_MAP });
+    const g = G.newGame(DEMO === 'vote' ? ['Ana', 'Ben', 'Cleo', 'Dan', 'Eva'].map((name) => ({ name })) : BOTS.slice(0, 5).map((name) => ({ name, bot: true })), { ...baseSettings, hide: 60, map: DEMO_MAP, clutter: DEMO_CLUTTER });
     return { game: g, live: [], spots: {} };
   }
   try {
@@ -127,7 +132,7 @@ export default function WallflowersApp() {
       // both: on a phone, taking turns hiding and seeking.
       const turn = G.nextRound(g.settings.both ? { ...g, sought: g.sought.map((n, i) => (i ? n : g.round % 2 ? -1000 : 1000)) } : g);
       const next = { ...turn, place: VOTES ? g.place : placeFor(g.settings.map) };
-      const map = getMap(next.place);
+      const map = mapOf(next);
       live.current = next.players.map((_, i) => ({ ...startSpot(map, i), fix: (live.current[i]?.fix ?? 0) + 1, at: Date.now(), skin: null, tank: config.spray.tank, dareAt: 0 }));
       spots.current = {};
       whistles.current = {};
@@ -158,7 +163,7 @@ export default function WallflowersApp() {
     const g = gameRef.current;
     const now = Date.now();
     const next = G.startSeek(g, now);
-    const map = getMap(g.place);
+    const map = mapOf(g);
     let k = 0;
     live.current.forEach((a, i) => {
       if (g.roles[i] === 's') Object.assign(a, startSpot(map, k++), { fix: a.fix + 1, tank: config.spray.tank, path: null });
@@ -308,7 +313,7 @@ export default function WallflowersApp() {
         if (action === 'at') {
           const to = unpack(arg.p);
           if (!to || g.roles[i] === 'x' || to.fix !== a.fix) return;
-          const map = getMap(g.place);
+          const map = mapOf(g);
           const far = Math.hypot(to.x - a.x, to.z - a.z);
           const out = to.x < 0 || to.z < 0 || to.x > map.size[0] || to.z > map.size[1] || to.y < -0.1 || to.y > map.height;
           dirty.current = true;
@@ -357,7 +362,7 @@ export default function WallflowersApp() {
         return;
       }
       if (!g || !['hide', 'seek'].includes(g.phase)) return;
-      const map = getMap(g.place);
+      const map = mapOf(g);
       const all = live.current;
 
       const s = Math.ceil((g.endsAt - now) / 1000);
@@ -511,7 +516,7 @@ export default function WallflowersApp() {
       const g = gameRef.current;
       if (!st?.buds.length) return;
       clearInterval(t);
-      const map = getMap(g.place);
+      const map = mapOf(g);
       const taken = [];
       G.hidersLeft(g).forEach((i) => {
         const spot = hidingSpot(map, taken);
@@ -608,11 +613,12 @@ function WallflowersPhoneStart({ onStart }) {
       game="wallflowers"
       title="WALLFLOWERS"
       blurb="Hide and seek with paint. Color yourself like the wallpaper, or go looking for the ones who did."
-      defaults={{ role: 'h', bots: 4, map: 'house', hide: 90, sprays: 1, endless: 'no', rounds: 1, helper: 'no' }}
+      defaults={{ role: 'h', bots: 4, map: 'house', clutter: 'no', hide: 90, sprays: 1, endless: 'no', rounds: 1, helper: 'no' }}
       options={(c) => [
         { key: 'role', label: 'You', choices: [['h', '🌱 Hide'], ['s', '🔎 Seek'], ['both', '🔄 Take turns']] },
         { key: 'bots', label: 'Computer players', choices: [2, 4, 6].map((n) => [n, n]) },
         ...(Object.keys(MAPS).length > 1 ? [{ key: 'map', label: 'Where', choices: Object.entries(MAPS).map(([k, m]) => [k, m.name]) }] : []),
+        ...(hasClutter(c.map) ? [{ key: 'clutter', label: 'Small things lying around', choices: [['no', 'Put away'], ['yes', 'Cones, chairs, boxes and all']] }] : []),
         ...(c.role !== 's' ? [{ key: 'hide', label: 'Time to hide and paint', choices: [[60, '1:00'], [90, '1:30'], [180, '3:00']] }, { key: 'helper', label: 'Paint helper', choices: [['no', 'Off'], ['yes', '✨ A button that paints me']] }] : []),
         { key: 'sprays', label: 'Sprays until a hider is out', choices: [1, 2, 3, 5, 10].map((n) => [n, n]) },
         ...(c.role !== 'h' ? [{ key: 'endless', label: 'Your spray bottle', choices: [['no', `${config.spray.tank} sprays, then it refills`], ['yes', '∞ Unlimited sprays']] }] : []),
@@ -623,7 +629,7 @@ function WallflowersPhoneStart({ onStart }) {
         // Whoever has been a seeker the fewest times is next, so this decides when it's you.
         const mine = { h: 1000, s: -1000, both: 0.6 }[c.role];
         // When you seek, the computer doesn't need the whole time to hide.
-        onStart(players, { ...baseSettings, map: c.map, seekers: 1, rounds: c.rounds, sprays: c.sprays, endless: c.role !== 'h' && c.endless === 'yes', hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
+        onStart(players, { ...baseSettings, map: c.map, clutter: c.clutter === 'yes', seekers: 1, rounds: c.rounds, sprays: c.sprays, endless: c.role !== 'h' && c.endless === 'yes', hide: c.role === 's' ? 60 : c.hide, both: c.role === 'both' }, players.map((_, i) => (i ? 0 : mine)));
       }}
     >
       <MusicCredit lines={config.musicCredit} />
@@ -697,7 +703,7 @@ function House({ game, view, live, trails, spots, fx, stageRef, camera, camAt, a
       last = t;
       const { game: g, camera: want, camAt: n } = latest.current;
       if (g.phase === 'vote' && !upNext(g)) return;
-      const map = getMap(g.place);
+      const map = mapOf(g);
       stage.loadMap(map);
       if (g.phase === 'vote') {
         rid = null;
@@ -820,7 +826,7 @@ function House({ game, view, live, trails, spots, fx, stageRef, camera, camAt, a
       </div>
     );
   }
-  const map = getMap(game.place);
+  const map = mapOf(game);
   const left = Math.max(0, game.endsAt - now);
   const hidden = G.hidersLeft(game);
   const hiders = game.first.map((r, i) => (r === 'h' ? i : -1)).filter((i) => i >= 0);
@@ -1066,6 +1072,7 @@ function Setup({ onStart, onPhones }) {
         {pick('Time to hunt', 'seek')}
         {pick('A hider is out after', 'sprays')}
         {pick('Hiders whistle', 'whistle')}
+        {check('Small things lying around, like cones, chairs and boxes (the house and the museum always have theirs)', 'clutter')}
         {check(`Unlimited sprays for seekers (off: ${config.spray.tank} sprays, and one back every ${config.spray.refill} seconds)`, 'endless')}
         {check('Show seekers which way a whistle came from (easier)', 'arrows')}
         {check('Security cameras on the TV during the hunt', 'cams')}

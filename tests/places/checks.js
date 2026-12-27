@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as THREE from 'three';
 import * as WB from '../../games/wallflowers/bots.js';
+import { placeOf as wallflowersPlace } from '../../games/wallflowers/place.js';
 import { viewOf as wallflowersView } from '../../games/wallflowers/world.js';
 import config from '../../games/prophunt/config.json';
 import * as G from '../../games/prophunt/game.js';
@@ -10,7 +11,7 @@ import * as P from '../../games/prophunt/place.js';
 import * as PB from '../../games/prophunt/bots.js';
 import { viewOf as prophuntView } from '../../games/prophunt/world.js';
 import { Bud } from '../../shared/hideseek/bud.js';
-import { getMap } from '../../shared/hideseek/index.js';
+import { MAPS, getMap } from '../../shared/hideseek/index.js';
 import * as M from '../../shared/hideseek/map.js';
 import { blocksOf, boxAround } from '../../shared/hideseek/parts.js';
 import { randomSpot, route } from '../../shared/hideseek/paths.js';
@@ -26,7 +27,15 @@ const dice = (n) => diceFrom(SEED * 100 + n);
 export function checkPlace(id) {
   beforeEach(() => void vi.spyOn(Math, 'random').mockImplementation(dice(4)));
   afterEach(() => vi.restoreAllMocks());
-  describe(`Wallflowers in the ${id}`, () => wallflowers(id));
+  describe(`Wallflowers in the ${id}`, () => wallflowers(getMap(id)));
+  // Up to setup: the same place without its small things. (The house and the museum always keep theirs.)
+  const tidy = wallflowersPlace(id, false);
+  if (tidy !== getMap(id)) {
+    describe(`Wallflowers in the ${id}, without its small things`, () => {
+      wallflowers(tidy);
+      putAway(id, tidy);
+    });
+  }
   describe(`Prop Hunt in the ${id}`, () => prophunt(id));
   describe(`The reveal in the ${id}`, () => reveal(id));
 }
@@ -39,8 +48,7 @@ const insideOf = (map) => {
   return (x, y, z) => near(x, z).some((p) => holds(p, x, y, z));
 };
 
-function wallflowers(id) {
-  const map = getMap(id);
+function wallflowers(map) {
   test('every room can be walked to from the start', () => {
     map.rooms.forEach((r) => {
       const [x, z] = randomSpot(map, r.id);
@@ -227,6 +235,50 @@ function wallflowers(id) {
   });
   test('patterns that repeat across a wall or floor have a size', () => {
     map.parts.forEach((p) => p.looks?.forEach((l) => l.world && expect(SCALE[l.tex]).toBeGreaterThan(0)));
+  });
+}
+
+// What putting away the small things does to a place, and what it doesn't.
+function putAway(id, tidy) {
+  const full = getMap(id);
+  const nameOf = (u) => Object.values(full.things).find((t) => t.make === u.make).name;
+  const left = tidy.usual.map(nameOf);
+  test('the cones, chairs, boxes and balls are gone, and the plants are still there', () => {
+    expect(left.length).toBeLessThan(full.usual.length / 5);
+    expect(left.filter((name) => /\b(cone|chair|stool|box|crate|ball|bag|bucket)\b/.test(name))).toEqual(id === 'school' ? ['school chair'] : []); // just the one, see KEPT in place.js
+    expect(tidy.usual.filter((u) => u.group === 'plant').length).toBeGreaterThan(0);
+    expect(tidy.solid.length).toBeLessThan(full.solid.length);
+  });
+  test('everything that isn’t loose is still there', () => {
+    const loose = new Set(full.usual.flatMap((u) => full.parts.slice(...u.parts)));
+    const there = new Set(tidy.parts);
+    expect(full.parts.filter((p) => !loose.has(p) && !there.has(p))).toEqual([]);
+    expect([tidy.rooms, tidy.cams, tidy.doors, tidy.spawn, tidy.far]).toEqual([full.rooms, full.cams, full.doors, full.spawn, full.far]);
+  });
+  // A hat on a chair that was put away would hang in the air.
+  test('nothing is left hanging in the air', () => {
+    const near = 0.03;
+    const touch = (a, b) => [0, 1, 2].every((i) => a[i] < b[i + 3] + near && a[i + 3] > b[i] - near);
+    // What stands on the floor, reaches the ceiling, or touches something that does
+    const held = ({ parts, height }) => {
+      const boxes = parts.map(boxAround);
+      const ok = boxes.map((b) => b[1] < 0.06 || b[4] > height - 0.05);
+      const next = boxes.map((_, i) => i).filter((i) => ok[i]);
+      while (next.length) {
+        const a = boxes[next.pop()];
+        boxes.forEach((b, j) => !ok[j] && touch(a, b) && ((ok[j] = true), next.push(j)));
+      }
+      return new Set(parts.filter((_, i) => ok[i]));
+    };
+    const [before, after] = [held(full), held(tidy)];
+    expect(tidy.parts.filter((p) => before.has(p) && !after.has(p)).map((p) => boxAround(p).map((v) => v.toFixed(2)).join(' '))).toEqual([]);
+  });
+  // Both games share the place, and only one of them wants it empty.
+  test('Prop Hunt still has all of it', () => {
+    expect(JSON.stringify(getMap(id))).toBe(JSON.stringify(MAPS[id].make()));
+    const { kinds, usual } = P.bareOf(id);
+    expect([kinds.length - 1, usual.length]).toEqual([Object.keys(full.things).length, full.usual.length]);
+    expect(usual.length).toBeGreaterThan(80);
   });
 }
 
@@ -436,11 +488,10 @@ function prophunt(id) {
 // ---------------------------------------------------------------- the reveal
 
 // 60 computer players, each hiding somewhere: { map, a, view, what, middle (how high up it is), wide }.
+const buds = (map) => Array.from({ length: 60 }, () => ({ map, a: WB.hidingSpot(map), view: wallflowersView, what: 'somebody', middle: M.MIDDLE, wide: M.SLIM * 2 }));
 const HIDERS = {
-  Wallflowers: (id) => {
-    const map = getMap(id);
-    return Array.from({ length: 60 }, () => ({ map, a: WB.hidingSpot(map), view: wallflowersView, what: 'somebody', middle: M.MIDDLE, wide: M.SLIM * 2 }));
-  },
+  Wallflowers: (id) => buds(getMap(id)),
+  'Wallflowers without its small things': (id) => buds(wallflowersPlace(id, false)),
   'Prop Hunt': (id) =>
     Array.from({ length: 60 }, () => {
       const map = P.placeOf(id, P.packLoose(P.shuffle(id)));
@@ -452,7 +503,7 @@ const HIDERS = {
 
 function reveal(id) {
   // Bug: a wall or a cupboard slid in front of the camera while it moved in on a hiding spot, and sometimes it jumped.
-  describe.each(Object.keys(HIDERS))('in %s', (game) => {
+  describe.each(Object.keys(HIDERS).filter((game) => !game.includes('without') || wallflowersPlace(id, false) !== getMap(id)))('in %s', (game) => {
     test('always shows the hider, with a camera that doesn’t jump', () => {
       vi.spyOn(Math, 'random').mockImplementation(dice(2));
       HIDERS[game](id).forEach(({ map, a, view, what, middle, wide }) => {

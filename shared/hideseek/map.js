@@ -8,7 +8,7 @@
 //          there. open: under the open sky, so it has no ceiling
 //   where  how to say it in a sentence ("the house")
 //   things what's loose in there: Prop Hunt moves it around, and its hiders can turn into it (see things.js)
-//   usual  where the loose things stand in Wallflowers: { group, x, y, z, dir }
+//   usual  where the loose things stand in Wallflowers: { group, make, x, y, z, dir }
 //   far, sky, light, snow  only for places with a sky: see stage.js
 // Everything is in meters. x goes right, z goes down the floor plan, y is up.
 
@@ -146,7 +146,7 @@ export function builder() {
   const put = (group, make, x, z, dir = 0, y = 0) => {
     const from = [parts.length, solid.length];
     make(facing(x, z, dir, y));
-    usual.push({ group, x, y, z, dir, parts: [from[0], parts.length], solid: [from[1], solid.length] });
+    usual.push({ group, make, x, y, z, dir, parts: [from[0], parts.length], solid: [from[1], solid.length] });
   };
   // A straight wall with openings. along: 'x' or 'z'. a and b: the looks of its two sides (toward
   // smaller and larger numbers). gaps: [[from, to, height]] doorways, 2.1 m high unless they say otherwise.
@@ -181,9 +181,10 @@ export function builder() {
   return { parts, far, solid, usual, box, cyl, log, ball, roof, bump, bumpRound, facing, put, wall };
 }
 
-// The same place with nothing loose in it.
-export function cleared(map) {
-  const left = (key) => map[key].filter((_, i) => !map.usual.some((u) => i >= u[key][0] && i < u[key][1]));
+// The same place with nothing loose in it. which: takes one of map.usual, for only some of what's loose.
+export function cleared(map, which = () => true) {
+  const gone = map.usual.filter(which);
+  const left = (key) => map[key].filter((_, i) => !gone.some((u) => i >= u[key][0] && i < u[key][1]));
   return { ...map, parts: left('parts'), solid: left('solid') };
 }
 

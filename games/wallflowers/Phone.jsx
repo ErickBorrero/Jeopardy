@@ -1,9 +1,9 @@
 // A player's phone. Hiders see themselves from behind, paint their own skin and pose; seekers look
 // through their own eyes and spray. The phone moves right away and tells the TV where it is; the TV
 // decides what counts (who was found, whose whistle, when it's over).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { getMap } from '../../shared/hideseek/index.js';
+import { placeOf } from './place.js';
 import { LOW, RADIUS, SHORT, SLIM, SMALL, TALL, ahead, fits, groundAt, openSide, rayBoxes, roomAt, walk, wallBehind, wallNear } from '../../shared/hideseek/map.js';
 import { Stage, lookFrom } from './world.js';
 import { BLANK, POSES } from '../../shared/hideseek/bud.js';
@@ -31,7 +31,9 @@ export default function WallflowersPhone({ game, send, live, onChangePlayer, sta
   const players = x.players ?? [];
   const mine = players[me];
   useAwake(); // hiders hold still for minutes without touching the screen
-  if (x.phase === 'hide' || x.phase === 'seek') return <Play key={me} game={game} x={x} me={me} send={send} live={live} stageRef={stageRef} />;
+  const clutter = x.clutter !== false;
+  const mapOf = useCallback((id) => placeOf(id, clutter), [clutter]);
+  if (x.phase === 'hide' || x.phase === 'seek') return <Play key={me} game={game} x={x} me={me} send={send} live={live} stageRef={stageRef} map={mapOf(x.map)} />;
 
   const wrap = (body) => (
     <div className="phone wf-phone" style={{ '--me': mine?.color }}>
@@ -71,7 +73,7 @@ export default function WallflowersPhone({ game, send, live, onChangePlayer, sta
       </>
     );
   }
-  if (x.phase === 'vote') return wrap(<VoteOnPhone game={game} send={send} getMap={getMap} />);
+  if (x.phase === 'vote') return wrap(<VoteOnPhone game={game} send={send} getMap={mapOf} />);
   if (x.phase === 'over') {
     const won = x.winners?.includes(me);
     return wrap(
@@ -109,14 +111,13 @@ export default function WallflowersPhone({ game, send, live, onChangePlayer, sta
 
 // ---------------------------------------------------------------- in the house
 
-function Play({ game, x, me, send, live, stageRef }) {
+function Play({ game, x, me, send, live, stageRef, map }) {
   const canvasRef = useRef(null);
   const loupeRef = useRef(null);
   const paintRef = useRef(null);
   const ctl = useRef(null);
   const role = x.roles[me];
   const seeker = role === 's';
-  const map = getMap(x.map);
   const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [paint, setPaint] = useState(false);
   const [poses, setPoses] = useState(false);

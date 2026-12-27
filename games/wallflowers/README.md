@@ -17,6 +17,13 @@ places, artworks and sounds are our own, and everything is drawn in code, so the
 
 Everybody votes for one before every round (see below).
 
+**Small things lying around** in setup is off, unless somebody turns it on. The places from the winter wonderland on are shared with
+Prop Hunt, where hiders turn into things, so each has about a hundred of those: traffic cones, chairs, boxes, balls, toys, animals. For
+hiding against the wallpaper that's too much. Off, they're put away. What stays is everything that isn't loose, like tables, shelves and
+a carousel, and whatever stands tall against a wall, like plants, suits of armor and nutcrackers. The big house and the art museum were
+made for Wallflowers and have about half as much in them, so they always stay the way they are. Prop Hunt always has all of it. The rule
+is in `place.js`.
+
 - **The big house:** kitchen, study, bathroom, bedroom, hallway, living room, dining room, playroom.
 - **The art museum:** lobby, sculpture hall, modern art, pattern room, gift shop, art studio, portrait gallery, ancient world,
   space room. The big canvases reach the floor, and a few empty plinths are waiting for a statue (a blank Bud is just the right white).
@@ -102,6 +109,7 @@ Seekers 4 per hider. Best disguise 3.
 - **Host remote** (📱 Phones → Host remote): pick who seeks first, end the vote on the map, switch cameras, 30 more seconds, start the hunt, next round. It shows no hiding spots, so the host can play too.
 - Keys: **Enter** next step · **A** auto camera · **C** security cameras · **1–9** a seeker's view · **← →** next camera or spot · **?** how to play.
 - Test screens with computer players: `/?game=wallflowers&demo=hide`, `&demo=seek`, `&demo=round`, `&demo=over` (add `&map=museum`), and `&demo=vote` for the vote on the map.
+  `&clutter=1` brings all the small things: compare `&demo=seek&map=castle` with `&demo=seek&map=castle&clutter=1`.
 
 ## Your own sounds
 
@@ -186,6 +194,7 @@ behind a curtain.
 | `Phone.jsx` | the players' phones |
 | `Remote.jsx` | the host remote |
 | `game.js` | the rules (no screens): the ones of hide and seek, with the numbers from `config.json` |
+| `place.js` | the place of a round, with its small things or without |
 | `world.js` | the 3D scene, picking colors and the paint helper |
 | `bots.js` | computer players |
 | `actor.js` | packing positions small for sending |

@@ -23,9 +23,10 @@ export function hidingSpot(map, taken = []) {
     if (!flat) continue;
     const apart = Math.min(9, ...taken.map((t) => Math.hypot(t.x - w.x, t.z - w.z)));
     const score = apart + Math.random() * 3;
-    // Some climb up a bit, as far as there's wall behind them (a low cupboard ends sooner).
+    // Some climb up a bit, as far as there's wall right behind them (a low cupboard ends sooner, and a school bus slopes away).
     const y = Math.random() < 0.4 ? rand(0.2, 1) : 0;
-    if (!best || score > best.score) best = { score, x: w.x, z: w.z, yaw: w.yaw, y: wallBehind(map, w, y) ? y : 0, pose: 'wall', roll: 0, from: [x, z] };
+    const flush = wallBehind(map, w, y) && [0.12, 0.45, 0.8].every((h) => rayBoxes(map.solid, [w.x, y + h * SMALL, w.z], back, 0.12));
+    if (!best || score > best.score) best = { score, x: w.x, z: w.z, yaw: w.yaw, y: flush ? y : 0, pose: 'wall', roll: 0, from: [x, z] };
   }
   if (best) return best;
   const [x, z] = randomSpot(map);
