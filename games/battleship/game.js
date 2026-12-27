@@ -515,7 +515,7 @@ export const leadMs = (volley, k) => (volley.salvo ? salvoLeadMs : plainLeadMs)(
 export function showMs(volley) {
   const t = config.showSeconds;
   // Time to go and look at what sank, after the last one has landed.
-  const look = volley.salvo && volley.shots.some((s) => s.sunk.length) ? leadMs(volley, volley.shots.length - 1) + 3000 : 0;
+  const look = volley.salvo && volley.shots.some((s) => s.sunk.length) ? leadMs(volley, volley.shots.length - 1) + 3400 : 0;
   return Math.max(look, ...volley.shots.map((s, k) => leadMs(volley, k) + 1000 * (s.kind === 'radar' ? t.radar : s.sunk.length ? t.sunk : s.cells.some(([, hit]) => hit) ? t.hit : t.miss)));
 }
 

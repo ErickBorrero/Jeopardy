@@ -132,21 +132,21 @@ export function teamNews(view, shots, me = null, by = null) {
     ((names[kind] ??= {})[who(s)] ??= []).push(hits > 1 ? `${at} ×${hits}` : at);
   }
   const { hit, miss } = names;
+  const youFirst = (list) => list.sort(([a], [b]) => You(b) - You(a));
   if (hit) {
-    const all = Object.entries(hit).map(([n, at]) => [n, at.join(' and ')]);
+    const all = youFirst(Object.entries(hit)).map(([n, at]) => [n, at.join(' and ')]);
     const mine = shots[0].to === me;
     lines.push({ tone: 'hit', text: all.length === 1 ? `🔥 ${all[0][0]} hit ${mine ? 'you at ' : ''}${all[0][1]}` : `🔥 ${mine ? 'You were hit' : 'Hits'}: ${all.map((x) => x.join(' ')).join(', ')}` });
   }
-  if (miss) lines.push({ tone: 'miss', text: `💦 ${nameList(Object.entries(miss).map(([n, at]) => (at.length > 1 ? `${n} (${at.length})` : n)))} missed` });
+  if (miss) lines.push({ tone: 'miss', text: `💦 ${nameList(youFirst(Object.entries(miss)).map(([n, at]) => (at.length > 1 ? `${n} (${at.length})` : n)))} missed` });
   const order = ['sunk', 'hit', 'scan', 'miss'];
   return lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
 }
 
-// The news of a volley, one line at a time as each shot lands. by: the player whose phone it is.
-export function News({ view, me = null, by = null, className = '' }) {
-  const { volley } = view;
+// How many shots of this volley have landed on the screen so far.
+export function useLanded({ phase, volley }) {
   const [shown, setShown] = useState(0);
-  const id = view.phase === 'land' ? volley?.id : null;
+  const id = phase === 'land' ? volley?.id : null;
   const latest = useRef(volley);
   latest.current = volley;
   useEffect(() => {
@@ -155,7 +155,26 @@ export function News({ view, me = null, by = null, className = '' }) {
     const timers = latest.current.shots.map((_, k) => setTimeout(() => setShown(k + 1), leadMs(latest.current, k) + 60));
     return () => timers.forEach(clearTimeout);
   }, [id]);
-  if (!id) return null;
+  return id ? shown : 0;
+}
+
+// Whole teams at once: it takes a few seconds until the last shot has landed, and nobody should know before that what went down.
+// The sides as they are after this many shots.
+export function sidesSoFar({ phase, volley, sides }, landed) {
+  const coming = phase === 'land' && volley?.salvo ? volley.shots.slice(landed) : [];
+  if (!coming.length) return sides;
+  return sides.map((side, i) => ({
+    ...side,
+    out: volley.lost.includes(i) ? null : side.out,
+    ships: side.ships.map((x) => (coming.some((s) => s.to === i && s.sunk.some((y) => y.type === x.type && y.x === x.x && y.y === x.y)) ? { type: x.type, sunk: false } : x)),
+  }));
+}
+
+// The news of a volley, one line at a time as each shot lands. by: the player whose phone it is.
+export function News({ view, me = null, by = null, className = '' }) {
+  const { volley } = view;
+  const shown = useLanded(view);
+  if (view.phase !== 'land' || !volley) return null;
   if (volley.salvo) {
     // Two teams, two columns on the TV: each ocean's news is right under it. A phone has them one below the other.
     const landed = volley.shots.slice(0, shown);

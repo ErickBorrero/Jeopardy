@@ -6,7 +6,7 @@ import BattleshipRemote from '../games/battleship/Remote.jsx';
 import { botOrder } from '../games/battleship/bots.js';
 import config from '../games/battleship/config.json';
 import { KID_COLS, KID_ROWS, colName, leadMs, mayFire, ordersOf, publicView, randomFleet, reduce, rowName, scorcherOf, secretFor, shares, shipCells, shipNames, showMs, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
-import { howTo, teamNews } from '../games/battleship/parts.jsx';
+import { howTo, sidesSoFar, teamNews } from '../games/battleship/parts.jsx';
 import { closeAll, dice, freeze, hostPhone, openPage, phone, phonesOn, show, until } from './play.jsx';
 
 const settings = { who: 'teams', level: 'regular', turns: 'all', powers: true, scorched: false, time: 0, size: 'auto', skill: 'normal', seaChoice: 0 };
@@ -296,8 +296,23 @@ describe('Battleship teams, all at once: what everybody gets to see', () => {
     expect(text(ours)).toEqual(['🔥 Hits: Mom C1, Dad B2', '💦 Ana missed']);
     expect(text(theirs)).toEqual(['💦 Leo, Zoe & Sam missed'.replace(/Leo, Zoe & Sam/, theirs.map((s) => s.by).join(', ').replace(/, (\w+)$/, ' & $1'))]);
     // On Dad's phone, and on the other team's.
-    expect(text(ours, 0, 'Dad')).toEqual(['🔥 Hits: Mom C1, You B2', '💦 Ana missed']);
+    expect(text(ours, 0, 'Dad')).toEqual(['🔥 Hits: You B2, Mom C1', '💦 Ana missed']);
+    expect(text(theirs, 1, theirs[2].by)[0]).toMatch(/^💦 You, .* missed$/);
     expect(text(ours, 1, 'Leo')).toEqual(['🔥 You were hit: Mom C1, Dad B2', '💦 Ana missed']);
+  });
+  it('the ship icons don’t give away what goes down before it has', () => {
+    const start = battle(2, 2);
+    const last = start.n * (start.fleet.length - 1); // where the patrol boat is
+    // Blue's shots land first. Then Red sinks Blue's last ship.
+    let g = battle(2, 2, {}, { 0: [last] });
+    g = splash(fire(splash(g, 0), 1, 'Leo', { cell: last }), 1);
+    const view = publicView(landed(g));
+    const at = view.volley.shots.findIndex((s) => s.sunk.length);
+    expect(at).toBe(2);
+    const blue = (k) => sidesSoFar(view, k)[0];
+    expect([blue(0).ships.at(-1).sunk, blue(at).ships.at(-1).sunk, blue(at + 1).ships.at(-1).sunk]).toEqual([false, false, true]);
+    expect(blue(at).ships.slice(0, -1).every((x) => x.sunk), 'the ones that were gone already').toBe(true);
+    expect([blue(0).out, blue(4).out]).toEqual([null, 6]);
   });
   it('nobody finds out where the other team is aiming', () => {
     const g = fire(battle(2, 2), 0, 'Mom', { cell: 123 });

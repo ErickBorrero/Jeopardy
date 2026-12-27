@@ -9,7 +9,7 @@ import { botOrder } from './bots.js';
 import useStage from './useStage.js';
 import { SEAS } from './sea.js';
 import { loopShip, playShip, sameSong } from './sounds.js';
-import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, howTo, outcome, waitingLine } from './parts.jsx';
+import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, howTo, outcome, sidesSoFar, useLanded, waitingLine } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, pieceOf, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import { playerColors } from '../../shared/phones/pawns.js';
@@ -65,10 +65,10 @@ function teamsDemo() {
   let g = startGame({ sides, settings: rulesOf({ ...baseSettings, who: 'teams', level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
   g = { ...g, sides: g.sides.map((s) => ({ ...s, ready: true })) };
   g = reduce({ ...g, phase: 'land', volley: { lost: [], shots: [] } }, { type: 'next' });
-  for (let k = 0; k < 9 && g.phase !== 'over'; k++) {
+  for (let k = 0; k < 6 && g.phase !== 'over'; k++) {
     while (g.phase === 'aim') {
       const i = waitingFor(g)[0];
-      g = reduce(g, { type: 'order', side: i, ...botOrder(g, i, 'hard'), by: Object.keys(shares(g, i))[0] });
+      g = reduce(g, { type: 'order', side: i, ...botOrder(g, i), by: Object.keys(shares(g, i))[0] });
     }
     g = reduce(reduce(g, { type: 'land' }), { type: 'next' });
   }
@@ -288,7 +288,7 @@ export default function BattleshipApp() {
       if (p.team != null && p.name && (started || !game.sides.some((s) => s.members.some((m) => same(m, p.name))))) dispatch({ type: 'join', side: p.team, name: p.name });
     });
   }, [game?.id, onlineKey, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
-  const view = useMemo(() => publicView(game, HERE ? null : online), [game, online]);
+  const view = useMemo(() => publicView(game, HERE || DEMO === 'teams' ? null : online), [game, online]);
   const teams = game ? game.sides.map((s) => ({ name: s.name, score: game.series[s.name] ?? 0 })) : [];
   useEffect(() => {
     if (!HERE) setPhoneTeams(game && view.teams ? phoneTeamsOf(game.sides) : null);
@@ -437,13 +437,13 @@ function Battle({ view, action, act, onNew }) {
     if (v.volley.salvo) {
       // Whole teams: when everything has landed, a look at what sank. With something to see on both oceans, it stays back.
       const sunk = shots.filter((s) => s.sunk?.length);
-      if (v.phase !== 'land' || !sunk.length || sunk.some((s) => s.to !== sunk[0].to) || since < leadMs(v.volley, shots.length - 1) / 1000 + 0.6) return all;
+      if (v.phase !== 'land' || !sunk.length || sunk.some((s) => s.to !== sunk[0].to) || since < leadMs(v.volley, shots.length - 1) / 1000 + 0.5) return all;
     }
     if (v.phase === 'land') {
       const k = shots.findIndex((s) => s.sunk?.length);
       if (k >= 0 && since > leadMs(v.volley, k) / 1000 - (shots.length === 1 ? 9 : 0)) {
         const ship = stage.shipSpot(shots[k].to, shots[k].sunk[0]);
-        return { kind: 'spot', x: ship.x, z: ship.z, range: 15, tilt: 22, angle: ship.turn ? 0.95 : 0.35, speed: 1.6 };
+        return { kind: 'spot', x: ship.x, z: ship.z, range: 15, tilt: 22, angle: ship.turn ? 0.95 : 0.35, speed: v.volley.salvo ? 2.6 : 1.6 };
       }
     }
     if (shots.length > 1 || (v.phase === 'fly' && since < 0.55 && shots[0].kind !== 'radar')) return all;
@@ -476,13 +476,14 @@ function Battle({ view, action, act, onNew }) {
   });
 
   const over = view.phase === 'over';
+  const sides = sidesSoFar(view, useLanded(view));
   return (
     <>
       {no3d != null && !broken && <FlatNote why={no3d} />}
       <div className="bs-stage" data-phase={view.phase}>
         <canvas key={canvasKey} ref={canvasRef} className="bs-canvas" />
         {broken && <div className="bs-broken">This browser can’t draw the board. The phones still work; try Chrome or Edge on the TV computer.</div>}
-        {view.sides.map((s, i) => (
+        {sides.map((s, i) => (
           <div key={i} ref={(el) => (plates.current[i] = el)} className={`bs-plate ${s.out != null ? 'out' : ''} ${view.firing.includes(i) && view.waiting.includes(i) ? 'up' : ''}`} style={{ '--me': s.color, '--small': view.sides.length > 2 ? 0.8 : 1 }}>
             <b>
               {s.name}

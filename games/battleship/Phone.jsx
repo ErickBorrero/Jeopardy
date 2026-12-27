@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, covered, goodGuesses, isKids, lastChance, leadMs, mustScorch, randomFleet, repeats, same, shipCells, shipNames, validFleet } from './game.js';
 import useStage from './useStage.js';
-import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome, waitingLine } from './parts.jsx';
+import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome, sidesSoFar, useLanded, waitingLine } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import './battleship.css';
@@ -432,6 +432,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
     );
   };
 
+  const soFar = sidesSoFar(x, useLanded(x)); // for the tabs
   if (broken)
     return (
       <div className="phone bs-phone">
@@ -459,20 +460,20 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
               <button key={i} role="tab" aria-selected={shown === i} className={shown === i ? 'on' : ''} style={{ '--me': x.sides[i].color }} onClick={() => choose(i)}>
                 <b>
                   {foes.length > 2 ? x.sides[i].name.replace(/^🤖 /, '') : x.sides[i].name}
-                  {x.sides[i].out != null && ' ☠️'}
+                  {soFar[i].out != null && ' ☠️'}
                 </b>
-                {foes.length < 3 && <FleetIcons ships={x.sides[i].ships} />}
+                {foes.length < 3 && <FleetIcons ships={soFar[i].ships} />}
               </button>
             ))}
             <button role="tab" aria-selected={shown === me} className={shown === me ? 'on' : ''} style={{ '--me': side.color }} onClick={() => choose(me)}>
               <b>My fleet</b>
-              {foes.length < 3 && <FleetIcons ships={side.ships} />}
+              {foes.length < 3 && <FleetIcons ships={soFar[me].ships} />}
             </button>
           </div>
         )}
         {foes.length > 2 && phase !== 'place' && (
           <div className="bs-left">
-            <FleetIcons ships={x.sides[shown].ships} />
+            <FleetIcons ships={soFar[shown].ships} />
           </div>
         )}
         {x.endsAt && phase === 'aim' && upNext && <Clock endsAt={x.endsAt} clock={clock} icon="⏱ " />}
