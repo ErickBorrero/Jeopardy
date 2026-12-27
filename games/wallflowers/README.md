@@ -44,9 +44,9 @@ Pick one in setup, or **A different place every round**.
 1. **Hide** (1 to 3 minutes). Hiders run around, pick a spot, pose and paint. Seekers can walk
    around the empty rooms meanwhile; their phones aren't told where the hiders are until the hunt starts.
    When every hider taps 👍, the hunt starts early.
-2. **Hunt** (2 to 5 minutes). Seekers look through their own eyes and spray 💦. Five sprays in the bottle, one
-   back every 4 seconds (`spray` in `config.json`). An empty bottle does nothing and makes no sound. A sprayed hider is
-   out and watches through the cameras.
+2. **Hunt** (2 to 5 minutes). Seekers look through their own eyes and spray 💦, as often as they like: the bottle
+   never runs out (`endless` under `spray` in `config.json`). Without that there are five sprays in it, one back every 4 seconds, and an empty
+   bottle does nothing and makes no sound. A sprayed hider is out and watches through the cameras.
 
    **A hider is out after** 1 to 10 sprays, up to setup. One is the usual. With more, a hider who gets sprayed has 3 seconds in which
    no spray counts (`shield` under `spray` in `config.json`). Their paints close, so they can run, hide somewhere else and paint themselves

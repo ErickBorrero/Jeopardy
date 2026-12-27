@@ -49,7 +49,7 @@ const baseSettings = { map: 'house', seekers: 'auto', rounds: 'all', hide: 120, 
 function publicView(g) {
   if (!g) return null;
   const { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, settings } = g;
-  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, sprays: G.spraysToWin(g) };
+  return { phase, round, rounds, rid, players, picked, roles, first, startAt, seekAt, endsAt, ready, found, hits, dares, votes, scores, gained, winners, hidersWon, map: g.place, seekers: G.seekerCount(settings, players.length), arrows: settings.arrows, sprays: G.spraysToWin(g), endless: G.endless(g) };
 }
 
 function startSpot(map, k) {
@@ -175,7 +175,7 @@ export default function WallflowersApp() {
       const a = live.current[by];
       const now = Date.now();
       if (!g || !['hide', 'seek'].includes(g.phase) || g.roles[by] !== 's' || a.tank < 1) return;
-      a.tank -= 1;
+      if (!G.endless(g)) a.tank -= 1;
       dirty.current = true;
       const b = g.phase === 'seek' && g.roles[i] === 'h' ? live.current[i] : null;
       const there = b && Math.hypot(b.x - a.x, b.z - a.z) < config.spray.reach + 1.2;
@@ -600,7 +600,7 @@ function howToSteps(s) {
       { icon: '🎨', title: 'Paint yourself', text: 'Tap 🎨, touch a color in the room to pick it up, then rub it on your body. Match the wallpaper, the books, the rug…' },
       { icon: '🤸', title: 'Strike a pose', text: 'Flatten yourself on a wall, lie on the floor, tuck into a ball. Then hold still.' },
       { icon: '🎵', title: 'You can’t help whistling', text: `Every ${a} to ${b} seconds each hider whistles. ${HERE ? 'When you’re seeking, listen for which side it’s on.' : 'It comes out of the seekers’ phones: listen for which side it’s on.'}` },
-      { icon: '💦', title: 'Seekers spray', text: `Look around, point and spray. The bottle holds ${config.spray.tank} and refills slowly, so don’t spray everything!${sprays === 1 ? ' Whoever gets sprayed is out and watches.' : ''}` },
+      { icon: '💦', title: 'Seekers spray', text: `Look around, point and spray. ${G.endless({ settings: s }) ? 'The bottle never runs out!' : `The bottle holds ${config.spray.tank} and refills slowly, so don’t spray everything!`}${sprays === 1 ? ' Whoever gets sprayed is out and watches.' : ''}` },
       ...(sprays === 1 ? [] : [{ icon: '🏃', title: `${sprays} sprays and you’re out`, text: `Sprayed? Run! Nobody can spray you again for ${config.spray.shield} seconds. Hide somewhere else, and paint yourself again. After ${sprays} sprays you’re out and watch.` }]),
       { icon: '🏆', title: 'Points', text: `Hiders: 1 for every ${config.points.every} seconds, ${config.points.survived} more if nobody finds you. Seekers: ${config.points.find} for each hider.${HERE ? '' : ` Best disguise, by vote: ${config.points.disguise}.`}` },
     ],

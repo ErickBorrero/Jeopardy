@@ -215,7 +215,7 @@ function Play({ game, x, me, send, live, stageRef }) {
         if (msg.t !== undefined) {
           // The TV's count leaves out the sprays it hasn't heard of yet. After 3 seconds it never will.
           c.unheard = c.unheard.filter((at) => performance.now() - at < 3000);
-          fill(msg.t - c.unheard.length);
+          fill(latest.current.x.endless ? msg.t : msg.t - c.unheard.length);
         }
       } else if (msg.k === 'skin') {
         c.skins[msg.i] = msg.s;
@@ -370,8 +370,10 @@ function Play({ game, x, me, send, live, stageRef }) {
       const { x: g, role: r } = latest.current;
       // An empty bottle does nothing and makes no sound. (Its button is off, but a tap still gets through to here.)
       if (r !== 's' || c.tank < 1) return;
-      fill(c.tank - 1);
-      c.unheard.push(performance.now());
+      if (!g.endless) {
+        fill(c.tank - 1);
+        c.unheard.push(performance.now());
+      }
       const hiders = g.phase === 'seek' ? g.roles.map((q, i) => (q === 'h' ? i : -1)).filter((i) => i >= 0) : [];
       // A little forgiving: five spots close to the middle of the screen
       const spots = [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.04], [0, -0.04]];
@@ -772,7 +774,7 @@ function Play({ game, x, me, send, live, stageRef }) {
             </button>
             <button type="button" className="wf-round big spray" aria-label="Spray" disabled={tank < 1} onPointerDown={() => ctl.current?.spray()}>
               💦
-              <em>{'●'.repeat(Math.max(0, Math.floor(tank))) + '○'.repeat(Math.max(0, config.spray.tank - Math.floor(tank)))}</em>
+              <em>{x.endless ? '∞' : '●'.repeat(Math.max(0, Math.floor(tank))) + '○'.repeat(Math.max(0, config.spray.tank - Math.floor(tank)))}</em>
             </button>
           </div>
         </>

@@ -8,4 +8,6 @@ export const { gains, endRound, withBonus, whistleGap } = byTheNumbers(config);
 export const spraysToWin = (g) => Number(g.settings.sprays) || 1;
 // Hider i got sprayed. Returns the game with that in it, or null if it doesn't count.
 export const spray = (g, i, by, now) => hit(g, i, by, spraysToWin(g), now);
+// Does a seeker's bottle never run out?
+export const endless = (g) => Boolean(g.settings.endless ?? config.spray.endless);
 export const POSE_IDS = ['stand', 'tuck', 'wall', 'rug', 'tall', 'star'];
