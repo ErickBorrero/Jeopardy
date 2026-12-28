@@ -494,7 +494,9 @@ describe('Battleship, teams of two: on the screens', () => {
     const target = shipCells(ships[0], 13)[0];
     await fireAt(phones.Mom, 'LeoZoe', target);
     await phones.Dad.see(`Mom ${label(target, 13)} at Leo & Zoe`);
-    for (const [k, name] of EVERYBODY.slice(1).entries()) await fireAt(phones[name], name === 'Leo' || name === 'Zoe' ? 'MomDad' : 'LeoZoe', [...saved().sides[1].shots].findIndex((_, c) => c === 40 + k && c !== target));
+    // The ships are anywhere, so: never the square Mom fired at, and no two next to each other, which could sink the patrol boat.
+    const others = Array.from({ length: 169 }, (_, c) => c).filter((c) => c >= 40 && c % 2 === 0 && c !== target);
+    for (const [k, name] of EVERYBODY.slice(1).entries()) await fireAt(phones[name], name === 'Leo' || name === 'Zoe' ? 'MomDad' : 'LeoZoe', others[k]);
     await tv.see('Mom ' + label(target, 13));
     await phones.Mom.see(`You got Leo & Zoe at ${label(target, 13)}`);
     await phones.Leo.see('Mom');
@@ -638,6 +640,9 @@ describe('Battleship, teams of two: on the screens', () => {
   it('and its setup screen, with eleven people: &demo=setup', async () => {
     const tv = await openPage('/?game=battleship&demo=setup');
     await until('everybody', () => ['Mom', 'Eva'].every((n) => tv.querySelector('.bs-pairs')?.textContent.includes(n)));
-    expect(localStorage.length, 'it changes nothing for the next real game').toBe(0);
+    const before = JSON.stringify(localStorage);
+    [...tv.querySelectorAll('button')].find((b) => b.textContent.includes('🐙 Kids')).click();
+    await until('the kids’ level', () => [...tv.querySelectorAll('[aria-checked=true], [aria-pressed=true], .on')].some((b) => b.textContent.includes('🐙 Kids')));
+    expect(JSON.stringify(localStorage), 'it changes nothing for the next real game').toBe(before);
   });
 });
