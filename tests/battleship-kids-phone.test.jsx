@@ -89,6 +89,14 @@ async function tvWith(g) {
   await phonesOn();
   return show(<BattleshipApp />);
 }
+// What a phone has drawn on the second side's ocean: every square of a radar, or the glowing ones. null: no board yet.
+const tiles = (box, what = 'scanTiles') => {
+  const stage = box.querySelector('.bs-canvas')?.stage;
+  return stage?.n ? stage[what].list.map((t) => ({ ...t, cell: Array.from({ length: stage.n ** 2 }, (_, c) => c).find((c) => t.x === stage.spot(1, c).x && t.z === stage.spot(1, c).z) })) : null;
+};
+const cellsOf = (list) => list.map((t) => t.cell).sort((a, b) => a - b);
+// The glowing squares, and the pink ones.
+const drawn = (box) => ({ glow: cellsOf(tiles(box, 'glows')), pink: cellsOf(tiles(box).filter((t) => t.color === '#ff5fd0')) });
 async function join(name, side = name) {
   localStorage.removeItem(HELP); // another phone
   const p = await phone(name, { late: true });
@@ -96,14 +104,9 @@ async function join(name, side = name) {
   if (!p.box.querySelector('.bs-play, .bs-phone')) p.box.querySelector('form')?.requestSubmit();
   await until(`${name} to be in the battle`, () => p.box.querySelector('.bs-play, .bs-phone'));
   p.name = name;
+  if (p.box.querySelector('.bs-play')) await until(`${name}'s board`, () => tiles(p.box));
   return p;
 }
-// What's drawn on the second side's ocean on a phone: the glowing squares, and the pink ones.
-const drawn = (box) => {
-  const { stage } = box.querySelector('.bs-canvas');
-  const at = (tiles) => Array.from({ length: (stage.n ?? 0) ** 2 }, (_, c) => c).filter((c) => tiles.some((t) => t.x === stage.spot(1, c).x && t.z === stage.spot(1, c).z));
-  return { glow: at(stage.glows?.list ?? []), pink: at((stage.scanTiles?.list ?? []).filter((t) => t.color === '#ff5fd0')) };
-};
 const sees = (p, what, want) => until(`${p.name}: ${what} on ${want}`, () => JSON.stringify(drawn(p.box)[what]) === JSON.stringify([...want].sort((a, b) => a - b)));
 const button = (p) => p.box.querySelector('.bs-help');
 // Every picture of the game this phone was sent.
@@ -135,12 +138,12 @@ describe('Battleship, kids’ help on one phone: on the screens', () => {
       const host = await hostPhone(BattleshipRemote);
       const all = [mom, dad, leo];
       for (const p of all) expect(button(p).textContent).toContain('Kids help: off');
-      await until('the radar to be on their boards', () => sent(mom).concat(sent(dad)).filter((m) => m.secret?.scans?.length === 1).length >= 2);
+      for (const p of [mom, dad]) await until('the radar to be on their boards', () => tiles(p.box).length === 9);
       for (const p of all) expect(drawn(p.box)).toEqual({ glow: [], pink: [] });
 
       await mom.tap('.bs-help');
       await sees(mom, 'pink', FOUND(g));
-      if (/Take aim|Your turn|is aiming/.test(mom.text())) await sees(mom, 'glow', NEXT(g));
+      await sees(mom, 'glow', NEXT(g));
       expect(button(mom).getAttribute('aria-pressed')).toBe('true');
       expect(mom.box.querySelector('.bs-explain').textContent).toBe('Squares to try next to a hit light up, and the radar shows exactly what it found. Only on this phone.');
       await wait(100);
@@ -183,8 +186,6 @@ describe('Battleship, kids’ help on one phone: on the screens', () => {
     await tvWith({ ...g, orders: { 0: [{ to: 1, dir: 'col', by: 'Mom', ...SCAN(g) }, { to: 1, kind: 'shot', cell: 100, dir: 'col', by: 'Dad' }], 1: [{ to: 0, kind: 'shot', cell: 100, dir: 'col', by: 'Leo' }] } });
     const mom = await join('Mom', 'Blue Fleet');
     const dad = await join('Dad', 'Blue Fleet');
-    const { stage } = await until('Mom’s board', () => mom.box.querySelector('.bs-canvas')?.stage && mom.box.querySelector('.bs-canvas'));
-    expect(stage).toBeTruthy();
     await mom.tap('.bs-help');
     const zoe = await join('Zoe', 'Red Fleet');
     await until('Zoe’s turn', () => /Take aim/.test(zoe.text()));
@@ -237,7 +238,7 @@ describe('Battleship, kids’ help on one phone: on the screens', () => {
     localStorage.setItem(`${SAVE}-phone`, JSON.stringify({ ...g, settings: { ...g.settings, solo: true }, sides: g.sides.map((s, i) => (i ? { ...s, name: '🤖 Admiral Byte', bot: true } : { ...s, name: 'You' })) }));
     const box = await openPage('/?game=battleship&play=phone');
     const me = { box, name: 'You' };
-    await until('the board', () => box.querySelector('.bs-canvas')?.stage);
+    await until('the radar on the board', () => tiles(box)?.length === 9);
     expect(drawn(box)).toEqual({ glow: [], pink: [] });
     (await until('the switch', () => button(me))).click();
     await sees(me, 'pink', FOUND(g));
