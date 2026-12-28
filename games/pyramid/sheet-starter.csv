@@ -39,6 +39,149 @@ Set,Round,Category,Description,Word 1,Word 2,Word 3,Word 4,Word 5,Word 6,Word 7
 ,,Get a Job,Jobs people have,Plumber,Dentist,Firefighter,Librarian,Pilot,Chef,Mail carrier
 ,,In the Garden,Things in a garden,Shovel,Rose,Watering can,Worm,Tomato,Weeds,Sunflower
 ,,Game On,Games people play,Checkers,Monopoly,Hide-and-seek,Tag,Poker,Bingo,Tug-of-war
+,,Checkout Time,Things at the supermarket,Shopping bag,Cashier,Barcode,Aisle,Frozen food,Free sample,Produce
+,,Cabin Pressure,Things on an airplane,Flight attendant,Window seat,Overhead bin,Tray table,Peanuts,Turbulence,Life vest
+,,Terminal Velocity,Things at the airport,Security line,Boarding pass,Runway,Baggage claim,Gate,Passport,Metal detector
+,,Fourth and Long,Things to do with football,Touchdown,Quarterback,Helmet,Huddle,Field goal,Cheerleader,Super Bowl
+,,Nothing but Net,Things to do with basketball,Slam dunk,Free throw,Dribble,Rebound,Referee,Three-pointer,Backboard
+,,On Thin Ice,Winter sports,Hockey,Snowboarding,Bobsled,Figure skating,Skiing,Curling,Sledding
+,,Kick It,Things to do with soccer,Goalie,Red card,Cleats,Penalty shot,World Cup,Shin guards,Header
+,,Going for Gold,Things at the Olympics,Torch,Medal,Gymnast,Relay race,Javelin,National anthem,Podium
+,,Par for the Course,Things to do with golf,Caddie,Sand trap,Putter,Hole in one,Flag,Tee,Birdie
+,,Love All,Things to do with tennis,Racket,Court,Serve,Wimbledon,Ball boy,Backhand,Serena Williams
+,,Right up Your Alley,Things to do with bowling,Pins,Gutter,Spare,Rented shoes,Lane,Heavy ball,Perfect score
+,,Knockout,Things to do with boxing,Gloves,Ring,Bell,Mouth guard,Muhammad Ali,Championship belt,Rocky
+,,Catch of the Day,Things to do with fishing,Reel,Bait,Rowboat,Net,Tackle box,Trout,Hook
+,,Strike a Pose,Things to do with photos,Selfie,Flash,Tripod,Album,Filter,Frame,Red-eye
+,,Breaking News,Things to do with the TV news,Anchor,Headline,Microphone,Forecast,Interview,Reporter,Teleprompter
+,,"Order, Order!",Things in a courtroom,Judge,Jury,Witness,Gavel,Lawyer,Verdict,Oath
+,,"Elementary, My Dear Watson",Things in a detective story,Clue,Fingerprint,Magnifying glass,Suspect,Alibi,Trench coat,Butler
+,,Cops and Robbers,Things to do with crime,Handcuffs,Getaway car,Bank vault,Ski mask,Badge,Siren,Jail
+,,Where's the Fire?,Things to do with firefighters,Hose,Ladder,Smoke,Axe,Hydrant,Dalmatian,Alarm
+,,Attention!,Things to do with the military,General,Tank,Uniform,Salute,Barracks,Parachute,Dog tags
+,,Top Secret,Things to do with spies,Disguise,Code name,Gadget,Hidden camera,Double agent,Briefcase,James Bond
+,,Walk the Plank,Things to do with pirates,Treasure chest,Parrot,Eye patch,Captain Hook,Cannon,Peg leg,Desert island
+,,Knight Time,Things in the Middle Ages,Armor,Sword,Moat,Jester,Drawbridge,Joust,Catapult
+,,Walk Like an Egyptian,Things in ancient Egypt,Mummy,Pharaoh,Sphinx,Tomb,Nile River,Cleopatra,Pyramid
+,,It's Greek to Me,Things to do with Greece and its myths,Zeus,Medusa,Hercules,Trojan horse,Toga,Achilles' heel,Olive oil
+,,How the West Was Won,Things in the Old West,Sheriff,Saloon,Lasso,Stagecoach,Outlaw,Horseshoe,Wanted poster
+,,Dino-Mite,Things to do with dinosaurs,Fossil,T. rex,Museum,Meteor,Claws,Triceratops,Extinction
+,,Mad Scientist,Things in a science lab,Microscope,Test tube,Safety glasses,White coat,Magnet,Explosion,Experiment
+,,It's What's Inside That Counts,Things inside your body,Heart,Lungs,Brain,Stomach,Ribs,Kidney,Muscle
+,,Face Time,Things on your face,Eyebrow,Dimple,Freckles,Nostril,Beard,Eyelash,Chin
+,,Just a Trim,Things at the hair salon,Scissors,Ponytail,Curling iron,Bangs,Perm,Blow-dryer,Barber
+,,Spa Day,Things at a spa,Massage,Cucumber slices,Robe,Manicure,Mud bath,Sauna,Relaxing music
+,,All That Glitters,Things that sparkle,Diamond,Tiara,Disco ball,Trophy,Tinsel,Sequins,Chandelier
+,,If the Shoe Fits,Things you wear on your feet,Flip-flops,High heels,Slippers,Cowboy boots,Sneakers,Ice skates,Clogs
+,,Hats Off,Things you wear on your head,Crown,Baseball cap,Beanie,Headband,Wig,Earmuffs,Bandanna
+,,Laundry List,Things to do with laundry,Washing machine,Detergent,Stain,Clothesline,Iron,Missing sock,Fabric softener
+,,Spring Cleaning,Things you clean with,Broom,Vacuum,Mop,Sponge,Bucket,Feather duster,Bleach
+,,"Check, Please",Things at a restaurant,Waiter,Menu,Tip,Reservation,Appetizer,Doggy bag,Hostess
+,,Drive-Thru,Fast food,French fries,Cheeseburger,Chicken nuggets,Milkshake,Kids' meal,Onion rings,Ketchup packet
+,,Grill Master,Things at a barbecue,Spare ribs,Charcoal,Apron,Corn on the cob,Tongs,Coleslaw,Picnic table
+,,Soup's On,Things you eat with a spoon,Yogurt,Oatmeal,Pudding,Chili,Ice cream sundae,Applesauce,Jell-O
+,,Between Two Slices,Things in a sandwich,Ham,Turkey,Mayonnaise,Peanut butter,Tuna,Lettuce,Swiss cheese
+,,Veg Out,Vegetables,Carrot,Broccoli,Potato,Celery,Spinach,Cucumber,Corn
+,,Fruit Loops,Fruits,Banana,Watermelon,Strawberry,Pineapple,Grapes,Coconut,Peach
+,,Thirst Things First,Things you drink,Lemonade,Coffee,Milk,Smoothie,Hot chocolate,Iced tea,Root beer
+,,Snack Attack,Snacks,Pretzels,Potato chips,Trail mix,Granola bar,Crackers,Beef jerky,Cheese puffs
+,,Rolling in Dough,Things at a bakery,Baguette,Croissant,Muffin,Flour,Bagel,Cinnamon bun,Sprinkles
+,,Spice It Up,Things that add flavor,Salt,Cinnamon,Garlic,Hot sauce,Black pepper,Vanilla,Mustard
+,,That's Italian,Things to do with Italy,Spaghetti,Gondola,Pizza,Leaning Tower of Pisa,Gelato,The Pope,Meatball
+,,South of the Border,Things to do with Mexico,Taco,Mariachi,Guacamole,Sombrero,Chihuahua,Salsa,Aztecs
+,,Ooh La La,Things to do with France,Mona Lisa,Beret,Snails,Perfume,Notre-Dame,Mime,Crêpe
+,,Cheerio!,Things to do with England,Teatime,The King,Double-decker bus,Fish and chips,Sherlock Holmes,Buckingham Palace,The Beatles
+,,Land of the Rising Sun,Things to do with Japan,Sushi,Ninja,Samurai,Origami,Karate,Chopsticks,Sumo wrestler
+,,Down Under,Things to do with Australia,Kangaroo,Koala,Boomerang,Outback,Sydney Opera House,Emu,Coral reef
+,,The Big Apple,Things to do with New York City,Taxi,Subway,Times Square,Central Park,Empire State Building,Skyscraper,Broadway
+,,Aloha,Things to do with Hawaii,Hula dancer,Volcano,Ukulele,Flower necklace,Grass skirt,Surfing,Luau
+,,The Mouse House,Disney characters,Mickey,Cinderella,Elsa,Dumbo,Buzz Lightyear,Simba,Ariel
+,,"It's a Bird, It's a Plane",Superheroes,Batman,Spider-Man,Wonder Woman,Iron Man,The Hulk,Captain America,Thor
+,,"A Galaxy Far, Far Away",Things in Star Wars,Darth Vader,Yoda,Lightsaber,Chewbacca,Princess Leia,Han Solo,Stormtrooper
+,,Toon Town,Cartoon characters,Bugs Bunny,Scooby-Doo,SpongeBob,Homer Simpson,Tom and Jerry,Popeye,Charlie Brown
+,,Monster Mash,Monsters,Bigfoot,Godzilla,Zombie,Werewolf,Dracula,Frankenstein,Cyclops
+,,Game Over,Things to do with video games,Mario,Pac-Man,Controller,Minecraft,Tetris,High score,Joystick
+,,There's an App for That,Things on your phone,Text message,Emoji,Ringtone,Voicemail,Group chat,Low battery,Screenshot
+,,Going Viral,Things on the internet,Wi-Fi,YouTube,Password,Hashtag,Influencer,Meme,Livestream
+,,Byte Me,Things to do with computers,Keyboard,Virus,Laptop,Webcam,Delete key,Power cord,Search engine
+,,You've Got Mail,Things to do with the mail,Stamp,Package,Zip code,Postcard,Return address,Post office,Bubble wrap
+,,Money Talks,Things to do with money,ATM,Piggy bank,Loan,Penny,Safe,Paycheck,Taxes
+,,Shop Till You Drop,Things at the mall,Escalator,Food court,Fitting room,Mannequin,Clearance sale,Parking lot,Security guard
+,,"Quiet, Please",Things at the library,Whisper,Due date,Dictionary,Late fee,Shelf,Encyclopedia,Story time
+,,Paint the Town,Things to do with art,Easel,Paintbrush,Sculpture,Clay,Portrait,Palette,Colored pencils
+,,Shall We Dance?,Dances,Tango,Ballet,Waltz,Macarena,Moonwalk,Limbo,Conga line
+,,Face the Music,Kinds of music,Jazz,Country,Rap,Opera,Rock and roll,Gospel,Reggae
+,,Rock Star,Things at a concert,Encore,Backup singer,Electric guitar,Speakers,Autograph,Front row,Screaming fans
+,,Break a Leg,Things at a play,Curtain,Spotlight,Script,Intermission,Applause,Rehearsal,Stage fright
+,,Quiet on the Set,Things to do with making movies,Director,Stunt double,Special effects,Makeup artist,Bloopers,Oscar,Red carpet
+,,What's on TV?,Kinds of programs on TV,Game show,Soap opera,Cartoon,Cooking contest,Sitcom,Talk show,Documentary
+,,Man's Best Friend,Things to do with dogs,Leash,Bone,Fetch,Puppy,Fleas,Wagging tail,Obedience school
+,,Cat Got Your Tongue?,Things to do with cats,Litter box,Purr,Scratching post,Whiskers,Ball of yarn,Nine lives,Kitten
+,,Birds of a Feather,Birds,Peacock,Owl,Ostrich,Woodpecker,Pigeon,Swan,Vulture
+,,Don't Bug Me,Insects and other crawlers,Mosquito,Spider,Cockroach,Bumblebee,Dragonfly,Grasshopper,Caterpillar
+,,Cold-Blooded,Reptiles and amphibians,Snake,Turtle,Iguana,Frog,Chameleon,Alligator,Gecko
+,,Into the Woods,Things in the forest,Bear,Squirrel,Pinecone,Wild mushroom,Hiking trail,Deer,Log cabin
+,,It's a Jungle Out There,Things in the jungle,Vine,Toucan,Tarzan,Monkey,Anaconda,Waterfall,Jaguar
+,,Just Deserts,Things in the desert,Cactus,Sand dune,Camel,Scorpion,Mirage,Oasis,Rattlesnake
+,,Let It Snow,Things to do with winter,Igloo,Icicle,Scarf,Fireplace,Ski lift,Sled,Frostbite
+,,School's Out,Things to do with summer,Hammock,Sunburn,Lemonade stand,Water balloon,Road trip,Sprinkler,Ice cream truck
+,,Making a Splash,Things at the swimming pool,Diving board,Cannonball,Goggles,Floaties,Chlorine,Deep end,Water slide
+,,Turn Over a New Leaf,Things to do with fall,Rake,Acorn,Hayride,Corn maze,Apple picking,Sweater,Pumpkin spice
+,,Be Mine,Things to do with Valentine's Day,Cupid,Dozen roses,Box of chocolates,Secret admirer,Kiss,Candlelit dinner,Love letter
+,,Hop to It,Things to do with Easter,Bunny,Egg hunt,Basket,Jelly beans,Empty tomb,Sunrise service,Baby chick
+,,Yankee Doodle,Things to do with the Fourth of July,Fireworks,American flag,Uncle Sam,Sparkler,Picnic,Independence,Liberty Bell
+,,Ring in the New Year,Things to do with New Year's Eve,Countdown,Midnight,Confetti,Resolution,Times Square ball,Noisemaker,Making a toast
+,,Luck of the Irish,Things to do with St. Patrick's Day,Leprechaun,Pot of gold,Shamrock,Wearing green,Corned beef,Bagpipes,Pinch
+,,Hats in the Air,Things at a graduation,Diploma,Tassel,Speech,Proud parents,Class ring,Valedictorian,Gown
+,,Dance the Night Away,Things at the prom,Limousine,Corsage,DJ,Tuxedo,Slow song,Punch bowl,Chaperone
+,,Couch Potato,Things in the living room,Remote control,Coffee table,Rug,Lamp,Bookcase,Throw pillow,Recliner
+,,Sweet Dreams,Things in the bedroom,Pillow,Alarm clock,Blanket,Night-light,Closet,Mattress,Dresser
+,,One Man's Trash,Things at a yard sale,Old records,Price tag,Used books,Lampshade,Bargain,Folding table,Early bird
+,,On the Move,Things to do with moving to a new house,Cardboard box,Packing tape,Neighbors,U-Haul,Heavy sofa,Realtor,Front door key
+,,Disaster Strikes,Natural disasters,Earthquake,Tsunami,Avalanche,Flood,Landslide,Drought,Wildfire
+,,All Aboard,Things to do with trains,Caboose,Conductor,Tunnel,Whistle,Railroad tracks,Dining car,Steam engine
+,,Shipshape,Things on a cruise,Captain,Buffet,Deck chair,Porthole,Seasickness,Lifeboat,Souvenir
+,,Pop the Hood,Parts of a car,Windshield,Bumper,Horn,Trunk,Engine,Headlights,Rearview mirror
+,,Hard Hat Area,Things at a construction site,Bulldozer,Crane,Cement,Jackhammer,Blueprint,Orange cone,Dump truck
+,,Green with Envy,Things that are green,Kermit the Frog,Shrek,Lime,The Grinch,Pickle,Lawn,Avocado
+,,Seeing Red,Things that are red,Stop sign,Tomato,Fire engine,Ladybug,Ketchup,Lipstick,Lobster
+,,Black and White,Things that are black and white,Skunk,Oreo,Chessboard,Piano keys,Soccer ball,Crossword puzzle,Domino
+,,Big Deal,Things that are huge,Elephant,Mount Everest,Titanic,Stadium,Monster truck,King Kong,Blue whale
+,,Small Wonders,Things that are tiny,Ant,Crumb,Grain of sand,Germ,Needle,Snowflake,Atom
+,,The Need for Speed,Things that are fast,Cheetah,Race car,Jet,Lightning,Bullet train,Greyhound,Ambulance
+,,Slowpoke,Things that are slow,Snail,Tortoise,Sloth,Traffic jam,Molasses,Old computer,Long line
+,,Sharp as a Tack,Things that are sharp,Razor,Thorn,Porcupine,Broken glass,Fangs,Pizza cutter,Arrow
+,,Double Trouble,Things that come in twos,Socks,Twins,Earrings,Dice,Salt and pepper,Bunk beds,Headphones
+,,On a Roll,Things that roll,Bowling ball,Marble,Tumbleweed,Barrel,Pencil,Hay bale,Snowball
+,,Pop Goes the Weasel,Things that pop,Bubble,Soda can,Pimple,Jack-in-the-box,Toaster,Chewing gum,Champagne cork
+,,Flip Out,Things you flip,Pancake,Coin,Light switch,Burger,Playing card,Mattress,TV channel
+,,Get a Grip,Things with a handle,Suitcase,Teapot,Bucket,Umbrella,Coffee mug,Wheelbarrow,Saucepan
+,,Full of Hot Air,Things you fill with air,Tire,Beach ball,Bounce house,Pool raft,Whoopee cushion,Basketball,Balloon animal
+,,Going Up?,Things that go up and down,Seesaw,Escalator,Pogo stick,Gas prices,Window blinds,Trampoline,Garage door
+,,Under Cover,Things that cover something,Lid,Roof,Tablecloth,Mask,Pillowcase,Shower curtain,Book jacket
+,,Light It Up,Things that give light,Lantern,Neon sign,Full moon,Match,Glow stick,Candle,Firefly
+,,Time Will Tell,Things that tell time,Sundial,Stopwatch,Hourglass,Cuckoo clock,Wristwatch,Church bells,Egg timer
+,,A Stitch in Time,Things to do with sewing,Thread,Button,Quilt,Zipper,Pincushion,Patch,Thimble
+,,Material World,Fabrics and materials,Denim,Leather,Silk,Wool,Velvet,Cotton,Lace
+,,Shape Up,Shapes,Triangle,Circle,Star,Octagon,Heart,Cube,Oval
+,,It All Adds Up,Things to do with math,Fraction,Calculator,Times table,Ruler,Pi,Minus sign,Square root
+,,Everything's Coming Up Roses,Flowers,Tulip,Daisy,Sunflower,Dandelion,Orchid,Lily,Carnation
+,,Vote for Me,Things to do with elections,Ballot,Campaign,Debate,President,White House,Candidate,Yard sign
+,,One for the History Books,Things in American history,George Washington,Abraham Lincoln,Mayflower,Boston Tea Party,Gold Rush,Paul Revere,Moon landing
+,,Household Names,Famous people,Albert Einstein,Elvis Presley,Shakespeare,Amelia Earhart,Walt Disney,Leonardo da Vinci,Rosa Parks
+,,State Your Name,U.S. states,Texas,Florida,Alaska,California,Georgia,Tennessee,Idaho
+,,City Slicker,Big cities,London,Tokyo,Rome,Chicago,Miami,Rio de Janeiro,Jerusalem
+,,Country Club,Countries,Canada,Brazil,China,Spain,India,Egypt,Ireland
+,,Making Waves,Places with water in them,River,Swamp,Puddle,Wishing well,Fountain,Aquarium,Car wash
+,,Bright Ideas,Inventions,Telephone,Light bulb,Television,The wheel,Printing press,Microwave,Camera
+,,Board Meeting,Board games,Scrabble,Chess,Candy Land,Operation,Battleship,Connect Four,Trivial Pursuit
+,,Toy Story,Toys,Barbie,Lego,Slinky,Yo-yo,Play-Doh,Rubik's Cube,Hula-Hoop
+,,Back in My Day,Things from the old days,Cassette tape,Pay phone,Typewriter,Floppy disk,Record player,Horse and buggy,Telegram
+,,Knock on Wood,Things about good and bad luck,Black cat,Broken mirror,Friday the 13th,Rabbit's foot,Wishbone,Four-leaf clover,Walking under a ladder
+,,Achoo!,Things to do with being sick,Cough drops,Chicken soup,Fever,Runny nose,Tissues,Sore throat,Staying in bed
+,,Scaredy-Cat,Things people are afraid of,Heights,The dark,Public speaking,Shots,Snakes,Thunder,Getting lost
+,,Sunday Best,Things at church,Choir,Pew,Sermon,Communion,Hymn,Steeple,Offering plate
+,,Miracle Worker,Miracles in the Bible,Walking on water,Water into wine,Parting the Red Sea,Loaves and fishes,Raising Lazarus,Burning bush,Manna from heaven
 ,Winner's Circle,Things you sit on,,a couch,a stool,a saddle,a bench,a throne,a rocking chair,
 ,Winner's Circle,Things that are yellow,,a banana,the sun,a school bus,a lemon,a rubber duck,corn,
 ,Winner's Circle,Things you plug in,,a toaster,a lamp,a phone charger,a vacuum,a hair dryer,a TV,
@@ -75,6 +218,129 @@ Set,Round,Category,Description,Word 1,Word 2,Word 3,Word 4,Word 5,Word 6,Word 7
 ,Winner's Circle,Things with a trunk,,an elephant,a car,a tree,a swimmer,a traveler long ago,a magician,
 ,Winner's Circle,Things you wind up,,a jack-in-the-box,an old watch,a music box,a toy mouse,a yo-yo string,a garden hose,
 ,Winner's Circle,Things a magician uses,,a wand,a top hat,a rabbit,a deck of cards,a cape,a box to saw in half,
+,Winner's Circle,Things that bounce,,a basketball,a kangaroo,a trampoline,a bad check,a pogo stick,a rubber ball,
+,Winner's Circle,Things you count,,sheep,calories,your blessings,your change,votes,the days until vacation,
+,Winner's Circle,Things you lose,,your keys,a sock,your temper,a tooth,the remote,your phone,
+,Winner's Circle,Things that are heavy,,an elephant,a piano,a truck,a refrigerator,a bag of cement,an anvil,
+,Winner's Circle,Things that are soft,,a pillow,a kitten,cotton balls,a teddy bear,a marshmallow,a baby's skin,
+,Winner's Circle,Things that are expensive,,a diamond ring,a yacht,a mansion,a sports car,college,a trip to Europe,
+,Winner's Circle,Things that are free,,air,a smile,advice,library books,a sample at the store,hugs,
+,Winner's Circle,Things that are tall,,a giraffe,a skyscraper,a basketball player,a redwood tree,the Eiffel Tower,a flagpole,
+,Winner's Circle,Things that are salty,,pretzels,the ocean,potato chips,tears,popcorn,bacon,
+,Winner's Circle,Things that are sour,,a lemon,a pickle,vinegar,old milk,a grapefruit,green apples,
+,Winner's Circle,Things that are crunchy,,celery,potato chips,autumn leaves,granola,a taco shell,an apple,
+,Winner's Circle,Things that are orange,,a pumpkin,a carrot,a traffic cone,a tiger,Cheetos,a basketball,
+,Winner's Circle,Things that are white,,snow,milk,a wedding dress,a polar bear,rice,clouds,
+,Winner's Circle,Things that are blue,,the sky,Smurfs,jeans,the ocean,Cookie Monster,a robin's egg,
+,Winner's Circle,Things that are flat,,a pancake,a tabletop,a sheet of paper,Kansas,a tire with a nail in it,the floor,
+,Winner's Circle,Things that are wet,,the ocean,a towel after a shower,a dog in the rain,fresh paint,a swimsuit,morning grass,
+,Winner's Circle,Things with spots,,a leopard,a ladybug,a Dalmatian,a giraffe,a domino,a cow,
+,Winner's Circle,Things with wings,,an angel,a bird,an airplane,a bat,a butterfly,a chicken,
+,Winner's Circle,Things with legs,,a table,a spider,a chair,a pair of pants,a centipede,a grand piano,
+,Winner's Circle,Things with holes,,Swiss cheese,a doughnut,a golf course,a sponge,old jeans,a strainer,
+,Winner's Circle,Things with a screen,,a phone,a TV,a movie theater,a laptop,a porch door,an ATM,
+,Winner's Circle,Things with numbers,,a clock,a phone,a calendar,a football jersey,a ruler,a bingo card,
+,Winner's Circle,Things with pages,,a book,a magazine,a diary,a passport,a photo album,a catalog,
+,Winner's Circle,Things with a bell,,a bicycle,a church,a school,a cat's collar,a boxing ring,Santa's sleigh,
+,Winner's Circle,Things with a lid,,a pot,a jar,a trash can,a toilet,a cooler,a cup of coffee to go,
+,Winner's Circle,Things with feathers,,a chicken,a pillow,a peacock,an ostrich,a duster,a fancy hat,
+,Winner's Circle,Things with a shell,,a turtle,a snail,an egg,a peanut,a taco,a clam,
+,Winner's Circle,Things made of wood,,a log cabin,a pencil,a baseball bat,Pinocchio,a rocking chair,a picnic table,
+,Winner's Circle,Things made of glass,,a window,a light bulb,a vase,a fishbowl,Cinderella's slipper,a mirror,
+,Winner's Circle,Things made of metal,,a car,a key,a paper clip,a robot,a nail,a soup can,
+,Winner's Circle,Things made with milk,,cheese,yogurt,ice cream,butter,hot chocolate,pancakes,
+,Winner's Circle,Things made with eggs,,an omelet,a cake,mayonnaise,French toast,a quiche,custard,
+,Winner's Circle,Things you put cheese on,,a pizza,nachos,a burger,spaghetti,crackers,broccoli,
+,Winner's Circle,Things you put on toast,,butter,jam,peanut butter,avocado,cinnamon,honey,
+,Winner's Circle,Things you peel,,a banana,an orange,a potato,a sticker,a sunburn,a hard-boiled egg,
+,Winner's Circle,Things you squeeze,,a lemon,a tube of toothpaste,a stress ball,a sponge,a ketchup bottle,somebody's hand,
+,Winner's Circle,Things you pour,,milk,syrup,cement,coffee,cereal,pancake batter,
+,Winner's Circle,Things you stir,,soup,coffee,paint,cake batter,lemonade,a pot of chili,
+,Winner's Circle,Things you slice,,bread,a pizza,a cake,a tomato,ham,a watermelon,
+,Winner's Circle,Things you crack,,an egg,your knuckles,a code,a joke,a whip,a walnut,
+,Winner's Circle,Things you throw,,a ball,a party,a Frisbee,a tantrum,a boomerang,a dart,
+,Winner's Circle,Things you pull,,a wagon,a tooth,weeds,a rope,a prank,a suitcase on wheels,
+,Winner's Circle,Things you push,,a button,a stroller,a shopping cart,a lawn mower,a stalled car,a swing,
+,Winner's Circle,Things you pick,,your nose,a lock,apples,a winner,flowers,a guitar,
+,Winner's Circle,Things you lock,,a door,a bike,a diary,a safe,your car,a suitcase,
+,Winner's Circle,Things you save,,money,a seat,leftovers,a computer file,a life,your receipts,
+,Winner's Circle,Things you collect,,stamps,coins,seashells,baseball cards,rent,autographs,
+,Winner's Circle,Things you recycle,,newspapers,soda cans,plastic bottles,cardboard boxes,glass jars,junk mail,
+,Winner's Circle,Things you turn on,,a light,the TV,the faucet,the car,the oven,the radio,
+,Winner's Circle,Things you fill,,a gas tank,a bathtub,a glass,a balloon,a cavity,a Christmas stocking,
+,Winner's Circle,Things you hold,,a baby,your breath,hands,a grudge,the elevator door,a microphone,
+,Winner's Circle,Things you share,,a secret,a pizza,a room,a taxi,an umbrella,a funny video,
+,Winner's Circle,Things you borrow,,a cup of sugar,a library book,a pencil,money from a friend,your sister's sweater,the neighbor's ladder,
+,Winner's Circle,Things you return,,a library book,a sweater that doesn't fit,a phone call,a rental car,a favor,a shopping cart,
+,Winner's Circle,Things you hide,,a present,your diary,Easter eggs,a spare key,gray hair,candy from the kids,
+,Winner's Circle,Things you forget,,a password,somebody's name,an umbrella,an anniversary,your lunch,where you parked,
+,Winner's Circle,Things you sign,,a check,a yearbook,a birthday card,a contract,a report card,a cast,
+,Winner's Circle,Things you tie,,your shoes,a bow,a knot,a boat to the dock,a balloon to a chair,an apron,
+,Winner's Circle,Things you stand in line for,,a roller coaster,the restroom,a movie ticket,the bank teller,Black Friday deals,food at a buffet,
+,Winner's Circle,Things you wait for,,the bus,a package,the weekend,a table at a restaurant,the doctor,your turn,
+,Winner's Circle,Things you pay for every month,,rent,electricity,the phone,the internet,streaming movies,the car loan,
+,Winner's Circle,Things you bring to a picnic,,a blanket,sandwiches,a basket,lemonade,paper plates,potato salad,
+,Winner's Circle,Things you do in the car,,sing along,play I Spy,buckle up,honk,ask if we're there yet,nap in the back seat,
+,Winner's Circle,Things you do on a first date,,get dressed up,go out to dinner,see a movie,hold hands,ask a lot of questions,bring flowers,
+,Winner's Circle,Things you do when you're bored,,take a nap,twiddle your thumbs,scroll on your phone,count the ceiling tiles,doodle,look in the fridge again,
+,Winner's Circle,Things you do when you're nervous,,bite your nails,sweat,pace back and forth,tap your foot,stutter,take a deep breath,
+,Winner's Circle,Things you do on a rainy day,,jump in puddles,watch a movie,do a puzzle,bake cookies,read by the window,play board games,
+,Winner's Circle,Things you do on vacation,,sleep in,take pictures,stay at a hotel,send postcards,buy souvenirs,lie by the pool,
+,Winner's Circle,Things you do at a sleepover,,tell scary stories,have a pillow fight,stay up late,eat popcorn,paint each other's nails,whisper in the dark,
+,Winner's Circle,Things you do with your hands,,clap,wave,type,knit,make a fist,play patty-cake,
+,Winner's Circle,Things in a desk drawer,,paper clips,pens,sticky notes,a calculator,old batteries,rubber bands,
+,Winner's Circle,Things in the refrigerator,,milk,leftovers,eggs,butter,ketchup,last night's pizza,
+,Winner's Circle,Things in a first-aid kit,,bandages,tweezers,gauze,an ice pack,antiseptic,cotton balls,
+,Winner's Circle,Things in the glove compartment,,the car registration,napkins,a map,a flashlight,old receipts,the owner's manual,
+,Winner's Circle,Things in the attic,,cobwebs,Christmas decorations,old photo albums,a dusty trunk,Grandma's wedding dress,a creaky floor,
+,Winner's Circle,Things in a suitcase,,clothes,a toothbrush,a swimsuit,an extra pair of shoes,souvenirs,travel-size shampoo,
+,Winner's Circle,Things in a salad,,lettuce,tomatoes,croutons,cucumbers,ranch dressing,carrots,
+,Winner's Circle,Things in a cave,,bats,a hibernating bear,stalactites,an underground river,darkness,very old drawings,
+,Winner's Circle,Things in the sky,,clouds,the moon,stars,birds,a rainbow,an airplane,
+,Winner's Circle,Things on a cake,,frosting,candles,sprinkles,the bride and groom,somebody's name,strawberries,
+,Winner's Circle,Things on a playground,,a slide,swings,monkey bars,a seesaw,a sandbox,kids playing tag,
+,Winner's Circle,Things on a map,,rivers,highways,an X for treasure,countries,a star for the capital,which way is north,
+,Winner's Circle,Things people are allergic to,,peanuts,cats,pollen,bee stings,shellfish,dust,
+,Winner's Circle,Things that need batteries,,a flashlight,a remote control,a smoke detector,a wall clock,a toy robot,a wireless mouse,
+,Winner's Circle,Things that grow,,a plant,your hair,a puppy,your fingernails,a child,grass,
+,Winner's Circle,Things that shrink,,a wool sweater,a bar of soap,an ice cube,an old balloon,a grape in the sun,your paycheck after taxes,
+,Winner's Circle,Things that leak,,a roof,a faucet,a diaper,a pen,an old boat,a garden hose,
+,Winner's Circle,Things that ring,,a phone,a doorbell,your ears,an alarm clock,a cash register,the bell on a bike,
+,Winner's Circle,Things that stretch,,a rubber band,yoga pants,a cat waking up,pizza dough,chewing gum,a slingshot,
+,Winner's Circle,Things that swim,,a fish,a duck,a dolphin,Michael Phelps,a frog,a mermaid,
+,Winner's Circle,Things that crawl,,a baby,an ant,a spider,rush-hour traffic,a crab,a lizard,
+,Winner's Circle,Things that expire,,milk,a coupon,a parking meter,a driver's license,medicine,a passport,
+,Winner's Circle,Things in a box,,cereal,crayons,a pizza,chocolates,new shoes,tissues,
+,Winner's Circle,Things in a can,,soup,soda,tuna,paint,corn,cranberry sauce,
+,Winner's Circle,Things you hear at night,,crickets,an owl,snoring,a dog barking,the neighbors' TV,the house creaking,
+,Winner's Circle,Reasons to cry,,a sad movie,chopping onions,a broken heart,a stubbed toe,saying goodbye,a beautiful wedding,
+,Winner's Circle,Reasons to call a plumber,,a clogged toilet,a leaky faucet,a burst pipe,no hot water,a ring down the drain,a flooded basement,
+,Winner's Circle,Reasons to get grounded,,a bad report card,breaking curfew,lying to Mom,skipping school,hitting your brother,a huge phone bill,
+,Winner's Circle,Reasons to honk your horn,,somebody's texting at a green light,a cow in the road,a car drifting into your lane,your friend is taking too long,your team won,just married,
+,Winner's Circle,What a waiter might say,,Can I take your order?,The soup of the day is tomato,Would you like dessert?,Here's your check,"Careful, the plate is hot",Something to drink?,
+,Winner's Circle,What a pirate might say,,Arrr!,Shiver me timbers,"Ahoy, matey!",Walk the plank!,Where's the treasure?,Hoist the sails!,
+,Winner's Circle,What a teacher might say,,Open your books,Raise your hand,No talking,Pop quiz today!,Turn in your homework,Who wants to read out loud?,
+,Winner's Circle,What a pilot might say,,Fasten your seat belts,We're next for takeoff,Expect some bumps,Prepare for landing,Welcome aboard,On your left is the Grand Canyon,
+,Winner's Circle,What a mom might say,,Clean your room,Put on a jacket,Because I said so,Did you brush your teeth?,Don't talk with your mouth full,Call me when you get there,
+,Winner's Circle,What a cat might say,,Meow,Feed me now,Don't touch my belly,I knocked over your glass,This couch is mine,I almost caught that mouse,
+,Winner's Circle,What a cowboy might say,,"Howdy, partner",Giddyup!,Yee-haw!,This town ain't big enough for the two of us,Round up the cattle,Where's my horse?,
+,Winner's Circle,What a superhero might say,,I'll save you!,"Up, up and away!",To the Batcave!,Nobody can know who I really am,Evil won't win today,Where's my cape?,
+,Winner's Circle,What a referee might say,,Foul!,Out of bounds,Penalty!,Time-out,That's a yellow card,Shake hands and play fair,
+,Winner's Circle,What a hairdresser might say,,How short do you want it?,Just a trim?,Lean back into the sink,Let's cover that gray,Keep your head still,You have split ends,
+,Winner's Circle,What a teenager might say,,Everybody else is going,You don't understand me,Five more minutes,It wasn't me,Can I have the car?,Whatever,
+,Winner's Circle,What a GPS might say,,Turn left,Recalculating,You have arrived,Make a U-turn,Take the next exit,There's traffic ahead,
+,Winner's Circle,What a fortune cookie might say,,You'll come into money,A new friend is near,Good things come to those who wait,Your lucky number is seven,You will travel far,Be patient and you will succeed,
+,Winner's Circle,What the Big Bad Wolf might say,,I'll huff and I'll puff,"Little pig, let me in","What's in the basket, little girl?",The better to eat you with,I'll blow your house down,I love your grandma's nightgown,
+,Winner's Circle,What Noah might say,,It looks like rain,"Two by two, please",Who let the skunks in?,Forty days is a long time,Send out the dove,Has anybody seen dry land?,
+,Winner's Circle,What a snowman might say,,Is it getting hot in here?,My nose is a carrot,Keep that hair dryer away from me,I love January,Spring scares me,Who took my scarf?,
+,Winner's Circle,Kinds of pie,,apple,pumpkin,cherry,key lime,pecan,chicken pot,
+,Winner's Circle,Kinds of bread,,rye,sourdough,banana,garlic,pita,whole wheat,
+,Winner's Circle,Kinds of trees,,oak,maple,pine,palm,weeping willow,Christmas,
+,Winner's Circle,Planets,,Mars,Saturn,Venus,Jupiter,Neptune,Earth,
+,Winner's Circle,Famous dogs,,Lassie,Snoopy,Scooby-Doo,Toto,Clifford,Goofy,
+,Winner's Circle,Famous bears,,Winnie the Pooh,Yogi,Smokey,Paddington,Baloo,the ones Goldilocks met,
+,Winner's Circle,People who wear a uniform,,a police officer,a nurse,a baseball player,a soldier,a mail carrier,a flight attendant,
+,Winner's Circle,People who use a whistle,,a coach,a referee,a lifeguard,a traffic cop,a dog trainer,a train conductor,
 Kids,,Moo and Oink,Farm animals,Cow,Pig,Horse,Chicken,Sheep,Duck,Goat
 Kids,,Wild Animals,Animals at the zoo,Lion,Monkey,Elephant,Giraffe,Bear,Zebra,Tiger
 Kids,,Yum Yum,Things you eat,Pizza,Apple,Sandwich,Spaghetti,Hot dog,Cheese,Cookie
@@ -151,6 +417,84 @@ Spanish,,¿Qué tiempo hace?,Cosas del clima,Lluvia,Arcoíris,Huracán,Nieve,Rel
 Spanish,,Mirando al cielo,Cosas que ves en el cielo,Luna,Avión,Nube,Cometa,Sol,Paracaídas,Águila
 Spanish,,Con las maletas listas,Cosas de un viaje,Pasaporte,Maleta,Hotel,Aeropuerto,Mapa,Boleto,Recuerdos
 Spanish,,Noche de juegos,Juegos,Dominó,Lotería,Escondidas,Ajedrez,Baraja,Rompecabezas,Trompo
+Spanish,,Al que madruga,Cosas de la mañana,Despertador,Bostezo,Ducha,Amanecer,Periódico,Prisa,Cama sin tender
+Spanish,,A comer se ha dicho,Comida latina,Empanada,Tamal,Arepa,Arroz con pollo,Ceviche,Tostones,Pupusa
+Spanish,,Cómete todo,Verduras,Zanahoria,Lechuga,Cebolla,Papa,Brócoli,Espinaca,Pepino
+Spanish,,¡Qué sed!,Bebidas,Limonada,Horchata,Agua de coco,Chocolate caliente,Leche,Refresco,Té
+Spanish,,Con las manos en la masa,Cosas de la panadería,Harina,Horno,Levadura,Canasta,Rosca de Reyes,Donas,Cuernito
+Spanish,,¡A la parrilla!,Cosas de una parrillada,Carbón,Chorizo,Costillas,Hamburguesa,Chimichurri,Mazorca,Carne asada
+Spanish,,El toque secreto,Cosas que dan sabor,Ajo,Sal,Cilantro,Comino,Canela,Salsa picante,Vainilla
+Spanish,,Mesa para dos,Cosas de un restaurante,Mesero,Menú,Propina,La cuenta,Reservación,Servilleta,Cocinero
+Spanish,,La lista del mandado,Cosas del supermercado,Carrito,Cajera,Pasillo,Oferta,Bolsa de plástico,Código de barras,Huevos
+Spanish,,Abróchense los cinturones,Cosas de un avión,Azafata,Ventanilla,Turbulencia,Ala,Pasajero,Aterrizaje,Equipaje de mano
+Spanish,,Hora pico,Cosas del autobús,Parada,Chofer,Asiento,Timbre,Ruta,Pasamanos,Monedas
+Spanish,,Al bate,Cosas del béisbol,Pelotero,Guante,Jonrón,Ponche,Receptor,Gorra,Tercera base
+Spanish,,¡Nocaut!,Cosas del boxeo y la lucha libre,Cuadrilátero,Máscara,Campana,Luchador,Campeón,Entrenador,Puñetazo
+Spanish,,Ponte en forma,Cosas del gimnasio,Pesas,Caminadora,Sudor,Abdominales,Yoga,Cuerda para saltar,Botella de agua
+Spanish,,¡A bailar!,Bailes,Salsa,Merengue,Bachata,Cumbia,Tango,Reguetón,Flamenco
+Spanish,,Al pie del balcón,Cosas de una serenata,Mariachis,Enamorado,Vecinos despiertos,Canción,Rosa,Medianoche,Guitarra
+Spanish,,Mis quince,Cosas de una quinceañera,Vals,Tiara,Chambelanes,Vestido largo,Limusina,Pastel de tres pisos,Foto familiar
+Spanish,,Capítulo final,Cosas de una telenovela,Villana,Beso,Cachetada,Gemelo malvado,Hacienda,Boda interrumpida,Amnesia
+Spanish,,Sin querer queriendo,Cosas de El Chavo del 8,Barril,Quico,La Chilindrina,Don Ramón,Torta de jamón,Doña Florinda,El señor Barriga
+Spanish,,"Luces, cámara, acción",Cosas del cine,Palomitas,Pantalla,Director,Actriz,Butaca,Estreno,Película de terror
+Spanish,,"Pasen, señores, pasen",Cosas del circo y la feria,Trapecista,Malabarista,Carpa,Algodón de azúcar,Montaña rusa,Rueda de la fortuna,Equilibrista
+Spanish,,Dulce o truco,Cosas de Halloween,Calabaza,Fantasma,Disfraz,Esqueleto,Telaraña,Murciélago,Vampiro
+Spanish,,¡Qué miedo!,Monstruos y leyendas,La Llorona,El Cucuy,El chupacabras,Drácula,Hombre lobo,Zombi,Frankenstein
+Spanish,,"Año nuevo, vida nueva",Cosas del 31 de diciembre,Doce uvas,Brindis,Cuenta regresiva,Fuegos artificiales,Abrazo,Propósitos,Lentejas
+Spanish,,Madre solo hay una,Cosas del Día de las Madres,Ramo de flores,Tarjeta,Desayuno en la cama,Perfume,Restaurante lleno,Poema,Bombones
+Spanish,,Con el corazón en la mano,Cosas del Día de los Enamorados,Cupido,Flecha,Carta de amor,Osito de peluche,Cena romántica,Novios,Suspiro
+Spanish,,Domingo de Ramos,Cosas de la Semana Santa,Procesión,Cruz,Palmas,Última Cena,Tumba vacía,Pescado,Vía crucis
+Spanish,,¡Milagro!,Milagros de la Biblia,Caminar sobre el agua,Agua en vino,El Mar Rojo se abre,Panes y peces,La zarza ardiente,Lázaro vive,Maná del cielo
+Spanish,,El rey de la casa,Cosas de un bebé,Pañal,Biberón,Cuna,Chupón,Sonaja,Babero,Carriola
+Spanish,,El mejor amigo del hombre,Cosas de los perros,Hueso,Correa,Ladrido,Pulgas,Cachorro,Veterinario,Collar
+Spanish,,Siete vidas,Cosas de los gatos,Bigotes,Ronroneo,Ratón,Caja de arena,Bola de estambre,Tejado,Uñas
+Spanish,,Más vale pájaro en mano,Aves,Loro,Paloma,Búho,Pavo real,Pato,Colibrí,Cóndor
+Spanish,,¡Qué bichos!,Insectos y otros bichos,Hormiga,Mosquito,Cucaracha,Mariposa,Abeja,Araña,Grillo
+Spanish,,La ley de la selva,Cosas de la selva,Jaguar,Liana,Serpiente,Tucán,Cascada,Rana,Tarzán
+Spanish,,Con el sol a plomo,Cosas del desierto,Camello,Cactus,Duna,Escorpión,Oasis,Espejismo,Caravana
+Spanish,,Bajo las estrellas,Cosas de un campamento,Fogata,Tienda de campaña,Linterna,Bolsa de dormir,Repelente,Cuentos de miedo,Brújula
+Spanish,,Manos verdes,Cosas del jardín,Fuente,Manguera,Pala,Maceta,Césped,Semilla,Lombriz
+Spanish,,Dímelo con flores,Flores,Margarita,Tulipán,Orquídea,Clavel,Girasol,Lirio,Rosa roja
+Spanish,,De pies a cabeza,Partes del cuerpo,Rodilla,Codo,Nariz,Oreja,Hombro,Lengua,Ombligo
+Spanish,,¿Dónde aprieta el zapato?,Cosas que te pones en los pies,Sandalias,Tacones,Botas,Tenis,Pantuflas,Patines,Aletas
+Spanish,,No todo lo que brilla es oro,Cosas que brillan,Diamante,Trofeo,Luciérnaga,Lentejuelas,Corona,Moneda nueva,Bola de disco
+Spanish,,Mi casa es tu casa,Cosas de la sala,Sofá,Control remoto,Alfombra,Cortina,Florero,Televisor,Lámpara
+Spanish,,Dulces sueños,Cosas de la hora de dormir,Almohada,Cobija,Colchón,Ropero,Sábana,Ronquido,Pesadilla
+Spanish,,Rechinando de limpio,Cosas para limpiar,Escoba,Trapeador,Cubeta,Cloro,Esponja,Aspiradora,Trapo
+Spanish,,Los trapitos al sol,Cosas de lavar la ropa,Lavadora,Detergente,Tendedero,Plancha,Mancha,Pinza,Suavizante
+Spanish,,No crece en los árboles,Cosas del dinero,Cartera,Banco,Alcancía,Billete,Cajero automático,Préstamo,Deuda
+Spanish,,Lunes otra vez,Cosas de la oficina,Jefe,Computadora,Junta,Engrapadora,Fotocopiadora,Escritorio,Horas extras
+Spanish,,¿Bueno? ¿Me oyes?,Cosas del celular,Cargador,Mensaje de texto,Selfi,Contraseña,Mensaje de voz,Batería,Pantalla rota
+Spanish,,Enredados,Cosas de internet,Video viral,Meme,Wifi,Correo electrónico,Buscador,Seguidores,Videollamada
+Spanish,,Última hora,Cosas del noticiero,Reportero,Micrófono,Entrevista,Titular,Presentadora,Pronóstico del tiempo,Cámara
+Spanish,,¿Quién fue?,Cosas de detectives,Huella digital,Lupa,Pista,Sospechoso,Testigo,Interrogatorio,Gabardina
+Spanish,,Manos arriba,Cosas de policías y ladrones,Esposas,Patrulla,Cárcel,Placa,Botín,Persecución,Pasamontañas
+Spanish,,¡Fuego!,Cosas de los bomberos,Casco,Camión rojo,Rescate,Hacha,Dálmata,Extintor,Humo
+Spanish,,Al abordaje,Cosas de piratas,Tesoro,Parche,Pata de palo,Garfio,Cañón,Calavera,Isla desierta
+Spanish,,Rey por un día,Cosas de la Edad Media,Espada,Armadura,Reina,Torre,Trono,Escudo,Catapulta
+Spanish,,Tierra de faraones,Cosas del antiguo Egipto,Momia,Esfinge,Pirámide,Río Nilo,Cleopatra,Jeroglífico,Maldición
+Spanish,,De la Tierra a la Luna,Cosas del espacio,Astronauta,Cohete,Saturno,Telescopio,Extraterrestre,Agujero negro,Marte
+Spanish,,El lejano oeste,Cosas de vaqueros,Lazo,Espuelas,Rodeo,Forajido,Herradura,Cantina,Montura
+Spanish,,Mar adentro,Cosas de un barco,Ancla,Capitán,Vela,Timón,Marinero,Mareo,Camarote
+Spanish,,¿Ya picó?,Cosas de la pesca,Caña,Carnada,Red,Lago,Lancha,Trucha,Paciencia
+Spanish,,En mis tiempos,Cosas de antes,Máquina de escribir,Casete,Tocadiscos,Teléfono público,Carreta,Telegrama,Cabina de fotos
+Spanish,,¿Y ahora quién podrá defendernos?,Superhéroes,Batman,El Chapulín Colorado,El Hombre Araña,La Mujer Maravilla,Iron Man,Hulk,Superman
+Spanish,,Sábado por la mañana,Personajes de caricaturas,Mickey Mouse,Bob Esponja,Dora la Exploradora,Bugs Bunny,Condorito,Pinocho,La Pantera Rosa
+Spanish,,De fama mundial,Gente famosa,Frida Kahlo,Shakira,Messi,Cristóbal Colón,Celia Cruz,Picasso,Simón Bolívar
+Spanish,,La vuelta al mundo,Lugares famosos,Torre Eiffel,Machu Picchu,Muralla China,Estatua de la Libertad,Cataratas del Iguazú,Coliseo de Roma,Chichén Itzá
+Spanish,,América querida,Países de Latinoamérica,Colombia,Argentina,Cuba,Perú,México,Venezuela,Costa Rica
+Spanish,,Ciudades hermanas,Ciudades del mundo,París,Nueva York,Madrid,Buenos Aires,Jerusalén,Tokio,La Habana
+Spanish,,Sabor a mar,Cosas del Caribe,Hamaca,Malecón,Mofongo,Coquí,Carnaval,Crucero,Agua cristalina
+Spanish,,¡Salud!,Cosas de cuando te enfermas,Fiebre,Tos,Caldo de pollo,Jarabe,Estornudo,Pañuelo,Té con miel
+Spanish,,Solo las puntas,Cosas de la peluquería,Tijeras,Peine,Tinte,Secadora,Rizos,Fleco,Revista de chismes
+Spanish,,En obras,Cosas de la construcción,Cemento,Ladrillo,Grúa,Andamio,Carretilla,Plano,Albañil
+Spanish,,Píntame un cuadro,Cosas de arte,Pincel,Lienzo,Retrato,Escultura,Acuarela,Museo,Modelo
+Spanish,,"Silencio, por favor",Cosas de la biblioteca,Estante,Novela,Diccionario,Susurro,Fecha de entrega,Enciclopedia,Poesía
+Spanish,,Dos más dos,Cosas de matemáticas,Suma,Fracción,Calculadora,Regla,Triángulo,Tabla del nueve,Resta
+Spanish,,¡Luz verde!,Cosas verdes,Aguacate,Sapo,Pasto,Perejil,Shrek,Kiwi,Esmeralda
+Spanish,,Como un rayo,Cosas rápidas,Guepardo,Coche de carreras,Correcaminos,Liebre,Tren bala,Motocicleta,Speedy González
+Spanish,,Sin prisa,Cosas lentas,Tortuga,Perezoso,Fila del banco,Embotellamiento,Caracol,Trámite,Internet malo
+Spanish,,Cosa de dos,Cosas que vienen en pares,Aretes,Gemelos,Dados,Sal y pimienta,Zapatos,Pulmones,Palillos chinos
 Spanish,Winner's Circle,Cosas donde te sientas,,un sofá,una silla,una banca,un trono,una mecedora,la silla de montar,
 Spanish,Winner's Circle,Cosas rojas,,un tomate,una fresa,la sangre,un camión de bomberos,el traje de Santa,una manzana,
 Spanish,Winner's Circle,Cosas que enchufas,,la plancha,la tele,una lámpara,el cargador del celular,la licuadora,la secadora de pelo,
@@ -175,3 +519,74 @@ Spanish,Winner's Circle,Cosas en una iglesia,,el altar,las bancas,una cruz,la Bi
 Spanish,Winner's Circle,Cosas que cuelgas en la pared,,un cuadro,un reloj,un espejo,un calendario,las fotos de la familia,un diploma,
 Spanish,Winner's Circle,Cosas amarillas,,el sol,un plátano,un limón,el maíz,un pollito,un girasol,
 Spanish,Winner's Circle,Razones para llegar tarde,,el tráfico,no sonó la alarma,se me fue el autobús,se ponchó una llanta,me quedé dormido,no encontraba las llaves,
+Spanish,Winner's Circle,Cosas calientes,,el sol,el café,el horno,la lava,una sopa,la arena a mediodía,
+Spanish,Winner's Circle,Cosas blancas,,la nieve,la leche,el arroz,un vestido de novia,el azúcar,una nube,
+Spanish,Winner's Circle,Cosas azules,,el cielo,el mar,los pitufos,unos jeans,un zafiro,un día sin nubes,
+Spanish,Winner's Circle,Cosas negras,,la noche,un cuervo,el carbón,el petróleo,un gato de mala suerte,una llanta,
+Spanish,Winner's Circle,Cosas pesadas,,un piano,un elefante,un camión,una roca,un refrigerador,la maleta de tu tía,
+Spanish,Winner's Circle,Cosas caras,,un diamante,un yate,una mansión,un coche deportivo,un viaje a Europa,la universidad,
+Spanish,Winner's Circle,Cosas suaves,,una almohada,un gatito,el algodón,un peluche,la piel de un bebé,una cobija,
+Spanish,Winner's Circle,Cosas pegajosas,,la miel,el chicle,la cinta adhesiva,un caramelo chupado,la mermelada,una telaraña,
+Spanish,Winner's Circle,Cosas saladas,,las papas fritas,el mar,las lágrimas,el tocino,las palomitas,los cacahuates,
+Spanish,Winner's Circle,Cosas agrias,,el limón,el vinagre,la toronja,el tamarindo,la leche echada a perder,un pepinillo,
+Spanish,Winner's Circle,Cosas picantes,,el chile habanero,la salsa,el wasabi,la pimienta,el jengibre,los jalapeños,
+Spanish,Winner's Circle,Cosas crujientes,,una tostada,el chicharrón,las hojas secas,la granola,una manzana,el cereal,
+Spanish,Winner's Circle,Cosas con botones,,una camisa,el control remoto,un elevador,un abrigo,una calculadora,el microondas,
+Spanish,Winner's Circle,Cosas con alas,,un ángel,un pájaro,un avión,un murciélago,una mariposa,un pollo,
+Spanish,Winner's Circle,Cosas con plumas,,una gallina,un pavo real,una almohada,un loro,un avestruz,un penacho,
+Spanish,Winner's Circle,Cosas con agujeros,,el queso suizo,una dona,una red,un colador,los calcetines viejos,un campo de golf,
+Spanish,Winner's Circle,Cosas con hojas,,un árbol,un cuaderno,un libro,una lechuga,un periódico,una enredadera,
+Spanish,Winner's Circle,Cosas con números,,un reloj,un calendario,un teléfono,una regla,la camiseta de un futbolista,un cartón de bingo,
+Spanish,Winner's Circle,Cosas con pantalla,,el celular,la tele,el cine,una computadora,el cajero automático,una tableta,
+Spanish,Winner's Circle,Cosas con cola,,un perro,un mono,un avión,un ratón,una sirena,un vestido de novia,
+Spanish,Winner's Circle,Cosas de madera,,una mesa,un lápiz,Pinocho,una guitarra,un tronco,un bate,
+Spanish,Winner's Circle,Cosas de vidrio,,una ventana,un vaso,un foco,una botella,los lentes,un florero,
+Spanish,Winner's Circle,Cosas de papel,,un periódico,un libro,una servilleta,un billete,un avioncito,un sobre,
+Spanish,Winner's Circle,Cosas que cuentas,,ovejas,el cambio,un chiste,los días para las vacaciones,un secreto,calorías,
+Spanish,Winner's Circle,Cosas que pierdes,,las llaves,la paciencia,un arete,el celular,el autobús,un diente,
+Spanish,Winner's Circle,Cosas que pelas,,un plátano,una naranja,una papa,una mandarina,un huevo duro,un mango,
+Spanish,Winner's Circle,Cosas que exprimes,,un limón,la pasta de dientes,una esponja,una naranja,un trapo mojado,un tubo de pomada,
+Spanish,Winner's Circle,Cosas que cortas,,el pan,el pelo,el pasto,un pastel,las uñas,un papel,
+Spanish,Winner's Circle,Cosas que lanzas,,una pelota,el ramo de novia,una moneda a la fuente,un dardo,un beso,una piedra al lago,
+Spanish,Winner's Circle,Cosas que empujas,,un carrito del súper,una puerta,un coche descompuesto,un columpio,una carriola,una silla de ruedas,
+Spanish,Winner's Circle,Cosas que prendes,,la luz,la tele,una vela,la estufa,el carro,la radio,
+Spanish,Winner's Circle,Cosas que llenas,,el tanque de gasolina,un vaso,una piscina,un globo,un formulario,la barriga,
+Spanish,Winner's Circle,Cosas que guardas,,un secreto,dinero,las fotos,la ropa de invierno,las sobras,los recuerdos,
+Spanish,Winner's Circle,Cosas que prestas,,un libro,un lápiz,dinero,el paraguas,una escalera,azúcar a la vecina,
+Spanish,Winner's Circle,Cosas que firmas,,un cheque,un contrato,un yeso,la boleta de calificaciones,una tarjeta de cumpleaños,un autógrafo,
+Spanish,Winner's Circle,Cosas que coleccionas,,estampillas,monedas,muñecas,discos,imanes del refrigerador,tarjetas de béisbol,
+Spanish,Winner's Circle,Cosas que se te olvidan,,la contraseña,un cumpleaños,el paraguas,el nombre de alguien,dónde te estacionaste,los lentes,
+Spanish,Winner's Circle,Cosas que esperas,,el autobús,un paquete,el fin de semana,tu turno,al doctor,una llamada,
+Spanish,Winner's Circle,Cosas que subes,,una escalera,una montaña,el volumen,un árbol,una foto a internet,de peso,
+Spanish,Winner's Circle,Cosas que cierras con llave,,la puerta,el coche,una caja fuerte,un diario,un candado,la casa,
+Spanish,Winner's Circle,Cosas que crecen,,el pelo,un niño,una planta,las uñas,el pasto,la barriga de una embarazada,
+Spanish,Winner's Circle,Cosas que suenan,,el teléfono,el timbre,la alarma,una campana,un claxon,tu estómago con hambre,
+Spanish,Winner's Circle,Cosas que giran,,un trompo,un ventilador,la Tierra,un carrusel,una lavadora,una bailarina,
+Spanish,Winner's Circle,Cosas que flotan,,un barco,un corcho,un globo,un pato de goma,una hoja en el río,un salvavidas,
+Spanish,Winner's Circle,Cosas que pican,,un mosquito,una abeja,el chile,un suéter de lana,una medusa,las pulgas,
+Spanish,Winner's Circle,Cosas que usan pilas,,el control remoto,una linterna,un juguete,el reloj de pared,el detector de humo,un ratón inalámbrico,
+Spanish,Winner's Circle,Cosas que vienen en lata,,el atún,los frijoles,la soda,el maíz,las sardinas,la pintura,
+Spanish,Winner's Circle,Cosas que te dan sueño,,una clase aburrida,el calor,una película larga,comer mucho,la lluvia en la ventana,manejar de noche,
+Spanish,Winner's Circle,Cosas en el refrigerador,,la leche,los huevos,las sobras,la mantequilla,el jamón,el jugo,
+Spanish,Winner's Circle,Cosas en una maleta,,ropa,un cepillo de dientes,zapatos,el traje de baño,regalos para la familia,un cargador,
+Spanish,Winner's Circle,Cosas en una ensalada,,lechuga,tomate,pepino,aguacate,cebolla,aderezo,
+Spanish,Winner's Circle,Cosas que llevas a una fiesta,,un regalo,el postre,hielo,refrescos,sillas,buena música,
+Spanish,Winner's Circle,Cosas que haces cuando estás nervioso,,comerte las uñas,sudar,caminar de un lado a otro,temblar,respirar hondo,mover la pierna,
+Spanish,Winner's Circle,Cosas que haces cuando estás aburrido,,ver el celular,dormir la siesta,mirar el techo,cambiar de canal,abrir el refrigerador,suspirar,
+Spanish,Winner's Circle,Cosas que haces de vacaciones,,dormir hasta tarde,tomar fotos,ir a la playa,comprar recuerdos,quedarte en un hotel,probar comida nueva,
+Spanish,Winner's Circle,Cosas que comes con cuchara,,la sopa,el cereal,el helado,la gelatina,el flan,el yogur,
+Spanish,Winner's Circle,Cosas que comes con las manos,,una pizza,una hamburguesa,las papas fritas,el pollo frito,un taco,una mazorca,
+Spanish,Winner's Circle,Cosas que le pones al café,,leche,azúcar,crema,canela,hielo,un poco de vainilla,
+Spanish,Winner's Circle,Razones para llorar,,una película triste,picar cebolla,un corazón roto,una despedida,un golpe en el dedo chiquito,el nacimiento de un bebé,
+Spanish,Winner's Circle,Razones para faltar a una fiesta,,estás enfermo,no tienes qué ponerte,trabajas temprano,va tu ex,está lloviendo,nadie te invitó,
+Spanish,Winner's Circle,Personas que usan uniforme,,un policía,una enfermera,un futbolista,un soldado,un bombero,una azafata,
+Spanish,Winner's Circle,Lo que dice una mamá,,Recoge tu cuarto,Ponte la chamarra,Porque lo digo yo,Ya verás cuando lleguemos a la casa,¿A qué hora regresas?,Si voy yo y lo encuentro…,
+Spanish,Winner's Circle,Lo que dice un papá,,Pregúntale a tu madre,Apaguen esa luz,¿Crees que soy un banco?,En esta casa mando yo,Cuando yo tenía tu edad…,"No estoy dormido, estoy descansando los ojos",
+Spanish,Winner's Circle,Lo que dice una suegra,,Mi hijo no come eso,Así no se hace el arroz,¿Y los nietos para cuándo?,Yo lo crie muy bien,Vengo a quedarme una semana,¿Vas a salir así?,
+Spanish,Winner's Circle,Lo que dice un adolescente,,Ahorita voy,Nadie me entiende,Cinco minutos más,Todos van a ir,No es justo,¿Me das dinero?,
+Spanish,Winner's Circle,Lo que dice un mesero,,¿Listos para ordenar?,¿Algo de tomar?,El plato está caliente,Enseguida le traigo la cuenta,¿Van a querer postre?,Buen provecho,
+Spanish,Winner's Circle,Lo que dice un pirata,,¡Al abordaje!,¡Tierra a la vista!,¿Dónde está el tesoro?,¡Icen las velas!,¡Arrr!,¡A los tiburones con él!,
+Spanish,Winner's Circle,Lo que dice una maestra,,Abran sus libros,Levanten la mano,Guarden silencio,"Saquen una hoja, hay examen",¿Hicieron la tarea?,Formen una fila,
+Spanish,Winner's Circle,Lo que dice un piloto,,Abróchense los cinturones,Estamos por aterrizar,Bienvenidos a bordo,Volamos a diez mil metros,Habrá un poco de turbulencia,Gracias por viajar con nosotros,
+Spanish,Winner's Circle,Lo que dice un comentarista de fútbol,,¡Goool!,¡Qué golazo!,Tiro de esquina,El árbitro saca la roja,Termina el primer tiempo,¡Pega en el poste!,
+Spanish,Winner's Circle,Lo que dice un perro,,¡Guau!,Quiero un hueso,Lánzame la pelota,¡Llegó el cartero!,Ráscame la panza,Vamos al parque,
