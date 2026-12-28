@@ -160,7 +160,7 @@ function Players({ teams }) {
       <h3 className="join-title" style={at(1236, top, 640, 88, { fontSize: u(size) })}>WHO’S PLAYING?</h3>
       <p className="join-say" style={at(1236, line, 640, 42, { fontSize: u(shelfPerTeam ? 27 : 29) })}>{say}{spanish && shelfPerTeam && n ? '. Tap a name for Spanish.' : ''}</p>
       {team && !shelfPerTeam && named.some((p) => p.team != null && teams[p.team]?.name !== p.name) && (
-        <p className="join-say join-legend" style={at(1236, line + 40, 640, 34, { fontSize: u(24), gap: u(22) })}>
+        <p className="join-say join-legend" style={at(1236, line + 40, 640, 34, { fontSize: u(Math.min(24, 640 / teams.reduce((w, t) => w + wide(t.name) + 2.1, 0))), gap: u(teams.length > 4 ? 14 : 22) })}>
           {teams.map((t, i) => (
             <span key={i}><i style={{ background: DOT[teamPieces()[i]] }} />{t.name}</span>
           ))}

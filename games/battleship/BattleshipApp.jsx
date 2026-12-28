@@ -4,14 +4,15 @@
 // Host keys:  Enter: next step · F: fire for whoever everyone is waiting for · C: action camera on / off · ?: how to play
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { COLORS, MAX_SIDES, POWERS, SPECIALS, alive, allAtOnce, area, fleetFor, flyMs, isKids, lastChance, leadMs, mayFire, oceanFor, playAgain, publicView, reduce, salvoFor, same, scorchedAt, scorcherOf, secretFor, shares, shipCells, shotsLeft, showMs, sizesFor, startGame, waitingFor } from './game.js';
+import { COLORS, MAX_SIDES, PAIR, POWERS, SPECIALS, alive, allAtOnce, area, fleetFor, flyMs, isKids, lastChance, leadMs, mayFire, oceanFor, pairName, pairsOf, playAgain, publicView, reduce, salvoFor, same, scorchedAt, scorcherOf, secretFor, shares, shipCells, shotsLeft, showMs, sizesFor, startGame, waitingFor } from './game.js';
 import { botOrder } from './bots.js';
 import useStage from './useStage.js';
+import PairPicker, { useSeats } from './PairPicker.jsx';
 import { SEAS } from './sea.js';
 import { loopShip, playShip, sameSong } from './sounds.js';
 import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, howTo, outcome, sidesSoFar, useLanded, waitingLine } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, pieceOf, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, pieceOf, piecesFor, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, syncSecrets, useBuzzHost } from '../../shared/phones/host.js';
 import { playerColors } from '../../shared/phones/pawns.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
@@ -29,16 +30,17 @@ const SETTINGS_KEY = 'battleship-settings-v1';
 const CAMERA_KEY = 'battleship-camera';
 const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '🤖 Skipper Dot', '🤖 Ensign Pixel'];
 
-// Test shortcuts: /?game=battleship&demo=place | battle | ffa | teams | scorched | last | gang | over (computer captains only).
+// Test shortcuts: /?game=battleship&demo=place | battle | ffa | teams | pairs | scorched | last | gang | over (computer captains only).
 // demo=scorched: two fleets are left, and one has its Scorched Earth. demo=last: that one is sunk before it could fire it.
 // demo=gang: three captains have just fired at the same fleet, which gets a free special for it. With &play=phone, that one is
 // you in all three.
-// demo=teams: two teams of three, everybody at once. With &play=phone, you're one of them, and the computer plays the others.
+// demo=teams: two teams of three, everybody at once. demo=pairs: twelve people in teams of two. With &play=phone, you're one of
+// them, and the computer plays the others.
 // Add &sea=0, 1 or 2 (day, sunset, moonlight), &level=kids, &flat=1 (the board without 3D). A demo game is never saved.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
 
-const baseSettings = { who: 'duel', level: 'regular', powers: true, scorched: false, turnsFor: { duel: 'one', teams: 'all', ffa: 'all' }, time: 0, size: 'auto', sea: 'switch', skill: 'normal' };
+const baseSettings = { who: 'duel', level: 'regular', powers: true, scorched: false, turnsFor: { duel: 'one', teams: 'all', pairs: 'all', ffa: 'all' }, time: 0, size: 'auto', sea: 'switch', skill: 'normal' };
 // What a game needs from the setup screen's choices.
 const rulesOf = (s) => ({ who: s.who, level: s.level, powers: s.powers, scorched: Boolean(s.scorched), turns: s.turnsFor?.[s.who] ?? 'one', time: s.time, size: s.size, seaChoice: s.sea, skill: s.skill, solo: HERE });
 const seaNow = (choice) => (Number.isInteger(choice) ? choice : Math.floor(Math.random() * SEAS.length));
@@ -57,15 +59,18 @@ function demoGame() {
   return g;
 }
 
-// Two teams of three, a few rounds into the battle.
-const PRETEND = DEMO === 'teams' && HERE ? ['Dad', 'Ana'] : []; // your teammates, played by the computer
+// Two teams of three, or twelve people in pairs, a few rounds into the battle.
+const DEMO_TEAMS = ['teams', 'pairs'].includes(DEMO);
+const PRETEND = DEMO_TEAMS && HERE ? ['Dad', 'Ana'] : []; // your teammates, played by the computer
 function teamsDemo() {
   const level = PARAMS.get('level') === 'kids' ? 'kids' : 'regular';
-  const sides = [{ name: 'Blue Fleet', members: [HERE ? 'You' : 'Mom', 'Dad', 'Ana'], bot: !HERE }, { name: 'Red Fleet', members: ['Leo', 'Zoe', 'Sam'], bot: true }];
-  let g = startGame({ sides, settings: rulesOf({ ...baseSettings, who: 'teams', level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
+  const me = HERE ? 'You' : 'Mom';
+  const pairs = [[me, 'Dad'], ['Leo', 'Zoe'], ['Sam', 'Kim'], ['Grandma', 'Grandpa'], ['Tom', 'Amy'], ['Eva', 'Ben']];
+  const sides = DEMO === 'pairs' ? pairs.map((members, i) => ({ name: pairName(members), members, bot: i > 0 || !HERE })) : [{ name: 'Blue Fleet', members: [me, 'Dad', 'Ana'], bot: !HERE }, { name: 'Red Fleet', members: ['Leo', 'Zoe', 'Sam'], bot: true }];
+  let g = startGame({ sides, settings: rulesOf({ ...baseSettings, who: DEMO, level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
   g = { ...g, sides: g.sides.map((s) => ({ ...s, ready: true })) };
   g = reduce({ ...g, phase: 'land', volley: { lost: [], shots: [] } }, { type: 'next' });
-  for (let k = 0; k < 6 && g.phase !== 'over'; k++) {
+  for (let k = 0; k < (DEMO === 'pairs' ? 12 : 6) && g.phase !== 'over'; k++) {
     while (g.phase === 'aim') {
       const i = waitingFor(g)[0];
       g = reduce(g, { type: 'order', side: i, ...botOrder(g, i), by: Object.keys(shares(g, i))[0] });
@@ -100,7 +105,7 @@ function gangDemo() {
 
 function loadSaved() {
   if (DEMO === 'gang') return gangDemo();
-  if (DEMO === 'teams') return teamsDemo();
+  if (DEMO_TEAMS) return teamsDemo();
   if (DEMO) return ['scorched', 'last'].includes(DEMO) ? scorchedDemo(DEMO === 'last') : demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -288,13 +293,23 @@ export default function BattleshipApp() {
       if (p.team != null && p.name && (started || !game.sides.some((s) => s.members.some((m) => same(m, p.name))))) dispatch({ type: 'join', side: p.team, name: p.name });
     });
   }, [game?.id, onlineKey, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
-  const view = useMemo(() => publicView(game, HERE || DEMO === 'teams' ? null : online), [game, online]);
+  // The same view as before when nothing in it has changed. A teammate who moves their aim changes something every second,
+  // and only for the rest of their team: with twelve phones the others shouldn't hear about it every time.
+  const lastView = useRef({ text: null, view: null });
+  const view = useMemo(() => {
+    const next = publicView(game, HERE || DEMO_TEAMS ? null : online);
+    const text = JSON.stringify(next);
+    if (text !== lastView.current.text) lastView.current = { text, view: next };
+    return lastView.current.view;
+  }, [game, online]);
   const teams = game ? game.sides.map((s) => ({ name: s.name, score: game.series[s.name] ?? 0 })) : [];
+  const secrets = () => game && Object.fromEntries(game.sides.map((s, i) => [i, s.bot ? null : ({ kids }) => secretFor(game, i, kids)]));
   useEffect(() => {
     if (!HERE) setPhoneTeams(game && view.teams ? phoneTeamsOf(game.sides) : null);
-    syncGame(game?.phase ?? null, teams, 'battleship', view, game && Object.fromEntries(game.sides.map((s, i) => [i, s.bot ? null : ({ kids }) => secretFor(game, i, kids)])));
+    syncGame(game?.phase ?? null, teams, 'battleship', view, secrets());
     setHostInfo({ kind: 'battleship', view });
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => syncSecrets(secrets()), [game]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onRemote((name, arg) => act(name, arg)), [act]);
   useEffect(
     () =>
@@ -503,7 +518,7 @@ function Battle({ view, action, act, onNew }) {
           </div>
         ))}
         {!over && <Banner view={view} />}
-        <News view={view} className={view.volley?.shots.length > 1 ? 'many' : ''} />
+        <News view={view} className={view.volley?.shots.length > 1 ? 'many' : ''} columns={sides.length < 4 ? sides.length : sides.length === 4 ? 2 : 3} />
         {over && <Over view={view} act={act} onNew={onNew} />}
       </div>
     </>
@@ -634,8 +649,12 @@ function Setup({ onStart, onPhones }) {
   const [sitting, setSitting] = useState([]); // one on one: phones that sit this one out
   const [teamNames, setTeamNames] = useState(['Blue Fleet', 'Red Fleet']);
   const [assign, setAssign] = useState({});
+  const [seats, setSeats] = useSeats(phones); // teams of two: who's with who
+  const [pairBots, setPairBots] = useState(0); // and the computer captains they want to play against
 
   const teamsMode = s.who === 'teams';
+  const pairsMode = s.who === 'pairs';
+  const pairs = pairsOf(seats, phones);
   // One on one: the first two who aren't sitting out.
   const playing = s.who === 'duel' ? phones.filter((n) => !sitting.includes(normName(n))).slice(0, 2) : phones.slice(0, MAX_SIDES);
   const swapIn = (n) => {
@@ -647,10 +666,15 @@ function Setup({ onStart, onPhones }) {
   const members = membersOf(assign, phones, 2);
   const loose = phones.filter((n) => !members.flat().includes(n)).length;
   const needBots = s.who === 'duel' ? Math.max(0, 2 - playing.length) : s.who === 'ffa' ? Math.min(MAX_SIDES - playing.length, Math.max(bots, 2 - playing.length)) : 0;
-  const sides = teamsMode
-    ? teamNames.map((n, i) => ({ name: n.trim() || `Team ${i + 1}`, members: members[i], ...(!members[i].length && !loose ? { bot: true } : {}) }))
-    : [...playing.map((name) => ({ name, piece: pieceOf(name) })), ...BOTS.slice(0, needBots).map((name) => ({ name, bot: true }))];
+  const captains = pairsMode ? Math.min(MAX_SIDES - pairs.length, Math.max(pairBots, 2 - pairs.length)) : needBots;
+  const sides = pairsMode
+    ? [...pairs.map((members) => ({ name: pairName(members), members })), ...BOTS.slice(0, captains).map((name) => ({ name, bot: true }))]
+    : teamsMode
+      ? teamNames.map((n, i) => ({ name: n.trim() || `Team ${i + 1}`, members: members[i], ...(!members[i].length && !loose ? { bot: true } : {}) }))
+      : [...playing.map((name) => ({ name, piece: pieceOf(name) })), ...BOTS.slice(0, needBots).map((name) => ({ name, bot: true }))];
   if (teamsMode && normName(sides[0].name) === normName(sides[1].name)) sides[1].name += ' 2';
+  // Every pair has the color of its game pieces on the join screen.
+  if (pairsMode) piecesFor(sides.map((x) => x.name)).forEach((piece, i) => (sides[i].piece = piece));
   const anyBots = sides.some((x) => x.bot);
   const colors = playerColors(sides, COLORS);
   const ready = phones.length > 0 && sides.length > 1;
@@ -690,13 +714,14 @@ function Setup({ onStart, onPhones }) {
       <h1 className="logo bs-logo">BATTLESHIP</h1>
       <p className="bs-tagline">Your ships are hidden on your phone. Find theirs first.</p>
 
-      <div className="bs-choices three" role="radiogroup" aria-label="Who plays against who">
+      <div className="bs-choices" role="radiogroup" aria-label="Who plays against who">
         {choice('who', 'duel', '⚔️ One on one', 'Two players')}
         {choice('who', 'teams', '👥 Two teams', s.turnsFor.teams === 'all' ? 'One big fleet each, and everybody fires' : 'One fleet per team')}
-        {choice('who', 'ffa', '🌊 Free-for-all', `Up to ${MAX_SIDES} fleets`)}
+        {choice('who', 'ffa', '🌊 Free-for-all', `Up to ${MAX_SIDES} players, and the last fleet afloat wins`)}
+        {choice('who', 'pairs', '🤝 Teams of two', `A free-for-all in pairs, up to ${MAX_SIDES * PAIR} players`)}
       </div>
       <div className="bs-choices" role="radiogroup" aria-label="Regular or kids">
-        {choice('level', 'regular', '⚓ Regular', salvo ? 'Letters, numbers and lots of ships' : 'Letters, numbers and 5 ships')}
+        {choice('level', 'regular', '⚓ Regular', teamsMode && salvo ? 'Letters, numbers and lots of ships' : 'Letters, numbers and 5 ships')}
         {choice('level', 'kids', '🐙 Kids', 'Small ocean, pictures, fewer ships')}
       </div>
       <div className="bs-choices" role="radiogroup" aria-label="Classic or specials">
@@ -734,6 +759,8 @@ function Setup({ onStart, onPhones }) {
           <TeamPicker teamNames={teamNames} onTeamNames={setTeamNames} phones={phones} assign={assign} onAssign={setAssign} onRemovePhone={removePhone} fixed />
           {phones.length > 0 && sides.filter((x) => x.bot).map((x) => <p key={x.name} className="muted">🤖 Nobody is on {x.name}, so the computer will play for them.</p>)}
         </>
+      ) : pairsMode ? (
+        <PairPicker seats={seats} onSeats={setSeats} phones={phones} colors={colors} captains={sides.filter((x) => x.bot)} canRemove={sides.length > 2} canAdd={sides.length < MAX_SIDES && captains < BOTS.length} onCaptains={setPairBots} />
       ) : (
         <>
           {phones.map((n) => {
@@ -778,15 +805,17 @@ function Setup({ onStart, onPhones }) {
 
       <div className="bs-options">
         {pick('Ocean', sizes[s.size] ? s.size : 'auto', [['auto', `Automatic (${auto} × ${auto})`], ...Object.entries(sizes).map(([k, n]) => [k, `${n} × ${n}`])], (v) => set({ size: v }))}
-        {pick('Firing', s.turnsFor[s.who], teamsMode ? [['all', 'The whole team at once'], ['one', 'Take turns, one shot per team']] : [['one', 'Take turns'], ['all', 'Everybody at once (faster)']], (v) => set({ turnsFor: { ...s.turnsFor, [s.who]: v } }))}
+        {pick('Firing', s.turnsFor[s.who], teamsMode ? [['all', 'The whole team at once'], ['one', 'Take turns, one shot per team']] : pairsMode ? [['all', 'Everybody at once'], ['one', 'Take turns, one shot per pair (slow)']] : [['one', 'Take turns'], ['all', 'Everybody at once (faster)']], (v) => set({ turnsFor: { ...s.turnsFor, [s.who]: v } }))}
         {pick('Time to aim', s.time, config.timeOptions.map((n) => [n, n ? `${n} seconds` : 'No limit']), (v) => set({ time: v }))}
         {pick('Sea', s.sea, [['switch', 'A new one each game'], ...SEAS.map((x, i) => [i, x.name])], (v) => set({ sea: v }))}
         {anyBots && pick('Computer captains', s.skill, [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], (v) => set({ skill: v }))}
       </div>
       <p className="muted">
-        {salvo > 0
-          ? `${salvo > 1 ? `Both teams get ${salvo} shots a round and hide ${fleetFor(rules, null, sides).length} ships.` : 'With more people the oceans get bigger, with more ships.'}${Math.min(...counts) > 0 && counts[0] !== counts[1] ? ' On the smaller team, somebody gets to fire twice.' : ''}`
-          : s.size === 'auto' && 'The ocean gets bigger by itself when more than two people play.'}
+        {pairsMode && salvo > 0
+          ? `Each pair hides one fleet of ${fleetFor(rules, oceanFor(rules, sides), sides).length} ships, and every fleet gets ${salvo === 1 ? 'one shot' : `${salvo} shots`} a round.${salvo > 1 && counts.includes(1) ? ' Whoever has no partner fires twice.' : ''}`
+          : salvo > 0
+            ? `${salvo > 1 ? `Both teams get ${salvo} shots a round and hide ${fleetFor(rules, null, sides).length} ships.` : 'With more people the oceans get bigger, with more ships.'}${Math.min(...counts) > 0 && counts[0] !== counts[1] ? ' On the smaller team, somebody gets to fire twice.' : ''}`
+            : s.size === 'auto' && 'The ocean gets bigger by itself when more than two people play.'}
       </p>
 
       <button type="submit" className="btn primary bs-big" disabled={!ready}>

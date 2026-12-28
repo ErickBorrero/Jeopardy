@@ -35,6 +35,7 @@
 	"flySeconds": 2.1,
 	"salvoGapMs": 300,
 	"salvoTurnMs": 1200,
+	"pairTurnMs": 600,
 	"showSeconds": { "miss": 1.7, "hit": 2.3, "sunk": 4.6, "radar": 2.4 },
 	"musicVolume": { "intro": 0.4, "placeMusic": 0.4, "battle": 0.3 },
 	"sounds": {

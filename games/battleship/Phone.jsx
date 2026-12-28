@@ -2,7 +2,7 @@
 // board, when the phone won't do 3D).
 // The TV only sends a phone its own side's ships (game.secret), and what exactly a radar found only if its kids' help is on.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, covered, goodGuesses, isKids, lastChance, leadMs, mustScorch, randomFleet, repeats, same, shipCells, shipNames, validFleet } from './game.js';
+import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, covered, goodGuesses, isKids, lastChance, leadMs, mustScorch, randomFleet, repeats, same, shipCells, shipNames, startPowers, validFleet } from './game.js';
 import useStage from './useStage.js';
 import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome, sidesSoFar, useLanded, waitingLine } from './parts.jsx';
 import { HERE } from '../../shared/play.js';
@@ -98,7 +98,8 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
   const shot = `${x.round}:${ours.filter((o) => same(o.by, name)).length}`; // which shot is next
   const [fired, setFired] = useState(null); // the shot we fired, until the TV says so too
   // A free special for somebody who was ganged up on (gangUp in game.js). With Scorched Earth to fire first, it's for the shot after it.
-  const gift = side.out == null && !must ? mine.gift : null;
+  // A partner who has just fired it has used it up.
+  const gift = side.out == null && !must && !ours.some((o) => o.kind === mine.gift) ? mine.gift : null;
   const inTeam = x.teams && side.members.length > 1;
   const upNext = x.firing.includes(me) && x.waiting.includes(me) && fired !== shot;
   const shooter = side.shooter;
@@ -123,8 +124,10 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
   const volley = x.volley;
   const atMe = volley?.shots.find((s) => s.to === me && s.kind !== 'radar');
   const byMe = volley?.shots.find((s) => s.from === me && (!volley.salvo || same(s.by, name)));
-  // Whole teams: one ocean gets it first, and then the other one. The phone looks where it's happening.
-  const turnOver = volley?.salvo ? volley.shots.findIndex((s) => s.to !== volley.shots[0].to) : -1;
+  // Two whole teams: one ocean gets it first, and then the other one. The phone looks where it's happening. (With pairs it looks
+  // at its own player's shot, like in a free-for-all.)
+  const twoOceans = volley?.salvo && !volley.pairs;
+  const turnOver = twoOceans ? volley.shots.findIndex((s) => s.to !== volley.shots[0].to) : -1;
   const [over, setOver] = useState(false);
   useEffect(() => {
     setOver(false);
@@ -132,7 +135,7 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
     const id = setTimeout(() => setOver(true), leadMs(volley, turnOver) - 650);
     return () => clearTimeout(id);
   }, [phase, volley?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const watching = volley?.salvo ? volley.shots[over && phase === 'land' && turnOver > 0 ? turnOver : 0].to : byMe && !(atMe && phase === 'land' && !byMe) ? byMe.to : atMe ? me : volley?.shots[0]?.to;
+  const watching = twoOceans ? volley.shots[over && phase === 'land' && turnOver > 0 ? turnOver : 0].to : byMe && !(atMe && phase === 'land' && !byMe) ? byMe.to : atMe ? me : volley?.shots[0]?.to;
   const shown = tab ?? (phase === 'place' ? me : phase === 'over' ? (x.winners.find((i) => i !== me) ?? target) : volley && ['fly', 'land'].includes(phase) ? watching ?? me : lastChance(x) === me ? me : myTurn || pointing || (x.settings.turns === 'all' && side.out == null) ? target : side.out != null ? target : me);
   useEffect(() => {
     if (phase === 'land' && atMe?.cells?.some(([, h]) => h)) buzzPhone([120, 60, 220]);
@@ -161,6 +164,7 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
   const panelRef = useRef(null);
   const drawn = useRef(null);
   const canAim = (myTurn || pointing) && shown === target && shown !== me;
+  const canGet = (k) => canRefill(side, k, startPowers(x.settings));
   const foe = x.sides[target];
   const busy = covered(ours, target, foe.shots, n); // a teammate's shot is going there
   const twice = (c) => repeats(ours, { kind, to: target, cell: c, dir }, n);
@@ -168,6 +172,8 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
   const good = kids && canAim ? goodGuesses(foe, n).filter((c) => !busy.has(c)) : [];
   // Where teammates are aiming. With whole teams at once only the ones who haven't fired yet.
   const points = Object.entries(mine.points ?? {}).filter(([who]) => !same(who, name) && (!all || Object.keys(side.left ?? {}).some((m) => same(m, who))));
+  // Pairs: a partner who's aiming at another ocean can't be seen in this one.
+  const elsewhere = points.filter(([, p]) => p.to !== target && x.sides[p.to]?.out == null);
   const now = { x, me, ships, held, picked, placing, clash, shown, aim, kind, dir, canAim, target, good, points, mine, ours, name, tilt: phase === 'place' || canAim || phase === 'over' ? 66 : 52 };
   const latest = useRef(now);
   latest.current = now;
@@ -342,7 +348,7 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
       ) : (
         <>
           <p className="bs-note">
-            <b>Drag</b> a ship to move it. <b>Tap</b> it to turn it.{inTeam && ' Your teammates can move them too.'}
+            <b>Drag</b> a ship to move it. <b>Tap</b> it to turn it.{inTeam && (x.pairs ? ' Your partner can move them too.' : ' Your teammates can move them too.')}
           </p>
           <div className="bs-row">
             <button className="btn" onClick={() => { setPicked(null); commit(randomFleet(x.fleet, n)); }}>
@@ -366,13 +372,13 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
       return (
         <>
           <div className="bs-say">⚡ A fleet went down!</div>
-          <p className="bs-note">{side.picks > 1 ? `Pick ${side.picks} specials to get back.` : 'Pick a special to get back.'}</p>
+          <p className="bs-note">{side.picks > 1 ? `Pick ${side.picks} specials to get back.` : 'Pick a special to get back.'}{inTeam && ' They’re for both of you, and either one can pick.'}</p>
           <div className="bs-powers" role="group" aria-label="Specials to get back">
             {SPECIALS.map((k) => (
-              <button key={k} className="btn" disabled={!canRefill(side, k)} onClick={() => { tell('refill', { kind: k }); buzzPhone(20); }}>
+              <button key={k} className="btn" disabled={!canGet(k)} onClick={() => { tell('refill', { kind: k }); buzzPhone(20); }}>
                 <i>{POWERS[k].icon}</i>
                 {POWERS[k].name}
-                <small>{canRefill(side, k) ? `have ${side.powers[k] ?? 0}` : 'full'}</small>
+                <small>{canGet(k) ? `have ${side.powers[k] ?? 0}` : 'full'}</small>
               </button>
             ))}
           </div>
@@ -424,7 +430,8 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
             {pointing ? `${shooter} is aiming. Tap a square to show them where!` : aim && twice(aim.cell) ? 'A teammate is doing that already.' : must && !parting ? `It has to be your next shot. ${POWERS.scorched.text} You pick where.` : kind !== 'shot' ? `${POWERS[kind].text}${parting && atStake(x) ? ` ${atStake(x)}` : ''}` : aim ? (ok ? '' : busy.has(aim.cell) ? 'A teammate is firing there already.' : 'Somebody already fired there.') : `${all ? 'Take aim!' : 'Your turn!'} Tap a square in ${foe.name}’s ocean.`}
             {!pointing && !all && points.length > 0 && ` Your team says: ${points.filter(([, p]) => p.to === target).map(([who, p]) => `${who} ${cellName(x, p.cell)}`).join(', ')}`}
           </p>
-          {all && ours.length > 0 && <p className="bs-note bs-ours">🎯 {ours.map((o) => `${same(o.by, name) ? 'You' : (o.by ?? 'Somebody')} ${o.kind === 'shot' ? '' : `${POWERS[o.kind].icon} `}${cellName(x, o.cell)}`).join(' · ')}</p>}
+          {all && ours.length > 0 && <p className="bs-note bs-ours">🎯 {ours.map((o) => `${same(o.by, name) ? 'You' : (o.by ?? 'Somebody')} ${o.kind === 'shot' ? '' : `${POWERS[o.kind].icon} `}${cellName(x, o.cell)}${x.pairs ? ` at ${x.sides[o.to].name}` : ''}`).join(' · ')}</p>}
+          {x.pairs && all && elsewhere.map(([who, p]) => <p key={who} className="bs-note bs-ours">👀 {who} is aiming at {x.sides[p.to].name}</p>)}
           {n > 13 && (
             <div className="bs-arrows" role="group" aria-label="Move the aim one square">
               {[['◀', 'left', -1, 0], ['▲', 'up', 0, -1], ['▼', 'down', 0, 1], ['▶', 'right', 1, 0]].map(([icon, where, dx, dy]) => (
@@ -485,7 +492,7 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
           <div className="bs-line">
             {!HERE && (
               <span className="bs-chip">
-                <i className="bs-dot" /> {inTeam ? `${name} · ` : ''}
+                <i className="bs-dot" /> {inTeam && !x.pairs ? `${name} · ` : ''}
                 {side.name}
               </span>
             )}
@@ -506,10 +513,21 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
           <div className={`bs-tabs ${foes.length > 2 ? 'many' : ''}`} role="tablist">
             {foes.map((i) => (
               <button key={i} role="tab" aria-selected={shown === i} className={shown === i ? 'on' : ''} style={{ '--me': x.sides[i].color }} onClick={() => choose(i)}>
-                <b>
-                  {foes.length > 2 ? x.sides[i].name.replace(/^🤖 /, '') : x.sides[i].name}
-                  {soFar[i].out != null && ' ☠️'}
-                </b>
+                {x.pairs && x.sides[i].members.length > 1 ? (
+                  <b className="pair">
+                    {x.sides[i].members.map((m, k) => (
+                      <span key={m}>
+                        {m}
+                        {!k && soFar[i].out != null && ' ☠️'}
+                      </span>
+                    ))}
+                  </b>
+                ) : (
+                  <b>
+                    {foes.length > 2 ? x.sides[i].name.replace(/^🤖 /, '') : x.sides[i].name}
+                    {soFar[i].out != null && ' ☠️'}
+                  </b>
+                )}
                 {foes.length < 3 && <FleetIcons ships={soFar[i].ships} />}
               </button>
             ))}

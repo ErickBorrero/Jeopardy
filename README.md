@@ -67,6 +67,7 @@ What they check (`tests/`):
 | `pick-color.test.jsx` | On the join screen everybody picks the color of their game piece with two arrows, and nobody can take somebody else's. The TV and the games show the same color, a phone that went to sleep gets it back, and teams keep their own |
 | `battleship.test.js` | Battles start and end, also with only computer captains. The message after a shot names the square that was hit |
 | `battleship-teams.test.jsx` | Battleship teams, all at once: everybody fires in every round, both teams get as many shots, two teammates never fire at the same square, a phone that's gone leaves its shot to the others, and one of the team fires Scorched Earth. Also on the TV, the phones and the host's phone |
+| `battleship-pairs.test.jsx` | Battleship in teams of two: twelve phones join, hide their ships in pairs and all fire in one round. Every pair gets two shots, also somebody without a partner, people can trade places in setup, and only a partner's phone hears where somebody is aiming |
 | `ladder.test.jsx` | In Word Ladder on one screen, a letter that somebody picked but never played isn't there for the next player |
 | `ladder-sounds.test.jsx` | Whole games of Word Ladder, listening: the notes climb, the songs wait for "go", and the winner song is heard over the cheer and stops when the sound is turned off |
 | `music-loops.test.jsx` | Background music starts over when it ends: every long song in every game, on the TV and right on a phone (Wavelength went quiet after 3 minutes). It fails when a new long song isn't in its list |

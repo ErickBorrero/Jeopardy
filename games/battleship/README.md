@@ -14,7 +14,23 @@ the misses and the wrecks, but never where a ship is still hiding, so everyone c
 least one phone; the computer can take the other side.
 
 - **One on one**: two players. **Two teams**: one big fleet per team, and everybody on both teams fires in every
-  round (see below). **Free-for-all**: up to 6 fleets, computer captains included, last one afloat wins.
+  round (see below). **Free-for-all**: up to 6 fleets, computer captains included, last one afloat wins. **Teams of two**: a
+  free-for-all in pairs, up to 6 of them, so 12 people.
+- **Teams of two**: every pair shares one fleet, on the same oceans and with the same ships as in a free-for-all.
+  - Both of them fire in every round, at the same ocean or at two different ones, but not at the same square. So every fleet gets
+    2 shots a round, and a battle takes about half as many rounds as a free-for-all with as many fleets.
+  - In setup, phones sit down in pairs as they join. Tap two people to swap them, tap one and then a free seat to move them, or
+    press Shuffle. With an odd number of people somebody has no partner, and fires twice. If nobody has one, everybody fires once.
+    Computer captains fire as often as a pair. A thirteenth phone watches; it can still pick a pair when the battle is on, and then
+    the three of them share the 2 shots.
+  - A pair shares its specials: 3 radars, 2 big bombs and 2 torpedoes (`teamPowers`). When a fleet goes down, each pair gets 2 used
+    ones back, and either of the two can pick.
+  - Scorched Earth goes to one of the two, who has to fire it in that round, and the other one fires as usual. A sunk pair's last
+    shot is one shot, by one of them.
+  - Ganged up on (see below) takes every shot of every other pair.
+  - On the phones, a partner's aim is blue, and when it's in another ocean a line says whose. The TV shows one ocean's shots landing,
+    then the next one's (`pairTurnMs`), with a box of news for every ocean.
+  - Firing can be set to take turns: one shot per pair, and the two of them take turns too. That takes long with six pairs.
 - **Teams, all at once**: everybody aims at the same time, and the shots fly together once the last one is locked in.
   - Both teams always get the same number of shots a round: as many as the bigger team has players. On a smaller team
     somebody fires twice, and it's somebody else every round. (With one shot each, three against two would win about 8
@@ -47,7 +63,7 @@ least one phone; the computer can take the other side.
 - **Classic**: only plain shots. **Specials**: each side also gets 2 radars (how many ship squares are in a 3 by 3
   area; only that phone gets to know), 1 big bomb (a square and the four around it) and 1 torpedo (runs
   down a row or column until it hits). A special takes the place of that turn's shot.
-- **Specials come back**: in a free-for-all, when a fleet goes down, everyone still afloat picks 2 used specials to
+- **Specials come back**: in a free-for-all (teams of two included), when a fleet goes down, everyone still afloat picks 2 used specials to
   get back on their phone (`refresh` in `config.json`), never more than they started with. When there's nothing to
   choose, they come back by themselves.
 - **Ganged up on** (a hidden extra: it isn't in How to play, and the TV says nothing): in a free-for-all with specials, when
@@ -65,7 +81,7 @@ least one phone; the computer can take the other side.
   you've fired, and if you sink that last fleet too, it's a draw. That last shot always has a clock, so the game can't get
   stuck on a phone that's been put away: 45 seconds (`partingSeconds` in `config.json`), or the time to aim from setup. Then it
   goes off by itself, somewhere at random. Solo on a phone it waits for you. `scorchedLines` sets how many rows or columns.
-- **Kids**: 6 × 6 with 3 ships (8 × 8 with 4 ships for more people, and see the table for teams), pictures along the edges instead of letters
+- **Kids**: 6 × 6 with 3 ships (8 × 8 or 9 × 9 with 4 ships for more people, and see the table for two teams), pictures along the edges instead of letters
   and numbers, squares next to a hit glow, and the radar shows exactly where.
 - **Kids' help on one phone** (🐙 at the top of every player's phone, and on "Get ready, captain!"): everybody plays the regular
   game, and only on that phone the squares next to a hit glow and the radar shows exactly where, earlier scans included. It can go on
@@ -78,7 +94,7 @@ least one phone; the computer can take the other side.
 - Host keys: **Enter** next step · **F** fire for whoever everyone is waiting for · **C** action camera on / off (the camera
   flies in for every shot) · **?** how to play. Test screens with computer captains:
   `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=teams` (three against three, all at once;
-  with `&play=phone` you're one of them), `&demo=scorched` (one of the last two has
+  with `&play=phone` you're one of them), `&demo=pairs` (twelve people in teams of two; the same with `&play=phone`), `&demo=scorched` (one of the last two has
   its Scorched Earth), `&demo=last` (that one is sunk before it could fire it), `&demo=gang` (three captains have just fired at the
   same fleet; with `&play=phone` it's you in all three), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
 - **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves
@@ -131,6 +147,7 @@ Every slot but `tick` and `refresh` has a file now. They are all public domain o
 | File | What it is |
 | --- | --- |
 | `BattleshipApp.jsx` | the TV screens |
+| `PairPicker.jsx` | who's with who in teams of two (setup) |
 | `Phone.jsx` | the players' phones |
 | `Remote.jsx` | the host remote (the host's phone) |
 | `parts.jsx` | ship icons, the news lines and the rules text |

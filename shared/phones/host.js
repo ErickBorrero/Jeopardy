@@ -91,8 +91,9 @@ export const onTeams = () => game.teams.length > 0 && (!SOLO_KINDS.includes(game
 const pawns = new Map();
 export const pieceOf = (name) => pawns.get(nameKey(name)) ?? null;
 // The color of each team's pieces. A team can be one player under their own name: that's the color they picked.
-export function teamPieces() {
-  const own = game.teams.map((t) => pieceOf(t.name));
+export const teamPieces = () => piecesFor(game.teams.map((t) => t.name));
+export function piecesFor(teamNames) {
+  const own = teamNames.map(pieceOf);
   const rest = TEAM_PAWNS.filter((c) => !own.includes(c));
   return own.map((c) => c ?? rest.shift() ?? TEAM_PAWNS[0]);
 }
@@ -491,6 +492,15 @@ export function syncGame(phase, teams, kind = 'jeopardy', extra = null, secrets 
     emit();
   }
   broadcast();
+}
+
+// Only the secrets have changed, and nothing else that a phone knows: only the phones that get another one than before hear it.
+export function syncSecrets(secrets) {
+  const phones = [...conns.values()].filter((c) => c.role !== 'host' && c.team != null);
+  const heard = () => phones.map((c) => JSON.stringify(secretOf(c)));
+  const before = heard();
+  game = { ...game, secrets };
+  heard().forEach((now, i) => now !== before[i] && send(phones[i]));
 }
 
 // Which team the TV put each phone on, by player name (null: phones pick their own team).
