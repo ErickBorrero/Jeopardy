@@ -105,7 +105,7 @@ async function play(screen, from, ...words) {
 
 describe('Word Ladder sounds', () => {
   it('a whole game: the songs wait for "go", every step is a note higher, and the winner song is heard over the cheer', async () => {
-    localStorage.setItem('ladder-settings-v1', JSON.stringify({ mode: 'turns', who: 'players', level: '3', goal: 300, turnSecs: 0 }));
+    localStorage.setItem('ladder-settings-v1', JSON.stringify({ mode: 'turns', level: '3', goal: 200, turnSecs: 0 }));
     const tv = await open('/?game=ladder');
     expect(music()).toEqual(['intro-music-1']);
     song().finish();
@@ -155,8 +155,8 @@ describe('Word Ladder sounds', () => {
     }
   });
 
-  it('a race: its own song, a ladder of notes for each team, and an alarm when time runs out', async () => {
-    localStorage.setItem('ladder-settings-v1', JSON.stringify({ mode: 'race', who: 'players', level: '1', goal: 1000, raceSecs: 60 }));
+  it('a race: its own song, a ladder of notes for each player, and an alarm when time runs out', async () => {
+    localStorage.setItem('ladder-settings-v1', JSON.stringify({ mode: 'race', level: '1', goal: 1000, raceSecs: 60 }));
     const tv = await open('/?game=ladder', () => t.phonesOn());
     const ava = await t.phone('Ava');
     const ben = await t.phone('Ben');
@@ -220,7 +220,7 @@ describe('Word Ladder sounds', () => {
     expect(sounds()).toEqual(['not-a-word-1', 'not-a-word-2', 'not-a-word-3', 'not-a-word-1']);
     await tv.tap('Pass');
     await tv.tap('Skip this ladder');
-    await tv.see('Nobody scores this one');
+    await tv.see('Nobody finished it, but the points so far stay.');
     expect(sounds()).toEqual(['pass', 'nobody-finished']);
     expect(music()).toEqual([]);
   });

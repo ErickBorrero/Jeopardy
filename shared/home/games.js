@@ -46,7 +46,7 @@ export const GAMES = [
     ink: '#fff8e7', color: '#c22f63', print: 'linear-gradient(100deg, #8a1c42, #c8336a 60%, #8a1c42)',
   },
   {
-    id: 'ladder', name: 'WORD LADDER', blurb: 'Change one letter at a time: turn COLD into WARM before the other team does', phone: 'Solo, or pass the phone',
+    id: 'ladder', name: 'WORD LADDER', blurb: 'Change one letter at a time: turn COLD into WARM before anybody else does', phone: 'Solo, or pass the phone',
     ink: '#fbeccb', color: '#6540a0', print: 'linear-gradient(100deg, #3d2368, #6540a0 60%, #3d2368)',
   },
   {

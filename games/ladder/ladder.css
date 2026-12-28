@@ -41,6 +41,9 @@
 .ld-tile.hidden.right { background: var(--ld-green); color: var(--ld-green-ink); }
 .ld-tile.new { animation: ld-flip 0.45s; }
 @keyframes ld-flip { from { transform: rotateX(90deg); } }
+/* The letter to change, once somebody got a hint. */
+.ld-tile.hint { position: relative; box-shadow: 0 0 0 calc(var(--t) * 0.07) var(--ld-warm), 0 0 calc(var(--t) * 0.5) var(--ld-warm); }
+.ld-tile.hint::after { content: '💡'; position: absolute; right: -0.35em; top: -0.45em; font-size: 0.5em; line-height: 1; }
 .goal .ld-tile { background: linear-gradient(#ffd79a, var(--ld-warm)); box-shadow: 0 calc(var(--t) * 0.07) 0 #b96f1f; }
 
 /* ---- setup */
@@ -71,7 +74,13 @@
   background: var(--ld-panel); border: 2px solid transparent; border-left: 8px solid var(--who, var(--ld-warm));
 }
 .ld-score.up { border-color: var(--who); background: rgba(255, 255, 255, 0.16); }
-.ld-score small { opacity: 0.75; font-size: 0.7em; }
+.ld-scores.many { gap: 0.4rem 0.5rem; padding-top: 0.4rem; }
+.ld-scores.many .ld-score { padding: 0.2rem 0.7rem; gap: 0.5rem; font-size: clamp(0.95rem, 1.35vw, 1.3rem); }
+/* Points as they come and go: +50, −20. */
+.ld-plus { display: inline-block; margin-left: 0.5em; color: #9af0b2; animation: ld-plus 0.6s; }
+.ld-plus.off { color: var(--ld-red); }
+.ld-score .ld-plus { margin-left: 0; font-size: 0.85em; }
+@keyframes ld-plus { from { transform: translateY(0.9em) scale(0.4); opacity: 0; } 60% { transform: translateY(-0.15em) scale(1.35); } }
 .ld-goal-note { opacity: 0.8; font-size: clamp(0.9rem, 1.3vw, 1.2rem); }
 .ld-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 0.7rem; padding: 0.7rem 1rem 1rem; text-align: center; }
 .ld-turn { display: flex; align-items: center; justify-content: center; gap: 1.4rem; font-size: clamp(1.4rem, 2.8vw, 2.8rem); }
@@ -93,6 +102,7 @@
 .ld-said { min-height: 1.6em; font-weight: 700; font-size: clamp(1.1rem, 1.9vw, 1.8rem); animation: ld-pop 0.3s; }
 .ld-said.bad, .ld-why { color: var(--ld-red); }
 .ld-said.ok { color: #9af0b2; }
+.ld-said.hint, .ld-tied { color: var(--ld-warm); }
 @keyframes ld-pop { from { transform: scale(0.8); opacity: 0; } }
 .ld-arrow { font-size: clamp(2.5rem, 6vw, 6rem); line-height: 1; }
 
@@ -101,13 +111,26 @@
 .ld-trail li { display: flex; align-items: center; position: relative; padding-bottom: 0.45rem; }
 .ld-trail li + li::before { content: ''; width: 1.3rem; height: 6px; background: var(--ld-wood); margin: 0 0.25rem; }
 .ld-trail li.by::after { content: ''; position: absolute; right: 0; bottom: -0.15rem; width: calc(100% - 1.8rem); height: 4px; border-radius: 2px; background: var(--who); }
+.ld-trail.small li { position: relative; }
+.ld-pts { position: absolute; right: 0; top: calc(100% + 0.25rem); width: calc(100% - 1.8rem); text-align: center; font-weight: 800; font-size: clamp(0.8rem, 1.05vw, 1.05rem); line-height: 1; color: #9af0b2; }
+.ld-trail.small li:first-child .ld-pts { width: 100%; }
+.ld-trail.small:has(.ld-pts) { row-gap: 1.5rem; padding-bottom: 1rem; }
 .ld-trail.tiny li + li::before { width: 0.6rem; height: 4px; margin: 0 0.15rem; }
 .ld-trail.tiny li.by::after { width: calc(100% - 0.9rem); bottom: 0; }
 
-.ld-lanes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; width: 100%; }
-.ld-lane { flex: 0 1 380px; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 0.9rem 1rem; border-radius: 14px; background: var(--ld-panel); border-top: 8px solid var(--who); }
+/* One lane for each player: up to four next to each other, more in two rows (--cols, LadderApp.jsx). The letters are as big
+   as the lane has room for. */
+.ld-lanes { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 380px)); justify-content: center; gap: 1rem; width: 100%; }
+.ld-lane .ld-word.mid { --t: min(clamp(1.3rem, 3.4vw, 3.6rem), calc(100vw / var(--cols) * 0.14), 7.5vh); }
+.ld-lane { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 0.9rem 1rem; border-radius: 14px; background: var(--ld-panel); border-top: 8px solid var(--who); }
 .ld-lane header { width: 100%; display: flex; justify-content: space-between; gap: 0.6rem; font-size: clamp(1.1rem, 1.7vw, 1.6rem); }
+.ld-lane header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-lane header span { flex: none; }
 .ld-lane p { margin: 0; font-size: 1rem; }
+.ld-lanes.many { gap: 0.7rem; }
+.ld-lanes.many .ld-lane { padding: 0.55rem 0.6rem 0.65rem; gap: 0.45rem; }
+.ld-lanes.many .ld-lane header { font-size: clamp(1rem, 1.35vw, 1.35rem); }
+.ld-lanes.many .ld-lane p { font-size: 0.9rem; }
 
 /* ---- between ladders and the end */
 .ld-title { margin: 0; font-size: clamp(2rem, 5vw, 4.6rem); color: var(--ld-warm); }
@@ -117,6 +140,12 @@
 .ld-stars span { display: inline-block; animation: ld-star 0.4s calc(1.25s + var(--n) * 0.3s) backwards; }
 @keyframes ld-star { from { transform: scale(0) rotate(-120deg); opacity: 0; } 70% { transform: scale(1.35); } }
 .ld-ladders { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+/* A race with many players: all their ladders, small, in columns. */
+.ld-ladders.many { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 0.6rem; width: 100%; }
+.ld-ladders.many .ld-panel { padding: 0.45rem 0.8rem 0.6rem; }
+.ld-ladders.many .ld-panel h2 { margin-bottom: 0.35rem; font-size: clamp(0.95rem, 1.2vw, 1.15rem); }
+.ld-earned { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; font-size: clamp(1.05rem, 1.7vw, 1.6rem); font-weight: 700; }
+.ld-earned li { padding: 0.25rem 0.8rem; border-radius: 8px; background: var(--ld-panel); border-left: 6px solid var(--who); }
 .ld-panel { padding: 0.8rem 1.2rem 1rem; border-radius: 14px; background: var(--ld-panel); }
 .ld-panel.won { box-shadow: 0 0 0 3px var(--who); }
 .ld-panel h2 { margin: 0 0 0.7rem; font-size: clamp(1rem, 1.5vw, 1.4rem); }
@@ -164,6 +193,8 @@
 .ld-phone-result.won { color: #9af0b2; }
 .ld-phone-note { margin: 0; }
 .ld-phone-wait { margin: 0.4rem 0 0; font-size: 1.2rem; font-weight: 700; color: var(--ld-warm); }
+.ld-phone .ld-said { font-size: 1.05rem; min-height: 1.4em; }
+.ld-phone .ld-tied { font-weight: 700; }
 .ld-phone .ld-key { height: 3.1rem; flex-basis: 3rem; }
 
 /* ---- host remote */
@@ -175,6 +206,7 @@
 .ld-remote-scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 0.9rem; }
 .ld-remote-side { width: 100%; padding: 0.7rem; border-radius: 10px; background: var(--ld-panel); }
 .ld-remote-side p { margin: 0.35rem 0; }
+.ld-remote-hint { width: 100%; }
 .ld-remote-way { font-weight: 700; font-size: 1.1rem; color: var(--ld-warm); }
 
 /* ---- playing on a phone's own screen: the two words side by side, the letters underneath */
@@ -191,9 +223,12 @@
   .ld-stage .ld-trail li + li::before { width: 0.6rem; height: 4px; margin: 0 0.15rem; }
   .ld-stage .ld-trail li.by::after { width: calc(100% - 0.9rem); }
   .ld-over { justify-content: center; }
+  .ld-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .ld-lane .ld-word.mid { --t: min(7vw, 3rem); }
+  .ld-stage .ld-pts { width: calc(100% - 0.9rem); }
   .ld-panel { padding: 0.7rem 0.6rem 0.8rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ld-tile.new, .ld-pick.shake, .ld-said, .ld-countdown span, .ld-stars span, .ld-pick .ld-tile.ask { animation: none; }
+  .ld-tile.new, .ld-pick.shake, .ld-said, .ld-countdown span, .ld-stars span, .ld-plus, .ld-pick .ld-tile.ask { animation: none; }
 }

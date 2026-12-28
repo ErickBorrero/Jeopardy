@@ -1,12 +1,11 @@
-// What each player's phone shows during Word Ladder. When it's your team's turn: tap a letter, tap
-// the new one, play it. In a race or solo: your team's own ladder (no other phone gets it).
-// Phones only play. The host remote and the TV start each ladder and go on to the next one.
+// What each player's phone shows during Word Ladder. When it's your turn: tap a letter, tap the new
+// one, play it. In a race or solo: your own ladder (no other phone gets it).
+// Phones only play. The host remote and the TV start each ladder, go on to the next one, and give the
+// hints in Take turns.
 import { useEffect, useMemo } from 'react';
-import { Clock, Countdown, LetterPicker, Stars, Trail, Word, colorOf, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
+import { Clock, Countdown, Earned, LetterPicker, Said, Stars, Trail, Word, colorOf, points, resultNote, resultTitle, steps, tiedNote, whyNot } from './parts.jsx';
 import { useNow } from '../../shared/time.js';
 import './ladder.css';
-
-const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 
 export default function LadderPhone({ game, send, head }) {
   const x = game.extra ?? {};
@@ -44,9 +43,9 @@ export default function LadderPhone({ game, send, head }) {
         <div className="ld-phone-tag">Word Ladder</div>
         <p className="phone-msg">
           {x.mode === 'turns'
-            ? 'Take turns changing one letter of the word. Land on the last word and your team scores!'
+            ? `Take turns changing one letter of the word. Every word that gets closer to the last one earns ${points(x.closer)} points, and landing on it earns ${points(x.finish)} more!`
             : x.mode === 'race'
-              ? 'Every team gets the same two words. Change one letter at a time and get there first!'
+              ? 'Everybody gets the same two words. Change one letter at a time and get there first!'
               : 'Change one letter at a time to reach the last word, in as few steps as you can.'}
         </p>
         {wait('The host starts the first ladder.')}
@@ -58,25 +57,26 @@ export default function LadderPhone({ game, send, head }) {
     const t = x.turns;
     const cur = t.words[t.words.length - 1].w;
     const before = t.words[t.words.length - 2]?.w;
-    const partner = mine && t.up && !same(t.up, game.me);
     return wrap(
       <>
         <Countdown startsAt={x.startsAt} pausedAt={x.pausedAt} clock={clock} />
         <div className="ld-phone-bar" style={{ '--who': colorOf(t.turn) }}>
-          <b>{mine ? (partner ? `${t.up}’s go. Help out!` : 'Your turn!') : `${teamName(t.turn)}’s turn`}</b>
+          <b>{mine ? 'Your turn!' : `${teamName(t.turn)}’s turn`}</b>
           <Clock endsAt={x.endsAt} startsAt={x.startsAt} pausedAt={x.pausedAt} clock={clock} />
         </div>
+        {/* Why your own word didn't count is under the letters. */}
+        {!(mine && last?.why) && <Said last={t.last} name={teamName} me={me} />}
         <Goal to={x.to} />
         {mine && t.steps > 1 && <div className="ld-steps-left">{steps(t.steps)} this turn!</div>}
         {x.pausedAt != null && <div className="ld-paused">⏸ Paused</div>}
         {mine ? (
-          <PickerNow x={x} clock={clock} word={cur} last={last} onPlay={(w) => player('play', w)} />
+          <PickerNow x={x} clock={clock} word={cur} last={last} hint={t.hint} onPlay={(w) => player('play', w)} />
         ) : (
-          <Word word={cur} to={x.to} was={before} size="big" />
+          <Word word={cur} to={x.to} was={before} hint={t.hint} size="big" />
         )}
         {mine && (
           <button className="btn small" onClick={() => player('pass')} disabled={x.pausedAt != null}>
-            Pass (the next team gets an extra step)
+            Pass (the next player gets an extra step)
           </button>
         )}
         <Trail words={t.words} to={x.to} name={teamName} size="tiny" />
@@ -96,6 +96,8 @@ export default function LadderPhone({ game, send, head }) {
         <div className={`ld-phone-result ${won ? 'won' : ''}`}>{won && x.mode !== 'solo' ? 'You did it! 🎉' : resultTitle(r, x.mode, teamName)}</div>
         {r.stars > 0 && <Stars n={r.stars} />}
         <p className="phone-msg">{resultNote(r, x.mode)}</p>
+        <Earned r={r} name={teamName} />
+        {x.tied && <p className="phone-msg ld-tied">{tiedNote(x.tied, teamName)}</p>}
         {x.path && (
           <>
             <p className="muted ld-phone-note">It can be done in {steps(x.path.length - 1)}:</p>

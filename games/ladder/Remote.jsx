@@ -1,10 +1,10 @@
 // The host's phone for Word Ladder: starts each ladder (the players' phones can't, only this one and
-// the TV), shows the shortest way on from here, and lets in a word the list doesn't know. Opened from
-// the "Host remote" QR code in the 📱 Phones panel (/?room=CODE&host=ladder).
+// the TV), shows the shortest way on from here, gives whoever is up a hint, and lets in a word the list
+// doesn't know. Opened from the "Host remote" QR code in the 📱 Phones panel (/?room=CODE&host=ladder).
 import { useMemo, useRef } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
-import { Clock, Stars, Trail, points, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
+import { Clock, Earned, Said, Stars, Trail, nth, points, resultNote, resultTitle, steps, tiedNote, whyNot } from './parts.jsx';
 import './ladder.css';
 
 export default function LadderRemote({ code }) {
@@ -87,7 +87,15 @@ export default function LadderRemote({ code }) {
             )}
           </section>
         ))}
-        {info.phase === 'turns' && <Trail words={v.turns.words} to={v.to} size="tiny" />}
+        {info.phase === 'turns' && (
+          <>
+            {!v.turns.last?.why && <Said last={v.turns.last} name={name} />}
+            <button className="btn ld-remote-hint" onClick={() => press('hint', v.turns.turn)} disabled={paused || v.turns.hint != null}>
+              {v.turns.hint != null ? `💡 ${name(v.turns.turn)} can see it’s the ${nth(v.turns.hint)} letter` : `💡 Show ${name(v.turns.turn)} which letter to change (−${points(v.hintCost)})`}
+            </button>
+            <Trail words={v.turns.words} to={v.to} size="tiny" />
+          </>
+        )}
         <div className="remote-buttons">
           <button className="btn remote-big" onClick={() => press('pause')}>
             {paused ? '▶ Resume' : '⏸ Pause'}
@@ -98,7 +106,7 @@ export default function LadderRemote({ code }) {
             </button>
           )}
           <button className="btn" onClick={() => press('stopRound')}>
-            Skip this ladder (nobody scores)
+            Skip this ladder ({info.phase === 'turns' ? 'the points so far stay' : 'nobody scores'})
           </button>
           {end}
         </div>
@@ -112,8 +120,10 @@ export default function LadderRemote({ code }) {
         <div className="ld-phone-result">{resultTitle(v.result, v.mode, name)}</div>
         {v.result.stars > 0 && <Stars n={v.result.stars} />}
         <p className="phone-msg">{resultNote(v.result, v.mode)}</p>
+        <Earned r={v.result} name={name} />
+        {v.tied && <p className="phone-msg ld-tied">{tiedNote(v.tied, name)}</p>}
         <button className="btn primary remote-big" onClick={() => press('go')}>
-          {v.done ? 'See the winner' : 'Next two words'}
+          {v.done ? 'See the winner' : v.tied ? 'One more ladder' : 'Next two words'}
         </button>
         {!v.done && end}
       </>

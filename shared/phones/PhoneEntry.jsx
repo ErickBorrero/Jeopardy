@@ -31,7 +31,7 @@ const BUZZ_PHASES = ['board', 'faceoff'];
 
 // Games where every phone is one player (not a member of a team). extra.teams: this time they are on
 // teams after all (Battleship's Two teams).
-const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'wallflowers', 'battleship', 'pyramid', 'prophunt'];
+const SOLO_KINDS = ['wavelength', 'codenames', 'labyrinth', 'bingo', 'ladder', 'wallflowers', 'battleship', 'pyramid', 'prophunt'];
 const isSolo = (game) => SOLO_KINDS.includes(game.kind) && !game.extra?.teams;
 
 const TEAM_KEY = 'jeopardy-phone-team';
@@ -474,7 +474,7 @@ function BuzzerPhone({ code, Line }) {
       <span className="phone-head-buttons">
         {langButton}
         <button className="btn small" onClick={() => joinTeam(null, '')}>
-          {es ? t.changeTeam : 'Change team'}
+          {isSolo(game) ? 'Change player' : es ? t.changeTeam : 'Change team'}
         </button>
       </span>
     </div>
@@ -499,8 +499,8 @@ function BuzzerPhone({ code, Line }) {
   if (game.kind === 'millionaire' && game.phase !== 'over') return <MillionairePhone game={game} send={send} head={head} es={es} />;
   // Chain Reaction too.
   if (game.kind === 'chain' && game.phase !== 'over') return <ChainPhone game={game} send={send} head={head} />;
-  // And Word Ladder.
-  if (game.kind === 'ladder' && game.phase !== 'over') return <LadderPhone game={game} send={send} head={head} />;
+  // And Word Ladder, where each phone is one player.
+  if (game.kind === 'ladder' && game.phase !== 'over') return solo(<LadderPhone game={game} send={send} head={head} />);
   // Wavelength: everyone is on one family team, and each phone is one player (game over included).
   if (game.kind === 'wavelength') return solo(<WavelengthPhone game={game} send={send} onChangePlayer={() => joinTeam(null, '')} />);
   // Codenames: each phone is one player too (Red / Blue is part of the game, not the phone's team).

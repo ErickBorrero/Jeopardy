@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { secs, useNow } from '../../shared/time.js';
 
-export const points = (n) => Math.round(n ?? 0).toLocaleString('en-US');
+export const points = (n) => Math.round(n ?? 0).toLocaleString('en-US').replace('-', '−');
+export const signed = (n) => `${n > 0 ? '+' : ''}${points(n)}`;
 export const steps = (n) => `${n} step${n === 1 ? '' : 's'}`;
-export const TEAM_COLORS = ['#ff9f5a', '#5cc8ff', '#c79bff', '#ffd84d', '#ff8fb8', '#7fe0b0'];
-export const colorOf = (i) => TEAM_COLORS[((i ?? 0) % TEAM_COLORS.length + TEAM_COLORS.length) % TEAM_COLORS.length];
+export const nth = (i) => ['1st', '2nd', '3rd', '4th', '5th'][i];
+export const COLORS = ['#ff9f5a', '#5cc8ff', '#c79bff', '#ffd84d', '#ff8fb8', '#7fe0b0', '#ff5f57', '#6d8bff', '#b9e04a', '#f2f2f2', '#cf8f52', '#22c3c3'];
+export const colorOf = (i) => COLORS[(i ?? 0) % COLORS.length];
+
+const listed = (names) => (names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and '));
 
 // Why a word didn't count.
 export function whyNot(last) {
@@ -19,13 +23,56 @@ export function whyNot(last) {
   }[last?.why];
 }
 
+// What just happened in Take turns, for the TV and the phones, with the points it brought or cost. me: whose phone this is.
+export function Said({ last, name, me = null }) {
+  if (!last) return <div className="ld-said" role="status" />;
+  const mine = me != null && last.team === me;
+  const who = mine ? 'You' : name(last.team);
+  const [cls, text] = last.why
+    ? ['bad', `✗ ${whyNot(last)}`]
+    : last.hint
+      ? ['hint', `💡 ${mine ? 'Change' : `${who}: change`} the ${nth(last.at)} letter`]
+      : last.pass
+        ? ['', `${who} passed`]
+        : last.time
+          ? ['bad', `⏰ ${who} ran out of time`]
+          : last.pts === 0
+            ? ['', `${who} played ${last.word}. It’s no closer, so no points.`]
+            : ['ok', `${who} played ${last.word}`];
+  return (
+    <div className={`ld-said ${cls}`} role="status" key={last.id}>
+      {text}
+      {last.pts ? <Plus n={last.pts} /> : null}
+    </div>
+  );
+}
+// Points as they're earned (+50), or paid for a hint (−20).
+export const Plus = ({ n }) => <b className={`ld-plus ${n < 0 ? 'off' : ''}`}>{signed(n)}</b>;
+
+// What everybody got on a ladder in Take turns, the most first. (Not for a game saved before every word scored.)
+export function Earned({ r, name }) {
+  const list = (r.earned ?? []).map((n, i) => ({ n, i })).filter((x) => x.n);
+  if (!list.length) return null;
+  return (
+    <ul className="ld-earned" aria-label="Points on this ladder">
+      {list
+        .sort((a, b) => b.n - a.n)
+        .map(({ n, i }) => (
+          <li key={i} style={{ '--who': colorOf(i) }}>
+            {name(i)} <Plus n={n} />
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 // A word as letter tiles. to: the last word, to show which letters are already right. was: the word
-// before it, so the letter that changed flips over.
-export function Word({ word, to, was, size = '', className = '' }) {
+// before it, so the letter that changed flips over. hint: the letter to change next.
+export function Word({ word, to, was, hint = null, size = '', className = '' }) {
   return (
     <span className={`ld-word ${size} ${className}`} aria-label={word}>
       {[...word].map((ch, i) => (
-        <span key={`${i}-${was && was[i] !== ch ? word : ''}`} aria-hidden="true" className={`ld-tile ${to && to[i] === ch ? 'right' : ''} ${was && was[i] !== ch ? 'new' : ''}`}>
+        <span key={`${i}-${was && was[i] !== ch ? word : ''}`} aria-hidden="true" className={`ld-tile ${to && to[i] === ch ? 'right' : ''} ${was && was[i] !== ch ? 'new' : ''} ${i === hint ? 'hint' : ''}`}>
           {ch}
         </span>
       ))}
@@ -59,13 +106,14 @@ export function Stars({ n }) {
   );
 }
 
-// The words played so far, in order. words: [{ w, by }]
+// The words played so far, in order. words: [{ w, by, pts }]. The small one also says what each word earned.
 export function Trail({ words, to, name, size = 'small' }) {
   return (
     <ol className={`ld-trail ${size}`}>
       {words.map((x, i) => (
         <li key={`${i}-${x.w}`} style={x.by != null ? { '--who': colorOf(x.by) } : undefined} className={x.by != null ? 'by' : ''} title={x.by != null ? name?.(x.by) : undefined}>
           <Word word={x.w} to={to} size={size} />
+          {size === 'small' && x.pts > 0 && <small className="ld-pts">+{x.pts}</small>}
         </li>
       ))}
     </ol>
@@ -150,7 +198,7 @@ export function LetterPicker({ word, to, onPlay, disabled = false, hint = null, 
           <button
             type="button"
             key={i}
-            className={`ld-tile ${i === at ? 'at' : ''} ${i === at && ch ? 'changed' : ''} ${to[i] === (i === at && ch ? ch : c) ? 'right' : ''} ${ask && at == null ? 'ask' : ''}`}
+            className={`ld-tile ${i === hint ? 'hint' : ''} ${i === at ? 'at' : ''} ${i === at && ch ? 'changed' : ''} ${to[i] === (i === at && ch ? ch : c) ? 'right' : ''} ${ask && at == null ? 'ask' : ''}`}
             onClick={() => pick(i)}
             disabled={disabled}
             aria-pressed={i === at}
@@ -190,6 +238,11 @@ export function resultTitle(r, mode, name) {
   return { stuck: 'Dead end!', limit: 'That ladder never ends!', passes: 'Everybody passed', time: 'Time’s up!', stopped: 'On to the next one' }[r.reason];
 }
 export function resultNote(r, mode) {
-  if (r.reason === 'win') return mode === 'solo' ? `${steps(r.steps)} · ${secs(r.ms)}` : `+${points(r.points)} points · ${steps(r.steps)}`;
-  return r.reason === 'stuck' ? 'There’s no way left to the last word, so nobody scores.' : 'Nobody scores this one.';
+  if (r.reason === 'win') return mode === 'solo' ? `${steps(r.steps)} · ${secs(r.ms)}` : `${signed(r.points)} points${mode === 'turns' ? ' for the last word' : ''} · ${steps(r.steps)}`;
+  // In Take turns the words that got closer have scored already.
+  const kept = r.earned?.some((n) => n > 0);
+  if (r.reason === 'stuck') return `There’s no way left to the last word${kept ? '. The points so far stay' : ', so nobody scores'}.`;
+  return kept ? 'Nobody finished it, but the points so far stay.' : 'Nobody scores this one.';
 }
+// Level at the top after somebody reached the goal. tied: which players.
+export const tiedNote = (tied, name) => `${listed(tied.map(name))} are level at the top, so one more ladder decides it!`;

@@ -38,16 +38,16 @@ for (const [where, address] of [['the TV', '/?game=ladder&demo=turns'], ['one ph
       expect(picker()).toBe('ZARD, Play ZARD');
     });
 
-    it('a pass: the next team starts with the word as it is', async () => {
+    it('a pass: the next player starts with the word as it is', async () => {
       await screen.tap('Pass');
-      await screen.see('Sam is up');
+      await screen.see('Mom is up');
       expect(picker()).toBe('CARD, Play');
       expect(screen.box.querySelector('.ld-tile.at')).toBeNull();
     });
 
-    it('time runs out: so does the next team', async () => {
+    it('time runs out: so does the next player', async () => {
       await vi.advanceTimersByTimeAsync(60500);
-      await screen.see('Sam is up');
+      await screen.see('Mom is up');
       expect(picker()).toBe('CARD, Play');
       expect(screen.box.querySelector('.ld-tile.at')).toBeNull();
     });
@@ -58,7 +58,7 @@ for (const [where, address] of [['the TV', '/?game=ladder&demo=turns'], ['one ph
       expect(picker()).toBe('ZARD, Play ZARD');
       await letter('W');
       await screen.tap('Play WARD');
-      await screen.see('Sam is up');
+      await screen.see('Mom is up');
       expect(picker()).toBe('WARD, Play');
     });
   });

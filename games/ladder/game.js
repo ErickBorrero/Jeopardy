@@ -5,26 +5,32 @@
 // real word, and no word can be used twice in a ladder.
 //
 // Modes
-//   turns  Everyone changes the same word, one team after the other. The team that lands on the last
-//          word gets the points. First team to reach the goal wins the game.
-//   race   Every team gets the same two words and builds its own ladder on its phones. The first to
-//          get there gets the points. First team to reach the goal wins the game.
+//   turns  Everyone changes the same word, one player after the other. Every word that gets closer to
+//          the last one scores, and the word that finishes the ladder scores extra. The host can give
+//          whoever is up a hint (which letter to change), which costs that player some points.
+//   race   Everybody gets the same two words and builds their own ladder on their phone. The first to
+//          get there gets the points.
 //   solo   One player, a few ladders. Fewer steps, more stars.
+// Everybody plays for themselves. (`teams` in the code are the players: a phone belongs to one of them.)
 //
-// Nobody wants to be the one who leaves the word a single step from the end, so without more rules
-// careful players would dodge forever. Two things keep a ladder moving in turns mode:
-//   - Pass (or run out of time) and the next team gets an extra step.
+// The game is over once somebody has reached the goal at the end of a ladder and is alone in front. In
+// turns mode somebody can get there halfway up: that ladder is still played to its end, and when two
+// players are level at the top, another one decides.
+//
+// Leaving the word a single step from the end hands the next player the extra points, so without more
+// rules careful players could dodge forever. Two things keep a ladder moving in turns mode:
+//   - Pass (or run out of time) and the next player gets an extra step.
 //   - Once a ladder drags on (a couple of steps past the shortest way), it's overtime: every turn is
 //     two steps, later three, and so on. `overtime: false` switches this off.
-// A ladder nobody finishes scores nothing: no way left to reach the last word, everybody passed twice
-// in a row, or MAX_STEPS.
-import { findPath, isWord, nicePath, oneApart } from './words.js';
+// A ladder can also end without anybody finishing it: no way left to reach the last word, everybody
+// passed twice in a row, MAX_STEPS, or the host skips it. The points for its words stay.
+import { findPath, isWord, nicePath, oneApart, wordLists } from './words.js';
 
 export const COUNTDOWN_MS = 3000;
 
 export const MODES = {
-  turns: { label: 'Take turns', blurb: 'One word, everyone changes it. Land on the last word to score.' },
-  race: { label: 'Race', blurb: 'Same two words for every team, each on its own phone. First one there scores.' },
+  turns: { label: 'Take turns', blurb: 'One word, everyone changes it. Every word that gets closer scores.' },
+  race: { label: 'Race', blurb: 'Same two words for everybody, each on their own phone. First one there scores.' },
   solo: { label: 'Solo', blurb: 'One player. Find the shortest way for three stars.' },
 };
 export const SETS = { adults: 'Regular words', kids: 'Kid-friendly words' };
@@ -50,6 +56,15 @@ const extraSteps = (g, taken) => (g.overtime && taken >= overtimeAt(g.pair.par) 
 
 // ---------------------------------------------------------------- start
 
+const cfgOf = (cfg = {}) => ({
+  points: cfg.points ?? [100, 200, 300], // race: for an easy, medium and hard ladder
+  closer: cfg.closerPoints ?? 50, // turns: a word that gets closer
+  finish: cfg.finishPoints ?? 50, // turns: the word that finishes the ladder gets these too
+  hintCost: cfg.hintPoints ?? 20, // turns: what a hint costs
+  wrongLockMs: Math.round((cfg.wrongLockSeconds ?? 1.5) * 1000),
+  hintLockMs: Math.round((cfg.hintLockSeconds ?? 10) * 1000),
+});
+
 export function startGame({ mode = 'turns', teams, set = 'adults', level = 'mixed', letters = 0, goal = 1000, turnSecs = 60, raceSecs = 180, rounds = 5, overtime = true, cfg = {} }) {
   return {
     v: 1,
@@ -62,13 +77,9 @@ export function startGame({ mode = 'turns', teams, set = 'adults', level = 'mixe
     raceSecs,
     rounds, // solo only
     overtime,
-    cfg: {
-      points: cfg.points ?? [100, 200, 300],
-      wrongLockMs: Math.round((cfg.wrongLockSeconds ?? 1.5) * 1000),
-      hintLockMs: Math.round((cfg.hintLockSeconds ?? 10) * 1000),
-    },
-    // goes: how many turns the team has had, for whose go it is within the team.
-    teams: teams.map((t) => ({ name: t.name, members: t.members ?? [], score: 0, goes: 0 })),
+    cfg: cfgOf(cfg),
+    // The players. members: the names of the phones that play for this one, when it goes by another name.
+    teams: teams.map((t) => ({ name: t.name, members: t.members ?? [], score: 0 })),
     round: 1,
     phase: 'intro', // intro | turns | race | solo | roundOver | over
     pair: null, // { id, from, to, path, par, level }
@@ -76,13 +87,21 @@ export function startGame({ mode = 'turns', teams, set = 'adults', level = 'mixe
     startsAt: 0,
     endsAt: null, // null: no clock
     pausedAt: null,
-    turns: null, // { words: [{ w, by }], turn, steps (left in this turn), passes, last }
+    // { words: [{ w, by, pts }], turn, from (how many words there were when this turn began), steps (left in this turn),
+    //   hint (which letter to change, once somebody paid for it), got: [what each player earned on this ladder], passes, last }
+    turns: null,
     runs: null, // race and solo: [{ words, hints, hint, lockUntil, last, tries, doneAt }]
     accepted: [], // words the host let in
     result: null,
     played: [], // pair ids
     seq: 0,
   };
+}
+
+// A game that was saved before every word scored (up to 2026-12-27) goes on with the new rules. If it had teams of two, they
+// stay as they are until that game is over.
+export function openSaved(g, cfg) {
+  return { ...g, cfg: { ...cfgOf(cfg), ...g.cfg }, turns: g.turns && { from: g.turns.words.length, hint: null, got: g.teams.map(() => 0), ...g.turns } };
 }
 
 // ---------------------------------------------------------------- one step
@@ -105,6 +124,24 @@ export function wayOn(g, used) {
   return nicePath(current(used), g.pair.to, { avoid: used, extra: g.accepted, kidFriendly: g.set === 'kids' });
 }
 
+// Which letter to change next, on that way. null when there's no way on.
+function hintFor(g, used) {
+  const path = wayOn(g, used);
+  return path && [...path[0]].findIndex((ch, i) => ch !== path[1][i]);
+}
+
+// Does this word get closer to the last one? It does when fewer steps are left than before it. With everyday words the way
+// can be longer than with all the words the game knows, and it's enough to get closer on one of the two: that way every step
+// on the way the host sees counts, and so does a shortcut over a rare word.
+// from: how many words there were when this turn began. In a turn of several steps, going away and coming back doesn't count.
+export function getsCloser(g, used, word, from = used.length) {
+  const left = (words, list) => findPath(current(words), g.pair.to, { list, avoid: words, extra: g.accepted })?.length ?? Infinity;
+  return wordLists(g.set === 'kids').some((list) => {
+    const best = Math.min(...used.slice(from - 1).map((_, i) => left(used.slice(0, from + i), list)));
+    return best < Infinity && left([...used, word], list) < best;
+  });
+}
+
 // A ladder's stars in solo: the shortest way (or shorter) gets 3, a little longer 2, any other 1.
 // Each hint costs one. There's always at least one for getting there.
 export function starsFor(par, steps, hints) {
@@ -119,16 +156,19 @@ const turnClock = (g, now) => (g.turnSecs ? now + g.turnSecs * 1000 : null);
 const setRun = (g, i, patch) => ({ ...g, seq: g.seq + 1, runs: g.runs.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
 const addScore = (teams, i, n) => teams.map((t, j) => (j === i ? { ...t, score: t.score + n } : t));
 
-// reason: 'win' | 'stuck' | 'limit' | 'passes' | 'time' | 'stopped'
-function endRound(g, reason, team = null, points = 0, more = {}) {
+// Points for a player in turns mode, or points off. got: the same for this ladder alone.
+const score = (g, i, n) => (n ? { ...g, teams: addScore(g.teams, i, n), turns: { ...g.turns, got: g.turns.got.map((x, j) => (j === i ? x + n : x)) } } : g);
+
+// reason: 'win' | 'stuck' | 'limit' | 'passes' | 'time' | 'stopped'. A win also has team and points: who finished the ladder,
+// and what they got for that. earned (turns): what everybody got on this ladder.
+function endRound(g, reason, more = {}) {
   return {
     ...g,
     seq: g.seq + 1,
     phase: 'roundOver',
     endsAt: null,
     pausedAt: null,
-    teams: team != null && points ? addScore(g.teams, team, points) : g.teams,
-    result: { reason, team, points, ...more },
+    result: { reason, team: null, points: 0, ...(g.turns && { earned: g.turns.got }), ...more },
   };
 }
 
@@ -138,8 +178,7 @@ function nextTurn(g, now, last, { passed = false } = {}) {
   const next = {
     ...g,
     seq: g.seq + 1,
-    teams: g.teams.map((x, i) => (i === t.turn ? { ...x, goes: x.goes + 1 } : x)),
-    turns: { ...t, passes, last, turn: (t.turn + 1) % g.teams.length, steps: 1 + extraSteps(g, t.words.length - 1) + (passed ? 1 : 0) },
+    turns: { ...t, passes, last, turn: (t.turn + 1) % g.teams.length, from: t.words.length, hint: null, steps: 1 + extraSteps(g, t.words.length - 1) + (passed ? 1 : 0) },
     startsAt: now,
     endsAt: turnClock(g, now),
   };
@@ -152,12 +191,13 @@ function playTurn(g, team, text, now) {
   const used = wordsOf(t);
   const { word, why } = judge(g, used, text);
   if (why) return { ...g, seq: g.seq + 1, turns: { ...t, last: { team, word, why, id: g.seq } } };
-  const by = whoseGo(g, team);
-  const words = [...t.words, { w: word, by: team, who: by }];
-  const last = { team, word, ok: true, id: g.seq };
-  if (word === g.pair.to) return endRound({ ...g, turns: { ...t, words, last } }, 'win', team, g.value, { steps: words.length - 1 });
-  const moved = { ...g, turns: { ...t, words } };
-  // More steps left in this turn: the same team carries on, with a fresh clock.
+  const done = word === g.pair.to;
+  const pts = (getsCloser(g, used, word, t.from) ? g.cfg.closer : 0) + (done ? g.cfg.finish : 0);
+  const words = [...t.words, { w: word, by: team, pts }];
+  const last = { team, word, ok: true, pts, id: g.seq };
+  const moved = score({ ...g, turns: { ...t, words, hint: null } }, team, pts);
+  if (done) return endRound({ ...moved, turns: { ...moved.turns, last } }, 'win', { team, points: pts, steps: words.length - 1 });
+  // More steps left in this turn: the same player carries on, with a fresh clock.
   const next =
     t.steps > 1
       ? { ...moved, seq: g.seq + 1, turns: { ...moved.turns, steps: t.steps - 1, passes: 0, last }, startsAt: now, endsAt: turnClock(g, now) }
@@ -181,9 +221,9 @@ function playRun(g, i, text, now) {
   const next = setRun(g, i, { words, hint: null, last: { word, ok: true, id: g.seq }, doneAt: word === g.pair.to ? now : null });
   if (word !== g.pair.to) return next;
   const steps = words.length - 1;
-  if (g.phase === 'race') return endRound(next, 'win', i, g.value, { steps, ms: now - g.startsAt });
-  const stars = starsFor(g.pair.par, steps, run.hints);
-  return endRound(next, 'win', i, stars * 100, { steps, stars, ms: now - g.startsAt });
+  const stars = g.phase === 'solo' ? starsFor(g.pair.par, steps, run.hints) : 0;
+  const points = g.phase === 'race' ? g.value : stars * 100;
+  return endRound({ ...next, teams: addScore(next.teams, i, points) }, 'win', { team: i, points, steps, ms: now - g.startsAt, ...(stars && { stars }) });
 }
 
 export function reduce(g, action) {
@@ -208,10 +248,10 @@ export function reduce(g, action) {
       phase: g.mode,
     };
     if (g.mode === 'turns') {
-      // Teams take it in turns to go first.
+      // Players take it in turns to go first.
       return {
         ...base,
-        turns: { words: [{ w: action.pair.from, by: null }], turn: (round - 1) % g.teams.length, steps: 1, passes: 0, last: null },
+        turns: { words: [{ w: action.pair.from, by: null }], turn: (round - 1) % g.teams.length, from: 1, steps: 1, hint: null, got: g.teams.map(() => 0), passes: 0, last: null },
         endsAt: turnClock(g, base.startsAt),
       };
     }
@@ -256,7 +296,7 @@ export function reduce(g, action) {
   const team = Number(action.team);
   if (type === 'play') return g.phase === 'turns' ? playTurn(g, team, action.word, now) : playRun(g, team, action.word, now);
 
-  // The host lets in a word that isn't on the list (only the team's latest try).
+  // The host lets in a word that isn't on the list (only that player's latest try).
   if (type === 'accept') {
     const last = g.phase === 'turns' ? (g.turns.last?.team === team && g.turns.turn === team ? g.turns.last : null) : g.runs[team]?.last;
     if (last?.why !== 'unknown') return g;
@@ -270,6 +310,17 @@ export function reduce(g, action) {
     return nextTurn(g, now, { team, pass: true, id: g.seq }, { passed: true });
   }
 
+  // A hint for whoever is up: which letter to change, for points off. One for each word, and it's gone when the turn is. The
+  // score can go below zero, so a hint always costs the same.
+  if (type === 'hint' && g.phase === 'turns') {
+    const t = g.turns;
+    if (team !== t.turn || t.hint != null || now < g.startsAt) return g;
+    const hint = hintFor(g, wordsOf(t));
+    if (hint == null) return g; // no way on, so nothing to pay for
+    const last = { team, hint: true, at: hint, pts: -g.cfg.hintCost, id: g.seq };
+    return { ...score({ ...g, turns: { ...t, hint, last } }, team, last.pts), seq: g.seq + 1 };
+  }
+
   const run = g.runs?.[team];
   if (!run) return g;
   // Take back the last step (race and solo).
@@ -277,14 +328,13 @@ export function reduce(g, action) {
     if (run.words.length < 2) return g;
     return setRun(g, team, { words: run.words.slice(0, -1), hint: null, last: { back: true, id: g.seq } });
   }
-  // Which letter to change next. A race hint locks the team for a while; a solo one costs a star.
+  // Which letter to change next. A race hint locks the phone for a while; a solo one costs a star.
   if (type === 'hint') {
     if (run.hint != null || now < run.lockUntil || now < g.startsAt) return g;
-    const path = wayOn(g, run.words);
-    if (!path) return setRun(g, team, { hint: 'back', last: { hint: true, id: g.seq } });
-    const from = current(run.words);
+    const hint = hintFor(g, run.words);
+    if (hint == null) return setRun(g, team, { hint: 'back', last: { hint: true, id: g.seq } });
     return setRun(g, team, {
-      hint: [...from].findIndex((ch, i) => ch !== path[1][i]),
+      hint,
       hints: run.hints + 1,
       lockUntil: g.phase === 'race' ? now + g.cfg.hintLockMs : 0,
       last: { hint: true, id: g.seq },
@@ -295,15 +345,14 @@ export function reduce(g, action) {
 
 // ---------------------------------------------------------------- questions about a game
 
-// Whose go it is on a team of two: the partners swap every turn.
-export function whoseGo(g, i) {
-  const t = g.teams[i];
-  return t?.members?.length ? t.members[t.goes % t.members.length] : null;
+// Who has the most points, if that's enough for the goal: their places in g.teams.
+export function leaders(g) {
+  const top = Math.max(...g.teams.map((t) => t.score));
+  return top >= g.goal ? g.teams.flatMap((t, i) => (t.score === top ? [i] : [])) : [];
 }
-
-// Is this the last round (somebody has reached the goal, or the solo ladders are done)?
+// Was this the last ladder? Somebody has reached the goal and is alone in front, or the solo ladders are done.
 export function gameDone(g) {
-  return g.mode === 'solo' ? g.round >= g.rounds : g.teams.some((t) => t.score >= g.goal);
+  return g.mode === 'solo' ? g.round >= g.rounds : leaders(g).length === 1;
 }
 
 // Which letters are already right.
@@ -320,7 +369,7 @@ export function freshClock(g, now = Date.now()) {
 
 // ---------------------------------------------------------------- what the phones see
 
-// For everybody. In a race nobody sees another team's words, only how far along they are.
+// For everybody. In a race nobody sees another player's words, only how far along they are.
 export function publicView(g) {
   if (!g) return null;
   const over = g.phase === 'roundOver';
@@ -331,6 +380,11 @@ export function publicView(g) {
     rounds: g.rounds,
     goal: g.goal,
     value: g.value,
+    closer: g.cfg.closer,
+    finish: g.cfg.finish,
+    hintCost: g.cfg.hintCost,
+    // A game from before there were only players: its partners each have a phone for the same place.
+    teams: g.teams.some((t) => t.members?.length > 1),
     kids: g.set === 'kids',
     from: g.pair?.from ?? null,
     to: g.pair?.to ?? null,
@@ -343,18 +397,21 @@ export function publicView(g) {
       words: g.turns.words,
       turn: g.turns.turn,
       last: g.turns.last,
-      up: whoseGo(g, g.turns.turn),
       steps: g.turns.steps,
+      hint: g.turns.hint,
       overtime: extraSteps(g, g.turns.words.length - 1) > 0,
     },
     runs: g.runs && g.runs.map((r) => ({ steps: r.words.length - 1, ...(over ? { words: r.words } : { marks: r.words.map((w) => matches(w, g.pair.to)) }) })),
     result: g.result,
+    // Somebody has reached the goal: this ladder is the last one, unless it ends with players level at the top (tied).
+    final: g.mode === 'turns' && leaders(g).length > 0,
+    tied: over && leaders(g).length > 1 ? leaders(g) : null,
     path: over ? g.pair.path : null,
     done: over ? gameDone(g) : false,
   };
 }
 
-// For one team's phones only: its own ladder in a race or solo.
+// For one player's phone only: their own ladder in a race or solo.
 export function secretsFor(g) {
   if (!g?.runs || !playing(g)) return null;
   return Object.fromEntries(g.runs.map((r, i) => [i, r]));

@@ -88,9 +88,12 @@ export function findPath(from, to, { list = 'all', avoid = [], extra = [] } = {}
   return null;
 }
 
+// The lists to look in, the most familiar words first.
+export const wordLists = (kidFriendly) => (kidFriendly ? ['kids', 'common', 'all'] : ['common', 'all']);
+
 // The shortest way using the most familiar words that work.
 export function nicePath(from, to, { kidFriendly = false, ...opts } = {}) {
-  for (const list of kidFriendly ? ['kids', 'common', 'all'] : ['common', 'all']) {
+  for (const list of wordLists(kidFriendly)) {
     const path = findPath(from, to, { ...opts, list });
     if (path) return path;
   }

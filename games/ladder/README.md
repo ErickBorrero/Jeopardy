@@ -8,30 +8,40 @@ Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [ma
 
 **Modes** (picked on the setup screen)
 
-- **Take turns**: everybody changes the same word, one team after the other. Whoever lands on the last word gets the points.
-- **Race**: every team gets the same two words and builds its own ladder on its phones. The first to finish gets the points. The TV shows how many letters each team has in place, but not its words. Every team needs a phone. A word that doesn't count locks the team for 1.5 seconds. A hint shows which letter to change and locks the team for 10 seconds.
+- **Take turns**: everybody changes the same word, one player after the other. Every word that gets closer to the last one scores, and the last one scores extra.
+- **Race**: everybody gets the same two words and builds their own ladder on their phone. The first to finish gets the points. The TV shows how many letters each player has in place, but not their words. Everybody needs a phone, and there's no limit on how many can race (the TV has a lane for each). A word that doesn't count locks the phone for 1.5 seconds. A hint shows which letter to change and locks the phone for 10 seconds.
 - **Solo**: 3, 5 or 10 ladders, no clock. Three stars for the shortest way, two for up to two steps more, one for getting there. A hint costs a star. Play on a phone or on the TV.
 
 **On a phone, without a TV:** `/?game=ladder&play=phone`, or **▶ Play on this phone** on the home screen. Solo, or two players passing the phone.
 
 **Every step** changes exactly one letter, has to be a real word, and can't be a word already used in that ladder.
 
-**Points**: 100 for an easy ladder, 200 for a medium one, 300 for a hard one (`points` in `config.json`). The first team to reach the goal picked in setup (300 to 2,000) wins. "Start easy, get harder" plays two easy ladders, two medium ones, then hard ones; kid-friendly words stay on medium.
+**Points in Take turns**: 50 for every word that gets closer to the last one, and 50 extra for the word that finishes the ladder (`closerPoints` and `finishPoints` in `config.json`). A word that gets no closer earns nothing. The TV and the phones show the points as they're earned, and Undo takes them back.
 
-**Teams**: phones pair up into teams of two as they join, and an odd one out plays solo. Players can be moved in setup, or pick "Everyone for themselves". Partners alternate, but either phone can play the team's turn. A team without a phone plays on the TV.
+- A word gets closer when there are fewer steps left after it than before it. The game counts them with everyday words and with all the words it knows, and one of the two is enough: every step on the way that the host sees counts, and so does a shortcut over a rare word. A letter that turns green nearly always gets closer, but not when the way on from there is longer.
+- In a turn of several steps, going away and coming back doesn't count.
+- When nobody finishes a ladder, the points for its words stay.
 
-**Keeping a ladder moving** (Take turns): nobody wants to leave the word one step from the end, so careful players could dodge forever. Two rules stop that:
+**Points in a race**: the first one there gets 100 for an easy ladder, 200 for a medium one, 300 for a hard one (`points` in `config.json`).
 
-- Pass, or run out of time, and the next team gets an extra step.
+**Winning**: the first to reach the goal picked in setup (300 to 2,000). In Take turns the ladder is still played to its end, and then whoever has the most points wins. Players who are level at the top get one more ladder. 1,000 points take about 5 ladders with two players, 7 with four and 10 with six. "Start easy, get harder" plays two easy ladders, two medium ones, then hard ones; kid-friendly words stay on medium.
+
+**Hints in Take turns**: the host can give whoever is up a hint, from the host remote or on the TV. It shows which letter to change, on the TV and that player's phone, but not what to change it to, and costs them 20 points (`hintPoints` in `config.json`). A score can go below zero that way. One hint for each word, and it's gone when the turn is. The players' phones don't have the button.
+
+**Everybody plays for themselves.** Somebody without a phone plays on the TV (not in a race). There used to be teams of two; a game that was saved with them can still be finished.
+
+**Keeping a ladder moving** (Take turns): whoever leaves the word one step from the end hands the next player the extra points, so careful players could dodge forever. Two rules stop that:
+
+- Pass, or run out of time, and the next player gets an extra step.
 - Overtime (a checkbox in setup, on by default): two steps past the shortest way, every turn becomes two steps, and one more every 4 steps after that.
 
-A ladder scores nothing if there's no way left to the last word, if everybody passes twice in a row, or after 40 steps.
+A ladder also ends if there's no way left to the last word, if everybody passes twice in a row, or after 40 steps.
 
-**The host** starts every ladder and goes on to the next one, from the host remote (📱 Phones → Host remote) or on the TV. The players' phones can't: they play words, pass on their own turn, and in a race or solo take a step back or ask for a hint. The host remote also shows the shortest way on from here, lets in a word that isn't on the list, pauses, skips and undoes. The game checks every word by itself, and when no host remote is connected, or it drops off in the middle of a ladder, the TV has all it takes to go on.
+**The host** starts every ladder and goes on to the next one, from the host remote (📱 Phones → Host remote) or on the TV. The players' phones can't: they play words, pass on their own turn, and in a race or solo take a step back or ask for a hint. The host remote also shows the shortest way on from here, gives hints in Take turns, lets in a word that isn't on the list, pauses, skips and undoes. The game checks every word by itself, and when no host remote is connected, or it drops off in the middle of a ladder, the TV has all it takes to go on.
 
 **Keys** on the TV: Enter start / next · Ctrl+Z undo. When a word is played on the TV: ← / → pick the letter, type the new one, Enter plays it.
 
-**Test shortcuts**: `/?game=ladder&demo=howto`, `turns`, `overtime`, `race`, `solo`, `result` and `winner` (a demo game is never saved).
+**Test shortcuts**: `/?game=ladder&demo=howto`, `turns`, `overtime`, `race`, `raceover`, `solo`, `result` and `winner` (a demo game is never saved). With `&players=10` behind it there are that many players, 2 to 12.
 
 ## Pairs from the Google Sheet
 
@@ -68,7 +78,7 @@ ladder (then it stays on the last one), and `star` has one for each star. Any ot
 | `step` | a good step, a note higher each time |
 | `oneAway` | after a step that leaves just one letter to go |
 | `wrong` | a word that doesn't count |
-| `pass` | a team passes |
+| `pass` | a player passes |
 | `hint`, `back` | a hint, or a step taken back (race and solo) |
 | `tick` | each of the last 10 seconds |
 | `timeUp` | a turn or a race runs out of time |

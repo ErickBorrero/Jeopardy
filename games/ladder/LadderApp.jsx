@@ -5,15 +5,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { config, makePair, pickPair, pools, source } from './content.js';
 import {
-  COUNTDOWN_MS, LETTERS, LEVELS, MODES, SETS, current, freshClock, gameDone, levelFor, matches, playing, publicView, reduce, secretsFor, startGame, wayOn, wordsOf,
+  COUNTDOWN_MS, LETTERS, LEVELS, MODES, SETS, current, freshClock, gameDone, levelFor, matches, openSaved, playing, publicView, reduce, secretsFor, startGame, wayOn, wordsOf,
 } from './game.js';
 import { loadLadder, loopLadder, playLadder, rewindLadder, songFor, stopLadder, volumeOf } from './sounds.js';
-import { Clock, Countdown, LetterPicker, Masked, Stars, Trail, Word, colorOf, points, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
+import { Clock, Countdown, Earned, LetterPicker, Masked, Plus, Said, Stars, Trail, Word, colorOf, points, resultNote, resultTitle, steps, tiedNote, whyNot } from './parts.jsx';
 import { useNow } from '../../shared/time.js';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
 import { buzzersWanted, onPlayer, onRemote, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, useBuzzHost } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, normName, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
+import { RemovedPhones, normName, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
@@ -22,24 +22,27 @@ import './ladder.css';
 
 const SAVE_KEY = saveKey('ladder-save-v1');
 const SETTINGS_KEY = 'ladder-settings-v1';
-const TEAM_SIZE = 2;
 
-// Test shortcuts: /?game=ladder&demo=howto | turns | overtime | race | solo | result | winner.
-// A demo game is never saved.
-const DEMO = new URLSearchParams(window.location.search).get('demo');
+// Test shortcuts: /?game=ladder&demo=howto | turns | overtime | race | raceover | solo | result | winner, and &players=2 to 12
+// (3 without it). A demo game is never saved.
+const PARAMS = new URLSearchParams(window.location.search);
+const DEMO = PARAMS.get('demo');
+const DEMO_NAMES = ['Mom', 'Dad', 'Zoe', 'Sam', 'Ava', 'Grandma', 'Leo', 'Uncle Joe', 'Mia', 'Ben', 'Grandpa', 'Ruby'];
 function demoGame() {
-  const mode = ['race', 'solo'].includes(DEMO) ? DEMO : 'turns';
-  const teams = mode === 'solo' ? [{ name: 'Mom' }] : [{ name: 'Mom & Sam', members: ['Mom', 'Sam'] }, { name: 'Dad & Ava', members: ['Dad', 'Ava'] }, { name: 'Zoe', members: ['Zoe'] }];
+  const mode = DEMO === 'raceover' ? 'race' : ['race', 'solo'].includes(DEMO) ? DEMO : 'turns';
+  const teams = DEMO_NAMES.slice(0, mode === 'solo' ? 1 : Math.min(12, Math.max(DEMO === 'raceover' ? 3 : 2, Number(PARAMS.get('players')) || 3))).map((name) => ({ name }));
   let g = startGame({ mode, teams, cfg: config });
   if (DEMO === 'howto') return g;
   const now = Date.now();
   const did = now + COUNTDOWN_MS;
-  g = { ...g, teams: g.teams.map((t, i) => ({ ...t, score: mode === 'solo' ? 0 : [300, 100, 200][i] })) };
+  g = { ...g, teams: g.teams.map((t, i) => ({ ...t, score: mode === 'solo' ? 0 : [300, 100, 200][i % 3] })) };
   g = reduce(g, { type: 'startRound', pair: makePair('cold', 'warm', 'adults'), now });
   const words = { turns: ['cord', 'card'], solo: ['cord'], overtime: ['bold', 'bond', 'band', 'bard', 'hard', 'card'], result: ['cord', 'word', 'ward', 'warm'], winner: ['cord', 'word', 'ward', 'warm'] }[DEMO];
   (words ?? []).forEach((word, i) => (g = reduce(g, { type: 'play', team: i % g.teams.length, word, now: did })));
-  if (mode === 'race') [[0, 'cord'], [0, 'word'], [1, 'bold'], [2, 'cord'], [2, 'card'], [2, 'ward']].forEach(([team, word]) => (g = reduce(g, { type: 'play', team, word, now: did })));
-  if (DEMO === 'winner') g = reduce({ ...g, teams: g.teams.map((t, i) => ({ ...t, score: [1000, 700, 400][i] })) }, { type: 'finish' });
+  const runs = [['cord', 'word'], ['bold'], ['cord', 'card', 'ward'], ['cord', 'core', 'care', 'card']];
+  if (mode === 'race') g.teams.forEach((_, team) => runs[team % 4].forEach((word) => (g = reduce(g, { type: 'play', team, word, now: did }))));
+  if (DEMO === 'raceover') g = reduce(g, { type: 'play', team: 2, word: 'warm', now: did });
+  if (DEMO === 'winner') g = reduce({ ...g, teams: g.teams.map((t, i) => ({ ...t, score: Math.max(50, 1000 - i * 300) })) }, { type: 'finish' });
   return freshClock(g, now);
 }
 
@@ -47,7 +50,7 @@ function loadSaved() {
   if (DEMO) return demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return g?.v === 1 && g.teams?.length ? freshClock(g) : null;
+    return g?.v === 1 && g.teams?.length ? freshClock(openSaved(g, config)) : null;
   } catch {
     return null;
   }
@@ -78,7 +81,7 @@ function soundsFor(prev, next, action) {
   if (prev.phase === 'turns' && next.phase === 'turns') {
     const last = next.turns.last;
     if (!last || last === prev.turns.last) return;
-    if (!last.ok) return playLadder(last.pass ? 'pass' : last.time ? 'timeUp' : 'wrong');
+    if (!last.ok) return playLadder(last.pass ? 'pass' : last.time ? 'timeUp' : last.hint ? 'hint' : 'wrong');
     playLadder('step', next.turns.words.length - 1);
     if (inOvertime(next) && !inOvertime(prev)) playLadder('overtime', 1, 350);
     else if (oneLeft(next, wordsOf(next.turns)) && !oneLeft(prev, wordsOf(prev.turns))) playLadder('oneAway', 1, 250);
@@ -189,7 +192,7 @@ export default function LadderApp() {
     return () => clearInterval(id);
   }, [timed, dispatch]);
 
-  // Phones: everybody sees the ladder; in a race each team's own words only go to that team.
+  // Phones: everybody sees the ladder; in a race each player's own words only go to them.
   useEffect(() => {
     if (!HERE && buzzersWanted()) startHost();
   }, []);
@@ -209,15 +212,15 @@ export default function LadderApp() {
     setHostInfo(hostInfo(game));
   }, [game]);
   useEffect(() => onRemote((action, arg) => act(action, arg)), [act]);
-  // Players' phones: only for their own team, and only on their turn (game.js checks). They don't start a ladder or go on to
-  // the next one: that's for the host remote and this screen.
+  // Players' phones: only for themselves, and only on their turn (game.js checks). They don't start a ladder or go on to
+  // the next one: that's for the host remote and this screen. So is a hint in Take turns, because it costs points.
   useEffect(
     () =>
       onPlayer((team, action, arg) => {
         const g = gameRef.current;
         if (!g) return;
         if (action === 'play') act('play', { team, word: arg });
-        else if (action === 'back' || action === 'hint') act(action, team);
+        else if ((action === 'back' || action === 'hint') && g.runs) act(action, team);
         else if (action === 'pass') dispatch({ type: 'pass', team });
       }),
     [act, dispatch]
@@ -359,12 +362,12 @@ function howToFor(g) {
       title,
       tagline: 'Same two words, separate ladders. Get there first!',
       steps: [
-        { icon: '🎯', title: 'Two words', text: 'Every team gets the same first word and last word, on its own phones.' },
+        { icon: '🎯', title: 'Two words', text: 'Everybody gets the same first word and last word, on their own phone.' },
         change,
         { icon: '🏁', title: 'First one there scores', text: `${points(g.cfg.points[0])} points for an easy ladder, ${points(g.cfg.points[1])} for a medium one, ${points(g.cfg.points[2])} for a hard one.` },
         { icon: '🏆', title: `First to ${points(g.goal)} wins`, text: 'The TV shows how close everyone is, but not their words.' },
       ],
-      tips: ['Went the wrong way? Take a step back.', `Stuck? A hint shows which letter to change, but you have to wait ${Math.round(g.cfg.hintLockMs / 1000)} seconds.`, 'Partners share one ladder, so either phone can play.', ...host],
+      tips: ['Went the wrong way? Take a step back.', `Stuck? A hint shows which letter to change, but you have to wait ${Math.round(g.cfg.hintLockMs / 1000)} seconds.`, ...host],
     };
   }
   if (g.mode === 'solo') {
@@ -386,14 +389,15 @@ function howToFor(g) {
     steps: [
       { icon: '🎯', title: 'Two words', text: 'The word in the middle starts as the first word. Turn it into the last one.' },
       change,
-      { icon: '🔄', title: 'Take turns', text: `One letter, then the next team is up.${g.turnSecs ? ` You get ${g.turnSecs} seconds.` : ''} No word can be used twice.` },
-      { icon: '🏆', title: 'Land on the last word', text: `Whoever makes the final change scores ${points(g.cfg.points[0])} to ${points(g.cfg.points[2])}. First to ${points(g.goal)} wins the game.` },
+      { icon: '🔄', title: 'Take turns', text: `One letter, then the next player is up.${g.turnSecs ? ` You get ${g.turnSecs} seconds.` : ''} No word can be used twice.` },
+      { icon: '🏆', title: 'Get closer, get points', text: `${points(g.cfg.closer)} points for every word that gets closer to the last one, and ${points(g.cfg.finish)} extra for landing on it. First to ${points(g.goal)} wins the game.` },
     ],
     tips: [
-      'Don’t leave the word one step from the end, or the next team finishes it! Going the long way around can be the smart move.',
-      'If you pass or run out of time, the next team gets an extra step.',
+      'A word gets closer when there are fewer steps left after it. If it doesn’t, it scores nothing.',
+      `Stuck? ${HERE ? 'A hint' : 'Ask the host for a hint. It'} shows which letter to change, and costs ${points(g.cfg.hintCost)} points.`,
+      'If you pass or run out of time, the next player gets an extra step.',
       ...(g.overtime ? ['When a ladder drags on it’s overtime: every turn is two steps, and later even more.'] : []),
-      ...(g.teams.some((t) => t.members.length > 1) ? ['Partners take turns too, but you can help each other.'] : []),
+      `Once somebody has ${points(g.goal)}, the ladder is still played to its end. Level at the top? One more ladder decides it.`,
       ...host,
     ],
   };
@@ -401,7 +405,7 @@ function howToFor(g) {
 
 // ---------------------------------------------------------------- setup
 
-const DEFAULTS = { mode: 'turns', set: 'adults', level: 'mixed', letters: 0, goal: 1000, turnSecs: 60, raceSecs: 180, rounds: 5, overtime: true, who: 'teams' };
+const DEFAULTS = { mode: 'turns', set: 'adults', level: 'mixed', letters: 0, goal: 1000, turnSecs: 60, raceSecs: 180, rounds: 5, overtime: true };
 
 function loadSettings() {
   try {
@@ -420,7 +424,7 @@ function LadderPhoneStart({ onStart }) {
       blurb="Change one letter at a time to turn the first word into the last one."
       defaults={{ mode: 'solo', set: 'adults', level: 'mixed', rounds: 5, goal: 500, one: '', two: '' }}
       options={(c) => [
-        { key: 'mode', label: 'Who’s playing?', choices: [['solo', 'Just me'], ['turns', 'Two players']], note: c.mode === 'turns' ? 'Pass the phone back and forth. Land on the last word to score.' : 'Find the shortest way for three stars.' },
+        { key: 'mode', label: 'Who’s playing?', choices: [['solo', 'Just me'], ['turns', 'Two players']], note: c.mode === 'turns' ? 'Pass the phone back and forth. Every word that gets closer scores.' : 'Find the shortest way for three stars.' },
         ...(c.mode === 'turns'
           ? [
               { key: 'one', label: 'First player', placeholder: 'Player 1' },
@@ -471,52 +475,27 @@ function Setup({ onStart, onPhones }) {
   const [names, setNames] = useState(['Player 1', 'Player 2']);
   const [touched, setTouched] = useState(false);
   const [soloName, setSoloName] = useState('');
-  const [teamNames, setTeamNames] = useState(['Team 1', 'Team 2']);
-  const [assign, setAssign] = useState({}); // null: taken off a team by hand
   const host = useBuzzHost();
   const solo = s.mode === 'solo';
-  const teamsMode = !solo && s.who === 'teams';
 
-  const typed = new Set(teamsMode || solo ? [] : names.map(normName).filter(Boolean));
+  const typed = new Set(solo ? [] : names.map(normName).filter(Boolean));
   const phones = phoneNames(host).filter((n) => !typed.has(normName(n)));
-  const phonesKey = phones.join('|');
   useEffect(() => {
-    if (phones.length && !touched && !teamsMode) {
+    if (phones.length && !touched) {
       setNames([]);
       setTouched(true);
     }
-  }, [phones.length, touched, teamsMode]);
+  }, [phones.length, touched]);
   const edit = (list) => {
     setTouched(true);
     setNames(list);
   };
 
-  // Phones go on teams of two as they join, evenly (an odd one out plays alone). They can be moved.
-  useEffect(() => {
-    if (!teamsMode) return;
-    const next = { ...assign };
-    let count = teamNames.length;
-    for (const n of phones) {
-      if (next[normName(n)] !== undefined) continue;
-      const sizes = Array.from({ length: count }, (_, i) => phones.filter((p) => next[normName(p)] === i).length);
-      let t = sizes.indexOf(Math.min(...sizes));
-      if (t < 0 || sizes[t] >= TEAM_SIZE) t = count++;
-      next[normName(n)] = t;
-    }
-    if (count > teamNames.length) setTeamNames([...teamNames, ...Array.from({ length: count - teamNames.length }, (_, i) => `Team ${teamNames.length + i + 1}`)]);
-    if (Object.keys(next).length !== Object.keys(assign).length) setAssign(next);
-  }, [phonesKey, teamsMode]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A team that kept its "Team 1" name is called after its players: "Mom & Sam".
-  const members = membersOf(assign, phones, teamNames.length);
-  const teamLabel = (n, i) => (/^(team \d+)?$/i.test(n.trim()) && members[i].length ? members[i].join(' & ') : n.trim() || `Team ${i + 1}`);
   const list = solo
     ? [{ name: soloName.trim() || phones[0] || 'Player', members: phones.slice(0, 1) }]
-    : teamsMode
-      ? teamNames.map((n, i) => ({ name: teamLabel(n, i), members: members[i] }))
-      : [...phones, ...names.map((n, i) => n.trim() || `Player ${phones.length + i + 1}`)].map((name) => ({ name, members: [] }));
+    : [...phones, ...names.map((n, i) => n.trim() || `Player ${phones.length + i + 1}`)].map((name) => ({ name }));
   const enough = solo || list.length > 1;
-  const noPhone = s.mode === 'race' ? list.filter((t, i) => (teamsMode ? !t.members.length : i >= phones.length)) : [];
+  const noPhone = s.mode === 'race' ? list.slice(phones.length) : [];
 
   const submit = (e) => {
     e.preventDefault();
@@ -582,35 +561,25 @@ function Setup({ onStart, onPhones }) {
         </div>
       ) : (
         <>
-          <ModeSwitch teams={teamsMode} onChange={(t) => set({ who: t ? 'teams' : 'players' })} />
-          {teamsMode ? (
-            <>
-              <p className="muted ld-note">Phones pair up into teams of two as they join. An odd one out plays solo.</p>
-              <TeamPicker teamNames={teamNames} onTeamNames={setTeamNames} phones={phones} assign={assign} onAssign={setAssign} onRemovePhone={removePhone} />
-            </>
-          ) : (
-            <>
-              {phones.map((n) => (
-                <div className="team-row phone-row" key={`phone-${n}`}>
-                  <span className="phone-player">📱 {n}</span>
-                  <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
-                    ✕
-                  </button>
-                </div>
-              ))}
-              {names.map((n, i) => (
-                <div className="team-row" key={i}>
-                  <input value={n} maxLength={24} aria-label={`Player ${i + 1} name`} onChange={(e) => edit(names.map((x, j) => (j === i ? e.target.value : x)))} />
-                  <button type="button" className="btn small" onClick={() => edit(names.filter((_, j) => j !== i))} aria-label="Remove player">
-                    ✕
-                  </button>
-                </div>
-              ))}
-              <button type="button" className="btn small" onClick={() => edit([...names, `Player ${phones.length + names.length + 1}`])}>
-                + Add a player
+          {phones.map((n) => (
+            <div className="team-row phone-row" key={`phone-${n}`}>
+              <span className="phone-player">📱 {n}</span>
+              <button type="button" className="btn small" onClick={() => removePhone(n)} aria-label={`Remove ${n}`}>
+                ✕
               </button>
-            </>
-          )}
+            </div>
+          ))}
+          {names.map((n, i) => (
+            <div className="team-row" key={i}>
+              <input value={n} maxLength={24} aria-label={`Player ${i + 1} name`} onChange={(e) => edit(names.map((x, j) => (j === i ? e.target.value : x)))} />
+              <button type="button" className="btn small" onClick={() => edit(names.filter((_, j) => j !== i))} aria-label="Remove player">
+                ✕
+              </button>
+            </div>
+          ))}
+          <button type="button" className="btn small" onClick={() => edit([...names, `Player ${phones.length + names.length + 1}`])}>
+            + Add a player
+          </button>
         </>
       )}
 
@@ -636,8 +605,8 @@ function Setup({ onStart, onPhones }) {
         )}
       </div>
 
-      {!enough && <p className="notice">You need at least two {teamsMode ? 'teams' : 'players'}. Or play Solo.</p>}
-      {enough && noPhone.length > 0 && <p className="notice">A race needs a phone on every team, so nobody sees the others’ words. Still missing: {noPhone.map((t) => t.name).join(', ')}.</p>}
+      {!enough && <p className="notice">You need at least two players. Or play Solo.</p>}
+      {enough && noPhone.length > 0 && <p className="notice">In a race everybody needs a phone, so nobody sees the others’ words. Still missing: {noPhone.map((t) => t.name).join(', ')}.</p>}
       <button type="submit" className="btn primary" disabled={!enough || noPhone.length > 0}>
         Start the game
       </button>
@@ -662,20 +631,17 @@ function Scores({ game }) {
     );
   }
   const turn = game.phase === 'turns' ? game.turns.turn : null;
+  const last = game.turns?.last;
   return (
-    <div className="ld-scores">
-      {game.teams.map((t, i) => {
-        const names = t.members.length > 0 && t.members.join(' & ') !== t.name && t.members.join() !== t.name;
-        return (
-          <div key={i} className={`ld-score ${turn === i ? 'up' : ''}`} style={{ '--who': colorOf(i) }}>
-            <span>
-              {t.name}
-              {names && <small> {t.members.join(', ')}</small>}
-            </span>
-            <b>{points(t.score)}</b>
-          </div>
-        );
-      })}
+    <div className={`ld-scores ${game.teams.length > 6 ? 'many' : ''}`}>
+      {game.teams.map((t, i) => (
+        <div key={i} className={`ld-score ${turn === i ? 'up' : ''}`} style={{ '--who': colorOf(i) }}>
+          <span>{t.name}</span>
+          <b>{points(t.score)}</b>
+          {/* What the last word or hint just did to it. */}
+          {last?.team === i && last.pts ? <Plus key={last.id} n={last.pts} /> : null}
+        </div>
+      ))}
       <span className="ld-goal-note">First to {points(game.goal)}</span>
     </div>
   );
@@ -718,56 +684,48 @@ function TurnsBoard({ game, view, act }) {
   const t = view.turns;
   const team = game.teams[t.turn];
   const hasPhone = useBuzzHost().phones.some((p) => p.team === t.turn);
-  const [here, setHere] = useState(false); // play on this screen even though the team has a phone
+  const [here, setHere] = useState(false); // play on this screen even though they have a phone
   useEffect(() => setHere(false), [t.turn]);
   const ready = useReady(game);
   const word = t.words[t.words.length - 1].w;
   const before = t.words[t.words.length - 2]?.w;
   const last = t.last;
   const wrong = last?.why && last.team === t.turn;
-  const said = !last
-    ? null
-    : last.ok
-      ? { cls: 'ok', text: `${game.teams[last.team].name} played ${last.word}` }
-      : last.pass
-        ? { cls: '', text: `${game.teams[last.team].name} passed` }
-        : last.time
-          ? { cls: 'bad', text: `⏰ ${game.teams[last.team].name} ran out of time` }
-          : { cls: 'bad', text: `✗ ${whyNot(last)}` };
   return (
     <main className="ld-stage">
       <Countdown startsAt={game.startsAt} pausedAt={game.pausedAt} />
       <div className="ld-turn" style={{ '--who': colorOf(t.turn) }}>
         <span>
-          <b>{t.up && team.members.length > 1 ? t.up : team.name}</b> is up
-          {t.up && team.members.length > 1 && <small> for {team.name}</small>}
+          <b>{team.name}</b> is up
         </span>
         <Clock endsAt={game.endsAt} startsAt={game.startsAt} pausedAt={game.pausedAt} />
       </div>
       <div className="ld-badges">
         {t.overtime && <span className="ld-badge hot">⚡ Overtime</span>}
         {t.steps > 1 && <span className="ld-badge">{steps(t.steps)} this turn</span>}
-        <span className="ld-badge plain">Worth {points(game.value)}</span>
+        {view.final && <span className="ld-badge">🏁 Last ladder</span>}
+        <span className="ld-badge plain">{`Closer +${points(view.closer)} · Last word +${points(view.closer + view.finish)}`}</span>
         {game.pausedAt != null && <span className="ld-badge">⏸ Paused</span>}
       </div>
       <Between from={view.from} to={view.to}>
         {hasPhone && !here ? (
           <>
-            <Word word={word} to={view.to} was={before} size="huge" />
-            <p className="ld-under">Playing on {t.up && team.members.length > 1 ? `${t.up}’s` : 'their'} phone</p>
+            <Word word={word} to={view.to} was={before} hint={t.hint} size="huge" />
+            <p className="ld-under">Playing on their phone</p>
           </>
         ) : (
-          // key: the next team doesn't get the letter that this one picked but never played.
-          <LetterPicker key={t.turn} word={word} to={view.to} keys disabled={!ready} nudge={wrong ? last.id : null} onPlay={(w) => act('play', { team: t.turn, word: w })} />
+          // key: the next player doesn't get the letter that this one picked but never played.
+          <LetterPicker key={t.turn} word={word} to={view.to} keys disabled={!ready} hint={t.hint} nudge={wrong ? last.id : null} onPlay={(w) => act('play', { team: t.turn, word: w })} />
         )}
       </Between>
-      <div className={`ld-said ${said?.cls ?? ''}`} role="status" key={last?.id ?? 'none'}>
-        {said?.text}
-      </div>
+      <Said last={last} name={(i) => game.teams[i]?.name} />
       <Trail words={t.words} to={view.to} name={(i) => game.teams[i]?.name} />
       <div className="row">
         <button className="btn small" onClick={() => act('pass')} disabled={!ready}>
           Pass
+        </button>
+        <button className="btn small" onClick={() => act('hint', t.turn)} disabled={!ready || t.hint != null}>
+          💡 Hint: which letter? (−{points(view.hintCost)})
         </button>
         {hasPhone && (
           <button className="btn small" onClick={() => setHere(!here)}>
@@ -783,6 +741,7 @@ function TurnsBoard({ game, view, act }) {
 
 function RaceBoard({ game, view, act }) {
   const phones = useBuzzHost().phones;
+  const n = view.runs.length;
   return (
     <main className="ld-stage">
       <Countdown startsAt={game.startsAt} pausedAt={game.pausedAt} />
@@ -798,7 +757,7 @@ function RaceBoard({ game, view, act }) {
           🪜
         </span>
       </Between>
-      <div className="ld-lanes">
+      <div className={`ld-lanes ${n > 4 ? 'many' : ''}`} style={{ '--cols': n <= 4 ? n : n <= 6 ? 3 : Math.ceil(n / 2) }}>
         {view.runs.map((r, i) => (
           <section key={i} className="ld-lane" style={{ '--who': colorOf(i) }}>
             <header>
@@ -866,11 +825,13 @@ function RoundOver({ game, view, act }) {
       <h1 className="ld-title">{resultTitle(r, game.mode, name)}</h1>
       {r.stars > 0 && <Stars n={r.stars} />}
       <p className="ld-sub">{resultNote(r, game.mode)}</p>
-      <div className="ld-ladders">
+      <Earned r={r} name={name} />
+      {view.tied && <p className="ld-sub ld-tied">{tiedNote(view.tied, name)}</p>}
+      <div className={`ld-ladders ${mine.length > 4 ? 'many' : ''}`}>
         {mine.map((m, i) => (
           <section key={i} className={`ld-panel ${game.mode === 'race' && r.team === i ? 'won' : ''}`} style={m.team != null ? { '--who': colorOf(m.team) } : undefined}>
             <h2>{game.mode === 'race' ? `${r.team === i ? '🏁 ' : ''}${name(i)}` : game.mode === 'solo' ? 'Your ladder' : 'The ladder'}</h2>
-            <Trail words={m.words} to={view.to} name={name} />
+            <Trail words={m.words} to={view.to} name={name} size={mine.length > 4 ? 'tiny' : 'small'} />
           </section>
         ))}
       </div>
@@ -883,7 +844,7 @@ function RoundOver({ game, view, act }) {
         </section>
       )}
       <button className="btn primary ld-big" onClick={() => act('go')}>
-        {done ? (game.mode === 'solo' ? 'See your stars' : 'See the winner') : 'Next two words'}
+        {done ? (game.mode === 'solo' ? 'See your stars' : 'See the winner') : view.tied ? 'One more ladder' : 'Next two words'}
         {!HERE && ' (Enter)'}
       </button>
     </main>

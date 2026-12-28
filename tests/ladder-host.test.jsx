@@ -1,15 +1,18 @@
 // Word Ladder: only the host remote and the TV start a ladder and go on to the next one (Erick, 2026-12-27). Every player's
 // phone used to have those buttons. What stays on the phones are the players' own moves: words, passing, a step back, a hint.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LadderApp from '../games/ladder/LadderApp.jsx';
 import LadderRemote from '../games/ladder/Remote.jsx';
 import { loadPairs } from '../games/ladder/content.js';
 import { lines } from './fake-peer.js';
 import { closeAll, hostPhone, key, phone, phonesOn, show, until, wait } from './play.jsx';
 
+// The pretend browser has no canvas for the confetti.
+vi.mock('../shared/components/Celebration.jsx', () => ({ default: () => null }));
+
 const FIRST = 'The host starts the first ladder.';
 const NEXT = 'The host brings up the next two words.';
-const CHANGE = 'Change team'; // the button at the top of every phone
+const CHANGE = 'Change player'; // the button at the top of every phone
 const saved = () => JSON.parse(localStorage.getItem('ladder-save-v1'));
 const phase = (p) => until(`the game to be at "${p}"`, () => saved()?.phase === p);
 const buttons = (p) => [...p.box.querySelectorAll('button')].map((b) => b.textContent.trim());
