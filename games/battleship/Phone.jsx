@@ -1,6 +1,6 @@
 // A player's phone: hide your ships, aim, fire, and watch what comes back, all in 3D (or on a flat
 // board, when the phone won't do 3D).
-// The TV only sends a phone its own side's ships (game.secret).
+// The TV only sends a phone its own side's ships (game.secret), and what exactly a radar found only if its kids' help is on.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, covered, goodGuesses, isKids, lastChance, leadMs, mustScorch, randomFleet, repeats, same, shipCells, shipNames, validFleet } from './game.js';
 import useStage from './useStage.js';
@@ -11,10 +11,33 @@ import './battleship.css';
 
 const buzzPhone = (ms) => navigator.vibrate?.(ms);
 
+// Kids' help for one phone, while everybody plays the regular game: the squares to try next to a hit glow, and the radar shows
+// exactly where. The phone remembers it for the next game. It tells the TV, and again whenever the TV doesn't know (it was
+// refreshed, or the phone came back), because only a phone with its help on gets the squares a radar found (secretFor in game.js).
+const HELP_KEY = 'battleship-kids-phone';
+function useKidsHelp(game, send) {
+  const [on, setOn] = useState(() => localStorage.getItem(HELP_KEY) === '1');
+  useEffect(() => {
+    if (Boolean(game.kids) !== on) send({ type: 'kids', on });
+  }, [on, game.kids, game.got]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flip = () => {
+    localStorage.setItem(HELP_KEY, on ? '0' : '1');
+    setOn(!on);
+  };
+  // On the kids' ocean everybody has it already.
+  return !game.extra || isKids(game.extra) ? null : { on, flip };
+}
+const HelpButton = ({ help }) => (
+  <button className={`btn small bs-help ${help.on ? 'on' : ''}`} aria-pressed={help.on} onClick={help.flip}>
+    🐙 Kids help: {help.on ? 'on' : 'off'}
+  </button>
+);
+
 export default function BattleshipPhone({ game, send, onChangePlayer, onAgain, onNew }) {
   const x = game.extra;
   const mine = game.secret;
   const me = game.you;
+  const help = useKidsHelp(game, send);
   if (!x?.phase || x.phase === 'howto' || !x.sides?.[me] || !mine)
     return (
       <div className="phone bs-phone">
@@ -26,16 +49,22 @@ export default function BattleshipPhone({ game, send, onChangePlayer, onAgain, o
         </div>
         <h1 className="phone-title">Get ready, captain!</h1>
         <p className="phone-msg">{x?.sides?.[me]?.bot ? 'The computer is playing this fleet. Tap 👤 to pick another one.' : 'The rules are on the TV.'}</p>
+        {help && !x.sides?.[me]?.bot && (
+          <>
+            <HelpButton help={help} />
+            <p className="muted">For a young captain: only this phone lights up the squares to try next to a hit{x.settings.powers && ', and shows exactly what the radar found'}.</p>
+          </>
+        )}
       </div>
     );
-  return <Captain key={`${x.id}-${me}`} x={x} mine={mine} me={me} name={game.me} skew={(game.got ?? Date.now()) - (game.now ?? Date.now())} send={send} onChangePlayer={onChangePlayer} onAgain={onAgain} onNew={onNew} />;
+  return <Captain key={`${x.id}-${me}`} x={x} mine={mine} me={me} name={game.me} help={help} skew={(game.got ?? Date.now()) - (game.now ?? Date.now())} send={send} onChangePlayer={onChangePlayer} onAgain={onAgain} onNew={onNew} />;
 }
 
-function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew }) {
+function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain, onNew }) {
   const tell = (action, arg) => send({ type: 'player', action, arg: { ...arg, by: name } });
   const side = x.sides[me];
   const { phase, n } = x;
-  const kids = isKids(x);
+  const kids = isKids(x) || Boolean(help?.on);
   const foes = x.sides.map((_, i) => i).filter((i) => i !== me);
   const standing = foes.filter((i) => x.sides[i].out == null);
 
@@ -116,6 +145,15 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
       if (i !== target) setAim(null);
     }
   };
+
+  // What the kids' help does, for a moment after somebody turned it on.
+  const [explain, setExplain] = useState(false);
+  useEffect(() => {
+    if (!explain) return undefined;
+    const id = setTimeout(() => setExplain(false), 7000);
+    return () => clearTimeout(id);
+  }, [explain]);
+  const helper = help && { on: help.on, flip: () => { setExplain(!help.on); help.flip(); } };
 
   // ---- the 3D view
   const canvasRef = useRef(null);
@@ -321,7 +359,7 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
         <>
           {phase === 'fly' && <div className="bs-say">{byMe ? { shot: 'Missile away!', bomb: 'Big bomb away!', torpedo: 'Torpedo running…', scorched: 'Scorched Earth! ☄️', radar: 'Scanning…' }[byMe.kind] : volley.salvo ? 'Everybody’s shots are away!' : atMe ? '⚠️ Incoming!' : 'Shots fired!'}</div>}
           <News view={x} me={me} by={x.teams ? name : null} className="on-phone" />
-          {phase === 'land' && byMe?.kind === 'radar' && <RadarResult team={inTeam} scan={volley.salvo ? mine.scans.findLast((s) => s.to === byMe.to && s.cell === byMe.cell) : mine.scans[mine.scans.length - 1]} />}
+          {phase === 'land' && byMe?.kind === 'radar' && <RadarResult team={inTeam} alone={Boolean(help?.on)} scan={volley.salvo ? mine.scans.findLast((s) => s.to === byMe.to && s.cell === byMe.cell) : mine.scans[mine.scans.length - 1]} />}
         </>
       );
     if (refilling)
@@ -443,16 +481,26 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
     <div className="bs-play" data-phase={phase} data-turn={myTurn ? '1' : '0'} data-shown={shown} style={{ '--me': side.color }}>
       <canvas key={canvasKey} ref={canvasRef} className="bs-canvas" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} />
       <div className="bs-top" ref={topRef}>
-        {!HERE && (
+        {(!HERE || helper) && (
           <div className="bs-line">
-            <span className="bs-chip">
-              <i className="bs-dot" /> {inTeam ? `${name} · ` : ''}
-              {side.name}
-            </span>
-            <button className="btn small" onClick={onChangePlayer} aria-label="Change player">
-              👤
-            </button>
+            {!HERE && (
+              <span className="bs-chip">
+                <i className="bs-dot" /> {inTeam ? `${name} · ` : ''}
+                {side.name}
+              </span>
+            )}
+            {helper && <HelpButton help={helper} />}
+            {!HERE && (
+              <button className="btn small" onClick={onChangePlayer} aria-label="Change player">
+                👤
+              </button>
+            )}
           </div>
+        )}
+        {explain && helper?.on && (
+          <p className="bs-explain" role="status">
+            Squares to try next to a hit light up{x.settings.powers && ', and the radar shows exactly what it found'}.{!HERE && ' Only on this phone.'}
+          </p>
         )}
         {phase !== 'place' && (
           <div className={`bs-tabs ${foes.length > 2 ? 'many' : ''}`} role="tablist">
@@ -486,12 +534,13 @@ function Captain({ x, mine, me, name, skew, send, onChangePlayer, onAgain, onNew
   );
 }
 
-function RadarResult({ scan, team }) {
+// alone: on a team, this phone has its kids' help on, and shows more than the others.
+function RadarResult({ scan, team, alone }) {
   if (!scan) return null;
   return (
     <p className="bs-radar">
       {scan.cells ? (scan.count ? 'Ships are hiding in the pink squares!' : 'Nothing here but fish.') : scan.count ? `${scan.count} ship square${scan.count === 1 ? '' : 's'} in there!` : 'Nothing but water in there.'}
-      {!HERE && <small>Only {team ? 'your team' : 'you'} can see this</small>}
+      {!HERE && <small>{team && alone && scan.cells ? 'Only this phone shows where' : `Only ${team ? 'your team' : 'you'} can see this`}</small>}
     </p>
   );
 }

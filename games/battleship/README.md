@@ -67,6 +67,10 @@ least one phone; the computer can take the other side.
   goes off by itself, somewhere at random. Solo on a phone it waits for you. `scorchedLines` sets how many rows or columns.
 - **Kids**: 6 × 6 with 3 ships (8 × 8 with 4 ships for more people, and see the table for teams), pictures along the edges instead of letters
   and numbers, squares next to a hit glow, and the radar shows exactly where.
+- **Kids' help on one phone** (🐙 at the top of every player's phone, and on "Get ready, captain!"): everybody plays the regular
+  game, and only on that phone the squares next to a hit glow and the radar shows exactly where, earlier scans included. It can go on
+  and off at any time, in every kind of game, and the phone remembers it for the next one. The other phones, a teammate's too, don't
+  get those squares from the TV, and nobody else can see that it's on. On the kids' ocean everybody has it already, so there's no button.
 - **Hiding ships**: drag to move, tap to turn, or 🔀 Shuffle. Ships can touch.
 - **Host remote** (📱 Phones → Host remote): start, play again, and **Fire for them** when someone takes too long. When whole
   teams fire at once, there's a button for every player who still has to. It never shows a ship, so the host can play too.

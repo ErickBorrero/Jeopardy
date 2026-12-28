@@ -292,7 +292,7 @@ export default function BattleshipApp() {
   const teams = game ? game.sides.map((s) => ({ name: s.name, score: game.series[s.name] ?? 0 })) : [];
   useEffect(() => {
     if (!HERE) setPhoneTeams(game && view.teams ? phoneTeamsOf(game.sides) : null);
-    syncGame(game?.phase ?? null, teams, 'battleship', view, game && Object.fromEntries(game.sides.map((s, i) => [i, s.bot ? null : secretFor(game, i)])));
+    syncGame(game?.phase ?? null, teams, 'battleship', view, game && Object.fromEntries(game.sides.map((s, i) => [i, s.bot ? null : ({ kids }) => secretFor(game, i, kids)])));
     setHostInfo({ kind: 'battleship', view });
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onRemote((name, arg) => act(name, arg)), [act]);

@@ -347,7 +347,7 @@ function land(g) {
     // Scorched Earth has to go first, so a free special waits for the shot after it.
     if (s.kind !== 'scorched') me.gift = null;
     if (s.kind === 'radar') {
-      me.scans = [...me.scans, { to: s.to, cell: s.cell, count: s.scan.count, ...(isKids(g) ? { cells: s.scan.cells } : {}) }];
+      me.scans = [...me.scans, { to: s.to, cell: s.cell, count: s.scan.count, cells: s.scan.cells }]; // cells: see secretFor()
       continue;
     }
     for (const [c, hit] of s.cells) {
@@ -572,9 +572,11 @@ export function publicView(g, online = null) {
   };
 }
 
-export function secretFor(g, i) {
+// help: the phone that asks has its kids' help on. Only then does it get the exact squares a radar found, or when everybody plays
+// on the kids' ocean. The others only get how many there are, a teammate's phone too.
+export function secretFor(g, i, help = false) {
   const s = g.sides[i];
-  return s && { ships: s.ships, scans: s.scans, points: g.points[i] ?? {}, ...(allAtOnce(g) ? { order: null, orders: ordersOf(g, i) } : { order: ordersOf(g, i)[0] ?? null }), gift: s.gift ?? null };
+  return s && { ships: s.ships, scans: help || isKids(g) ? s.scans : s.scans.map(({ cells, ...scan }) => scan), points: g.points[i] ?? {}, ...(allAtOnce(g) ? { order: null, orders: ordersOf(g, i) } : { order: ordersOf(g, i)[0] ?? null }), gift: s.gift ?? null };
 }
 
 // Squares worth trying next to a hit that isn't a sunk ship yet (they glow for kids). side: from publicView().

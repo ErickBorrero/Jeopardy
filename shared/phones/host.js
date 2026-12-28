@@ -31,7 +31,8 @@ let state = {
   poll: null,
 };
 // extra: whatever else a game wants the phones to see (e.g. who is in Millionaire's hot seat).
-// secrets: { team index: anything } that only that team's phones see (e.g. Wavelength's target for the hinter).
+// secrets: { team index: anything } that only that team's phones see (e.g. Wavelength's target for the hinter). A function gets asked
+// for every phone by itself: it's called with { kids } (that phone has its kids' help on).
 let game = { phase: null, teams: [], kind: 'jeopardy', extra: null, secrets: null };
 // Host remote (a phone that runs the game, e.g. Family Feud): what it should show,
 // and who wants to hear about the buttons it presses.
@@ -156,6 +157,11 @@ function isShared(entry) {
   return [...conns.values()].some((c) => c !== entry && c.role !== 'host' && c.conn.open && (game.teams.length ? c.team : nameKey(c.name)) === mine);
 }
 
+function secretOf(entry) {
+  const secret = entry.team != null ? game.secrets?.[entry.team] : null;
+  return (typeof secret === 'function' ? secret({ kids: Boolean(entry.kids) }) : secret) ?? null;
+}
+
 // now: the TV's clock, so phones can show timers that match it (Chain Reaction's race clocks).
 const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hostInfo && { ...hostInfo, now: Date.now() }, buzz: state.buzz } : ({
   type: 'state',
@@ -192,7 +198,8 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
     mine: state.poll.responses[pollKey(entry, state.poll.kind)]?.value ?? null,
   },
   extra: game.extra,
-  secret: entry.team != null ? game.secrets?.[entry.team] ?? null : null,
+  secret: secretOf(entry),
+  kids: Boolean(entry.kids),
   you: entry.team,
   me: entry.name,
   color: pawnOf(entry),
@@ -303,6 +310,10 @@ function handle(id, msg) {
     if (entry.name) saveLang(entry.name, entry.lang);
     emit();
     broadcast();
+  } else if (msg.type === 'kids') {
+    // This one phone gets a kid's help (Battleship). It's nobody else's business, so only that phone hears back.
+    entry.kids = Boolean(msg.on);
+    send(entry);
   } else if (msg.type === 'color') {
     // One step per tap (and not a color), so fast taps all count, however late the phone hears back.
     if (!arrowsFor(entry) || ![-1, 1].includes(msg.step)) return;
