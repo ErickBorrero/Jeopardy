@@ -192,7 +192,7 @@ export default function PyramidApp() {
   useEffect(() => {
     if (buzzersWanted()) startHost();
   }, []);
-  const view = game ? { ...publicView(game), hostless } : null;
+  const view = game ? publicView(game) : null;
   const viewKey = JSON.stringify(view);
   const names = game ? game.players.map((p) => ({ name: p.name, score: 0 })) : [];
   const secret = secretFor(game, game?.giver);
@@ -212,8 +212,8 @@ export default function PyramidApp() {
   }, [game, phonesKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onRemote(act), [act]);
 
-  // Players' phones: the team that's up picks its category and its clue-giver. The clock is never started from there: that's
-  // for the host remote and the TV. Without a host remote, the clue-giver marks the words, and the team goes on after a round.
+  // Players' phones: the team that's up picks its category and its clue-giver. Everything else (the clock, marking the words,
+  // going on after a round) is for the host remote and the TV.
   useEffect(
     () =>
       onPlayer((player, action, arg) => {
@@ -222,9 +222,8 @@ export default function PyramidApp() {
         const up = teamOf(g, player) === publicView(g).team;
         if (!up) return;
         if (action === 'giver' || (action === 'choose' && g.phase === 'pick')) act(action, arg);
-        else if (hostless && (action === 'next' || (player === g.giver && ['right', 'pass'].includes(action)))) act(action, arg);
       }),
-    [act, hostless]
+    [act]
   );
 
   const switchGiver = useCallback(() => {
@@ -621,7 +620,7 @@ function Ready({ view, act, onSwitch, canSee, hostless, onPhones }) {
           <button className="btn primary py-big" onClick={() => act('start')}>
             ▶ Start the clock (Enter)
           </button>
-          <p className="muted">{hostless ? `No host remote is connected, so ${giver}'s phone marks the words.` : 'Or start it from the host remote.'}</p>
+          <p className="muted">{hostless ? 'No host remote is connected, so start the clock and mark the words here.' : 'Or start it from the host remote.'}</p>
         </>
       ) : (
         <>

@@ -1,8 +1,7 @@
 // What each player's phone shows during Pyramid. Each phone is one player.
 // The team that's up: who gives the clues, and which category. While the clock runs, the clue-giver sees the
 // word (nobody else's phone gets it). After that the talking happens out loud, and the host marks the words.
-// A round starts from the host remote or the TV, never from here. Without a host remote, the clue-giver's phone does get
-// the host's Right and Pass, and the team's phones the button that goes on after a round.
+// Starting the clock, marking the words and going on after a round are for the host remote and the TV, never for these phones.
 // A team playing the Spanish words has its phones in Spanish.
 import { useMemo } from 'react';
 import { Clock, Pips, dollars, teamColor } from './parts.jsx';
@@ -25,12 +24,9 @@ const TEXT = {
     circleGive: 'You’ll see a category. List things that fit until your partner names it. No describing!',
     circleGuess: (n) => `${n} will list things. Say what they have in common.`,
     waitHost: 'The host starts the clock.',
-    waitTv: 'Start the clock on the TV.',
     describe: 'Describe it!',
     list: 'List things until your partner says:',
     listen: (n) => `Listen to ${n} and guess out loud!`,
-    right: '✓ Got it',
-    pass: 'Pass',
     paused: 'Paused',
     theyPick: (t) => `${t}: picking a category`,
     theyPlay: (t) => `${t}: playing`,
@@ -38,7 +34,6 @@ const TEXT = {
     points: (n) => `${n} point${n === 1 ? '' : 's'}`,
     words: (n, of) => `${n} of ${of}`,
     perfect: 'Perfect!',
-    next: 'Next ▶',
     watchTv: 'Look at the TV 📺',
     win: 'You win! 🎉',
     theyWin: (t) => `${t} won`,
@@ -60,12 +55,9 @@ const TEXT = {
     circleGive: 'Verás una categoría. Di cosas que van con ella hasta que tu pareja la adivine. ¡Sin describirla!',
     circleGuess: (n) => `${n} va a decir varias cosas. Di qué tienen en común.`,
     waitHost: 'El anfitrión pone en marcha el reloj.',
-    waitTv: 'Pongan en marcha el reloj en la tele.',
     describe: '¡Descríbela!',
     list: 'Di ejemplos hasta que tu pareja diga:',
     listen: (n) => `¡Escucha a ${n} y adivina en voz alta!`,
-    right: '✓ ¡Sí!',
-    pass: 'Paso',
     paused: 'En pausa',
     theyPick: (t) => `${t}: eligiendo categoría`,
     theyPlay: (t) => `${t}: jugando`,
@@ -73,7 +65,6 @@ const TEXT = {
     points: (n) => `${n} punto${n === 1 ? '' : 's'}`,
     words: (n, of) => `${n} de ${of}`,
     perfect: '¡Perfecto!',
-    next: 'Seguir ▶',
     watchTv: 'Mira la tele 📺',
     win: '¡Ganaron! 🎉',
     theyWin: (t) => `Ganó ${t}`,
@@ -197,7 +188,7 @@ export default function PyramidPhone({ game, send, onChangePlayer }) {
         <div className="py-phone-title">{giving ? t.youGive : t.youGuess}</div>
         <p className="phone-msg">{giving ? (circle ? t.circleGive : t.readyGive) : circle ? t.circleGuess(name(x.giver)) : t.readyGuess(name(x.giver))}</p>
         {roles}
-        <p className="muted">{x.hostless ? t.waitTv : t.waitHost}</p>
+        <p className="muted">{t.waitHost}</p>
       </>
     );
   }
@@ -214,16 +205,6 @@ export default function PyramidPhone({ game, send, onChangePlayer }) {
               {run.paused ? t.paused : word}
             </div>
             <Pips total={run.total} marks={run.marks} />
-            {x.hostless && !run.paused && (
-              <div className="py-phone-marks">
-                <button className="btn good" onClick={() => act('right', game.secret?.index)}>
-                  {t.right}
-                </button>
-                <button className="btn" onClick={() => act('pass', game.secret?.index)}>
-                  {t.pass}
-                </button>
-              </div>
-            )}
           </>
         ) : (
           <>
@@ -250,11 +231,6 @@ export default function PyramidPhone({ game, send, onChangePlayer }) {
           </li>
         ))}
       </ul>
-      {x.hostless && (
-        <button className="btn primary py-phone-big" onClick={() => act('next')}>
-          {t.next}
-        </button>
-      )}
     </>
   );
 }

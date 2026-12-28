@@ -117,8 +117,8 @@ button.py-box:hover:not(:disabled), button.py-box:focus-visible { transform: sca
 .py-word { width: 100%; padding: 1.6rem 0.6rem; border-radius: 16px; background: var(--py-cream); color: #2a0d36; font-size: clamp(2rem, 11vw, 3.4rem); font-weight: 800; line-height: 1.08; overflow-wrap: anywhere; animation: py-word 0.18s ease-out; }
 .py-word.long { font-size: clamp(1.7rem, 8vw, 2.6rem); }
 @keyframes py-word { from { transform: scale(0.94); } }
-.py-phone-marks, .py-mark-row { display: flex; gap: 0.6rem; width: min(420px, 100%); }
-.py-phone-marks .btn, .btn.py-mark { flex: 1; font-size: 1.3rem; padding: 1.2rem 0.5rem; touch-action: manipulation; }
+.py-mark-row { display: flex; gap: 0.6rem; width: min(420px, 100%); }
+.btn.py-mark { flex: 1; font-size: 1.3rem; padding: 1.2rem 0.5rem; touch-action: manipulation; }
 .btn.py-mark-right { width: min(420px, 100%); font-size: 1.9rem; padding: 1.7rem; touch-action: manipulation; }
 .py-remote-top { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
 .py-phone-words { list-style: none; margin: 0; padding: 0; width: min(420px, 100%); display: flex; flex-direction: column; gap: 0.35rem; font-size: 1.15rem; font-weight: 700; }
