@@ -13,6 +13,7 @@ import pyConfig from './config.json';
 import bundled from './words.json';
 import { BOXES, SETS, WORDS } from './game.js';
 import sharedConfig from '../../shared/config.json';
+import { nextCards } from '../../shared/cards.js';
 import { fetchCsv, spreadsheetId, tabCsvUrl } from '../../shared/sheet.js';
 
 export const config = pyConfig;
@@ -91,7 +92,10 @@ export async function loadPyramid() {
 
 // ---- categories the family hasn't seen recently ----
 
+// This browser remembers them, for all the sets together. The limit has to stay far above the number of categories: at
+// 200 the oldest ones were forgotten, so they counted as new and came back while others had never been played.
 const USED_KEY = 'pyramid-used';
+const REMEMBER = 5000;
 function recent() {
   try {
     return JSON.parse(localStorage.getItem(USED_KEY)) ?? [];
@@ -100,24 +104,23 @@ function recent() {
   }
 }
 
-// n categories, the ones played longest ago last. When there aren't enough, they come around again.
+// n categories: the ones nobody has seen first. Once they've all been played, it's luck among the quarter that was played
+// longest ago. So a category stays away for most of the list, and an old pyramid doesn't come back with the same boxes.
+// A short list has a little more to choose from than it needs, for the same reason.
 export function draw(pool, n, used = [], rand = Math.random) {
-  const shuffled = [...pool];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
+  const cards = nextCards(pool, n, used, rand, Math.max(n + 2, Math.ceil(pool.length / 4)));
+  // When there are fewer than n, they go around again, and the one played last is the last in line.
   const age = new Map(used.map((id, i) => [id, i])); // higher: more recent
-  shuffled.sort((a, b) => (age.get(a.id) ?? -1) - (age.get(b.id) ?? -1));
-  return Array.from({ length: n }, (_, i) => shuffled[i % shuffled.length]);
+  cards.sort((a, b) => (age.get(a.id) ?? -1) - (age.get(b.id) ?? -1));
+  return Array.from({ length: n }, (_, i) => cards[i % cards.length]);
 }
 
 function pick(set, round, n, rand) {
   const used = recent();
   const out = draw(pools[set][round], n, used, rand);
   try {
-    const ids = out.map((c) => c.id);
-    localStorage.setItem(USED_KEY, JSON.stringify([...used.filter((id) => !ids.includes(id)), ...ids].slice(-200)));
+    const ids = [...new Set(out.map((c) => c.id))];
+    localStorage.setItem(USED_KEY, JSON.stringify([...used.filter((id) => !ids.includes(id)), ...ids].slice(-REMEMBER)));
   } catch {
     /* storage unavailable */
   }

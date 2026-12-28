@@ -46,8 +46,16 @@ From the sheet's **Pyramid** tab, or from `words.json`. `sheet-starter.csv` has 
 | `Word 1` … `Word 7` | the 7 words. Winner's Circle: at least 3 examples, which are the computer's clues when playing alone |
 
 A set needs at least 6 categories for a round in the sheet. Otherwise that round uses the built-in ones. A row
-without enough words is skipped, and the setup screen says how many were. Categories the family hasn't seen
-lately come up first.
+without enough words is skipped, and the setup screen says how many were.
+
+The sheet has the regular and Spanish categories, the same ones as `words.json`. It has no kids rows, so that set plays
+the built-in ones. A new category goes in the sheet, and in `words.json` and `sheet-starter.csv` too, because the game
+uses `words.json` when it can't reach the sheet.
+
+Categories nobody has seen yet come up first. Once they've all been played, the next ones come from the quarter that was
+played longest ago. With 183 regular categories and six in a game (two teams, three rounds), that's 30 games before one
+comes back, and then at least 22 games between two times. Each browser remembers for itself (`pyramid-used` in its storage), so the TV, a
+phone that plays alone and the test version don't know about each other's games.
 
 ## Sounds
 

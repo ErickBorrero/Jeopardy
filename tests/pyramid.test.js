@@ -6,6 +6,7 @@ import * as solo from '../games/pyramid/solo.js';
 import bundled from '../games/pyramid/words.json';
 import starter from '../games/pyramid/sheet-starter.csv?raw';
 import { parseCsv } from '../shared/csv.js';
+import { dice } from './play.jsx';
 import { BOXES, WORDS, leaders, nextStep, pairUp, publicView, pyramidRows, reduce, score, secretFor, startGame, teamOf, undoTo } from '../games/pyramid/game.js';
 
 const T0 = 1_000_000;
@@ -190,6 +191,45 @@ test('drawing categories: fresh ones first, and enough even from a short list', 
   assert.deepEqual(new Set(content.draw(pool, 2, ['a', 'c']).map((c) => c.id)), new Set(['b', 'd']));
   assert.equal(content.draw(pool, 4, ['c', 'a'])[3].id, 'a', 'the one played last comes last');
   assert.equal(content.draw(pool, 6).length, 6);
+});
+
+// A game is six boxes of the pyramid (two teams, three rounds) and the six of the Winner's Circle. All the sets are played
+// on the same TV, which remembers them in one list.
+test('a category stays away for many games, and an old pyramid never comes back whole', async () => {
+  await content.loadPyramid(); // the built-in ones: there's no sheet in here
+  const rand = dice(1);
+  const GAMES = 150;
+  const drawn = {}; // { 'standard main': [the titles of game 0, game 1…] }
+  for (let g = 0; g < GAMES; g++) {
+    const tiles = content.pickTiles(['standard', 'kids', 'spanish'], BOXES, rand);
+    for (const set of ['standard', 'kids', 'spanish']) {
+      (drawn[`${set} main`] ??= []).push(tiles.map((t) => t.cats[set].title));
+      (drawn[`${set} circle`] ??= []).push(content.pickCircle(set, rand));
+    }
+  }
+  // Full games between two times that the same category is played: at least this many.
+  const APART = { 'standard main': 22, 'standard circle': 19, 'spanish main': 12, 'spanish circle': 11, 'kids main': 2, 'kids circle': 2 };
+  for (const [name, games] of Object.entries(drawn)) {
+    const [set, round] = name.split(' ');
+    const last = new Map();
+    let first = null; // the first game with a category that was played before
+    let least = Infinity;
+    games.forEach((titles, g) => {
+      assert.equal(new Set(titles).size, BOXES, `${name}: a category twice in game ${g}`);
+      for (const t of titles) {
+        if (last.has(t)) {
+          first ??= g;
+          least = Math.min(least, g - last.get(t) - 1);
+        }
+        last.set(t, g);
+      }
+    });
+    const size = content.pools[set][round].length;
+    assert.equal(last.size, size, `${name}: some are never played`);
+    assert.equal(first, Math.floor(size / BOXES), `${name}: one came back before all had been played`);
+    assert.ok(least >= APART[name], `${name}: one came back after only ${least} games`);
+    if (set !== 'kids') assert.equal(new Set(games.map((titles) => [...titles].sort().join('|'))).size, GAMES, `${name}: the same six came back together`);
+  }
 });
 
 test('typed answers', () => {
