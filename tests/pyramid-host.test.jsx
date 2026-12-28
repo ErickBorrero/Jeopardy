@@ -18,11 +18,12 @@ async function pyramid({ set = null } = {}) {
   const tv = show(<PyramidApp />);
   const phones = [];
   for (const n of NAMES) phones.push(await phone(n));
-  await tv.see('Ava & Ben');
+  await tv.see('📱 Ben');
   if (set) await tv.type('[aria-label="Words for team 1"]', set);
   await tv.tap('Next: how to play');
   await tv.tap('Show the pyramid');
   await phase('pick');
+  await tv.see('Ava & Ben');
   return { tv, phones };
 }
 
