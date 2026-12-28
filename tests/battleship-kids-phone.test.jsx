@@ -13,6 +13,7 @@ const KINDS = {
   duel: { settings: { who: 'duel', turns: 'all' }, sides: [{ name: 'Mom' }, { name: 'Dad' }] },
   ffa: { settings: { who: 'ffa', turns: 'all' }, sides: [{ name: 'Mom' }, { name: 'Dad' }, { name: 'Ana' }] },
   teams: { settings: { who: 'teams', turns: 'all' }, sides: [{ name: 'Blue Fleet', members: ['Mom', 'Dad'] }, { name: 'Red Fleet', members: ['Leo', 'Zoe'] }] },
+  pairs: { settings: { who: 'pairs', turns: 'all' }, sides: [{ name: 'Mom & Dad', members: ['Mom', 'Dad'] }, { name: 'Leo & Zoe', members: ['Leo', 'Zoe'] }, { name: 'Ana & Ben', members: ['Ana', 'Ben'] }] },
   turns: { settings: { who: 'teams', turns: 'one' }, sides: [{ name: 'Blue Fleet', members: ['Mom', 'Dad'] }, { name: 'Red Fleet', members: ['Leo', 'Zoe'] }] },
 };
 // Every ship lies in its own row, on the left (rows 1, 2, 3…), and one square of the second side is hit: C1.
@@ -128,13 +129,14 @@ describe('Battleship, kids’ help on one phone: on the screens', () => {
     HTMLCanvasElement.prototype.getContext = before;
   });
 
-  for (const kind of ['teams', 'turns'])
-    it(`in a team, only the phone that has it on gets it, for an earlier radar too (${kind === 'teams' ? 'all at once' : 'taking turns'})`, async () => {
+  for (const [kind, how] of Object.entries({ teams: 'all at once', turns: 'taking turns', pairs: 'teams of two' }))
+    it(`in a team, only the phone that has it on gets it, for an earlier radar too (${how})`, async () => {
       const g = scanned(kind);
+      const [ours, theirs] = g.sides.map((x) => x.name);
       const tv = await tvWith({ ...g, turn: 0 });
-      const mom = await join('Mom', 'Blue Fleet');
-      const dad = await join('Dad', 'Blue Fleet');
-      const leo = await join('Leo', 'Red Fleet');
+      const mom = await join('Mom', ours);
+      const dad = await join('Dad', ours);
+      const leo = await join('Leo', theirs);
       const host = await hostPhone(BattleshipRemote);
       const all = [mom, dad, leo];
       for (const p of all) expect(button(p).textContent).toContain('Kids help: off');

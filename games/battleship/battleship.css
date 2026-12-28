@@ -65,7 +65,8 @@
 .bs-chip { padding: 0.25rem 0.8rem; border-radius: 999px; background: var(--bs-glass); font-weight: 800; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bs-line .btn { flex: none; background: var(--bs-glass); }
 .btn.bs-help.on { background: var(--bs-gold); color: var(--bs-ink); border-color: var(--bs-gold); }
-.bs-explain { margin: 0; padding: 0.35rem 0.8rem; border-radius: 10px; background: var(--bs-gold); color: var(--bs-ink); font-size: 0.9rem; font-weight: 700; line-height: 1.3; }
+/* On top of the board, so that nothing moves under a finger when it comes and goes. */
+.bs-explain { position: absolute; top: 100%; left: 0.5rem; right: 0.5rem; margin: 0.4rem 0 0; padding: 0.35rem 0.8rem; text-align: center; border-radius: 10px; background: var(--bs-gold); color: var(--bs-ink); font-size: 0.9rem; font-weight: 700; line-height: 1.3; }
 .bs-tabs { width: 100%; display: flex; gap: 0.35rem; }
 .bs-tabs button { flex: 1 1 0; min-width: 0; font: inherit; color: #fff; background: var(--bs-glass); border: 2px solid rgba(255, 255, 255, 0.18); border-bottom: 4px solid var(--me); border-radius: 10px; padding: 0.35rem 0.3rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-height: 2.7rem; justify-content: center; }
 .bs-tabs button.on { background: rgba(230, 244, 255, 0.92); color: var(--bs-ink); border-color: var(--me); }
