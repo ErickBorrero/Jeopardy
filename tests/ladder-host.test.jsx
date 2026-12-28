@@ -25,6 +25,7 @@ async function game(names, settings) {
   await tv.tap('Start the game');
   await phase('intro');
   expect(saved().teams.map((t) => t.name)).toEqual(names);
+  await tv.see('The host starts every ladder');
   return { tv, phones };
 }
 

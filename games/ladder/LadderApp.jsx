@@ -353,6 +353,7 @@ function hostInfo(g) {
 function howToFor(g) {
   const change = { icon: '🔤', title: 'Change one letter', text: 'Tap a letter, then tap the new one. Every step has to be a real word: COLD → CORD → CARD.' };
   const title = 'How to play Word Ladder';
+  const host = HERE ? [] : ['The host starts every ladder, on this screen or on the host remote.'];
   if (g.mode === 'race') {
     return {
       title,
@@ -363,7 +364,7 @@ function howToFor(g) {
         { icon: '🏁', title: 'First one there scores', text: `${points(g.cfg.points[0])} points for an easy ladder, ${points(g.cfg.points[1])} for a medium one, ${points(g.cfg.points[2])} for a hard one.` },
         { icon: '🏆', title: `First to ${points(g.goal)} wins`, text: 'The TV shows how close everyone is, but not their words.' },
       ],
-      tips: ['Went the wrong way? Take a step back.', `Stuck? A hint shows which letter to change, but you have to wait ${Math.round(g.cfg.hintLockMs / 1000)} seconds.`, 'Partners share one ladder, so either phone can play.'],
+      tips: ['Went the wrong way? Take a step back.', `Stuck? A hint shows which letter to change, but you have to wait ${Math.round(g.cfg.hintLockMs / 1000)} seconds.`, 'Partners share one ladder, so either phone can play.', ...host],
     };
   }
   if (g.mode === 'solo') {
@@ -376,7 +377,7 @@ function howToFor(g) {
         { icon: '⭐', title: 'Fewer steps, more stars', text: 'Three stars for the shortest way, two for up to two steps more, one for getting there.' },
         { icon: '🪜', title: `${g.rounds} ladder${g.rounds === 1 ? '' : 's'}`, text: 'There’s no clock. Take your time.' },
       ],
-      tips: ['Steps you take back don’t count.', 'A hint shows which letter to change, and costs a star.'],
+      tips: ['Steps you take back don’t count.', 'A hint shows which letter to change, and costs a star.', ...host],
     };
   }
   return {
@@ -393,6 +394,7 @@ function howToFor(g) {
       'If you pass or run out of time, the next team gets an extra step.',
       ...(g.overtime ? ['When a ladder drags on it’s overtime: every turn is two steps, and later even more.'] : []),
       ...(g.teams.some((t) => t.members.length > 1) ? ['Partners take turns too, but you can help each other.'] : []),
+      ...host,
     ],
   };
 }
