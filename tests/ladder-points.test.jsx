@@ -75,17 +75,17 @@ describe('Word Ladder’s points in Take turns', () => {
 
   it('in a turn of several steps, going away and coming back earns nothing', () => {
     let g = say(begin('COLD', 'WARM', { overtime: false }), 'CORD', 'CARD');
-    // Cleo passes, so Ava has two steps: away from WARM, and back to where the ladder was.
+    // Cleo passes, so Ava has two steps. CART is no closer to WARM than CARD was, and WART is.
     g = act(g, 'pass', { team: 2 });
     expect(g.turns).toMatchObject({ turn: 0, steps: 2 });
-    const at = scores(g)[0];
-    g = say(g, 'CART', 'WART');
-    expect(earned(g).slice(-2)).toEqual([0, 50]); // WART is closer than CARD was
+    expect(earned(say(g, 'CART', 'WART')).slice(-2)).toEqual([0, 50]);
+    // WARD is one step from WARM. WAND is three steps away and WANE two: closer than WAND, but not than WARD.
     g = say(begin('COLD', 'WARM', { overtime: false }), 'CORD', 'WORD', 'WARD');
     g = act(g, 'pass', { team: 0 });
-    g = say(g, 'WARE', 'WARN');
-    expect(earned(g).slice(-2)).toEqual([0, 0]);
-    expect(at).toBe(50);
+    expect(earned(say(g, 'WAND', 'WANE')).slice(-2)).toEqual([0, 0]);
+    // The next player gets points for the same word, because their turn begins at WAND.
+    g = say(begin('COLD', 'WARM', { overtime: false }), 'CORD', 'WORD', 'WARD', 'WAND', 'WANE');
+    expect(earned(g).slice(-2)).toEqual([0, 50]);
   });
 
   it('a ladder that nobody finishes: the points for its words stay', () => {
