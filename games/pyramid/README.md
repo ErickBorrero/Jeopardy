@@ -19,9 +19,10 @@ The screen is `Solo.jsx`, and `solo.js` decides whether a typed answer is close 
 - **A round:** the team picks a category and decides who gives the clues, on their phones. It alternates by
   itself if they don't choose. When the clock starts, the words show up on the clue-giver's phone (and the host
   remote) only. 7 words, 30 seconds, a point each. A passed word comes back if there's time.
+- **The host starts every round**, from the host remote or on the TV. The players' phones can't.
 - **The host** marks each word from the host remote: **Right**, **Pass** or **Bad clue** (the word is out). On the
   result screen, tapping a word corrects it.
-- **No host remote connected?** Then the clue-giver's phone starts the clock and has the Right and Pass buttons.
+- **No host remote connected?** Then the round starts on the TV, and the clue-giver's phone has the Right and Pass buttons.
 - **A clue-giver without a phone** can hold the host remote.
 - **A tie** at the end: the tied teams each play one more category, until somebody is ahead.
 - **Winner's Circle:** the top team has 60 seconds for six boxes. The clue-giver lists things ("a couch, a

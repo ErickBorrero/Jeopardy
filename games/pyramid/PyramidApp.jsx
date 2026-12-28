@@ -212,8 +212,8 @@ export default function PyramidApp() {
   }, [game, phonesKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onRemote(act), [act]);
 
-  // Players' phones: the team that's up picks its category and its clue-giver. Without a host remote, the
-  // clue-giver also starts the clock and marks the words.
+  // Players' phones: the team that's up picks its category and its clue-giver. The clock is never started from there: that's
+  // for the host remote and the TV. Without a host remote, the clue-giver marks the words, and the team goes on after a round.
   useEffect(
     () =>
       onPlayer((player, action, arg) => {
@@ -222,7 +222,7 @@ export default function PyramidApp() {
         const up = teamOf(g, player) === publicView(g).team;
         if (!up) return;
         if (action === 'giver' || (action === 'choose' && g.phase === 'pick')) act(action, arg);
-        else if (hostless && (action === 'next' || (player === g.giver && ['start', 'right', 'pass'].includes(action)))) act(action, arg);
+        else if (hostless && (action === 'next' || (player === g.giver && ['right', 'pass'].includes(action)))) act(action, arg);
       }),
     [act, hostless]
   );
@@ -621,7 +621,7 @@ function Ready({ view, act, onSwitch, canSee, hostless, onPhones }) {
           <button className="btn primary py-big" onClick={() => act('start')}>
             ▶ Start the clock (Enter)
           </button>
-          <p className="muted">{hostless ? `No host remote is connected, so ${giver}'s phone starts the clock and marks the words.` : 'Or start it from the host remote.'}</p>
+          <p className="muted">{hostless ? `No host remote is connected, so ${giver}'s phone marks the words.` : 'Or start it from the host remote.'}</p>
         </>
       ) : (
         <>

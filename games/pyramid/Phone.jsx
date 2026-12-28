@@ -1,7 +1,8 @@
 // What each player's phone shows during Pyramid. Each phone is one player.
 // The team that's up: who gives the clues, and which category. While the clock runs, the clue-giver sees the
 // word (nobody else's phone gets it). After that the talking happens out loud, and the host marks the words.
-// Without a host remote, the clue-giver's phone gets the host's buttons too.
+// A round starts from the host remote or the TV, never from here. Without a host remote, the clue-giver's phone does get
+// the host's Right and Pass, and the team's phones the button that goes on after a round.
 // A team playing the Spanish words has its phones in Spanish.
 import { useMemo } from 'react';
 import { Clock, Pips, dollars, teamColor } from './parts.jsx';
@@ -24,7 +25,7 @@ const TEXT = {
     circleGive: 'You’ll see a category. List things that fit until your partner names it. No describing!',
     circleGuess: (n) => `${n} will list things. Say what they have in common.`,
     waitHost: 'The host starts the clock.',
-    start: '▶ Start the clock',
+    waitTv: 'Start the clock on the TV.',
     describe: 'Describe it!',
     list: 'List things until your partner says:',
     listen: (n) => `Listen to ${n} and guess out loud!`,
@@ -59,7 +60,7 @@ const TEXT = {
     circleGive: 'Verás una categoría. Di cosas que van con ella hasta que tu pareja la adivine. ¡Sin describirla!',
     circleGuess: (n) => `${n} va a decir varias cosas. Di qué tienen en común.`,
     waitHost: 'El anfitrión pone en marcha el reloj.',
-    start: '▶ Empezar',
+    waitTv: 'Pongan en marcha el reloj en la tele.',
     describe: '¡Descríbela!',
     list: 'Di ejemplos hasta que tu pareja diga:',
     listen: (n) => `¡Escucha a ${n} y adivina en voz alta!`,
@@ -196,13 +197,7 @@ export default function PyramidPhone({ game, send, onChangePlayer }) {
         <div className="py-phone-title">{giving ? t.youGive : t.youGuess}</div>
         <p className="phone-msg">{giving ? (circle ? t.circleGive : t.readyGive) : circle ? t.circleGuess(name(x.giver)) : t.readyGuess(name(x.giver))}</p>
         {roles}
-        {x.hostless && giving ? (
-          <button className="btn primary py-phone-big" onClick={() => act('start')}>
-            {t.start}
-          </button>
-        ) : (
-          <p className="muted">{x.hostless ? '' : t.waitHost}</p>
-        )}
+        <p className="muted">{x.hostless ? t.waitTv : t.waitHost}</p>
       </>
     );
   }
