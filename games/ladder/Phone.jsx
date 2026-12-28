@@ -1,5 +1,6 @@
 // What each player's phone shows during Word Ladder. When it's your team's turn: tap a letter, tap
 // the new one, play it. In a race or solo: your team's own ladder (no other phone gets it).
+// Phones only play. The host remote and the TV start each ladder and go on to the next one.
 import { useEffect, useMemo } from 'react';
 import { Clock, Countdown, LetterPicker, Stars, Trail, Word, colorOf, resultNote, resultTitle, steps, whyNot } from './parts.jsx';
 import { useNow } from '../../shared/time.js';
@@ -35,13 +36,7 @@ export default function LadderPhone({ game, send, head }) {
       {body}
     </div>
   );
-  // Anybody can move the game along. (What screen it was pressed on goes with it, so two people
-  // pressing at once only move it one step.)
-  const go = (label) => (
-    <button className="btn primary ld-phone-go" onClick={() => player('go', `${x.phase}:${x.round}`)}>
-      {label}
-    </button>
-  );
+  const wait = (text) => <p className="ld-phone-wait">{text}</p>;
 
   if (x.phase === 'intro') {
     return wrap(
@@ -54,7 +49,7 @@ export default function LadderPhone({ game, send, head }) {
               ? 'Every team gets the same two words. Change one letter at a time and get there first!'
               : 'Change one letter at a time to reach the last word, in as few steps as you can.'}
         </p>
-        {go('▶ Start')}
+        {wait('The host starts the first ladder.')}
       </>
     );
   }
@@ -107,7 +102,7 @@ export default function LadderPhone({ game, send, head }) {
             <Trail words={x.path.map((w) => ({ w }))} to={x.to} size="tiny" />
           </>
         )}
-        {go(x.done ? (x.mode === 'solo' ? 'See your stars ▶' : 'See the winner ▶') : 'Next two words ▶')}
+        {wait(x.done ? (x.mode === 'solo' ? 'The host shows your stars.' : 'The host shows the winner.') : 'The host brings up the next two words.')}
       </>
     );
   }

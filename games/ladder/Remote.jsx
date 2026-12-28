@@ -1,6 +1,6 @@
-// The host's phone for Word Ladder: shows the shortest way on from here, and lets in a word the
-// list doesn't know. Opened from the "Host remote" QR code in the 📱 Phones panel
-// (/?room=CODE&host=ladder). The game doesn't need a host; this is for helping and settling arguments.
+// The host's phone for Word Ladder: starts each ladder (the players' phones can't, only this one and
+// the TV), shows the shortest way on from here, and lets in a word the list doesn't know. Opened from
+// the "Host remote" QR code in the 📱 Phones panel (/?room=CODE&host=ladder).
 import { useMemo, useRef } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';

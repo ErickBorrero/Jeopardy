@@ -163,7 +163,7 @@
 .ld-phone-result { font-size: 1.9rem; font-weight: 800; margin-top: 1.5rem; }
 .ld-phone-result.won { color: #9af0b2; }
 .ld-phone-note { margin: 0; }
-.ld-phone-go { font-size: 1.35rem; padding: 0.95rem 1.8rem; }
+.ld-phone-wait { margin: 0.4rem 0 0; font-size: 1.2rem; font-weight: 700; color: var(--ld-warm); }
 .ld-phone .ld-key { height: 3.1rem; flex-basis: 3rem; }
 
 /* ---- host remote */

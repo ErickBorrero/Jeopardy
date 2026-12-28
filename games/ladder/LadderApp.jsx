@@ -209,7 +209,8 @@ export default function LadderApp() {
     setHostInfo(hostInfo(game));
   }, [game]);
   useEffect(() => onRemote((action, arg) => act(action, arg)), [act]);
-  // Players' phones: only for their own team, and only on their turn (game.js checks).
+  // Players' phones: only for their own team, and only on their turn (game.js checks). They don't start a ladder or go on to
+  // the next one: that's for the host remote and this screen.
   useEffect(
     () =>
       onPlayer((team, action, arg) => {
@@ -218,7 +219,6 @@ export default function LadderApp() {
         if (action === 'play') act('play', { team, word: arg });
         else if (action === 'back' || action === 'hint') act(action, team);
         else if (action === 'pass') dispatch({ type: 'pass', team });
-        else if (action === 'go' && arg === `${g.phase}:${g.round}`) act('go');
       }),
     [act, dispatch]
   );

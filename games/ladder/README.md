@@ -27,7 +27,7 @@ Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [ma
 
 A ladder scores nothing if there's no way left to the last word, if everybody passes twice in a row, or after 40 steps.
 
-**No host needed**: the game checks every word, and any phone can start the next ladder. The host remote (📱 Phones → Host remote) shows the shortest way on from here, lets in a word that isn't on the list, pauses, skips and undoes.
+**The host** starts every ladder and goes on to the next one, from the host remote (📱 Phones → Host remote) or on the TV. The players' phones can't: they play words, pass on their own turn, and in a race or solo take a step back or ask for a hint. The host remote also shows the shortest way on from here, lets in a word that isn't on the list, pauses, skips and undoes. The game checks every word by itself, and when no host remote is connected, or it drops off in the middle of a ladder, the TV has all it takes to go on.
 
 **Keys** on the TV: Enter start / next · Ctrl+Z undo. When a word is played on the TV: ← / → pick the letter, type the new one, Enter plays it.
 
