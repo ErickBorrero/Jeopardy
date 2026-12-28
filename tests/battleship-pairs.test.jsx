@@ -374,8 +374,9 @@ describe('Battleship, teams of two: what everybody gets to see', () => {
   });
   it('nobody but your partner finds out where you’re aiming', () => {
     const g = fire(reduce(battle(3), { type: 'point', side: 0, name: 'Dad', to: 2, cell: 77 }), 'Mom', 1, { cell: 123 });
-    expect(JSON.stringify(publicView(g))).not.toMatch(/123|77/);
-    expect(JSON.stringify([secretFor(g, 1), secretFor(g, 2)])).not.toMatch(/123|77/);
+    // Whole numbers only: the battle's own random name can have a 77 in it.
+    expect(JSON.stringify(publicView(g))).not.toMatch(/\b(123|77)\b/);
+    expect(JSON.stringify([secretFor(g, 1), secretFor(g, 2)])).not.toMatch(/\b(123|77)\b/);
     expect(secretFor(g, 0)).toMatchObject({ orders: [{ by: 'Mom', to: 1, cell: 123 }], points: { Dad: { to: 2, cell: 77 } } });
   });
   it('How to play says it the way it is', () => {
