@@ -599,10 +599,11 @@ export function endPoll() {
 }
 
 // To look at the join screen without phones (?game=…&demo=join): these people are in, and they stay in.
-export function pretendPhones(names) {
+// code: also say that phones are on, with this code, for a setup screen (Battleship's &demo=setup).
+export function pretendPhones(names, code = null) {
   const conn = { open: true, send: () => {}, close: () => {} };
   names.forEach((name) => conns.set(`pretend ${name}`, { conn, team: null, name, id: `pretend ${name}`, seen: Infinity }));
-  emit();
+  emit(code ? { status: 'ready', code } : {});
 }
 
 // And one phone on this very page (…&phone), so that needs no connection either. A phone uses it like a Peer (peer.js).

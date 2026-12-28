@@ -12,7 +12,7 @@ import { SEAS } from './sea.js';
 import { loopShip, playShip, sameSong } from './sounds.js';
 import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, howTo, outcome, sidesSoFar, useLanded, waitingLine } from './parts.jsx';
 import { isMuted, playSound, setMuted } from '../../shared/sounds.js';
-import { buzzersWanted, onPlayer, onRemote, pieceOf, piecesFor, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, syncSecrets, useBuzzHost } from '../../shared/phones/host.js';
+import { buzzersWanted, onPlayer, onRemote, pieceOf, piecesFor, pretendPhones, removePhone, setHostInfo, setPhoneTeams, startHost, syncGame, syncSecrets, useBuzzHost } from '../../shared/phones/host.js';
 import { playerColors } from '../../shared/phones/pawns.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
@@ -36,6 +36,7 @@ const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '
 // you in all three.
 // demo=teams: two teams of three, everybody at once. demo=pairs: twelve people in teams of two. With &play=phone, you're one of
 // them, and the computer plays the others.
+// demo=setup: the setup screen of teams of two, with eleven people who aren't really there.
 // Add &sea=0, 1 or 2 (day, sunset, moonlight), &level=kids, &flat=1 (the board without 3D). A demo game is never saved.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEMO = PARAMS.get('demo');
@@ -104,6 +105,7 @@ function gangDemo() {
 }
 
 function loadSaved() {
+  if (DEMO === 'setup') return null;
   if (DEMO === 'gang') return gangDemo();
   if (DEMO_TEAMS) return teamsDemo();
   if (DEMO) return ['scorched', 'last'].includes(DEMO) ? scorchedDemo(DEMO === 'last') : demoGame();
@@ -277,7 +279,8 @@ export default function BattleshipApp() {
 
   // Phones: each side is a "team", and each phone only gets its own side's ships.
   useEffect(() => {
-    if (!HERE && buzzersWanted()) startHost();
+    if (DEMO === 'setup') pretendPhones(['Mom', 'Dad', 'Leo', 'Zoe', 'Sam', 'Kim', 'Grandma', 'Grandpa', 'Tom', 'Amy', 'Eva'], 'DEMO');
+    else if (!HERE && buzzersWanted()) startHost();
   }, []);
   const onlineKey = buzz.phones.filter((p) => p.team != null && p.name).map((p) => `${p.team}:${normName(p.name)}`).sort().join('|');
   const online = useMemo(() => (onlineKey ? onlineKey.split('|').map((k) => k.slice(k.indexOf(':') + 1)) : []), [onlineKey]);
@@ -495,7 +498,7 @@ function Battle({ view, action, act, onNew }) {
   return (
     <>
       {no3d != null && !broken && <FlatNote why={no3d} />}
-      <div className="bs-stage" data-phase={view.phase}>
+      <div className={`bs-stage ${view.pairs ? 'pairs' : ''}`} data-phase={view.phase}>
         <canvas key={canvasKey} ref={canvasRef} className="bs-canvas" />
         {broken && <div className="bs-broken">This browser can’t draw the board. The phones still work; try Chrome or Edge on the TV computer.</div>}
         {sides.map((s, i) => (
@@ -507,14 +510,16 @@ function Battle({ view, action, act, onNew }) {
               {s.powers.scorched > 0 && !over && ` ${POWERS.scorched.icon}`}
               {over && view.winners.includes(i) && ' 🏆'}
             </b>
-            <FleetIcons ships={s.ships} />
-            {view.salvo > 0 && view.phase === 'aim' && !view.parting.length && (
-              <span className="bs-pips" aria-label={`${s.locked} of ${view.salvo} shots ready`}>
-                {Array.from({ length: view.salvo }, (_, k) => (
-                  <i key={k} className={k < s.locked ? 'on' : ''} />
-                ))}
-              </span>
-            )}
+            <span className="bs-under">
+              <FleetIcons ships={s.ships} />
+              {view.salvo > 0 && view.phase === 'aim' && !view.parting.length && (
+                <span className="bs-pips" aria-label={`${s.locked} of ${view.salvo} shots ready`}>
+                  {Array.from({ length: view.salvo }, (_, k) => (
+                    <i key={k} className={k < s.locked ? 'on' : ''} />
+                  ))}
+                </span>
+              )}
+            </span>
           </div>
         ))}
         {!over && <Banner view={view} />}
@@ -633,12 +638,12 @@ function loadSettings() {
 
 function Setup({ onStart, onPhones }) {
   const host = useBuzzHost();
-  const [s, setS] = useState(loadSettings);
+  const [s, setS] = useState(() => (DEMO === 'setup' ? { ...baseSettings, who: 'pairs' } : loadSettings()));
   const set = (patch) =>
     setS((old) => {
       const next = { ...old, ...patch };
       try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+        if (!DEMO) localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       } catch {
         /* storage unavailable */
       }

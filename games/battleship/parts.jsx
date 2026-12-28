@@ -1,7 +1,7 @@
 // Pieces the TV, the phones and the host remote share.
 import { useEffect, useRef, useState } from 'react';
 import config from './config.json';
-import { POWERS, SHIPS, SPECIALS, cellName, forAll, isKids, lastChance, leadMs, same } from './game.js';
+import { POWERS, SHIPS, SPECIALS, cellName, forAll, inTeams, isKids, lastChance, leadMs, same } from './game.js';
 import { HERE } from '../../shared/play.js';
 import { bringBack3D } from '../../shared/start3d.js';
 import { secs, useNow } from '../../shared/time.js';
@@ -69,8 +69,8 @@ export function Clock({ endsAt, clock, icon = '' }) {
   );
 }
 
-// A pair has an & in its name already.
-export const nameList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${names.some((n) => n.includes(' & ')) ? 'and' : '&'} ${names[names.length - 1]}` : names[0]);
+// A pair has an & in its name already. pairs: these are people from different pairs, so an & would make them look like one.
+export const nameList = (names, pairs = false) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${pairs || names.some((n) => n.includes(' & ')) ? 'and' : '&'} ${names[names.length - 1]}` : names[0]);
 
 // Who everybody is waiting for: the sides, or with whole teams at once the people in them who still have to fire.
 export const waitingNames = (view, me = null) => view.waiting.flatMap((i) => Object.keys(view.sides[i].left ?? {}).concat(Object.keys(view.sides[i].left ?? {}).length ? [] : [view.sides[i].name])).filter((n) => !same(n, me));
@@ -139,21 +139,41 @@ export function teamNews(view, shots, me = null, by = null) {
     const mine = shots[0].to === me;
     lines.push({ tone: 'hit', text: all.length === 1 ? `🔥 ${all[0][0]} hit ${mine ? 'you at ' : ''}${all[0][1]}` : `🔥 ${mine ? 'You were hit' : 'Hits'}: ${all.map((x) => x.join(' ')).join(', ')}` });
   }
-  if (miss) lines.push({ tone: 'miss', text: `💦 ${nameList(youFirst(Object.entries(miss)).map(([n, at]) => (at.length > 1 ? `${n} (${at.length})` : n)))} missed` });
+  if (miss) lines.push({ tone: 'miss', text: `💦 ${nameList(youFirst(Object.entries(miss)).map(([n, at]) => (at.length > 1 ? `${n} (${at.length})` : n)), view.pairs)} missed` });
   const order = ['sunk', 'hit', 'scan', 'miss'];
   return lines.sort((a, b) => order.indexOf(a.tone) - order.indexOf(b.tone));
 }
 
+// The ships that these shots sank: [{ to, from: [sides], ships: [names], by: [who] }]. With six fleets around, a few people often hit the last
+// square of the same ship. They all sank it, and it's one line of news and not one for each of them.
+export function sinkings(shots, who) {
+  const down = {};
+  for (const s of shots)
+    for (const x of s.sunk ?? []) {
+      const it = (down[`${s.to}:${x.type}:${x.x}:${x.y}`] ??= { to: s.to, from: [], ships: [SHIPS[x.type].name], by: [] });
+      if (!it.by.includes(who(s))) it.by.push(who(s));
+      if (!it.from.includes(s.from)) it.from.push(s.from);
+    }
+  const out = [];
+  for (const it of Object.values(down)) {
+    it.by.sort((a, b) => You(b) - You(a));
+    const twin = out.find((o) => o.to === it.to && o.by.join() === it.by.join());
+    if (twin) twin.ships.push(...it.ships);
+    else out.push(it);
+  }
+  return out;
+}
+
 // The same in a few words, for the TV with up to six oceans: it's under a heading that says whose ocean it is.
 export function oceanNews(view, shots) {
-  const lines = [];
+  const by = (s) => s.by ?? view.sides[s.from].name;
+  const lines = sinkings(shots, by).map((d) => ({ tone: 'sunk', text: `💥 ${nameList(d.by, true)} sank the ${d.ships.join(' and the ')}!` }));
   const names = {};
-  for (const s of shots) {
-    const who = s.by ?? view.sides[s.from].name;
+  for (const s of shots.filter((x) => !x.sunk?.length)) {
+    const who = by(s);
     const hits = s.cells?.filter(([, h]) => h).length ?? 0;
     const at = s.cells?.find(([, h]) => h)?.[0] ?? s.cell;
     if (s.kind === 'radar') lines.push({ tone: 'scan', text: `📡 ${who}` });
-    else if (s.sunk.length) lines.push({ tone: 'sunk', text: `💥 ${who} sank the ${s.sunk.map((x) => SHIPS[x.type].name).join(' and the ')}!` });
     else if (s.kind === 'scorched') lines.push({ tone: hits ? 'hit' : 'miss', text: `☄️ ${who}: ${hits ? `${hits} hit${hits === 1 ? '' : 's'}!` : 'only water'}` });
     else ((names[hits ? 'hit' : 'miss'] ??= {})[who] ??= []).push(`${cellName(view, at)}${hits > 1 ? ` ×${hits}` : ''}`);
   }
@@ -167,9 +187,15 @@ export function oceanNews(view, shots) {
 // …and on the phone of somebody who has a partner: what the two of them did, who fired at them, and what sank anywhere else.
 export function pairNews(view, shots, me, by) {
   const who = (s) => (s.from === me && same(s.by, by) ? 'You' : (s.by ?? view.sides[s.from].name));
-  const told = (s) => describe(view, { ...s, by: who(s) }, me);
-  const ours = shots.filter((s) => s.from === me).sort((a, b) => You(who(b)) - You(who(a)));
-  return [...ours.map(told), ...teamNews(view, shots.filter((s) => s.to === me), me, by), ...shots.filter((s) => s.from !== me && s.to !== me && s.sunk.length).map(told)];
+  const down = sinkings(shots, who).map((d) => ({
+    tone: 'sunk',
+    ours: d.to === me || d.from.includes(me),
+    text: `💥 ${nameList(d.by, true)} sank ${poss(d.to === me ? 'You' : view.sides[d.to].name)} ${d.ships.join(' and ')}!`,
+  }));
+  const rest = shots.filter((s) => !s.sunk?.length);
+  const ours = rest.filter((s) => s.from === me).sort((a, b) => You(who(b)) - You(who(a))).map((s) => describe(view, { ...s, by: who(s) }, me));
+  const line = ({ tone, text }) => ({ tone, text });
+  return [...down.filter((d) => d.ours).map(line), ...ours, ...teamNews(view, rest.filter((s) => s.to === me), me, by), ...down.filter((d) => !d.ours).map(line)];
 }
 
 // How many shots of this volley have landed on the screen so far.
@@ -258,7 +284,7 @@ function PairNews({ view, shown, me, by, className, columns }) {
   const { volley, sides } = view;
   const done = shown === volley.shots.length;
   const landed = volley.shots.slice(0, shown);
-  const back = done && volley.refresh && (me == null || sides[me].out == null) && <p className="scan">⚡ {me == null ? 'Everyone still afloat gets' : 'You two get'} specials back!</p>;
+  const back = done && volley.refresh && (me == null || sides[me].out == null) && <p className="scan">⚡ {me == null ? 'Everyone still afloat gets' : sides[me].members.length > 1 ? 'You two get' : 'You get'} specials back!</p>;
   if (me != null)
     return (
       <div className={`bs-news ${className}`} role="status">
@@ -327,7 +353,7 @@ export function howTo(view) {
           : s.who === 'teams'
             ? [{ icon: '👥', title: 'One fleet per team', text: 'Teammates take turns firing. Not your turn? Tap a square to show your teammate where you’d aim.' }]
             : []),
-      ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}: ${POWERS[k].text}`).join(' ')}${pairs ? ` The two of you share ${SPECIALS.map((k) => `${config.teamPowers[k]} ${POWERS[k].icon}`).join(', ')}, and when a fleet goes down, you get up to ${config.refresh} used ones back.` : many ? ` When a fleet goes down, everyone left gets up to ${config.refresh} used specials back.` : s.who === 'teams' ? ` Your team shares ${SPECIALS.map((k) => `${config.teamPowers[k]} ${POWERS[k].icon}`).join(', ')}.` : ''}` }] : []),
+      ...(s.powers ? [{ icon: '⚡', title: 'Specials', text: `Use one instead of a normal shot. ${SPECIALS.map((k) => `${POWERS[k].icon} ${POWERS[k].name}: ${POWERS[k].text}`).join(' ').replace('Only your phone gets', pairs ? 'Only the two of you get' : inTeams(s) ? 'Only your team gets' : 'Only your phone gets')}${pairs ? ` The two of you share ${SPECIALS.map((k) => `${config.teamPowers[k]} ${POWERS[k].icon}`).join(', ')}, and when a fleet goes down, you get up to ${config.refresh} used ones back.` : many ? ` When a fleet goes down, everyone left gets up to ${config.refresh} used specials back.` : s.who === 'teams' ? ` Your team shares ${SPECIALS.map((k) => `${config.teamPowers[k]} ${POWERS[k].icon}`).join(', ')}.` : ''}` }] : []),
       ...(s.scorched ? [{ icon: POWERS.scorched.icon, title: 'Scorched Earth', text: `Down to the last square of your last ship? Then your next shot has to be this one: it bombs ${config.scorchedLines} whole rows or columns, and you pick which. You only get it once.${team ? ' One of your team gets to fire it, and the others fire as usual.' : pairs && all ? ' One of you gets to fire it, and the other one fires as usual.' : ''} If you’re sunk first, you still fire it as a parting shot. If that sinks the last fleet too, it’s a draw!` }] : []),
     ],
     tips: [kids ? 'After a hit, the squares worth trying next glow gold.' : 'Ships can touch each other, so two hits side by side may be two ships.', ...(HERE ? [] : ['The TV never shows where a ship is hiding, so everyone can watch it.'])],

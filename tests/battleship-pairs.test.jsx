@@ -6,7 +6,7 @@ import BattleshipRemote from '../games/battleship/Remote.jsx';
 import { botOrder } from '../games/battleship/bots.js';
 import config from '../games/battleship/config.json';
 import { SPECIALS, canRefill, leadMs, mayFire, ordersOf, pairName, pairsOf, playAgain, publicView, reduce, salvoFor, scorcherOf, secretFor, shares, shipCells, showMs, shuffleSeats, startGame, startPowers, swapSeats, takeSeats, waitingFor } from '../games/battleship/game.js';
-import { howTo, nameList, oceanNews, outcome, pairNews, sidesSoFar } from '../games/battleship/parts.jsx';
+import { News, howTo, nameList, oceanNews, outcome, pairNews, sidesSoFar } from '../games/battleship/parts.jsx';
 import { lines } from './fake-peer.js';
 import { closeAll, dice, freeze, hostPhone, openPage, phone, phonesOn, show, until, wait } from './play.jsx';
 
@@ -269,6 +269,9 @@ describe('Battleship, teams of two: who’s with who', () => {
     expect(typed(without, ['Dad', 'Leo', 'Zoe'])).toEqual([['Dad'], ['Leo', 'Zoe']]);
     // It comes back at the end of the list of phones.
     expect(typed(takeSeats(without, ['Dad', 'Leo', 'Zoe', 'Mom']), ['Dad', 'Leo', 'Zoe', 'Mom'])).toEqual([['Mom', 'Dad'], ['Leo', 'Zoe']]);
+    // Two are asleep, and the other one comes back first.
+    const two = takeSeats(takeSeats(seats, ['Dad', 'Zoe']), ['Dad', 'Zoe', 'Leo']);
+    expect(typed(takeSeats(two, ['Dad', 'Zoe', 'Leo', 'Mom']), ['Dad', 'Zoe', 'Leo', 'Mom'])).toEqual([['Mom', 'Dad'], ['Leo', 'Zoe']]);
     // With every seat taken, somebody new gets the one of somebody who's gone.
     const full = takeSeats(takeSeats([], EVERYBODY), [...EVERYBODY.slice(1), 'Uncle']);
     expect(full.filter(Boolean)).toHaveLength(12);
@@ -357,7 +360,10 @@ describe('Battleship, teams of two: what everybody gets to see', () => {
     const view = publicView(land(splash(g)));
     const sank = view.volley.shots.filter((s) => s.sunk.length);
     expect(sank.map((s) => s.by), 'both get the credit').toEqual(['Leo', 'Sam']);
-    expect(pairNews(view, view.volley.shots, 3, 'Tom').filter((d) => d.tone === 'sunk').map((d) => d.text)).toEqual(['💥 Leo sank Mom & Dad’s Patrol Boat!', '💥 Sam sank Mom & Dad’s Patrol Boat!']);
+    expect(pairNews(view, view.volley.shots, 3, 'Tom').filter((d) => d.tone === 'sunk').map((d) => d.text)).toEqual(['💥 Leo and Sam sank Mom & Dad’s Patrol Boat!']);
+    expect(pairNews(view, view.volley.shots, 2, 'Sam')[0].text, 'you come first on your own phone').toBe('💥 You and Leo sank Mom & Dad’s Patrol Boat!');
+    expect(pairNews(view, view.volley.shots, 0, 'Dad')[0].text).toBe('💥 Leo and Sam sank your Patrol Boat!');
+    expect(oceanNews(view, view.volley.shots).filter((d) => d.tone === 'sunk').map((d) => d.text), 'one line on the TV too').toEqual(['💥 Leo and Sam sank the Patrol Boat!']);
     const first = view.volley.shots.findIndex((s) => s.sunk.length);
     const boat = (k) => sidesSoFar(view, k)[0].ships.at(-1).sunk;
     expect([boat(first), boat(first + 1), boat(first + 2)]).toEqual([false, true, true]);
@@ -380,6 +386,7 @@ describe('Battleship, teams of two: what everybody gets to see', () => {
     expect(now).toContain('in anyone’s ocean');
     expect(now).toContain('The two of you share 3 📡, 2 💣, 2 🐟');
     expect(now).toContain('One of you gets to fire it');
+    expect(now, 'the partner’s phone shows the radar too').toContain('Only the two of you get the result');
     expect(now).not.toMatch(/both teams|Your team|fire twice/i);
     expect(says(battle([['Mom', 'Dad'], ['Leo']]))).toContain('No partner? Then you fire twice.');
     expect(says(battle(3, { turns: 'one' }))).toContain('Each pair gets one shot, then it’s the next pair’s turn.');
@@ -535,6 +542,17 @@ describe('Battleship, teams of two: on the screens', () => {
     expect(pairsOnTv(tv)).toEqual([['Mom', 'Zoe'], ['Leo']]);
   });
 
+  it('specials that come back are for the two of them, or for the one who’s alone', async () => {
+    const g = battle([['Mom', 'Dad'], ['Leo', 'Zoe'], ['Sam']], {}, { 1: [0] });
+    g.sides.forEach((x) => (x.powers = { radar: 0, bomb: 0, torpedo: 0 }));
+    const view = publicView(land(splash(fire(g, 'Mom', 1, { cell: 0 }))));
+    for (const [me, by, says] of [[0, 'Mom', '⚡ You two get specials back!'], [2, 'Sam', '⚡ You get specials back!'], [null, null, '⚡ Everyone still afloat gets specials back!']]) {
+      const screen = words(show(<News view={view} me={me} by={by} columns={3} />));
+      await screen.see('whole fleet is gone!');
+      expect(screen.text()).toContain(says);
+    }
+  });
+
   it('two phones against the computer', async () => {
     setUp();
     const tv = await tvWith(null);
@@ -616,5 +634,10 @@ describe('Battleship, teams of two: on the screens', () => {
     await until('the battle', () => tv.textContent.includes('Everybody, take aim!') && tv.querySelectorAll('.bs-pips i').length >= 8);
     const mine = await openPage('/?game=battleship&demo=pairs&play=phone');
     await until('my own shot', () => /Take aim!|You’ve got|Pick /.test(mine.textContent));
+  });
+  it('and its setup screen, with eleven people: &demo=setup', async () => {
+    const tv = await openPage('/?game=battleship&demo=setup');
+    await until('everybody', () => ['Mom', 'Eva'].every((n) => tv.querySelector('.bs-pairs')?.textContent.includes(n)));
+    expect(localStorage.length, 'it changes nothing for the next real game').toBe(0);
   });
 });

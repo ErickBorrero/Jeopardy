@@ -150,3 +150,6 @@
 .bs-news.pairs .sunk { font-size: 1.2em; }
 .bs-tabs b.pair { display: flex; flex-direction: column; width: 100%; -webkit-line-clamp: none; }
 .bs-tabs b.pair span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-under { display: inline-flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+/* With an ocean above and below each other, a sign has no room for a third line. */
+.bs-stage.pairs .bs-under { flex-direction: row; gap: 0.7em; }

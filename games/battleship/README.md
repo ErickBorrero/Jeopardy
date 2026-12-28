@@ -94,7 +94,8 @@ least one phone; the computer can take the other side.
 - Host keys: **Enter** next step · **F** fire for whoever everyone is waiting for · **C** action camera on / off (the camera
   flies in for every shot) · **?** how to play. Test screens with computer captains:
   `/?game=battleship&demo=howto`, `&demo=place`, `&demo=battle`, `&demo=ffa`, `&demo=teams` (three against three, all at once;
-  with `&play=phone` you're one of them), `&demo=pairs` (twelve people in teams of two; the same with `&play=phone`), `&demo=scorched` (one of the last two has
+  with `&play=phone` you're one of them), `&demo=pairs` (twelve people in teams of two; the same with `&play=phone`), `&demo=setup`
+  (its setup screen, with eleven people in), `&demo=scorched` (one of the last two has
   its Scorched Earth), `&demo=last` (that one is sunk before it could fire it), `&demo=gang` (three captains have just fired at the
   same fleet; with `&play=phone` it's you in all three), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
 - **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves
