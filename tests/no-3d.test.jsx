@@ -22,7 +22,8 @@ vi.mock('three', async (original) => {
       this.ratio = r;
     }
     render(scene) {
-      this.scene = scene;
+      // Children of the Night draws its forest first, and then puts it on the screen with the names on top.
+      if (!(this.scene?.children.length > scene.children.length)) this.scene = scene;
     }
     forceContextLoss() {
       this.freed = true;
@@ -77,7 +78,7 @@ beforeEach(() => {
   Object.defineProperties(HTMLCanvasElement.prototype, { clientWidth: { configurable: true, value: box.width }, clientHeight: { configurable: true, value: box.height }, getBoundingClientRect: { configurable: true, value: () => box } });
   // The seconds of waiting for 3D to come back go by quickly.
   globalThis.setTimeout = (fn, ms, ...rest) => realTimeout(fn, ms === 1000 ? 20 : ms, ...rest);
-  ['battleship', 'labyrinth', 'wallflowers', 'prophunt'].forEach((g) => localStorage.setItem(`${g}-rules-seen`, '1'));
+  ['battleship', 'labyrinth', 'wallflowers', 'prophunt', 'night'].forEach((g) => localStorage.setItem(`${g}-rules-seen`, '1'));
 });
 afterEach(async () => {
   await leave();
@@ -95,6 +96,8 @@ const SCREENS = [
   ['Wallflowers on a phone', '/?game=wallflowers&play=phone', '.wf-canvas'],
   ['Prop Hunt on the TV', '/?game=prophunt&demo=hide', '.ph-canvas'],
   ['Prop Hunt on a phone', '/?game=prophunt&play=phone', '.ph-canvas'],
+  ['Children of the Night on the TV', '/?game=night&demo=hide', '.nt-canvas'],
+  ['Children of the Night on a phone', '/?game=night&play=phone', '.nt-canvas'],
 ];
 let page = null; // the game that's open
 async function play(address) {

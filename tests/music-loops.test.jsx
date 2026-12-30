@@ -74,6 +74,9 @@ const PLACES = [
   at('/?game=prophunt&demo=vote', 'prophunt/intro-music-2'),
   via('prophunt', 'the hunt', (s) => s.loop('hunt'), 'prophunt/hunt-music-1', 'prophunt/hunt-music-2', 'prophunt/hunt-music-3'),
   via('prophunt', 'the hiding spots', (s) => s.loop('reveal'), 'prophunt/reveal-music'),
+  at('/?game=night', 'night/menu-night-crickets'),
+  at('/?game=night&play=phone', 'night/menu-night-crickets'),
+  at('/?game=night&demo=hide', 'night/forest-music'),
   at('/?game=bingo', 'bingo/background-music'),
   at('/?game=bingo&demo=play', 'bingo/background-music'),
   at('/?game=ladder', 'ladder/intro-music-1', 'ladder/intro-music-2'),
@@ -137,7 +140,7 @@ describe('Every song starts over when it ends', () => {
 
 // Chain Reaction isn't here: its theme song is a 13-second jingle, which plays once.
 describe('A new song on the start screens loops, also when it’s just a part of a file', () => {
-  const GAMES = ['jeopardy', 'feud', 'millionaire', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'prophunt', 'bingo', 'battleship', 'pyramid'];
+  const GAMES = ['jeopardy', 'feud', 'millionaire', 'wavelength', 'codenames', 'labyrinth', 'wallflowers', 'prophunt', 'night', 'bingo', 'battleship', 'pyramid'];
   for (const game of GAMES) {
     it.each([['on the TV', ''], ['right on a phone', '&play=phone']])(`${game} %s`, async (where, phone) => {
       const name = `/${game}${phone}`; // a different one every time: the screens of the last test are still there

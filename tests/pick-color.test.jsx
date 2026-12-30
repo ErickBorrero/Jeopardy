@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOT, PAWNS, TEAM_PAWNS, playerColors } from '../shared/phones/pawns.js';
 import { COLORS as HIDESEEK } from '../shared/hideseek/rules.js';
+import { COLORS as NIGHT } from '../games/night/game.js';
 import { COLORS as LABYRINTH } from '../games/labyrinth/game.js';
 import { COLORS as BATTLESHIP, playAgain, startGame } from '../games/battleship/game.js';
 import { PHONE_TEXT } from '../shared/phones/spanish.jsx';
@@ -22,6 +23,7 @@ const GAMES = {
   labyrinth: () => import('../games/labyrinth/LabyrinthApp.jsx'),
   wallflowers: () => import('../games/wallflowers/WallflowersApp.jsx'),
   prophunt: () => import('../games/prophunt/PropHuntApp.jsx'),
+  night: () => import('../games/night/NightApp.jsx'),
   battleship: () => import('../games/battleship/BattleshipApp.jsx'),
 };
 async function openTv(game) {
@@ -185,7 +187,7 @@ describe('picking a color', () => {
 });
 
 describe('the color goes along into the game', () => {
-  const RULES = { labyrinth: LABYRINTH, wallflowers: HIDESEEK, prophunt: HIDESEEK, battleship: BATTLESHIP };
+  const RULES = { labyrinth: LABYRINTH, wallflowers: HIDESEEK, prophunt: HIDESEEK, night: NIGHT, battleship: BATTLESHIP };
   it.each(Object.keys(RULES))('%s', async (game) => {
     const tv = await openTv(game);
     const sam = await join('Sam');
@@ -195,12 +197,13 @@ describe('the color goes along into the game', () => {
     const want = [sam, lily].map((p) => RULES[game][pieceOn(p)]);
     const dots = () => [...tv.box.querySelectorAll('.phone-player')].slice(0, 2).map((x) => x.style.getPropertyValue('--me'));
     await t.until('their colors in the list of players', () => dots().join() === want.join());
+    if (game === 'night') await tv.tap('Add a computer player'); // it takes three
     await tv.tap('Next: how to play');
     await t.until('no more arrows once it has started', () => !arrow(sam, 'left') && !pieceOn(sam));
     // What the phones were told about the players.
     const { lines } = await import('./fake-peer.js');
     const told = lines.flatMap((l) => l.log).findLast((m) => m.type === 'state' && (m.extra?.players ?? m.extra?.sides));
-    expect((told.extra.players ?? told.extra.sides).map((p) => p.color)).toEqual(want);
+    expect((told.extra.players ?? told.extra.sides).filter((p) => !p.bot).map((p) => p.color)).toEqual(want);
     // A tap that comes in late doesn't change anything anymore.
     lines.find((l) => l.open).send({ type: 'color', step: 1 });
     await t.wait(30);
@@ -270,7 +273,7 @@ describe('the pieces', () => {
     for (const c of PAWNS) for (const end of ['', '-front']) expect(existsSync(`public/join/${c}${end}.webp`), c + end).toBe(true);
   });
   it('every game with a color for each player has one for each piece', () => {
-    for (const [name, colors] of Object.entries({ DOT, HIDESEEK, LABYRINTH, BATTLESHIP })) {
+    for (const [name, colors] of Object.entries({ DOT, HIDESEEK, NIGHT, LABYRINTH, BATTLESHIP })) {
       expect(Object.keys(colors).sort(), name).toEqual([...PAWNS].sort());
       expect(new Set(Object.values(colors)).size, name).toBe(PAWNS.length);
       for (const c of Object.values(colors)) expect(c, name).toMatch(/^#[0-9a-f]{6}$/);

@@ -105,6 +105,17 @@ it('Prop Hunt: a seeker too', async () => {
   await clear(await play('prophunt', { role: 's', bots: 2, map: 'house' }), 'Zap', 'Jump');
 });
 
+it('Children of the Night: a child can get to every button', async () => {
+  await clear(await play('night', { role: 'child', who: 'bat', bots: 3 }), 'Meet at the hiding place next to me', 'I’m done');
+});
+
+it('Children of the Night: the Seeker can roll', async () => {
+  const root = await play('night', { role: 'seeker', bots: 3 });
+  await until('the forest', () => root.querySelector('.nt-play'));
+  window.__nightTv.next(Date.now());
+  await clear(root, '🎲 Roll');
+});
+
 it('Labyrinth: everybody who walks', async () => {
   await clear(await play('labyrinth'), 'Turn right', 'Turn around', 'Walk');
 });

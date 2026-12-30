@@ -1,0 +1,134 @@
+# Children of the Night
+
+One player carries a lantern through a dark forest. The others are the children of the night, and have to stay out of its light.
+
+**Open it:** `/?game=night`
+
+Shared setup (running the site, Netlify, phones) is in the [main README](../../README.md).
+
+**On a phone, without a TV:** `/?game=night&play=phone`, or **▶ Play on this phone** on the home screen. You're one of the children, or
+the Seeker, and computer players are everybody else.
+
+Needs one phone per player: 3 to 7 players, a Seeker and two to six children. Computer players can fill in.
+
+## How it plays
+
+1. **Hide.** The children have 40 seconds to walk to a dark spot. When all of them tap 👍, it goes on right away.
+2. **The lantern.** The Seeker picks a way and rolls two dice, and the lantern walks that many stones along the trails. A 1 counts as one
+   step and gives one more roll. At a crossing the Seeker picks the way (after 12 seconds the game does). It can't turn around on a
+   trail, only on a crossing, on a red stone or at the end. **Whoever its light touches is frozen**, also on the way.
+3. **The children sneak**, all at the same time, up to 8 meters each. Light is a wall: nobody can walk into it.
+   - Walk into a **firefly** to put it out. A ring shows everybody where that was, the Seeker too.
+   - Get close to a **frozen friend** to wake them. That doesn't work while they're in the light. They can walk again next round.
+4. Then the lantern's turn comes again, until somebody wins.
+
+**The children win** when all fireflies are out, nobody is frozen, and everybody is at the same hiding place. 📍 puts up a sign that only
+the children can see. **The Seeker wins** when everybody is frozen, or at dawn, after 25 rounds.
+
+Everybody takes a turn as the Seeker. The host can pick who's first, on the TV or on the host remote.
+
+**Who sees what:** the TV and the Seeker's phone only show children who are frozen. They're never told where the others are, so there's
+nothing to find in the phone either. The children see each other. Everybody's necklace glows in the color of their game piece.
+
+## The six children
+
+Everybody picks one on their phone before the game. No two can be the same.
+
+| Child | What it can do |
+| --- | --- |
+| 🦌 Wooden mask | puts out fireflies from 3 meters away, even across a ray of light |
+| 🦇 Bat | flies over a wall of light and lands behind it, once every 3 rounds |
+| 🐸 Frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Nobody else can get into the pond |
+| 🐦‍⬛ Raven | the map on its phone shows where the light could land next |
+| 🦊 Fox | gives half a turn of steps to a friend, once a round |
+| 🪨 Stone child | wakes a friend from 3 meters away instead of 1 |
+
+## On the phone
+
+- **Children:** the left thumb walks, dragging anywhere else looks around. Tap the map to make it bigger.
+- **The Seeker:** tap a number to pick a way, and 🎲 to roll. Drag to look around from the lantern.
+- On a computer: arrow keys or WASD to walk.
+- A phone that can't draw 3D gets a flat map to play on. So does the TV.
+
+## On the TV
+
+- 🌙 makes the forest brighter or darker on the TV. That's only the picture: what counts as light stays the same. The host remote has it too.
+- Keys: **Enter** next step · **1–9** pick a way for the lantern · **+ −** brighter and darker · **?** how to play.
+- Test screens with computer players: `/?game=night&demo=hide`, `&demo=seek`, `&demo=sneak`, `&demo=over`.
+- A game goes on where it was when the TV is refreshed.
+
+## Settings in `config.json`
+
+| Setting | What it is |
+| --- | --- |
+| `steps`, `stepOptions` | how many meters a child walks a turn, and what setup offers |
+| `flies`, `flyOptions` | fireflies for each child |
+| `lightOptions` | how bright the lantern can be in setup. 4 is the usual. With more, everybody is found in a few steps |
+| `hideSeconds`, `turnSeconds`, `turnOptions` | seconds to hide, and for the children's turn |
+| `rollSeconds`, `forkSeconds` | after this long the game rolls or picks a way for a Seeker who doesn't |
+| `lantern` | milliseconds the `dice` are up, for every `step`, and to `rest` at the end |
+| `dawn` | the round after which the Seeker wins |
+| `speed`, `catch`, `wake` | meters a second, and from how many meters a child gets a firefly or wakes a friend |
+| `wood`, `bat`, `stone` | the children's abilities |
+
+Between computer players the children win about 6 to 8 games in 10. A brighter lantern, fewer steps or more fireflies help the Seeker.
+
+## Your own sounds
+
+Put mp3s in `public/sounds/night/` and list them in `config.json` under `"sounds"`. Empty (`""`) uses the built-in sound. The music slots
+are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a list takes turns.
+
+| Slot | When it plays | What's there now |
+| --- | --- | --- |
+| `intro` | music: setup and How to play | crickets |
+| `forest` | music: during the game | our own song |
+| `winner` | music: at the end, once, with the shared crowd cheer and fireworks | crickets |
+| `start` | the children go and hide | an owl |
+| `seekerTurn` | the lantern's turn begins | rustling leaves |
+| `childrenTurn` | the children's turn begins | built-in |
+| `roll` | the dice | dice on wood |
+| `step` | the lantern's every step | a step in leaves |
+| `fork` | the lantern gets to a crossing | a kalimba |
+| `freeze` | the light touches a child | a chime |
+| `wake` | a child wakes up | a kalimba |
+| `catch` | a firefly goes out | built-in |
+| `allCaught` | the last firefly goes out | built-in |
+| `fly` | the bat takes off | built-in |
+| `dive` | the frog goes under water | built-in |
+| `gift` | the fox gives steps away | built-in |
+| `meet` | somebody puts up the sign where to meet | built-in |
+| `pick` | the Seeker picks a way | built-in |
+| `hurry` | the last 10 seconds of a turn | built-in |
+| `childrenWin`, `seekerWins` | the end | a kalimba, and one with a chime |
+
+`musicVolume` sets how loud each song is, from 0 to 1, with `cheer` and `fireworks` for the shared ones.
+
+All the recordings are made from [The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
+domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface", "Footsteps, Leaves",
+"Kalimba, Notes" and "Meditation Chime, Ring". **🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.
+
+## The light
+
+The trees, rocks and lantern that are drawn are the same ones that decide what's lit (`light.js`). It's worked out once for every stone, on
+a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about where the light is. After changing the forest or the light, run
+`npm test`: it checks that the light stays dim, that nobody can walk through it, and that whole games end.
+
+## Files in this folder
+
+| File | What it is |
+| --- | --- |
+| `NightApp.jsx` | the TV screens and running the game |
+| `Phone.jsx` | the players' phones, picking a child included |
+| `Remote.jsx` | the host remote |
+| `FlatMap.jsx` | the map on the phones, and the whole game where there's no 3D |
+| `game.js` | the rules that don't depend on where anybody is, the six children, and what each phone may know |
+| `match.js` | a game as it happens: turns, walking, freezing, waking, winning |
+| `board.js` | the trails, stones and hiding places |
+| `light.js`, `grid.js`, `edge.js` | where the light falls, packing that for sending, and its glowing edge |
+| `place.js` | walking: what's in the way, the pond, where the bat can land |
+| `bots.js` | computer children and a computer Seeker |
+| `world.js` | the 3D forest |
+| `creature.js` | the six children in 3D. Their masks and skins are cut from pictures, in `public/night/` |
+| `look.js` | the look: big pixels, few colors, a hint of an old TV |
+| `sounds.js` | built-in sounds |
+| `config.json` | times, distances, sounds, music credits |

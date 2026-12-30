@@ -265,6 +265,41 @@ def prophunt():  # a traffic cone that has feet, and looks around to see if anyb
         ball(0.105, (s * 0.21 + 0.07, -0.497, 1.41), mat('#1d1712', rough=0.1, coat=1), scale=(1, 0.42, 1.15), parent=g)
 
 
+def night():  # the child with the wooden mask, holding up a lantern
+    stand('#173a34', '#3f7a45')
+    g = group((-0.22, 0.05, 0), (0, 0, 8), 1.22)
+    bark, cloak, face = wood('#7d6a4a', '#4c3c28', scale=3), mat('#5b7a4c', rough=0.75, coat=0, bump=(9, 0.5)), wood('#f0cf94', '#c89a58', scale=1.6)
+    hole, horn = mat('#1c130c', rough=0.6, coat=0), wood('#c79a63', '#8a6236')
+    for s in (-1, 1): ball(1, (s * 0.24, -0.16, 0.09), bark, scale=(0.19, 0.27, 0.11), rot=(0, 0, -s * 10), parent=g)
+    lathe([(0.02, 0.1), (0.62, 0.12), (0.63, 0.2), (0.5, 0.7), (0.36, 1.05), (0.2, 1.2), (0.02, 1.22)], (0, 0, 0), cloak, parent=g, n=72)
+    torus(0.3, 0.12, (0, 0, 1.13), mat('#d8cdb6', rough=0.9, coat=0, bump=(14, 0.6)), parent=g)
+    h = group((0, -0.02, 1.62), (4, 0, 0), parent=g)
+    ball(0.44, (0, 0.06, 0), bark, scale=(1, 0.95, 1.05), parent=h)
+    # The mask: a long face with a ridge, and dark eyes
+    slab([(-0.36, 0.34), (-0.16, 0.42), (0.16, 0.42), (0.36, 0.34), (0.42, 0.06), (0.3, -0.24), (0.13, -0.56), (-0.13, -0.56), (-0.3, -0.24), (-0.42, 0.06)], 0.16, (0, -0.4, 0), face, bevel=0.05, parent=h)
+    slab([(-0.07, 0.34), (0.07, 0.34), (0.11, -0.46), (-0.11, -0.46)], 0.12, (0, -0.48, 0), face, bevel=0.045, parent=h)
+    for s in (-1, 1):
+        ball(0.12, (s * 0.21, -0.5, 0.06), hole, scale=(1.05, 0.35, 0.8), rot=(0, s * 14, 0), parent=h)
+        ball(0.026, (s * 0.05, -0.57, -0.38), hole, scale=(1, 0.5, 1.4), parent=h)
+        tube([(s * 0.2, 0, 0.3), (s * 0.46, 0, 0.56), (s * 0.72, 0, 0.66), (s * 0.8, 0, 1.0)], 0.062, horn, parent=h)
+        tube([(s * 0.5, 0, 0.57), (s * 0.5, -0.02, 0.76), (s * 0.44, -0.02, 0.92)], 0.05, horn, parent=h)
+    lathe([(0.3, -0.05), (0.49, -0.06), (0.52, 0.02), (0.45, 0.16), (0.27, 0.28), (0.05, 0.33), (0.045, 0.44), (0.01, 0.45)], (0, 0.04, 0.3), mat('#8fbf4a', rough=0.6, coat=0.1, bump=(12, 0.4)), parent=h, n=64)
+    # Its necklace
+    ball(0.13, (0, -0.52, 0.86), mat('#54f07a', rough=0.15, coat=1, emit=1.6), scale=(0.85, 0.6, 1.2), parent=g)
+    # The lantern
+    tube([(0.34, -0.1, 0.98), (0.62, -0.3, 1.02), (0.86, -0.36, 1.2)], 0.1, bark, parent=g)
+    l = group((0.95, -0.4, 0.72), (0, 0, 10), 1.12, parent=g)
+    iron = mat('#33363f', rough=0.35, metal=0.8, coat=0.2)
+    torus(0.13, 0.026, (0, 0, 0.5), iron, rot=(90, 0, 0), parent=l)
+    lathe([(0.34, 0.24), (0.34, 0.28), (0.1, 0.44), (0.02, 0.45)], (0, 0, 0), iron, parent=l, n=6, smooth=0)
+    cyl(0.32, 0.08, (0, 0, -0.28), iron, bevel=0.02, n=6, parent=l)
+    cyl(0.22, 0.46, (0, 0, 0), mat('#ffb63a', rough=0.3, emit=2.6, glow='#ff9a1e'), bevel=0.05, n=48, parent=l)
+    ball(0.1, (0, -0.16, -0.03), mat('#fff3c4', emit=5, glow='#ffe9a0'), scale=(0.8, 0.8, 1.7), parent=l)
+    for i in range(6): cyl(0.026, 0.52, (0.29 * math.cos(R(60 * i)), 0.29 * math.sin(R(60 * i)), 0), iron, bevel=0.004, n=12, parent=l)
+    # Fireflies
+    for x, z, r in ((-1.25, 1.75, 0.085), (-1.12, 0.75, 0.07), (1.22, 2.2, 0.08)): ball(r, (x, -0.5, z), mat('#d4ff5a', rough=0.3, emit=3), parent=None)
+
+
 def bingo():
     stand('#7a1c3b', '#a3264f')
     # A card with daubs, behind the balls

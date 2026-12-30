@@ -42,6 +42,10 @@ export const GAMES = [
     ink: '#fff6e0', color: '#57409f', print: 'repeating-linear-gradient(-55deg, #ff7420 0 0.35em, #fff6e0 0.35em 0.7em) 100% 0 / 1.1em 100% no-repeat, linear-gradient(100deg, #35267a, #6a50bb 60%, #35267a)',
   },
   {
+    id: 'night', name: 'CHILDREN OF THE NIGHT', blurb: 'Sneak through a dark forest and catch the fireflies. If the lantern finds you, you’re frozen', phone: 'Hide from the lantern, or carry it',
+    ink: '#ffdf9a', color: '#1f5548', print: 'radial-gradient(circle at 78% 42%, #ffb84f 0, #8a5a1c 14%, transparent 40%), linear-gradient(100deg, #0c1a2e, #1f5548 60%, #0c1a2e)',
+  },
+  {
     id: 'bingo', name: 'BINGO', blurb: 'Numbers, pictures, Christmas or Disney: a card on every phone, or print them', phone: 'Your card against the computer’s',
     ink: '#fff8e7', color: '#c22f63', print: 'linear-gradient(100deg, #8a1c42, #c8336a 60%, #8a1c42)',
   },

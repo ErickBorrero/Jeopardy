@@ -15,6 +15,7 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 | [Labyrinth](games/labyrinth/README.md) | `/?game=labyrinth` | none |
 | [Wallflowers](games/wallflowers/README.md) | `/?game=wallflowers` | none |
 | [Prop Hunt](games/prophunt/README.md) | `/?game=prophunt` | none |
+| [Children of the Night](games/night/README.md) | `/?game=night` | none |
 | [Bingo](games/bingo/README.md) | `/?game=bingo` | none |
 | [Word Ladder](games/ladder/README.md) | `/?game=ladder` | **Word Ladder** |
 | [Battleship](games/battleship/README.md) | `/?game=battleship` | none |
@@ -83,12 +84,14 @@ What they check (`tests/`):
 | `wallflowers-spray.test.jsx` | An empty spray bottle in Wallflowers is silent, however fast somebody taps and however slow the Wi-Fi is, and it fills up on time. With unlimited sprays turned on in setup it never runs out. A hider is out after as many sprays as setup says, with a moment to run after each one, and a computer hider runs and hides again |
 | `prophunt.test.js` | Prop Hunt's rules: who can zap whom and when, points, whistles, and how long changing takes. A computer hider who can't get to a thing goes for another one |
 | `prophunt-play.test.jsx` | A whole game of Prop Hunt with four phones: hiding, zaps, running away, votes and a winner. A hider can only turn into what's really there, and has to wait before changing again. The blaster takes as long to load after a hit and after a miss as setup says, also when the Wi-Fi is slow |
+| `night.test.js` | The rules of Children of the Night: nobody gets through the light, whatever their phone says, what each of the six children can do, the Seeker is never told where somebody is hiding, and who wins. Whole games between computer players always end |
+| `night-play.test.jsx` | A whole game of Children of the Night with three phones, the host remote and no 3D: hiding, the lantern, freezing, waking, fireflies and meeting. One right on a phone, and one that goes on after a refresh |
 | `places/` | Every place of Wallflowers and Prop Hunt, in a file of its own. Every room can be reached, nobody runs through a wall, and no hider can disappear inside something. A seeker can jump up on everything they fit on, and always gets down again, and a hider who climbed onto something is never out of sight for good. However the things are shuffled, nothing sticks into anything else, doorways stay free and every room can be reached. A hider who stops walking is put down neatly, and nobody can turn into something on the other side of a wall. Computer hiders and seekers find their way. Nothing is in front of the camera that shows the hiding spots at the end |
 | `hideseek.test.js` | Every place of those two games has its checks, there's always a way to walk to a spot, and computer players end up in the room they were going to |
 | `first-seekers.test.jsx` | In Wallflowers and Prop Hunt, whoever the host picks on the TV or on their phone seeks first, also after Play again, and then everybody else gets a turn |
 | `map-vote.test.jsx` | In Wallflowers and Prop Hunt, three maps come up for a vote before every round, never the one that was just played, and the one with the most votes is played. A phone that's asleep doesn't hold it up, and every map has its picture |
 | `hideseek-music.test.jsx` | Whole games of Wallflowers and Prop Hunt, listening: every part of a round has its own songs, they take turns, they step back when somebody whistles, and the winner song is heard over the cheer and doesn't go on into the next game. The start screen says who made the songs |
-| `soundbox.test.js` | What plays the sounds and songs of those two: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
+| `soundbox.test.js` | What plays the sounds and songs of those two and Children of the Night: small sounds are loaded ahead of time, a list takes turns, a song waits for the sound before it, and an empty slot plays the built-in sound |
 | `home.test.jsx` | Every game in `games/` has its own picture, a box in the closet and a slice on the prize wheel, on the TV and on a phone, and its name can be read everywhere. The wheel stops at the game it says, and every game has the same chance |
 | `games-open.test.jsx` | The home screen and all the games open, on the TV and right on a phone. Their QR codes open the site they're on, so phones that join the test version don't end up on the live one |
 | `how-to-play.test.js` | On a small phone, the steps of "How to play" stay inside their box |
@@ -188,7 +191,7 @@ Sound files live in `public/sounds/<game>/` and are listed in that game's `confi
 - An empty name (`""`) uses the built-in sound. Music without a file is silent.
 - Most games can use part of a file: `"file.mp3#t=START,END"` (seconds).
 - Background music starts over when it ends, a part of a file too: play it with `playFile(file, true)` from `shared/sounds.js`. Only the winner songs, and the short jingle on Chain Reaction's start screen, play once.
-- Word Ladder, Wallflowers and Prop Hunt can have a list of songs that take turns. Word Ladder has a player of its own for that in its `sounds.js`; the other two share `shared/soundbox.js`.
+- Word Ladder, Wallflowers and Prop Hunt can have a list of songs that take turns. Word Ladder has a player of its own for that in its `sounds.js`; the other two share `shared/soundbox.js`, like Children of the Night.
 - The winner cheer, the fireworks and the default buzz are shared by several games, so they're in `shared/config.json`. The prize wheel's two sounds are there too (`wheelTick` and `wheelStop`), and their files go in `public/sounds/home/`. So are the join screen's (`joinIn`: a player's game piece lands on the shelf, `pickColor`: somebody changes its color).
 
 ## How the repo is laid out
@@ -202,7 +205,7 @@ shared/                 what the games have in common
   home/                 the home screen: the game closet and the prize wheel. games.js is the list of games
   sheet.js, csv.js      reading the Google Sheet
   sounds.js             mute, built-in tones, shared sounds
-  soundbox.js           a game's own sounds and music, from the slots in its config (Wallflowers and Prop Hunt)
+  soundbox.js           a game's own sounds and music, from the slots in its config (Wallflowers, Prop Hunt and Children of the Night)
   time.js, format.js    clocks and money
   cards.js              the next cards: new ones first, and later the ones from longest ago (Codenames and Wavelength)
   match.js              is a typed answer right? (solo Jeopardy and Family Feud), and is it the same player?
@@ -224,6 +227,7 @@ shared/                 what the games have in common
     rules.js              rounds, seekers, hits, points, whistles, votes
     FirstSeekers.jsx      "Who seeks first?", on the TV and on the host's phone
     MapVote.jsx           the vote on the map before every round, on the TV and all the phones
+    camera.js             the camera behind somebody who walks, for Children of the Night
     moves.js, Stick.jsx, whistle.js   smooth moves, the thumb stick, and the built-in whistle
   components/           phones panel, team picker, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
@@ -235,6 +239,7 @@ shared/                 what the games have in common
     useHostRemote.js    the host remote's side, and its microphone
 public/sounds/<game>/   sound files
 public/home/            the home screen's pictures: one for every game, the wooden closet and the wheel
+public/night/           the six children of Children of the Night: their portraits, masks and skins
 public/maps/            pictures of the maps of Wallflowers and Prop Hunt, for the vote (`art/maps.mjs` draws them)
 art/                    draws those pictures. Its README says how to make one for a new game
 tests/                  the checks that run before every deploy
@@ -256,5 +261,5 @@ Most game folders use the same file names: `<Game>App.jsx` (the TV), `Phone.jsx`
    Also add it to the checks: `tests/games-open.test.jsx`, a test of a whole game, and a rule for its sheet tab in `tests/sheet-rules.js`.
 8. Let it be played solo, right on a phone (`HERE` from `shared/play.js` is true). Show `PhoneStart.jsx` in place of the setup screen, don't start the phone connection, and save under `saveKey(...)`. Then one of:
    - the TV screen, if it fits a phone (Word Ladder, Millionaire)
-   - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Prop Hunt, Bingo, Chain Reaction, Battleship)
+   - the game's own phone screen, through `HerePhone.jsx`: the page is the TV and the phone at once (Labyrinth, Wallflowers, Prop Hunt, Children of the Night, Bingo, Chain Reaction, Battleship)
    - a separate `Solo.jsx` built with `SoloGame.jsx`, when playing alone needs its own rules (Jeopardy, Family Feud, Wavelength, Codenames, Pyramid)

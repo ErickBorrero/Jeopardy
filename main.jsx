@@ -10,10 +10,10 @@ const params = new URLSearchParams(window.location.search);
 // Phones open the same site with ?room=CODE and get the buzzer page instead of the game.
 // The host remotes add &host=jeopardy (Jeopardy), &host=millionaire (Millionaire), &host=chain (Chain Reaction),
 // &host=wavelength (Wavelength), &host=codenames (Codenames),
-// &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo), &host=ladder (Word Ladder), &host=battleship (Battleship), &host=pyramid (Pyramid), &host=prophunt (Prop Hunt) or &host=1 (Family Feud).
+// &host=labyrinth (Labyrinth), &host=wallflowers (Wallflowers), &host=bingo (Bingo), &host=ladder (Word Ladder), &host=battleship (Battleship), &host=pyramid (Pyramid), &host=prophunt (Prop Hunt), &host=night (Children of the Night) or &host=1 (Family Feud).
 const room = params.get('room');
 // Right on a phone, without a TV: &play=phone (shared/play.js). Some games have their own screen for it (Solo.jsx).
-// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo, ?game=ladder, ?game=battleship, ?game=pyramid or ?game=prophunt. Without it, the home screen is shown.
+// Which game: ?game=jeopardy, ?game=feud, ?game=millionaire, ?game=chain, ?game=wavelength, ?game=codenames, ?game=labyrinth, ?game=wallflowers, ?game=bingo, ?game=ladder, ?game=battleship, ?game=pyramid, ?game=prophunt or ?game=night. Without it, the home screen is shown.
 const which = params.get('game');
 
 const loading = (text) => root.render(<div className="loading">{text}</div>);
@@ -28,6 +28,8 @@ if (room !== null && params.get('host') === 'bingo') {
   import('./games/pyramid/Remote.jsx').then(({ default: PyramidRemote }) => root.render(<PyramidRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'prophunt') {
   import('./games/prophunt/Remote.jsx').then(({ default: PropHuntRemote }) => root.render(<PropHuntRemote code={room.trim().toUpperCase()} />));
+} else if (room !== null && params.get('host') === 'night') {
+  import('./games/night/Remote.jsx').then(({ default: NightRemote }) => root.render(<NightRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'labyrinth') {
   import('./games/labyrinth/Remote.jsx').then(({ default: LabyrinthRemote }) => root.render(<LabyrinthRemote code={room.trim().toUpperCase()} />));
 } else if (room !== null && params.get('host') === 'wallflowers') {
@@ -141,6 +143,15 @@ if (room !== null && params.get('host') === 'bingo') {
     root.render(
       <React.StrictMode>
         <PropHuntApp />
+      </React.StrictMode>
+    )
+  );
+} else if (which === 'night') {
+  loading('Lighting the lantern…');
+  import('./games/night/NightApp.jsx').then(({ default: NightApp }) =>
+    root.render(
+      <React.StrictMode>
+        <NightApp />
       </React.StrictMode>
     )
   );
