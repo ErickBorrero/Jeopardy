@@ -41,7 +41,7 @@ Phones can join while you test locally: they need to be on the same Wi-Fi, and t
 One command, one answer: a green **PASS** or a red **FAIL. DO NOT DEPLOY** with the name of each check that failed.
 
 ```
-npm test               # the games (about two minutes)
+npm test               # the games (about five minutes)
 npm run check:sheet    # the real Google Sheet, read exactly like the games read it
 ```
 
@@ -112,7 +112,7 @@ They run in a pretend browser: 3D speed, sound and real phones still need a try 
 
 After that, every push to `main` redeploys the site, and each deploy uses 15 Netlify credits. Try a change on the test version first.
 
-**The test version** is at `https://pending-changes--family-game-night-863.netlify.app`. Every push to the `pending-changes` branch updates it within a couple of minutes, after the same checks and with the same settings (the relay too). That doesn't use any credits, and the live site stays as it is.
+**The test version** is at `https://pending-changes--family-game-night-863.netlify.app`. Every push to the `pending-changes` branch updates it in about seven minutes, after the same checks and with the same settings (the relay too). That doesn't use any credits, and the live site stays as it is.
 
 - Its QR codes open the test version on the phones too, so a whole game can be tried with the real TV and real phones, microphone included.
 - Browsers see it as another site. It doesn't know the names and best scores that the live site has saved, and playing there doesn't change them.
