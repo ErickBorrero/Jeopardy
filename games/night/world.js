@@ -7,7 +7,9 @@ import { hidingPlaces } from './light.js';
 import { BIG, POND, RING, SIZE, UNITS, inPond, toWorld } from './place.js';
 import { edgesOf } from './edge.js';
 import { OldTV, glowTexture, paint, seeded, speckle, wobbly } from './look.js';
+import config from './config.json';
 import { Creature, Wardrobe, tube } from './creature.js';
+import { SheetChild } from './sheet-child.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import painted from '../../shared/painted.js';
 import { stop3D } from '../../shared/start3d.js';
@@ -457,7 +459,7 @@ export class Forest {
         return;
       }
       if (!this.kids[i]) {
-        const c = (this.kids[i] = new Creature(k.who, k.color, this.wardrobe));
+        const c = (this.kids[i] = new (config.fromPictures.includes(k.who) ? SheetChild : Creature)(k.who, k.color, this.wardrobe));
         c.color = k.color;
         c.up = 0;
         this.scene.add(c.group);

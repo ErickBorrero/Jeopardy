@@ -18,6 +18,7 @@
 	"bat": { "wait": 3 },
 	"stone": { "wake": 3 },
 	"wood": { "catch": 3 },
+	"fromPictures": ["wood"],
 	"musicVolume": { "intro": 0.25, "forest": 0.6, "winner": 0.25, "cheer": 0.5, "fireworks": 0.2 },
 	"musicCredit": [
 		"The forest music is our own song.",

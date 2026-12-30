@@ -108,12 +108,34 @@ function clothes(who, grain, frozen) {
   return m;
 }
 
+function sheetOf(who, grain, frozen) {
+  const m = wobbly(new THREE.MeshLambertMaterial({ map: paint(1, 1, speckle(['#6b5a40'], () => 0)), flatShading: true, side: THREE.DoubleSide, alphaTest: 0.5 }), grain);
+  const img = new Image();
+  img.onload = () => {
+    m.map.dispose();
+    m.map = paint(img.width, img.height, (g, w, h) => {
+      g.drawImage(img, 0, 0);
+      if (!frozen) return;
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(190,215,255,0.65)';
+      g.fillRect(0, 0, w, h);
+    });
+  };
+  img.src = `/night/${who}-sheet.webp`;
+  if (frozen) m.emissive.set('#31517a');
+  return m;
+}
+
 export class Wardrobe {
   constructor(grain) {
     Object.assign(this, { grain, kept: {}, glow: glowTexture() });
   }
   get(who, frozen = false) {
     return (this.kept[`${who}${frozen}`] ??= clothes(who, this.grain, frozen));
+  }
+  // What a child wears that's built after a picture of all its sides: one sheet for everything (sheet-child.js).
+  sheet(who, frozen = false) {
+    return (this.kept[`${who}-sheet${frozen}`] ??= { sheet: sheetOf(who, this.grain, frozen) });
   }
   dispose() {
     Object.values(this.kept).flatMap(Object.values).forEach((m) => {
@@ -124,11 +146,76 @@ export class Wardrobe {
   }
 }
 
-export class Creature {
-  constructor(who, color, wardrobe) {
-    Object.assign(this, { who, wardrobe, walk: Math.random() * 6, speed: 0, t: Math.random() * 9, frozen: false });
-    const l = LOOKS[who];
+// What every figure can do, however it's built: its necklace, and walking, breathing, flying and freezing.
+export class Figure {
+  constructor(who, wardrobe) {
+    Object.assign(this, { who, wardrobe, walk: Math.random() * 6, speed: 0, t: Math.random() * 9, frozen: false, meshes: [] });
     this.group = new THREE.Group();
+  }
+  surfaces(frozen = false) {
+    return this.wardrobe.get(this.who, frozen);
+  }
+  // In the player's color, on this joint
+  necklace(color, gem) {
+    this.gem = gem;
+    this.stone = new THREE.MeshBasicMaterial({ color });
+    this.gem.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0).scale(0.85, 1.25, 0.8), this.stone));
+    this.halo = new THREE.SpriteMaterial({ map: this.wardrobe.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85, fog: false });
+    const halo = new THREE.Sprite(this.halo);
+    halo.scale.setScalar(0.62);
+    halo.position.z = 0.08;
+    this.gem.add(halo);
+    // And a bit of that glow around them, so they can be told apart from behind too
+    this.aura = new THREE.SpriteMaterial({ map: this.wardrobe.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.16, fog: false });
+    const aura = new THREE.Sprite(this.aura);
+    aura.scale.setScalar(2.6);
+    aura.position.y = 0.85;
+    this.group.add(aura);
+  }
+  setFrozen(on) {
+    if (this.frozen === on) return;
+    this.frozen = on;
+    const m = this.surfaces(on);
+    this.meshes.forEach((x) => (x.material = m[x.userData.surface]));
+  }
+  // moving: how fast they go, 0 to 1. air: flying
+  tick(dt, moving, air = false) {
+    this.t += dt;
+    if (!this.frozen) this.speed += (moving - this.speed) * (1 - Math.exp(-9 * dt));
+    else this.speed = 0;
+    if (this.frozen) return;
+    this.walk += dt * this.speed * 9.5;
+    const [k, s, t] = [this.speed, Math.sin(this.walk), this.t];
+    this.hip.position.y = Math.abs(Math.cos(this.walk)) * 0.045 * k - 0.02 * k;
+    this.hip.rotation.set(0, s * 0.1 * k, s * 0.055 * k);
+    this.torso.rotation.x = air ? 0.5 : 0.09 * k;
+    this.torso.scale.y = 1 + Math.sin(t * 2) * 0.008;
+    this.head.rotation.set(-0.05 * k + Math.sin(this.walk * 2) * 0.025 * k, (1 - k) * Math.sin(t * 0.6) * 0.14 - s * 0.08 * k, -s * 0.05 * k);
+    for (const b of this.limbs) {
+      const w = s * b.s;
+      b.leg.rotation.x = -w * 0.62 * k;
+      b.shin.rotation.x = Math.max(0, -Math.cos(this.walk) * b.s) * 0.75 * k + 0.05 * k;
+      b.foot.rotation.x = -(b.leg.rotation.x + b.shin.rotation.x) * 0.6;
+      b.arm.rotation.x = w * 0.5 * k + Math.sin(t * 1.7) * 0.02;
+      b.arm.rotation.z = air ? (1.35 + Math.sin(t * 26) * 0.3) * b.s : 0.2 * b.s;
+      b.fore.rotation.x = -0.18 - 0.3 * k - Math.max(0, -w) * 0.25 * k;
+    }
+    this.gem.rotation.set(Math.sin(this.walk * 2) * 0.14 * k, 0, s * 0.1 * k);
+    this.halo.opacity = 0.75 + Math.sin(t * 2.3) * 0.12;
+    this.wing.rotation.set(0.05 + 0.2 * k + Math.sin(this.walk * 2 - 1) * 0.04 * k + Math.sin(t * 1.6) * 0.015 + (air ? 0.7 : 0), 0, Math.sin(this.walk - 1) * 0.05 * k);
+    if (this.tail) this.tail.rotation.set(0, Math.sin(t * 1.3) * 0.25 + s * 0.2 * k, 0);
+  }
+  dispose() {
+    this.group.removeFromParent();
+    this.meshes.forEach((m) => m.geometry.dispose());
+    [this.stone, this.halo, this.aura].forEach((m) => m.dispose());
+  }
+}
+
+export class Creature extends Figure {
+  constructor(who, color, wardrobe) {
+    super(who, wardrobe);
+    const l = LOOKS[who];
     const at = (p, x, y, z) => {
       const g = new THREE.Group();
       g.position.set(x, y, z);
@@ -242,7 +329,6 @@ export class Creature {
       return { s, arm, fore, leg, shin, foot };
     });
     // Every joint becomes one mesh for each surface, so a figure is a few dozen draws.
-    this.meshes = [];
     parts.forEach((of, joint) =>
       Object.entries(of).forEach(([m, geos]) => {
         const geo = geos.length > 1 ? mergeGeometries(geos) : geos[0];
@@ -254,58 +340,6 @@ export class Creature {
         this.meshes.push(mesh);
       })
     );
-    // ---- the necklace, in the player's color
-    this.gem = at(torso, 0, up(0.85), 0.43 * fat);
-    this.stone = new THREE.MeshBasicMaterial({ color });
-    this.gem.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0).scale(0.85, 1.25, 0.8), this.stone));
-    this.halo = new THREE.SpriteMaterial({ map: wardrobe.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85, fog: false });
-    const halo = new THREE.Sprite(this.halo);
-    halo.scale.setScalar(0.62);
-    halo.position.z = 0.08;
-    this.gem.add(halo);
-    // And a bit of that glow around them, so they can be told apart from behind too
-    this.aura = new THREE.SpriteMaterial({ map: wardrobe.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.16, fog: false });
-    const aura = new THREE.Sprite(this.aura);
-    aura.scale.setScalar(2.6);
-    aura.position.y = 0.85;
-    this.group.add(aura);
-  }
-  setFrozen(on) {
-    if (this.frozen === on) return;
-    this.frozen = on;
-    const m = this.wardrobe.get(this.who, on);
-    this.meshes.forEach((x) => (x.material = m[x.userData.surface]));
-  }
-  // moving: how fast they go, 0 to 1. air: flying
-  tick(dt, moving, air = false) {
-    this.t += dt;
-    if (!this.frozen) this.speed += (moving - this.speed) * (1 - Math.exp(-9 * dt));
-    else this.speed = 0;
-    if (this.frozen) return;
-    this.walk += dt * this.speed * 9.5;
-    const [k, s, t] = [this.speed, Math.sin(this.walk), this.t];
-    this.hip.position.y = Math.abs(Math.cos(this.walk)) * 0.045 * k - 0.02 * k;
-    this.hip.rotation.set(0, s * 0.1 * k, s * 0.055 * k);
-    this.torso.rotation.x = air ? 0.5 : 0.09 * k;
-    this.torso.scale.y = 1 + Math.sin(t * 2) * 0.008;
-    this.head.rotation.set(-0.05 * k + Math.sin(this.walk * 2) * 0.025 * k, (1 - k) * Math.sin(t * 0.6) * 0.14 - s * 0.08 * k, -s * 0.05 * k);
-    for (const b of this.limbs) {
-      const w = s * b.s;
-      b.leg.rotation.x = -w * 0.62 * k;
-      b.shin.rotation.x = Math.max(0, -Math.cos(this.walk) * b.s) * 0.75 * k + 0.05 * k;
-      b.foot.rotation.x = -(b.leg.rotation.x + b.shin.rotation.x) * 0.6;
-      b.arm.rotation.x = w * 0.5 * k + Math.sin(t * 1.7) * 0.02;
-      b.arm.rotation.z = air ? (1.35 + Math.sin(t * 26) * 0.3) * b.s : 0.2 * b.s;
-      b.fore.rotation.x = -0.18 - 0.3 * k - Math.max(0, -w) * 0.25 * k;
-    }
-    this.gem.rotation.set(Math.sin(this.walk * 2) * 0.14 * k, 0, s * 0.1 * k);
-    this.halo.opacity = 0.75 + Math.sin(t * 2.3) * 0.12;
-    this.wing.rotation.set(0.05 + 0.2 * k + Math.sin(this.walk * 2 - 1) * 0.04 * k + Math.sin(t * 1.6) * 0.015 + (air ? 0.7 : 0), 0, Math.sin(this.walk - 1) * 0.05 * k);
-    if (this.tail) this.tail.rotation.set(0, Math.sin(t * 1.3) * 0.25 + s * 0.2 * k, 0);
-  }
-  dispose() {
-    this.group.removeFromParent();
-    this.meshes.forEach((m) => m.geometry.dispose());
-    [this.stone, this.halo, this.aura].forEach((m) => m.dispose());
+    this.necklace(color, at(torso, 0, up(0.85), 0.43 * fat));
   }
 }

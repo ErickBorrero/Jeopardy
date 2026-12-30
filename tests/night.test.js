@@ -9,7 +9,10 @@ import { edgesOf } from '../games/night/edge.js';
 import { lightAt } from '../games/night/light.js';
 import { Match, pack } from '../games/night/match.js';
 import { ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toWorld, treeAt } from '../games/night/place.js';
+import { Creature, Wardrobe } from '../games/night/creature.js';
+import { SheetChild } from '../games/night/sheet-child.js';
 import { dice, freeze } from './play.jsx';
+import { existsSync } from 'node:fs';
 
 const NOW = 1_000_000;
 // A game with these children (the first player is the Seeker), in the children's turn. Everybody's a person.
@@ -254,4 +257,43 @@ it('a child has room to stand between a tree and the ring around it', () => {
     expect(some.length, `${h.t} ${h.id}`).toBeGreaterThan(8);
   }
   expect(ME.r).toBeLessThan(0.3);
+});
+
+describe('the figures', () => {
+  // A pretend canvas can't draw, and what's drawn doesn't matter here.
+  const wardrobe = { glow: null, get: (who, frozen) => new Proxy({}, { get: (_, m) => `${m}${frozen ? ' frozen' : ''}` }), sheet: (who, frozen) => ({ sheet: `sheet${frozen ? ' frozen' : ''}` }) };
+  it('that are made after a picture have the picture', () => {
+    for (const who of config.fromPictures) {
+      expect(G.IDS).toContain(who);
+      expect(existsSync(`public/night/${who}-sheet.webp`), who).toBe(true);
+    }
+  });
+  it.each([...G.IDS.map((who) => [who, Creature]), ...config.fromPictures.map((who) => [`${who}, from its picture`, SheetChild])])('%s stands on the ground, walks, freezes and thaws', (name, Kind) => {
+    const kid = new Kind(name.split(',')[0], '#fff', wardrobe);
+    kid.group.updateMatrixWorld(true);
+    let [low, high] = [9, -9];
+    for (const m of kid.meshes) {
+      const p = m.geometry.attributes.position;
+      const [, , , , , , , , , , , , , y] = m.matrixWorld.elements;
+      for (let i = 0; i < p.count; i++) {
+        expect(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))).toBe(true);
+        [low, high] = [Math.min(low, p.getY(i) + y), Math.max(high, p.getY(i) + y)];
+      }
+    }
+    expect(Math.abs(low)).toBeLessThan(0.12);
+    expect(high).toBeGreaterThan(1.6);
+    expect(high).toBeLessThan(2.3);
+    const step = () => kid.limbs.map((b) => b.leg.rotation.x).join();
+    for (let i = 0; i < 9; i++) kid.tick(0.05, 1);
+    const was = step();
+    kid.tick(0.05, 1);
+    expect(step()).not.toBe(was);
+    kid.setFrozen(true);
+    const still = step();
+    kid.tick(0.05, 1);
+    expect(step()).toBe(still);
+    expect(kid.meshes.every((m) => m.material.endsWith('frozen'))).toBe(true);
+    kid.setFrozen(false);
+    expect(kid.meshes.some((m) => m.material.endsWith('frozen'))).toBe(false);
+  });
 });

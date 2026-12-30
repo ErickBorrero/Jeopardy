@@ -129,6 +129,7 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `bots.js` | computer children and a computer Seeker |
 | `world.js` | the 3D forest |
 | `creature.js` | the six children in 3D. Their masks and skins are cut from pictures, in `public/night/` |
+| `sheet-child.js`, `wood-sheet.json` | the wooden mask child, built after a picture of its front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp`. `fromPictures` in `config.json` lists the children that are built this way: take `"wood"` out, and the one from `creature.js` is back |
 | `look.js` | the look: big pixels, few colors, a hint of an old TV |
 | `sounds.js` | built-in sounds |
 | `config.json` | times, distances, sounds, music credits |
