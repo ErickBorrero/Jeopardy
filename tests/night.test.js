@@ -235,9 +235,15 @@ describe('whole games between computer players', () => {
     return m.g;
   };
   let games;
-  beforeEach(() => {
-    games ??= Array.from({ length: 24 }, (_, k) => play(k + 1, [2, 3, 4, 6][k % 4], { skill: ['easy', 'normal', 'hard'][k % 3] }));
-  }, 60000);
+  // One at a time, with a breath in between: on a slow computer, all of them in one go kept the test runner waiting for over a minute.
+  beforeEach(async () => {
+    if (games) return;
+    games = [];
+    for (let k = 0; k < 24; k++) {
+      games.push(play(k + 1, [2, 3, 4, 6][k % 4], { skill: ['easy', 'normal', 'hard'][k % 3] }));
+      await new Promise((r) => setImmediate(r));
+    }
+  }, 240000);
   it('always end, in a sensible number of rounds', () => {
     for (const g of games) {
       expect(g.turn).toBeGreaterThan(1);
@@ -276,7 +282,7 @@ describe('the figures', () => {
       const p = m.geometry.attributes.position;
       const [, , , , , , , , , , , , , y] = m.matrixWorld.elements;
       for (let i = 0; i < p.count; i++) {
-        expect(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))).toBe(true);
+        if (!Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))) throw new Error(`${name} has a corner that's nowhere`);
         [low, high] = [Math.min(low, p.getY(i) + y), Math.max(high, p.getY(i) + y)];
       }
     }
