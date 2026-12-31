@@ -300,11 +300,24 @@ describe('Word Ladder’s points and hint on the screens', () => {
     expect(saved().teams.map((t) => t.score).reduce((a, b) => a + b)).toBe(path.length * 50);
   });
 
+  // 2026-12-31: on some ladders every word gets closer (CLIMB to SLIDE). When the dice picked one of those, this check played
+  // "undefined" and stopped a deploy. So the ladder has to be one with a word that doesn't.
   it('a word that gets no closer says so', async () => {
+    const noCloser = ({ from, to }) => {
+      const g = begin(from, to, { teams: PLAYERS.slice(0, 2) });
+      return neighbors(from, 'common').find((w) => say(g, w).turns.last?.pts === 0);
+    };
     const { tv, phones } = await game(['Ava', 'Ben']);
-    const path = await ladder(tv);
-    const from = path[0];
-    const away = neighbors(from, 'common').find((w) => reduce(saved(), { type: 'play', team: 0, word: w, now: Date.now() }).turns.last?.pts === 0);
+    const all = [...pools.adults];
+    // The game may turn a ladder around, so both ways.
+    const good = all.filter((p) => noCloser(p) && noCloser({ from: p.to, to: p.from }));
+    pools.adults.splice(0, all.length, ...good);
+    expect(pools.adults.length).toBeGreaterThan(0);
+    expect(pools.adults.length, 'every ladder has one now, so the dice can pick any').toBeLessThan(all.length);
+    await ladder(tv);
+    pools.adults.splice(0, pools.adults.length, ...all);
+    const away = noCloser(saved().pair);
+    expect(away, `a word that gets no closer from ${saved().pair.from} to ${saved().pair.to}`).toBeTruthy();
     await send('Ava', 'play', away);
     await tv.see(`Ava played ${away}. It’s no closer, so no points.`);
     await phones[0].see(`You played ${away}. It’s no closer, so no points.`);
