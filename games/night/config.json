@@ -51,6 +51,6 @@
 		"pick": "",
 		"hurry": "",
 		"childrenWin": "/sounds/night/children-win.mp3",
-		"seekerWins": "/sounds/night/seeker-wins-ice.mp3"
+		"seekerWins": "/sounds/night/child-freezes-ice.mp3"
 	}
 }

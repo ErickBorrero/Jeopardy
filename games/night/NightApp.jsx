@@ -204,7 +204,7 @@ export default function NightApp() {
   const music = playing ? 'forest' : game?.phase === 'over' ? { children: 'winnerChildren', seeker: 'winnerSeeker' }[game.winner] : 'intro';
   const away = useAway();
   const round = game && music !== 'intro' ? game.rid : '';
-  useEffect(() => (away ? undefined : loop(music, round, { wait: { forest: 1500, winnerChildren: 1500, winnerSeeker: 3000 }[music], after: ['childrenWin'], once: music.startsWith('winner') })), [music, round, muted, away]);
+  useEffect(() => (away ? undefined : loop(music, round, { wait: { forest: 1500, winnerChildren: 1500, winnerSeeker: 2200 }[music], after: ['childrenWin', 'seekerWins'], once: music.startsWith('winner') })), [music, round, muted, away]);
 
   const leave = () => {
     if (game && game.phase !== 'over' && !window.confirm('End this game and start over?')) return;

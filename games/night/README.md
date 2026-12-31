@@ -83,7 +83,7 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | `intro` | music: setup and How to play | crickets |
 | `forest` | music: during the game | our own song |
 | `winnerChildren` | music: when the children win, once, after `childrenWin` | "Enchanted Journey" by Kevin MacLeod |
-| `winnerSeeker` | music: when the Seeker wins, once. It comes in 3 seconds after `seekerWins` begins | "Magic Forest" by Kevin MacLeod |
+| `winnerSeeker` | music: when the Seeker wins, once, after `seekerWins`, so the ice and the song aren't heard at the same time | "Magic Forest" by Kevin MacLeod |
 | `start` | the children go and hide | an owl |
 | `seekerTurn` | the lantern's turn begins | rustling leaves |
 | `childrenTurn` | the children's turn begins | built-in |
@@ -101,7 +101,7 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | `meet` | somebody puts up the sign where to meet | built-in |
 | `pick` | the Seeker picks a way | built-in |
 | `hurry` | the last 10 seconds of a turn | built-in |
-| `childrenWin`, `seekerWins` | the end | a kalimba, and ice that cracks |
+| `childrenWin`, `seekerWins` | the end | a kalimba, and the same ice as `freeze` |
 
 `musicVolume` sets how loud each song is, from 0 to 1. This game doesn't use the shared crowd cheer and fireworks.
 
