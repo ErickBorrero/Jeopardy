@@ -40,7 +40,7 @@ Everybody picks one on their phone before the game. No two can be the same.
 | Child | What it can do |
 | --- | --- |
 | 🦌 Bramble, with the antlers (`wood`) | puts out fireflies from 3 meters away, even across a ray of light |
-| 🦇 Vesper the bat | flies over a wall of light and lands behind it, every round, and gets 10% more meters than the others, rounded up (`bat.wait` and `bat.steps`) |
+| 🦇 Vesper the bat | flies over a wall of light and lands behind it, every round, and gets 20% more meters than the others, rounded up (`bat.wait` and `bat.steps`) |
 | 🐸 Mire the frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Nobody else can get into the pond |
 | 🐦‍⬛ Marrow the raven | decoy call: adds one part of the forest to those the Seeker hears, a different one every time if it likes. Only the raven's phone knows which one is fake |
 | 🦊 Pip the fox | walks twice as far as the others, every round (`fox.steps` in `config.json`) |

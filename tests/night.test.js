@@ -195,10 +195,10 @@ describe('what every child can do', () => {
     expect(G.rest(m.g, 1)).toBe(1);
     expect(G.rest({ ...m.g, turn: m.g.turn + 1 }, 1)).toBe(0);
   });
-  it('the bat gets 10% more meters than the others, rounded up, and the fox twice as many', () => {
-    expect(config.stepOptions.map((n) => G.stepsOf('bat', n))).toEqual([7, 8, 9, 10, 11, 14]); // of 6, 7, 8, 9, 10 and 12
+  it('the bat gets 20% more meters than the others, rounded up, and the fox twice as many', () => {
+    expect(config.stepOptions.map((n) => G.stepsOf('bat', n))).toEqual([8, 9, 10, 11, 12, 15]); // of 6, 7, 8, 9, 10 and 12
     const m = sneaking('bat', 'wood', 'fox');
-    expect([1, 2, 3].map((i) => m.g.budget[i])).toEqual([9, 8, 16]);
+    expect([1, 2, 3].map((i) => m.g.budget[i])).toEqual([10, 8, 16]);
   });
   it('only the frog gets into the pond, and the light can’t freeze it there, but not twice in a row', () => {
     const pond = { x: POND.x, z: POND.z };

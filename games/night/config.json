@@ -15,7 +15,7 @@
 	"dawn": 25,
 	"catch": 0.55,
 	"wake": 1.1,
-	"bat": { "wait": 1, "steps": 1.1 },
+	"bat": { "wait": 1, "steps": 1.2 },
 	"stone": { "thaw": 3 },
 	"ping": { "every": 3, "cols": 3, "rows": 2 },
 	"wood": { "catch": 3 },

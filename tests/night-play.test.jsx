@@ -9,7 +9,7 @@ const noises = vi.hoisted(() => []);
 vi.mock('../games/night/sounds.js', async (original) => ({
   ...(await original()),
   play: (name) => noises.push(name),
-  loop: (name, when, { lead } = {}) => (lead && noises.push(lead), () => {}), // the sound that opens the song
+  loop: (name, when, { lead } = {}) => (noises.push(name), lead && noises.push(lead), () => {}), // the sound that opens the song
 }));
 
 let t;
@@ -134,6 +134,8 @@ it('a whole game with phones: hide, the lantern, sneaking, waking, fireflies and
   for (const screen of [tv, ana, ben, cleo, host]) await screen.see('The children win!');
   // Fireflies, and no fireworks (Erick, 2026-12-31)
   for (const screen of [tv, ana, ben, cleo]) expect([screen.box.querySelectorAll('.nt-flies').length, screen.box.querySelector('.nt-over > canvas:not(.nt-flies), .nt-phone > canvas:not(.nt-flies)'), screen.box.querySelector('.nt-frost')]).toEqual([1, null, null]);
+  // The song and the sound before it are only on the TV, not on everybody's phone too (Erick, 2026-12-31)
+  expect(noises.filter((n) => ['winnerChildren', 'childrenWin'].includes(n))).toEqual(['winnerChildren', 'childrenWin']);
   her.joy = { x: 0, y: 0 };
   await host.tap('Play again');
   // Somebody else has the lantern now.
