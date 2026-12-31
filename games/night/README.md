@@ -40,7 +40,7 @@ Everybody picks one on their phone before the game. No two can be the same.
 | Child | What it can do |
 | --- | --- |
 | 🦌 Bramble, with the antlers (`wood`) | puts out fireflies from 3 meters away, even across a ray of light |
-| 🦇 Vesper the bat | flies over a wall of light and lands behind it, once every 3 rounds |
+| 🦇 Vesper the bat | flies over a wall of light and lands behind it, every round, and gets 10% more meters than the others, rounded up (`bat.wait` and `bat.steps`) |
 | 🐸 Mire the frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Nobody else can get into the pond |
 | 🐦‍⬛ Marrow the raven | decoy call: adds one part of the forest to those the Seeker hears, a different one every time if it likes. Only the raven's phone knows which one is fake |
 | 🦊 Pip the fox | walks twice as far as the others, every round (`fox.steps` in `config.json`) |
@@ -94,6 +94,7 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | `childrenTurn` | the children's turn begins | built-in |
 | `roll` | the dice | dice on wood |
 | `step` | the Seeker's every step | a muffled thud |
+| `rustle` | a child's own steps in the leaves, only on that player's phone, never on the TV. `soundVolume` sets how loud it is | leaves |
 | `branch` | instead of `step`, after 2 to 5 thuds (`lantern.branch`, a different number every time) | wood breaking underfoot |
 | `fork` | the lantern gets to a crossing | a kalimba |
 | `freeze` | the light touches a child (not the last one: then `seekerWins` plays) | ice |
@@ -119,10 +120,12 @@ The ice is made from "Ice, Crackle, Creak" and "Wind Chimes, Small, Tinkling", a
 [The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
 domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface",
 and "Kalimba, Notes". The wind chime is
-["Windchime soft"](https://freesound.org/s/399538/) by Vendarro (CC0). The Seeker's steps are
+["Windchime soft"](https://freesound.org/s/399538/) by Vendarro (CC0). The rustle is from "Footsteps, Leaves" by
+Nicholas A. Judy (CC0). The Seeker's steps are
 ["Muffled thud"](https://freesound.org/s/512241/) by NeoSpica (CC0), and the branches are
 ["Monster footsteps on wood"](https://freesound.org/s/413504/) by DylanTheFish, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
-cut into single steps. That license asks for the credit in `musicCredit` too.
+cut into single steps. Both have the same step in them again, a few times as high: they were so low that a TV or a phone couldn't play
+them. The music steps back while the Seeker walks. That license asks for the credit in `musicCredit` too.
 **🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.
 
 ## The light

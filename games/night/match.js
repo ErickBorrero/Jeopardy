@@ -196,7 +196,7 @@ export class Match {
     this.kids.forEach((k, i) => {
       if (!k) return;
       Object.assign(k, { walked: 0, mv: 0, air: null, over: false });
-      budget[i] = frozen[i] ? 0 : g.settings.steps * (g.is[i] === 'fox' ? config.fox.steps : 1);
+      budget[i] = frozen[i] ? 0 : G.stepsOf(g.is[i], g.settings.steps);
       if (frozen[i]) done[i] = true;
     });
     this.minds = g.players.map(() => ({}));

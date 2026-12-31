@@ -168,6 +168,10 @@ it('right on a phone: a child runs out of steps and is done, and the light is a 
   }
   await t.until('done', () => match.g.done[0] || blocked);
   expect(match.kids[0].walked).toBeLessThan(8.4);
+  // Leaves rustle under your own feet, with every step
+  const rustles = noises.filter((n) => n === 'rustle').length;
+  expect(rustles).toBeGreaterThan(match.kids[0].walked / 0.6 - 3);
+  expect(rustles).toBeLessThan(match.kids[0].walked / 0.6 + 2);
 }, 40000);
 
 it('a game goes on where it was after the TV is refreshed', async () => {

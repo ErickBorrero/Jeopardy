@@ -178,7 +178,7 @@ describe('what every child can do', () => {
     // Tapping it again takes it back
     expect(G.heard(listen(last, () => (call(1, free[0]), call(1, free[0]))))).toEqual([area(spots[0])]);
   });
-  it('the bat flies over the light and lands in the dark, once every three rounds, and nobody else does', () => {
+  it('the bat flies over the light and lands in the dark, once every round, and nobody else does', () => {
     const m = sneaking('bat', 'wood');
     let from;
     for (const p of darkSpots(m)) for (let yaw = 0; yaw < 6.2 && !from; yaw += 0.4) if (landing(mapFor('bat'), m.grid, p, yaw, 8)) from = { ...p, yaw };
@@ -192,8 +192,13 @@ describe('what every child can do', () => {
     m.tick(NOW + 6000);
     expect(lit(m.grid, m.kids[1])).toBe(false);
     expect(Math.hypot(m.kids[1].x - from.x, m.kids[1].z - from.z)).toBeGreaterThan(0.5);
-    expect(G.rest(m.g, 1)).toBe(3);
-    expect(G.rest({ ...m.g, turn: m.g.turn + 3 }, 1)).toBe(0);
+    expect(G.rest(m.g, 1)).toBe(1);
+    expect(G.rest({ ...m.g, turn: m.g.turn + 1 }, 1)).toBe(0);
+  });
+  it('the bat gets 10% more meters than the others, rounded up, and the fox twice as many', () => {
+    expect(config.stepOptions.map((n) => G.stepsOf('bat', n))).toEqual([7, 8, 9, 10, 11, 14]); // of 6, 7, 8, 9, 10 and 12
+    const m = sneaking('bat', 'wood', 'fox');
+    expect([1, 2, 3].map((i) => m.g.budget[i])).toEqual([9, 8, 16]);
   });
   it('only the frog gets into the pond, and the light can’t freeze it there, but not twice in a row', () => {
     const pond = { x: POND.x, z: POND.z };

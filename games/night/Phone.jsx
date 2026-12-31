@@ -14,7 +14,7 @@ import Face from './Face.jsx';
 import { behind } from '../../shared/hideseek/camera.js';
 import { ahead } from '../../shared/hideseek/map.js';
 import { glide, turn as turnTo } from '../../shared/hideseek/moves.js';
-import { wakeSound } from './sounds.js';
+import { play, wakeSound } from './sounds.js';
 import { useAwake } from '../../shared/awake.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import { secs, useNow } from '../../shared/time.js';
@@ -86,6 +86,8 @@ function Pick({ x, me, again, onPick }) {
 
 // ---------------------------------------------------------------- in the forest
 
+const RUSTLE = 0.6; // meters from one step in the leaves to the next
+
 function Play({ game, x, me, send, live }) {
   const canvasRef = useRef(null);
   const seeker = x.seeker === me;
@@ -118,6 +120,7 @@ function Play({ game, x, me, send, live }) {
       pitch: 0,
       joy: { x: 0, y: 0 },
       walked: 0, // meters this turn
+      rustled: 0, // meters since the last rustle
       far: [], // everybody else, as the TV last said
       drawn: [],
       sentAt: 0,
@@ -225,6 +228,12 @@ function Play({ game, x, me, send, live }) {
             const d = Math.hypot(p.x - was.x, p.z - was.z);
             if (g.phase === 'sneak') c.walked += d;
             p.mv = d > 0.001 ? 1 : 0;
+            // Leaves rustle under my own feet. Only here: the TV would give away that somebody's walking.
+            c.rustled += d;
+            if (c.rustled > RUSTLE) {
+              c.rustled = 0;
+              play('rustle');
+            }
           }
         }
         // Out of steps: that's it for this turn.

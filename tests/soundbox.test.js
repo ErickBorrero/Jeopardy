@@ -164,3 +164,21 @@ it('the sound that opens a song comes first, by the same player, and a missing o
   await vi.advanceTimersByTimeAsync(620);
   expect(music()).toEqual(['/song.mp3']);
 });
+
+it('the music stays back for as long as a slot says, and longer when it’s played again', async () => {
+  vi.resetModules();
+  const { soundbox } = await import('../shared/soundbox.js');
+  const box = soundbox({ sounds: { step: '/step.mp3', song: '/song.mp3' } }, { step: built }, { over: { step: 1250 } });
+  await vi.advanceTimersByTimeAsync(10);
+  box.loop('song');
+  const loud = () => players.find((p) => p.on).volume;
+  for (let k = 0; k < 4; k++) {
+    box.play('step');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(loud()).toBeCloseTo(0.3);
+    await vi.advanceTimersByTimeAsync(750);
+    expect(loud(), 'until the next step').toBeCloseTo(0.3);
+  }
+  await vi.advanceTimersByTimeAsync(1500);
+  expect(loud()).toBeCloseTo(1);
+});

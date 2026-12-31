@@ -15,7 +15,7 @@ export const COLORS = { green: '#4fe06a', red: '#ff4a3d', purple: '#a873ff', sky
 // Their names are Erick's (2026-12-31).
 export const CREATURES = {
   wood: { name: 'Bramble', icon: '🦌', can: 'Fireflies come to you from 3 meters away, even across a ray of light.' },
-  bat: { name: 'Vesper', kind: 'bat', icon: '🦇', can: `Flies over a wall of light and lands behind it, once every ${config.bat.wait} rounds.`, button: 'Fly' },
+  bat: { name: 'Vesper', kind: 'bat', icon: '🦇', can: `Flies over a wall of light and lands behind it, ${config.bat.wait > 1 ? `once every ${config.bat.wait} rounds` : 'every round'}. Goes a little farther than the others, too.`, button: 'Fly' },
   frog: { name: 'Mire', kind: 'frog', icon: '🐸', can: 'Dives in the pond, where the light can’t freeze you. Never two rounds in a row.' },
   raven: { name: 'Marrow', kind: 'raven', icon: '🐦‍⬛', can: 'Whenever the Seeker listens for the children, your decoy call makes it hear somebody in one more place.', button: 'Decoy' },
   fox: { name: 'Pip', kind: 'fox', icon: '🦊', can: `Quick on its feet: walks ${config.fox.steps === 2 ? 'twice' : `${config.fox.steps} times`} as far as the others every round.` },
@@ -87,6 +87,8 @@ export function choices(g) {
 // The frog is under water: the light can't freeze it.
 export const under = (g, i) => g.dive?.[i] === g.turn && g.phase === 'seek';
 export const canDive = (g, i) => g.is[i] === 'frog' && g.dive?.[i] !== g.turn;
+// How many meters a child gets every turn. The fox and the bat get more than the setting says, in whole meters.
+export const stepsOf = (who, steps) => Math.ceil(Number((steps * (config[who]?.steps ?? 1)).toFixed(6)));
 // Rounds until the bat can fly again. 0: now.
 export const rest = (g, i) => (g.fly?.[i] == null ? 0 : Math.max(0, g.fly[i] + config.bat.wait - g.turn));
 

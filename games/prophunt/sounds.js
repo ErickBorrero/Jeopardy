@@ -63,4 +63,4 @@ const synth = {
 };
 
 // The music steps back for a moment when somebody whistles.
-export const { play, loop, volumeOf, wakeSound } = soundbox(config, synth, { over: ['whistle'] });
+export const { play, loop, volumeOf, wakeSound } = soundbox(config, synth, { over: { whistle: 800 } });

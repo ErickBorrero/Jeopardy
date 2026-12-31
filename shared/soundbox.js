@@ -24,8 +24,8 @@ async function load(url) {
   return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100).decodeAudioData(await res.arrayBuffer());
 }
 
-// synth: { slot: (opt) => play the built-in sound }. over: slots that the music steps back for.
-export function soundbox(config, synth, { over = [] } = {}) {
+// synth: { slot: (opt) => play the built-in sound }. over: slots that the music steps back for, and for how many ms.
+export function soundbox(config, synth, { over = {} } = {}) {
   const turns = {}; // for each slot, which of its files is next
   const next = (name, list) => {
     turns[name] = ((turns[name] ?? -1) + 1) % list.length;
@@ -72,7 +72,7 @@ export function soundbox(config, synth, { over = [] } = {}) {
   // opt: { volume, pan (-1 left to 1 right), voice (whose it is) }
   function play(name, opt = {}) {
     if (isMuted()) return;
-    if (over.includes(name)) dip();
+    if (over[name]) dip(over[name]);
     const list = files(config.sounds?.[name]);
     if (!list.length) {
       try {
@@ -221,11 +221,11 @@ export function soundbox(config, synth, { over = [] } = {}) {
       if (level === to) clearInterval(fading);
     }, 40);
   }
-  function dip() {
+  function dip(long) {
     if (!player || player.paused) return;
     fade(0.3, 3);
     clearTimeout(back);
-    back = setTimeout(() => fade(1, 10), 800);
+    back = setTimeout(() => fade(1, 10), long);
   }
 
   return { play, loop, volumeOf, wakeSound };
