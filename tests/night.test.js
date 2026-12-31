@@ -8,12 +8,14 @@ import { packGrid, unpackGrid } from '../games/night/grid.js';
 import { edgesOf } from '../games/night/edge.js';
 import { lightAt } from '../games/night/light.js';
 import { Match, pack } from '../games/night/match.js';
-import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toWorld, treeAt } from '../games/night/place.js';
+import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toWorld, treeAt, UNITS } from '../games/night/place.js';
 import { Creature, Wardrobe } from '../games/night/creature.js';
 import { SheetChild } from '../games/night/sheet-child.js';
 import { PictureFigure } from '../games/night/picture-figure.js';
 import { RING as GRIP } from '../games/night/lantern.js';
 import { TALL } from '../games/night/world.js';
+import * as Scenery from '../games/night/scenery.js';
+import SHEET from '../games/night/forest.json';
 import { dice, freeze } from './play.jsx';
 import { existsSync } from 'node:fs';
 import * as THREE from 'three';
@@ -267,6 +269,46 @@ it('a child has room to stand between a tree and the ring around it', () => {
     expect(some.length, `${h.t} ${h.id}`).toBeGreaterThan(8);
   }
   expect(ME.r).toBeLessThan(0.3);
+});
+
+describe('the forest', () => {
+  const kinds = {
+    oak: (h, r, rnd) => Scenery.oak({ r, rnd }),
+    boulder: (h, r, rnd) => Scenery.boulder({ r, tall: h.tall * BIG, rnd }),
+    stump: (h, r, rnd) => Scenery.stump({ r, tall: h.tall * BIG, rnd }),
+    pine: (h, r, rnd) => Scenery.pine({ r, tall: h.tall * BIG, low: 0.3, rnd }),
+  };
+  it.each(Object.entries(kinds))('%s stands where the rules say it is, on the ground', (t, make) => {
+    const h = hides.find((o) => o.t === t);
+    const r = h.r / UNITS;
+    const shapes = make(h, r, dice(3));
+    let [wide, low, high] = [0, 9, 0];
+    for (const [look, all] of Object.entries(shapes)) {
+      // Every shape wears something that's in the sheet
+      expect(SHEET[look.replace(' solid', '')], look).toBeTruthy();
+      for (const g of all) {
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+          if (!Number.isFinite(x + y + z)) throw new Error(`${t} has a corner that's nowhere`);
+          // As high as a child, that's as far as you'd bump into it
+          if (y < ME.tall) wide = Math.max(wide, Math.hypot(x, z));
+          [low, high] = [Math.min(low, y), Math.max(high, y)];
+        }
+      }
+    }
+    expect(wide).toBeGreaterThan(r * 0.85);
+    expect(wide).toBeLessThan(r * 1.4);
+    expect(low).toBeGreaterThan(-0.2);
+    expect(low).toBeLessThan(0.02);
+    expect(high).toBeGreaterThan(h.tall * BIG * 0.9);
+  });
+  it('has its pictures', () => {
+    for (const f of ['forest-sheet', 'title']) expect(existsSync(`public/night/${f}.webp`), f).toBe(true);
+    // Nothing in the sheet lies on top of something else
+    const all = Object.entries(SHEET);
+    all.forEach(([a, [x, y, w, h]], i) => all.slice(i + 1).forEach(([b, [X, Y, W, H]]) => expect(x < X + W && X < x + w && y < Y + H && Y < y + h, `${a} on ${b}`).toBe(false)));
+  });
 });
 
 describe('the figures', () => {

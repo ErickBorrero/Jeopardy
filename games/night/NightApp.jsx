@@ -232,7 +232,7 @@ export default function NightApp() {
   };
 
   return (
-    <div className={`app nt-app ${playing || game?.phase === 'over' ? 'full' : ''} ${HERE ? 'here' : ''}`}>
+    <div className={`app nt-app ${playing || game?.phase === 'over' ? 'full' : ''} ${HERE ? 'here' : ''} ${game ? '' : 'nt-title-page'}`}>
       {HERE && <HereBar title={config.title} playing={Boolean(game)} muted={muted} onMute={toggleMute} onRules={game && game.phase !== 'intro' ? () => setHowTo(true) : null} onNew={leave} />}
       {!HERE && (
         <header className="topbar">

@@ -8,9 +8,27 @@
 .nt-bright input { width: 6rem; padding: 0; min-height: 0; accent-color: var(--nt-amber); }
 
 /* ---- setup */
+.nt-title-page { --nt-title: url('/night/title.webp'); }
+.nt-title-page:not(.here) { background: linear-gradient(rgba(6, 10, 20, 0.75), rgba(6, 10, 20, 0.2) 28%, rgba(6, 10, 20, 0.55)), var(--nt-title) center / cover fixed, #0a1220; }
+.nt-title-page .nt-setup { padding: 1rem 1.4rem; border-radius: 18px; background: rgba(8, 13, 24, 0.82); }
+.nt-title-page.here { background: linear-gradient(rgba(6, 10, 20, 0.7), transparent 35vw, transparent 62vw, #0a1220 92vw), var(--nt-title) 52% 3rem / auto 90vw no-repeat, #0a1220; }
+.nt-title-page .phone-start-title { text-shadow: 0 2px 0 #0a1220, 0 0 18px #0a1220; }
+.nt-title-page .phone-start-blurb { margin-top: 58vw; font-weight: 600; text-shadow: 0 0 8px #0a1220, 0 0 8px #0a1220; }
+@media (min-aspect-ratio: 5/4) {
+  .nt-title-page.here { background-size: 100%, auto min(100vh, 460px); background-position: 0 0, 50% 0; }
+  .nt-title-page .phone-start-blurb { margin-top: 0; }
+}
 .nt-setup { width: min(640px, 94vw); }
 .nt-setup h2 { margin: 0.6rem 0 0; font-size: 1.15rem; }
 .nt-logo { font-family: var(--nt-font); font-weight: 700; text-transform: none; font-size: clamp(2.3rem, 7.4vw, 4.4rem); letter-spacing: 0; line-height: 1.05; color: var(--nt-moon); text-shadow: 0 0 34px rgba(255, 184, 79, 0.55), 0 3px 0 #1c2c4c; }
+/* A TV shows the picture on the left, with the name in the treetops, and everything to pick on the right. */
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  .nt-title-page:not(.here) { background: linear-gradient(rgba(5, 9, 18, 0.88) 8%, rgba(5, 9, 18, 0.5) 26%, transparent 42%), var(--nt-title) calc(-0.17 * 178vh) 0 / auto 100vh no-repeat fixed, #0a1220; }
+  .nt-title-page .nt-setup { position: absolute; top: 3.6rem; right: 0; bottom: 0; width: 31vw; margin: 0; padding: 1.2rem 1.6rem 2rem; overflow: auto; border-radius: 0; background: rgba(8, 13, 24, 0.94); }
+  .nt-title-page .nt-logo, .nt-title-page .nt-tagline { position: fixed; left: 0; width: 69vw; text-align: center; }
+  .nt-title-page .nt-logo { top: 5.4rem; margin: 0; font-size: 5.4vw; }
+  .nt-title-page .nt-tagline { top: calc(5.8rem + 6vw); margin: 0; font-size: 1.7vw; }
+}
 .nt-tagline { margin: -0.3rem 0 0; font-weight: 700; color: var(--nt-amber); }
 .nt-app .phone-start-title { font-family: var(--nt-font); font-weight: 700; font-size: clamp(1.7rem, 9vw, 2.6rem); letter-spacing: 0.01em; color: var(--nt-moon); }
 .nt-options { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.4rem; }

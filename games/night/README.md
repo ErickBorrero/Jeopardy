@@ -127,7 +127,8 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `light.js`, `grid.js`, `edge.js` | where the light falls, packing that for sending, and its glowing edge |
 | `place.js` | walking: what's in the way, the pond, where the bat can land |
 | `bots.js` | computer children and a computer Seeker |
-| `world.js` | the 3D forest |
+| `world.js` | the 3D forest: puts everything in its place, the lantern, the fireflies and the children |
+| `scenery.js`, `forest.json` | the trees, rocks, plants, pond and ground, built from pictures. `python3 art/night-forest.py <folder with the pictures>` cuts those into `public/night/forest-sheet.webp`, writes `forest.json`, and makes the title picture `title.webp`. What the light can't go through is in `light.js`: a new shape has to be about as big as the one there |
 | `creature.js` | how the children move and freeze, and the first version of all six, with masks and skins cut from pictures. `fromPictures` in `config.json` lists the children that are built after their own picture instead: take a name out, and the first version is back |
 | `sheet-child.js`, `wood-sheet.json` | the wooden mask child, built after a picture of its front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp` |
 | `picture-figure.js`, `figures.js`, `sheets.json` | the other five children and the Seeker, built after pictures of their front, side and back. `figures.js` says where everything is in each picture. `python3 art/night-figures.py <folder with the pictures>` cuts them into `public/night/<name>-sheet.webp` and writes `sheets.json` |
