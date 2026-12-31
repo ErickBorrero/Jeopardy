@@ -15,7 +15,7 @@ const synth = {
   freeze: () => run([88, 83, 79, 76], 0.1, { gain: 0.12 }),
   wake: () => run([72, 76, 79, 84], 0.1),
   thaw: () => run([60, 67, 72, 79], 0.13, { type: 'triangle', gain: 0.12 }),
-  carry: () => [0, 0.16, 0.32].forEach((start) => tone({ freq: 340, start, dur: 0.22, type: 'triangle', gain: 0.12, slideTo: 190 })),
+  ping: () => [0, 0.32].forEach((start) => tone({ freq: 330, start, dur: 0.5, type: 'sine', gain: 0.16, slideTo: 262 })), // an owl
   catch: () => run([84, 88, 91], 0.08, { gain: 0.12 }),
   allCaught: () => run([72, 76, 79, 84, 88, 91], 0.11, { gain: 0.14 }),
   fly: () => tone({ freq: 260, dur: 0.6, type: 'triangle', gain: 0.12, slideTo: 720 }),
@@ -26,4 +26,7 @@ const synth = {
   childrenWin: () => run([60, 64, 67, 72, 76, 79], 0.14, { gain: 0.15 }),
   seekerWins: () => run([64, 60, 57, 52], 0.24, { type: 'triangle' }),
 };
+// An iPhone on silent only lets an <audio> be heard, so the music but not the small sounds. Unless the page says that it
+// plays sound on purpose (iOS 17).
+if (globalThis.navigator?.audioSession) navigator.audioSession.type = 'playback';
 export const { play, loop, volumeOf, wakeSound } = soundbox(config, synth, { over: ['childrenWin', 'seekerWins'] });

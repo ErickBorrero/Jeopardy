@@ -9,7 +9,7 @@ import config from './config.json';
 import * as G from './game.js';
 import { START_STONES, hides, stones } from './board.js';
 import { lightAt } from './light.js';
-import { ME, POND, RING, SIZE, UNITS, barred, darkSpot, inPond, landing, lit, mapFor, nameOf, nearestTree, roomFor, toBoard, toWorld, treeAt } from './place.js';
+import { ME, POND, RING, SIZE, UNITS, barred, inPond, landing, lit, mapFor, nameOf, nearestTree, roomFor, toBoard, toWorld, treeAt } from './place.js';
 import * as Bots from './bots.js';
 import { r3 } from '../../shared/hideseek/moves.js';
 
@@ -93,7 +93,8 @@ export class Match {
       budget: {},
       fly: {},
       dive: {},
-      carried: {}, // the raven: who it carried
+      ping: null, // what the Seeker heard last: { turn, areas }
+      decoy: null, // the raven's fake one for the next time
       meet: null,
       startAt: now,
       endsAt: now + config.hideSeconds * 1000,
@@ -125,9 +126,15 @@ export class Match {
       if (k && !g.frozen[i] && G.canDive(g, i) && inPond(k)) dive[i] = g.turn + 1;
     });
     const hints = g.hints ?? [];
-    this.set({ phase: 'seek', turn: g.turn + 1, dive, roll: null, fork: null, pick: null, hints: [], clues: hints, done: {}, startAt: now, endsAt: now + config.rollSeconds * 1000, nextAt: null, ...this.news(`${this.name(g.seeker)}, pick a way and roll!`) });
+    // Which areas, and nothing about who or how many. In the same order every time, so the raven's one doesn't stand out.
+    const listens = !G.pingIn(g);
+    const areas = G.freeKids(g).map((i) => G.areaAt(...toBoard(this.kids[i].x, this.kids[i].z)));
+    if (g.decoy != null) areas.push(g.decoy);
+    const ping = listens ? { turn: g.turn + 1, areas: [...new Set(areas)].sort((a, b) => a - b) } : g.ping;
+    this.set({ phase: 'seek', turn: g.turn + 1, dive, ping, decoy: null, roll: null, fork: null, pick: null, hints: [], clues: hints, done: {}, startAt: now, endsAt: now + config.rollSeconds * 1000, nextAt: null, ...this.news(listens ? `${this.name(g.seeker)} hears the children!` : `${this.name(g.seeker)}, pick a way and roll!`, listens ? { kind: 'ping' } : undefined) });
     this.think = now + 1800;
     this.event('seekerTurn');
+    if (listens) this.event('ping');
     if (Object.values(dive).includes(g.turn + 1)) this.event('dive');
   }
   pickWay(id) {
@@ -272,19 +279,11 @@ export class Match {
     this.event('fly');
     return to;
   }
-  // The raven carries a frozen friend into the dark, once a game. They stay frozen until somebody walks up to them, so it can't
-  // be right next to somebody.
-  carry(i, to, spot, now) {
+  // The raven's decoy call: one more area for the Seeker to hear, the next time it listens. Until then it can still change.
+  decoy(i, area) {
     const g = this.g;
-    if (g.phase !== 'sneak' || g.is[i] !== 'raven' || g.frozen[i] || g.carried?.[i] || !this.kids[to] || !g.frozen[to]) return false;
-    const p = darkSpot(mapFor('raven'), this.grid, spot, (o) => G.freeKids(g).every((j) => Math.hypot(this.kids[j].x - o.x, this.kids[j].z - o.z) >= config.raven.apart));
-    if (!p) return false;
-    const k = this.kids[to];
-    Object.assign(k, { x: r3(p.x), z: r3(p.z), at: now, fix: k.fix + 1 });
-    this.moved = true;
-    this.set({ carried: { ...g.carried, [i]: g.turn }, ...this.news(`${this.name(i)} carried ${this.name(to)} into the shadows!`, { kind: 'wake' }) });
-    this.event('carry', { who: to });
-    return true;
+    if (g.phase !== 'sneak' || g.is[i] !== 'raven' || g.frozen[i] || G.pingIn(g) || !(Number.isInteger(area) && area >= 0 && area < config.ping.cols * config.ping.rows)) return;
+    this.set({ decoy: g.decoy === area ? null : area });
   }
   meet(i) {
     const id = nearestTree(this.kids[i]);
@@ -319,7 +318,7 @@ export class Match {
       const to = unpack(arg.p);
       // t: the turn it was sent in. A late one would be somebody walking in the light.
       if (to && to.fix === k.fix && arg.t === g.turn) this.place(i, to, now);
-    } else if (action === 'carry' && Number.isFinite(arg.x) && Number.isFinite(arg.z)) this.carry(i, arg.to, { x: arg.x, z: arg.z }, now);
+    } else if (action === 'decoy') this.decoy(i, arg.area);
     else if (action === 'fly' && Number.isFinite(arg.yaw)) {
       if (!this.fly(i, arg.yaw, now)) {
         k.fix += 1;

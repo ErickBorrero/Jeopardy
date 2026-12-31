@@ -1,6 +1,7 @@
 // The forest from above, flat: the small map in a corner of a phone, and all there is to see where 3D doesn't work.
 import { useEffect, useRef } from 'react';
 import { H, W, hides, stones } from './board.js';
+import { areaBox } from './game.js';
 import { CELL, GH, GW } from './grid.js';
 import { POND, RING, UNITS, toBoard } from './place.js';
 
@@ -14,8 +15,9 @@ const dot = (g, x, y, r, fill, line, wide = 5) => {
   g.strokeStyle = line;
   g.stroke();
 };
-// what: { at (the lantern's stone), grid, flies, turn, meet, kids: [{ x, z, yaw, color, frozen, me }], ways, pick }
-export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids = [], ways = [], pick }) {
+// what: { at (the lantern's stone), grid, flies, turn, meet, kids: [{ x, z, yaw, color, frozen, me }], ways, pick,
+// heard: the areas where the Seeker hears somebody, areas: how many to tap on, for the raven, decoy: the one it tapped }
+export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids = [], ways = [], pick, heard, areas = 0, decoy }) {
   g.setTransform(w / W, 0, 0, h / H, 0, 0);
   g.fillStyle = '#12251d';
   g.fillRect(0, 0, W, H);
@@ -33,6 +35,24 @@ export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids
   cells(grid, 'rgba(255,184,84,.82)');
   if (meet != null) dot(g, hides[meet].x, hides[meet].y, hides[meet].r + RING, 'rgba(120,220,255,.35)', '#8fe9ff', 6);
   hides.forEach((o) => dot(g, o.x, o.y, o.r, /oak|pine/.test(o.t) ? '#3f8a55' : o.t === 'mushrooms' ? '#b8573f' : '#7d8590'));
+  const area = (a, fill, line, wide = 8) => {
+    const o = areaBox(a);
+    g.fillStyle = fill;
+    g.fillRect(o.x, o.y, o.w, o.h);
+    g.lineWidth = wide;
+    g.strokeStyle = line;
+    g.strokeRect(o.x + wide / 2, o.y + wide / 2, o.w - wide, o.h - wide);
+  };
+  heard?.forEach((a) => area(a, 'rgba(255,92,120,.32)', '#ff7f96'));
+  for (let a = 0; a < areas; a++) {
+    area(a, a === decoy ? 'rgba(170,120,255,.45)' : 'rgba(255,255,255,.05)', a === decoy ? '#d3b8ff' : 'rgba(255,255,255,.55)', a === decoy ? 12 : 5);
+    if (a !== decoy) continue;
+    const o = areaBox(a);
+    g.font = '90px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('🐦‍⬛', o.x + o.w / 2, o.y + o.h / 2);
+  }
   flies.forEach((f) => {
     const [x, y] = toBoard(f.x, f.z);
     if (f.gone == null) dot(g, x, y, 12, '#d4ff6a');

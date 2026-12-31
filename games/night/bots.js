@@ -210,13 +210,6 @@ export function walkOn(m, i, now, dt) {
     mind.way = plan(m, i);
     if (m.g !== g && m.g.phase !== 'sneak') return;
   }
-  // The raven brings a frozen friend that nobody can get to, because it's light there or far away.
-  if (g.is[i] === 'raven' && !m.g.carried?.[i]) {
-    const all = G.freeKids(m.g);
-    const j = G.kidsOf(m.g).find((o) => m.g.frozen[o] && (lit(m.grid, m.kids[o]) || all.every((f) => Math.hypot(m.kids[f].x - m.kids[o].x, m.kids[f].z - m.kids[o].z) > g.settings.steps)));
-    // (At the start of its turn, before it walks: then it can still get there itself.)
-    for (let k = 0; j != null && k < 8 && !m.g.carried?.[i]; k++) m.carry(i, j, { x: me.x + Math.cos(k) * 2.5, z: me.z + Math.sin(k) * 2.5 }, now);
-  }
   let go = config.speed * dt;
   while (go > 0 && mind.way.length && m.g.phase === 'sneak') {
     const to = mind.way[0];
@@ -234,6 +227,15 @@ export function walkOn(m, i, now, dt) {
   }
   if (mind.way.length || m.g.phase !== 'sneak') return;
   Object.assign(me, { mv: 0, over: false });
+  // The raven's decoy call: where nobody is, as far away from everybody as it gets
+  if (g.is[i] === 'raven' && !G.pingIn(m.g) && m.g.decoy == null) {
+    const all = G.freeKids(m.g).map((j) => [m.kids[j].x * UNITS, m.kids[j].z * UNITS]);
+    const areas = Array.from({ length: config.ping.cols * config.ping.rows }, (_, a) => {
+      const { x, y, w, h } = G.areaBox(a);
+      return all.some((p) => G.areaAt(...p) === a) ? -1 : Math.min(...all.map((p) => Math.hypot(p[0] - x - w / 2, p[1] - y - h / 2)));
+    });
+    m.decoy(i, areas.indexOf(Math.max(...areas)));
+  }
   // Something may have changed in the meantime: a friend who froze can be woken, or that was the last firefly.
   const story = `${Object.keys(m.g.frozen)}|${G.fliesLeft(m.g).length > 0}|${m.g.meet?.tree}`;
   if (mind.story !== story && m.g.budget[i] - me.walked > 1) {
@@ -260,6 +262,9 @@ export function way(m) {
   };
   hides.forEach((h) => blob(h.x, h.y, h.r + RING, 0.25));
   (g.clues ?? []).forEach(([x, z]) => blob(x * UNITS, z * UNITS, Math.min(g.settings.steps * UNITS * 0.6, 200), 1));
+  // It goes where it heard somebody. They don't get far, so that still helps a round or two later.
+  const sure = g.ping?.areas.length ? [1, 0.6, 0.3][g.turn - g.ping.turn] : 0;
+  if (sure) for (let k = 0; k < N; k++) w[k] *= g.ping.areas.includes(G.areaAt(X[k], Y[k])) ? 1 + 4 * sure : 1 - 0.9 * sure;
   m.kids.forEach((k, i) => k && g.frozen[i] && blob(k.x * UNITS, k.z * UNITS, 110, 0.8));
   const left = Math.min(7, g.fork ? g.roll.left : 7);
   let best = null;

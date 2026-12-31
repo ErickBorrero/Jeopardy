@@ -6,7 +6,11 @@ import { lightAt } from '../games/night/light.js';
 import { lit, mapFor, roomFor, toWorld } from '../games/night/place.js';
 
 const noises = vi.hoisted(() => []);
-vi.mock('../games/night/sounds.js', async (original) => ({ ...(await original()), play: (name) => noises.push(name) }));
+vi.mock('../games/night/sounds.js', async (original) => ({
+  ...(await original()),
+  play: (name) => noises.push(name),
+  loop: (name, when, { lead } = {}) => (lead && noises.push(lead), () => {}), // the sound that opens the song
+}));
 
 let t;
 let hands; // each phone's own player (window.__night), in the order they started

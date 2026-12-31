@@ -143,3 +143,24 @@ it('a song waits for the sound that starts its part of the round', async () => {
   box.play('whistle');
   expect(await songAfter(box, 4, opt), 'but not forever').toBe(8000);
 });
+
+it('the sound that opens a song comes first, by the same player, and a missing one doesn’t hold up the song', async () => {
+  const box = await open({ ice: '/ice.mp3', song: '/song.mp3' }, { musicVolume: { song: 0.5 } });
+  const say = (what) => players.forEach((p) => p.dispatchEvent(new Event(what)));
+  for (const over of ['ended', 'error']) {
+    const stop = box.loop('song', over, { wait: 600, lead: 'ice', once: true });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(music()).toEqual(['/ice.mp3']);
+    expect(players.find((p) => p.on).volume).toBe(1);
+    say(over);
+    await vi.advanceTimersByTimeAsync(20);
+    expect(music()).toEqual(['/song.mp3']);
+    expect(players.find((p) => p.on).volume).toBe(0.5);
+    stop();
+  }
+  // Without that sound, the song only waits
+  box.loop('song', 'none', { wait: 600, lead: 'nothing', once: true });
+  expect(music()).toEqual([]);
+  await vi.advanceTimersByTimeAsync(620);
+  expect(music()).toEqual(['/song.mp3']);
+});

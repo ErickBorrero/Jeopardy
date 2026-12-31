@@ -56,6 +56,10 @@ const keep = (key, value) => {
   }
 };
 
+// The sound a side's ending opens with. A file is played along with the song (see lead in soundbox.js).
+const OPENS = { winnerChildren: 'childrenWin', winnerSeeker: 'seekerWins' };
+const opens = (name) => Object.values(OPENS).includes(name) && config.sounds[name];
+
 // Test screens: /?game=night&demo=hide | seek | sneak | over | lost (computer players only, never saved)
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 
@@ -67,7 +71,7 @@ export default function NightApp() {
   const [bright, setBrightState] = useState(() => kept(BRIGHT_KEY, 1));
   const buzz = useBuzzHost();
   const matchRef = useRef(null);
-  if (!matchRef.current) matchRef.current = new Match({ random: () => Math.random(), changed: setGame, event: (name) => play(name) });
+  if (!matchRef.current) matchRef.current = new Match({ random: () => Math.random(), changed: setGame, event: (name) => !opens(name) && play(name) });
   const match = matchRef.current;
   window.__nightTv = match; // for tests
   const setBright = (v) => {
@@ -204,7 +208,7 @@ export default function NightApp() {
   const music = playing ? 'forest' : game?.phase === 'over' ? { children: 'winnerChildren', seeker: 'winnerSeeker' }[game.winner] : 'intro';
   const away = useAway();
   const round = game && music !== 'intro' ? game.rid : '';
-  useEffect(() => (away ? undefined : loop(music, round, { wait: { forest: 1500, winnerChildren: 1500, winnerSeeker: 2200 }[music], after: ['childrenWin', 'seekerWins'], once: music.startsWith('winner') })), [music, round, muted, away]);
+  useEffect(() => (away ? undefined : loop(music, round, { wait: music === 'intro' ? 0 : 1500, lead: OPENS[music], once: music.startsWith('winner') })), [music, round, muted, away]);
 
   const leave = () => {
     if (game && game.phase !== 'over' && !window.confirm('End this game and start over?')) return;
@@ -331,6 +335,7 @@ function howToSteps({ settings: s, players }) {
     steps: [
       { icon: '🌑', title: 'Hide', text: `The children have ${config.hideSeconds} seconds to find a dark spot behind a tree, a rock or a stump.` },
       { icon: '🏮', title: 'The Seeker moves', text: 'The Seeker rolls two dice and picks the way at every crossing. Whoever the light touches is frozen.' },
+      { icon: '👂', title: 'The Seeker listens', text: `Every ${config.ping.every} rounds, before rolling, the Seeker hears the children. The parts of the forest they’re in glow red, but not where exactly. And one of them may be ${G.CREATURES.raven.name}’s decoy…` },
       { icon: '👣', title: 'The children sneak', text: `Then every child walks up to ${s.steps} meters, all at the same time. (${G.CREATURES.fox.name} gets ${s.steps * config.fox.steps}.) Light is a wall: you can’t walk into it.` },
       { icon: '✨', title: 'Catch the fireflies', text: `There are ${s.flies * kids}. Walk into one to put it out. But a ring shows everybody, the Seeker too, where that was!` },
       { icon: '❄️', title: 'Wake your friends', text: 'Get to a frozen child while it’s dark there, and they’re back in the game.' },
@@ -374,6 +379,7 @@ function TheForest({ game, view, match, bright, children }) {
       if (light) stage.setLantern(g.at, g.settings.light, light);
       stage.setFlies(g.flies, g.turn);
       const open = G.choices(g);
+      stage.setHeard(G.heard(g));
       stage.setWays(g.at, open ? ways(g.at, open) : [], g.pick);
       const seen = match.seenBy(null);
       drawn.current = g.players.map((_, i) => (seen[i] ? glide(drawn.current[i], unpack(seen[i]), dt) : null));
@@ -396,7 +402,7 @@ function TheForest({ game, view, match, bright, children }) {
   const open = G.choices(game);
   const map = () => {
     const seen = match.seenBy(null).map((p) => p && unpack(p));
-    return { at: game.at, grid, flies: game.flies, turn: game.turn, kids: seen.map((a, i) => a && { ...a, color: game.players[i].color, frozen: game.frozen[i] }).filter(Boolean), ways: open ? ways(game.at, open) : [], pick: game.pick };
+    return { at: game.at, grid, flies: game.flies, turn: game.turn, kids: seen.map((a, i) => a && { ...a, color: game.players[i].color, frozen: game.frozen[i] }).filter(Boolean), ways: open ? ways(game.at, open) : [], pick: game.pick, heard: G.heard(game) };
   };
   return (
     <div className="nt-stage">

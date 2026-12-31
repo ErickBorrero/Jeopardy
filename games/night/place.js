@@ -71,17 +71,6 @@ export function landing(map, grid, p, yaw, far) {
 }
 
 // "Under the same tree": this close to it. Trees are solid, so it's a ring around them.
-// The closest spot in the dark where a child can stand, or null when there's none within a meter. ok(spot): any other wishes.
-export function darkSpot(map, grid, p, ok = () => true, within = 1) {
-  for (let far = 0; far <= within + 0.001; far += 0.15) {
-    const n = Math.max(1, Math.ceil(far * 24));
-    for (let k = 0; k < n; k++) {
-      const to = { x: p.x + Math.cos((k / n) * Math.PI * 2) * far, z: p.z + Math.sin((k / n) * Math.PI * 2) * far };
-      if (roomFor(map, to) && !lit(grid, to) && ok(to)) return to;
-    }
-  }
-  return null;
-}
 export const RING = 30; // board units
 export const treeAt = (p) => {
   const [x, y] = toBoard(p.x, p.z);

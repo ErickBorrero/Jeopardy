@@ -138,9 +138,19 @@ describe('Every song starts over when it ends', () => {
   });
 });
 
-it.each([['over', 'children-win-enchanted-journey', 'seeker-wins-magic-forest'], ['lost', 'seeker-wins-magic-forest', 'children-win-enchanted-journey']])('Children of the Night, demo=%s: that side’s own song, once', async (demo, song, other) => {
+it.each([['over', 'childrenWin', 'children-win-enchanted-journey', 'seeker-wins-magic-forest'], ['lost', 'seekerWins', 'seeker-wins-magic-forest', 'children-win-enchanted-journey']])('Children of the Night, demo=%s: that side’s own sound and then its song, once', async (demo, slot, song, other) => {
   vi.resetModules();
+  // A browser says no until somebody taps. Then the sound has to be heard too, not only the song.
+  const { play } = window.Audio.prototype;
+  window.Audio.prototype.play = () => Promise.reject(new Error('tap first'));
   await openPage(`/?game=night&demo=${demo}`);
+  await wait(400);
+  window.Audio.prototype.play = play;
+  const opening = JSON.parse(readFileSync('games/night/config.json', 'utf8')).sounds[slot].replace('/sounds/', '').replace('.mp3', '');
+  window.dispatchEvent(new Event('pointerdown'));
+  await until(opening, () => playing(opening));
+  expect(playing(`night/${song}`)).toBeFalsy();
+  playing(opening).finish();
   await until(song, () => playing(`night/${song}`));
   expect(playing(`night/${other}`)).toBeFalsy();
   playing(`night/${song}`).finish();

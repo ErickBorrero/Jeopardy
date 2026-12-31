@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LANTERN_HEIGHT, W, H, hides, lightFor, stones, trails } from './board.js';
 import { CELL, GH, GW } from './grid.js';
+import { areaBox } from './game.js';
 import { hidingPlaces } from './light.js';
 import { BIG, POND, RING, SIZE, UNITS, inPond, toWorld } from './place.js';
 import { edgesOf } from './edge.js';
@@ -444,6 +445,21 @@ export class Forest {
     this.ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40).rotateX(-Math.PI / 2).translate(x, 0.07, z), new THREE.MeshBasicMaterial({ color: '#4fb4d8', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
     this.scene.add(this.ring);
   }
+  // The areas where the Seeker hears somebody glow on the ground.
+  setHeard(areas) {
+    const key = areas?.join() ?? '';
+    if (this.heardKey === key) return;
+    this.heardKey = key;
+    this.heard?.forEach(drop);
+    this.heard = (areas ?? []).map((a) => {
+      const o = areaBox(a);
+      const [x, z] = toWorld(o.x + o.w / 2, o.y + o.h / 2);
+      const [w, d] = [o.w / UNITS - 0.15, o.h / UNITS - 0.15];
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0.08, z), new THREE.MeshBasicMaterial({ color: '#ff5c78', transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      this.scene.add(mesh);
+      return mesh;
+    });
+  }
   // The ways out of the lantern's stone, with their numbers. pick: the one that's picked.
   setWays(at, list, pick) {
     const key = list.length ? `${at}:${list.map((w) => w.id).join()}:${pick}` : '';
@@ -585,6 +601,7 @@ export class Forest {
       g.children.forEach((c) => c.position.set(Math.sin(t * 1.1 + seed) * 0.12, 0.42 + Math.sin(t * 1.7 + seed * 2) * 0.09, Math.cos(t * 0.9 + seed) * 0.12));
       g.children[0].material.opacity = 0.7 + Math.sin(t * 3 + seed) * 0.25;
     });
+    this.heard?.forEach((m) => (m.material.opacity = 0.1 + Math.sin(t * 2.4) * 0.03));
     if (this.ring) this.ring.material.opacity = 0.2 + Math.sin(t * 2.4) * 0.08;
   }
 

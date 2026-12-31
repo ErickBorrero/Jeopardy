@@ -17,6 +17,8 @@ Needs one phone per player: 3 to 7 players, a Seeker and two to six children. Co
 2. **The lantern.** The Seeker picks a way and rolls two dice, and the lantern walks that many stones along the trails. A 1 counts as one
    step and gives one more roll. At a crossing the Seeker picks the way (after 12 seconds the game does). It can't turn around on a
    trail, only on a crossing, on a red stone or at the end. **Whoever its light touches is frozen**, also on the way.
+   Every 3 rounds, before it rolls, the Seeker **hears the children**: the parts of the forest they're in glow red (the forest is cut into
+   3 × 2 parts), on the TV and on every phone. Not how many or where exactly, and frozen children don't make a sound.
 3. **The children sneak**, all at the same time, up to 8 meters each. Light is a wall: nobody can walk into it.
    - Walk into a **firefly** to put it out. A ring shows everybody where that was, the Seeker too.
    - Get close to a **frozen friend** to wake them. That doesn't work while they're in the light. They can walk again next round.
@@ -39,7 +41,7 @@ Everybody picks one on their phone before the game. No two can be the same.
 | 🦌 Bramble, with the antlers (`wood`) | puts out fireflies from 3 meters away, even across a ray of light |
 | 🦇 Vesper the bat | flies over a wall of light and lands behind it, once every 3 rounds |
 | 🐸 Mire the frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Nobody else can get into the pond |
-| 🐦‍⬛ Marrow the raven | once a game, carries a frozen friend to any dark spot at least 2 meters from everybody who's awake. The friend stays frozen until somebody walks up to them |
+| 🐦‍⬛ Marrow the raven | decoy call: adds one part of the forest to those the Seeker hears, a different one every time if it likes. Only the raven's phone knows which one is fake |
 | 🦊 Pip the fox | walks twice as far as the others, every round (`fox.steps` in `config.json`) |
 | 🪨 Cinder the stone child | melts free by itself after 3 rounds, if it's dark there |
 
@@ -69,9 +71,11 @@ Everybody picks one on their phone before the game. No two can be the same.
 | `lantern` | milliseconds the `dice` are up, for every `step`, and to `rest` at the end |
 | `dawn` | the round after which the Seeker wins |
 | `speed`, `catch`, `wake` | meters a second, and from how many meters a child gets a firefly or wakes a friend |
+| `ping` | the Seeker hears the children `every` so many rounds, in a forest cut into `cols` × `rows` parts |
 | `wood`, `bat`, `stone` | the children's abilities |
 
-Between computer players the children win about 6 to 8 games in 10. A brighter lantern, fewer steps or more fireflies help the Seeker.
+Between computer players the children win about 8 games in 10 with light 4, 7 with light 5 and 5 with light 6. Hearing the children hardly
+changes that: even a computer Seeker that knows where everybody is loses 7 in 10 with light 4, because its light is so small.
 
 ## Your own sounds
 
@@ -82,18 +86,18 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | --- | --- | --- |
 | `intro` | music: setup and How to play | crickets |
 | `forest` | music: during the game | our own song |
-| `winnerChildren` | music: when the children win, once, after `childrenWin` | "Enchanted Journey" by Kevin MacLeod |
+| `winnerChildren` | music: when the children win, once, right after `childrenWin` | "Enchanted Journey" by Kevin MacLeod |
 | `winnerSeeker` | music: when the Seeker wins, once, after `seekerWins`, so the ice and the song aren't heard at the same time | "Magic Forest" by Kevin MacLeod |
 | `start` | the children go and hide | an owl |
 | `seekerTurn` | the lantern's turn begins | rustling leaves |
 | `childrenTurn` | the children's turn begins | built-in |
 | `roll` | the dice | dice on wood |
-| `step` | the lantern's every step | a step in leaves |
+| `step` | the lantern's every step | four heavy steps on soil, in turn |
 | `fork` | the lantern gets to a crossing | a kalimba |
 | `freeze` | the light touches a child (not the last one: then `seekerWins` plays) | ice |
 | `wake` | a child wakes up | a kalimba |
 | `thaw` | the stone child melts free | built-in |
-| `carry` | the raven carries a frozen friend away | built-in |
+| `ping` | the Seeker hears the children | built-in |
 | `catch` | a firefly goes out | built-in |
 | `allCaught` | the last firefly goes out | built-in |
 | `fly` | the bat takes off | built-in |
@@ -111,8 +115,11 @@ shortened and with their volume changed. The license asks for the credit in `mus
 
 The ice is made from "Ice, Crackle, Creak" and "Wind Chimes, Small, Tinkling", and all the other recordings are made from
 [The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
-domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface", "Footsteps, Leaves",
-and "Kalimba, Notes". **🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.
+domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface",
+and "Kalimba, Notes". The Seeker's steps are made from
+"Slow Footsteps Deep Dirt" and "Muffled Steps on Floor or Stairs" from the USC sound effects library (CC0), on archive.org in
+[Red Library Footsteps 4](https://archive.org/details/Red_Library_Footsteps_4) and [2](https://archive.org/details/Red_Library_Footsteps_2).
+**🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.
 
 ## The light
 

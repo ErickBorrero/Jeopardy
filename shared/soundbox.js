@@ -126,7 +126,7 @@ export function soundbox(config, synth, { over = [] } = {}) {
   function getPlayer() {
     if (!player) {
       player = new Audio();
-      ['loadedmetadata', 'timeupdate', 'ended'].forEach((e) => player.addEventListener(e, () => on[e]?.()));
+      ['loadedmetadata', 'timeupdate', 'ended', 'error'].forEach((e) => player.addEventListener(e, () => on[e]?.()));
     }
     return player;
   }
@@ -139,14 +139,17 @@ export function soundbox(config, synth, { over = [] } = {}) {
   // round, because the sound was off for a bit or the phone was put away, it carries on where it was.
   // wait: how many ms to hold back a new song, so the sound that starts a round isn't played over. after: slots with a
   // sound that may take longer than that. The song waits until it's over (but not forever).
-  function loop(name, when = '', { wait = 0, after = [], once = false } = {}) {
+  // lead: a slot with a sound that's played right before the song, by the same player. So wherever the song is heard, that
+  // sound is too: also after a tap on a page that wasn't allowed to make noise yet, and on an iPhone that's set to silent.
+  function loop(name, when = '', { wait = 0, after = [], once = false, lead } = {}) {
     const list = files(config.sounds?.[name]);
     if (!list.length || isMuted()) return () => {};
     const again = song?.name === name && song.when === when;
-    if (!again) song = { name, when, i: (upNext[name] ?? 0) % list.length, at: null, over: false };
+    if (!again) song = { name, when, i: (upNext[name] ?? 0) % list.length, at: null, over: false, lead: files(config.sounds?.[lead])[0], leadVolume: config.soundVolume?.[lead] ?? 1 };
     const mine = song;
     if (mine.over) return () => {};
 
+    const part = () => mine.lead ?? list[mine.i];
     const audio = getPlayer();
     let begun = false;
     let stopped = false;
@@ -160,16 +163,19 @@ export function soundbox(config, synth, { over = [] } = {}) {
       audio.play().catch(() => !stopped && events.forEach((e) => window.addEventListener(e, retry)));
     };
     const begin = () => {
-      const { url, start: from, end } = list[mine.i];
-      upNext[name] = mine.i + 1;
+      const { url, start: from, end } = part();
+      if (!mine.lead) upNext[name] = mine.i + 1;
       audio.src = url;
-      audio.loop = !once && list.length === 1 && !from && end == null; // the smoothest way around
+      audio.loop = !mine.lead && !once && list.length === 1 && !from && end == null; // the smoothest way around
       setVolume();
       start();
     };
     const finished = () => {
       mine.at = null;
-      if (once) {
+      if (mine.lead) {
+        mine.lead = null;
+        begin();
+      } else if (once) {
         mine.over = true;
         audio.pause();
       } else if (list.length === 1) {
@@ -182,13 +188,14 @@ export function soundbox(config, synth, { over = [] } = {}) {
     };
     on = {
       loadedmetadata: () => {
-        const from = mine.at ?? list[mine.i].start;
+        const from = mine.at ?? part().start;
         if (from) audio.currentTime = from;
       },
-      timeupdate: () => begun && list[mine.i].end != null && audio.currentTime >= list[mine.i].end && finished(),
+      timeupdate: () => begun && part().end != null && audio.currentTime >= part().end && finished(),
       ended: () => begun && finished(),
+      error: () => begun && mine.lead && finished(), // that file isn't there: then only the song
     };
-    const rest = Math.max(wait, ...after.map((slot) => Math.min(8000, (until[slot] ?? 0) - performance.now())));
+    const rest = mine.lead ? 0 : Math.max(wait, ...after.map((slot) => Math.min(8000, (until[slot] ?? 0) - performance.now())));
     const timer = rest > 0 && !again ? setTimeout(begin, rest) : begin();
     return () => {
       stopped = true;
@@ -204,7 +211,7 @@ export function soundbox(config, synth, { over = [] } = {}) {
   let level = 1;
   let fading = null;
   let back = null;
-  const setVolume = () => player && song && (player.volume = volumeOf(song.name) * level);
+  const setVolume = () => player && song && (player.volume = song.lead ? song.leadVolume : volumeOf(song.name) * level);
   function fade(to, steps) {
     clearInterval(fading);
     const step = (to - level) / steps;

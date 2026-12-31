@@ -58,6 +58,7 @@
 .nt-banner { position: absolute; bottom: 1.6rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 60vw; padding: 0.45rem 1.6rem; border-radius: 999px; background: var(--nt-panel); color: var(--nt-moon); font-weight: 800; font-size: clamp(1.2rem, 2.2vw, 2.1rem); text-align: center; animation: nt-in 0.35s ease-out; }
 .nt-banner.freeze { background: #bcd8ff; color: #0c1a30; }
 .nt-banner.fly { background: #d4ff6a; color: #16240a; }
+.nt-banner.ping { background: #ff7f96; color: #2a0710; }
 .nt-banner.wake { background: var(--nt-amber); color: var(--nt-ink); }
 @keyframes nt-in { from { opacity: 0; translate: 0 0.8rem; } }
 .nt-dice { display: flex; align-items: center; gap: 0.6rem; }
@@ -145,7 +146,7 @@
 .nt-round:disabled { opacity: 0.5; }
 .nt-round.big { width: 5.4rem; height: 5.4rem; font-size: 2.2rem; grid-column: 2; }
 .nt-round.on { background: var(--nt-amber); color: var(--nt-ink); }
-.nt-carry { position: absolute; right: 0.8rem; bottom: calc(max(1rem, env(safe-area-inset-bottom), var(--badge)) + 11.5rem); max-width: 15rem; padding: 0.7rem; border-radius: 16px; background: var(--nt-panel); display: flex; flex-direction: column; gap: 0.4rem; z-index: 3; }
+.nt-call { position: absolute; right: 0.8rem; bottom: calc(max(1rem, env(safe-area-inset-bottom), var(--badge)) + 11.5rem); max-width: 15rem; padding: 0.7rem; border-radius: 16px; background: var(--nt-panel); display: flex; flex-direction: column; gap: 0.4rem; z-index: 3; }
 .nt-seek { position: absolute; left: 0; right: 0; bottom: max(1.2rem, env(safe-area-inset-bottom), var(--badge)); display: flex; flex-direction: column; align-items: center; gap: 0.9rem; pointer-events: none; }
 .nt-seek > * { pointer-events: auto; }
 .nt-ways { display: flex; gap: 0.7rem; justify-content: center; }

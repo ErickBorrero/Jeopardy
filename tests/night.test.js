@@ -8,7 +8,7 @@ import { packGrid, unpackGrid } from '../games/night/grid.js';
 import { edgesOf } from '../games/night/edge.js';
 import { lightAt } from '../games/night/light.js';
 import { Match, pack } from '../games/night/match.js';
-import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toWorld, treeAt, UNITS } from '../games/night/place.js';
+import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toBoard, toWorld, treeAt, UNITS } from '../games/night/place.js';
 import { Creature, Wardrobe } from '../games/night/creature.js';
 import { SheetChild } from '../games/night/sheet-child.js';
 import { PictureFigure } from '../games/night/picture-figure.js';
@@ -134,41 +134,49 @@ describe('what every child can do', () => {
     expect(m.g.news.text).toContain('melted free');
     expect(m.g.frozen[2]).toBe(1); // only the stone child
   });
-  it('the raven carries a frozen friend into the dark, once a game, and they stay frozen until somebody gets there', () => {
+  it('every few rounds the Seeker hears which areas the children are in, and the raven can add a fake one', () => {
+    const { every, cols, rows } = config.ping;
     const m = sneaking('raven', 'bat', 'fox');
     const spots = darkSpots(m);
-    put(m, 1, spots[0]);
-    put(m, 3, spots[0]);
-    put(m, 2, stoneSpot(m));
-    m.g = { ...m.g, frozen: { 2: 1 } };
-    const far = spots.find((p) => Math.hypot(p.x - spots[0].x, p.z - spots[0].z) > 5);
-    const ask = (i, to, p) => m.ask(i, 'carry', { r: m.g.rid, to, ...p }, NOW);
-    const was = { ...m.kids[2] };
-    ask(3, 2, far); // the fox can't
-    ask(1, 3, far); // not frozen
-    ask(1, 0, far); // the Seeker
-    ask(1, 2, stoneSpot(m)); // in the light
-    ask(1, 2, spots[0]); // right next to somebody... so it lands farther away or not at all
-    if (m.g.carried[1]) expect(Math.hypot(m.kids[2].x - spots[0].x, m.kids[2].z - spots[0].z)).toBeGreaterThanOrEqual(config.raven.apart - 0.01);
-    else expect(m.kids[2]).toEqual(was);
-    m.g = { ...m.g, carried: {}, frozen: { 1: 1, 2: 1 } };
-    ask(1, 2, far); // frozen itself
-    expect(m.g.carried).toEqual({});
-    m.g = { ...m.g, frozen: { 2: 1 } };
-    ask(1, 2, far);
-    expect(m.kids[2].x).toBeCloseTo(far.x, 2);
-    expect(m.kids[2].z).toBeCloseTo(far.z, 2);
-    expect(m.kids[2].fix).toBeGreaterThan(was.fix); // so its phone goes along
-    expect(m.g.frozen[2]).toBe(1);
-    expect(G.secretsFor(m.g)[1].carried).toBe(true);
-    const there = { ...m.kids[2] };
-    ask(1, 2, spots[0]);
-    m.sneak(NOW);
-    ask(1, 2, spots[0]);
-    expect(m.kids[2]).toMatchObject({ x: there.x, z: there.z });
-    put(m, 3, { x: there.x + 0.3, z: there.z });
-    m.touch(3, NOW);
-    expect(m.g.frozen[2]).toBeUndefined();
+    const area = (p) => G.areaAt(...toBoard(p.x, p.z));
+    const call = (i, a) => m.ask(i, 'decoy', { r: m.g.rid, area: a }, NOW);
+    const other = spots.find((p) => area(p) !== area(spots[0]));
+    const listen = (turn, before = () => {}, frozen = { 3: 1 }) => {
+      put(m, 1, spots[0]);
+      put(m, 2, spots[0]);
+      put(m, 3, other); // frozen, so it doesn't make a sound
+      m.g = { ...m.g, phase: 'sneak', turn, frozen, decoy: null, done: {} };
+      before();
+      m.seek(NOW);
+      return G.publicView(m.g);
+    };
+    for (let t = 0; t < every * 3; t++) expect(G.heard(listen(t)), `round ${t + 1}`).toEqual((t + 1) % every ? null : [area(spots[0])]);
+    const free = Array.from({ length: cols * rows }, (_, a) => a).filter((a) => a !== area(spots[0]));
+    const last = every - 1;
+    // The raven only, only right before, and it can still change
+    expect(G.heard(listen(last, () => call(2, free[0])))).toEqual([area(spots[0])]);
+    listen(last - 1, () => call(1, free[0]));
+    expect(m.g.decoy).toBeNull();
+    for (const bad of [-1, cols * rows, 1.5, '1', undefined]) {
+      listen(last, () => call(1, bad));
+      expect(G.heard(m.g)).toEqual([area(spots[0])]);
+    }
+    expect(G.heard(listen(last, () => call(1, free[0]), { 1: 1, 3: 1 }))).toEqual([area(spots[0])]); // frozen itself
+    for (const fake of free) {
+      const seen = listen(last, () => {
+        call(1, free[0]);
+        if (fake !== free[0]) call(1, fake);
+        expect(G.secretsFor(m.g)[1].decoy).toBe(fake);
+        expect(G.secretsFor(m.g)[2]?.decoy).toBeUndefined();
+        expect(JSON.stringify([G.publicView(m.g), G.secretsFor(m.g)[0]])).not.toContain('decoy');
+      });
+      // Nothing says which one is fake: they're in order
+      expect(seen.ping).toEqual({ turn: every, areas: [area(spots[0]), fake].sort((a, b) => a - b) });
+      expect(JSON.stringify(seen)).not.toContain('decoy');
+      expect(m.g.decoy).toBeNull(); // a new one next time
+    }
+    // Tapping it again takes it back
+    expect(G.heard(listen(last, () => (call(1, free[0]), call(1, free[0]))))).toEqual([area(spots[0])]);
   });
   it('the bat flies over the light and lands in the dark, once every three rounds, and nobody else does', () => {
     const m = sneaking('bat', 'wood');
