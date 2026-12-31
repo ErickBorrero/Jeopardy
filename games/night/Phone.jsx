@@ -10,6 +10,7 @@ import { pack, unpack } from './match.js';
 import { Forest } from './world.js';
 import FlatMap from './FlatMap.jsx';
 import Stick from '../../shared/hideseek/Stick.jsx';
+import Face from './Face.jsx';
 import { behind } from '../../shared/hideseek/camera.js';
 import { ahead } from '../../shared/hideseek/map.js';
 import { glide, turn as turnTo } from '../../shared/hideseek/moves.js';
@@ -46,6 +47,7 @@ export default function NightPhone({ game, send, live, onChangePlayer }) {
       {over && (
         <>
           {won && <Celebration duration={7000} fireworks={false} />}
+          {!wasSeeker && x.winner === 'children' && x.is[me] ? <Face who={x.is[me]} color={mine?.color} /> : <img className="nt-ending" src={`/night/win-${x.winner}.webp`} alt="" />}
           <div className="nt-title big">{x.winner === 'children' ? 'The children win! 🌙' : 'The Seeker wins! 🏮'}</div>
           <p className="phone-msg">{x.why}</p>
         </>

@@ -304,7 +304,7 @@ describe('the forest', () => {
     expect(high).toBeGreaterThan(h.tall * BIG * 0.9);
   });
   it('has its pictures', () => {
-    for (const f of ['forest-sheet', 'title']) expect(existsSync(`public/night/${f}.webp`), f).toBe(true);
+    for (const f of ['forest-sheet', 'title', 'title-phone', 'win-children', 'win-seeker', ...G.IDS.flatMap((who) => [`${who}-face`, `${who}-off`])]) expect(existsSync(`public/night/${f}.webp`), f).toBe(true);
     // Nothing in the sheet lies on top of something else
     const all = Object.entries(SHEET);
     all.forEach(([a, [x, y, w, h]], i) => all.slice(i + 1).forEach(([b, [X, Y, W, H]]) => expect(x < X + W && X < x + w && y < Y + H && Y < y + h, `${a} on ${b}`).toBe(false)));

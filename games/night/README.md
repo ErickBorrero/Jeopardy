@@ -54,7 +54,7 @@ Everybody picks one on their phone before the game. No two can be the same.
 
 - 🌙 makes the forest brighter or darker on the TV. That's only the picture: what counts as light stays the same. The host remote has it too.
 - Keys: **Enter** next step · **1–9** pick a way for the lantern · **+ −** brighter and darker · **?** how to play.
-- Test screens with computer players: `/?game=night&demo=hide`, `&demo=seek`, `&demo=sneak`, `&demo=over`.
+- Test screens with computer players: `/?game=night&demo=hide`, `&demo=seek`, `&demo=sneak`, `&demo=over` (the children win), `&demo=lost` (the Seeker wins).
 - A game goes on where it was when the TV is refreshed.
 
 ## Settings in `config.json`
@@ -127,8 +127,9 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `light.js`, `grid.js`, `edge.js` | where the light falls, packing that for sending, and its glowing edge |
 | `place.js` | walking: what's in the way, the pond, where the bat can land |
 | `bots.js` | computer children and a computer Seeker |
+| `Face.jsx` | a child without its mask. The masks come off when the children win |
 | `world.js` | the 3D forest: puts everything in its place, the lantern, the fireflies and the children |
-| `scenery.js`, `forest.json` | the trees, rocks, plants, pond and ground, built from pictures. `python3 art/night-forest.py <folder with the pictures>` cuts those into `public/night/forest-sheet.webp`, writes `forest.json`, and makes the title picture `title.webp`. What the light can't go through is in `light.js`: a new shape has to be about as big as the one there |
+| `scenery.js`, `forest.json` | the trees, rocks, plants, pond and ground, built from pictures. `python3 art/night-forest.py <folder with the pictures>` cuts those into `public/night/forest-sheet.webp`, writes `forest.json`, and makes the title pictures, the two endings (`win-…`), and the children's faces and masks (`<name>-face`, `<name>-off`). What the light can't go through is in `light.js`: a new shape has to be about as big as the one there |
 | `creature.js` | how the children move and freeze, and the first version of all six, with masks and skins cut from pictures. `fromPictures` in `config.json` lists the children that are built after their own picture instead: take a name out, and the first version is back |
 | `sheet-child.js`, `wood-sheet.json` | the wooden mask child, built after a picture of its front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp` |
 | `picture-figure.js`, `figures.js`, `sheets.json` | the other five children and the Seeker, built after pictures of their front, side and back. `figures.js` says where everything is in each picture. `python3 art/night-figures.py <folder with the pictures>` cuts them into `public/night/<name>-sheet.webp` and writes `sheets.json` |

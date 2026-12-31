@@ -28,6 +28,7 @@ import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.js
 import { secs, useNow } from '../../shared/time.js';
 import HereBar from '../../shared/components/HereBar.jsx';
 import HerePhone from '../../shared/components/HerePhone.jsx';
+import Face from './Face.jsx';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import { HERE, firstTime, saveKey, useAway } from '../../shared/play.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
@@ -56,7 +57,7 @@ const keep = (key, value) => {
   }
 };
 
-// Test screens: /?game=night&demo=hide | seek | sneak | over (computer players only, never saved)
+// Test screens: /?game=night&demo=hide | seek | sneak | over | lost (computer players only, never saved)
 const DEMO = new URLSearchParams(window.location.search).get('demo');
 
 export default function NightApp() {
@@ -88,6 +89,7 @@ export default function NightApp() {
         match.sneak(Date.now());
       }
       if (DEMO === 'over') match.finish('children', 'Everybody met at the oak on the left.', Date.now());
+      if (DEMO === 'lost') match.finish('seeker', 'All the children are frozen.', Date.now());
       return;
     }
     const saved = kept(SAVE_KEY, null);
@@ -450,19 +452,31 @@ function Over({ game, act, children }) {
   return (
     <div className="nt-over">
       <Celebration duration={12000} sound volume={volumeOf('fireworks')} />
-      <h1>{game.winner === 'children' ? 'The children win! 🌙' : `${game.players[game.seeker].name} wins with the lantern! 🏮`}</h1>
-      <p>{game.why}</p>
-      <ul className="nt-side">
-        {game.players.map((p, i) => (
-          <li key={i} className={won.includes(i) ? '' : 'lost'} style={{ '--me': p.color }}>
-            {i === game.seeker ? '🏮' : G.CREATURES[game.is[i]].icon} {p.name} {won.includes(i) && '🏆'} <em>{game.wins[i]} won</em>
-          </li>
-        ))}
-      </ul>
-      {children}
-      <button className="btn primary nt-next" onClick={() => act('next')}>
-        Play again{!HERE && ' (Enter)'}
-      </button>
+      <div className="nt-say">
+        <h1>{game.winner === 'children' ? 'The children win! 🌙' : `${game.players[game.seeker].name} wins with the lantern! 🏮`}</h1>
+        <p>{game.why}</p>
+        <img src={`/night/win-${game.winner}.webp`} alt="" />
+      </div>
+      <div className="nt-after">
+        {game.winner === 'children' && (
+          <div className="nt-faces">
+            {won.map((i) => (
+              <Face key={i} who={game.is[i]} color={game.players[i].color} name={game.players[i].name} />
+            ))}
+          </div>
+        )}
+        <ul className="nt-side">
+          {game.players.map((p, i) => (
+            <li key={i} className={won.includes(i) ? '' : 'lost'} style={{ '--me': p.color }}>
+              {i === game.seeker ? '🏮' : G.CREATURES[game.is[i]].icon} {p.name} {won.includes(i) && '🏆'} <em>{game.wins[i]} won</em>
+            </li>
+          ))}
+        </ul>
+        {children}
+        <button className="btn primary nt-next" onClick={() => act('next')}>
+          Play again{!HERE && ' (Enter)'}
+        </button>
+      </div>
     </div>
   );
 }

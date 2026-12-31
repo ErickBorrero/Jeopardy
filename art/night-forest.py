@@ -2,14 +2,14 @@
 that says where everything is in it. games/night/scenery.js builds the forest from those.
 
   python3 art/night-forest.py <folder with pine.jpg, oak.jpg, boulder.jpg, stump.jpg, shrooms.jpg, trail.jpg, pond.jpg,
-                               plants.jpg, litter.jpg, far.jpg, t-*.jpg and title-tv.jpg>
+                               plants.jpg, litter.jpg, far.jpg, t-*.jpg, title-*.jpg, win-*.jpg and off-*.jpg>
 
 Everything ends up small, because the game draws it in big pixels. A round thing (a rock, a mushroom, a trunk) is unrolled:
 each row of it, from edge to edge, fills the whole width, so it can go around a 3D shape and its other half is the mirror image."""
 import json, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 
 SRC, ROOT = Path(sys.argv[1]), Path(__file__).resolve().parent.parent
@@ -17,13 +17,14 @@ pic = lambda n: np.asarray(Image.open(SRC / f"{n}.jpg").convert("RGB")).astype(f
 out = {}
 
 
-def keyed(n, far=22):
-    """The picture with its plain gray background cut away."""
+def keyed(n, far=22, foot=True):
+    """The picture with its plain gray background cut away. foot: there's background at the bottom too."""
     a = pic(n)
     h, w, _ = a.shape
     y, x = np.mgrid[0:h, 0:w]
     edge = np.zeros((h, w), bool)
-    edge[:24], edge[-24:], edge[:, :24], edge[:, -24:] = True, True, True, True
+    edge[:24], edge[-24:], edge[:, :24], edge[:, -24:] = True, foot, True, True
+    edge &= foot | (y < h * 0.3)
     m = np.stack([np.ones(edge.sum()), x[edge], y[edge]], 1)
     bg = np.stack([(lambda c: c[0] + c[1] * x + c[2] * y)(np.linalg.lstsq(m, a[..., k][edge], rcond=None)[0]) for k in range(3)], 2)
     return np.dstack([a, (np.abs(a - bg).max(2) > far) * 255.0])
@@ -147,6 +148,46 @@ Image.fromarray(sheet).save(ROOT / "public/night/forest-sheet.webp", quality=90,
 (ROOT / "games/night/forest.json").write_text(json.dumps(at, separators=(",", ":")) + "\n")
 print(sheet.shape, (ROOT / "public/night/forest-sheet.webp").stat().st_size)
 
-# The title picture, behind the start screens
-t = Image.open(SRC / "title-tv.jpg").convert("RGB")
-t.resize((1600, round(1600 * t.height / t.width)), Image.LANCZOS).save(ROOT / "public/night/title.webp", quality=80, method=6)
+# Whole pictures: the title for the TV and for a phone, and the two endings
+wide = lambda t, w: t.resize((w, round(w * t.height / t.width)), Image.LANCZOS)
+save = lambda t, n: t.save(ROOT / f"public/night/{n}.webp", quality=80, method=6)
+whole = lambda n: Image.open(SRC / f"{n}.jpg").convert("RGB")
+save(wide(whole("title-tv"), 1600), "title")
+save(wide(whole("win-kids"), 1600), "win-children")
+save(wide(whole("win-seeker"), 1600), "win-seeker")
+# The frog on the phone's title holds a lantern too, half behind the roots. Only the Seeker has one, so the dark goes over it.
+t = whole("title-phone")
+a = np.asarray(t).astype(float)
+x0, y0 = 170, 1720
+over = Image.new("L", t.size)
+ImageDraw.Draw(over).polygon([(x0 + x / 6, y0 + y / 6) for x, y in [(330, 610), (430, 590), (492, 560), (505, 500), (560, 480), (585, 566), (655, 562), (690, 620), (640, 660), (600, 745), (575, 770), (330, 850)]], fill=255)
+k = np.asarray(over.filter(ImageFilter.GaussianBlur(1.2))).astype(float)[..., None] / 255
+rnd = np.random.default_rng(4)
+grain = np.kron(rnd.normal(0, 3.5, (t.height // 3 + 1, t.width // 3 + 1)), np.ones((3, 3)))[: t.height, : t.width, None]
+a = a * (1 - k) + (np.array([27, 30, 22]) + grain) * k
+save(wide(Image.fromarray(a.clip(0, 255).astype("uint8")), 900), "title-phone")
+
+# The faces behind the masks, and the masks: both cut out, at the same size
+for who in ("wood", "raven", "stone", "frog", "fox", "bat"):
+    a = keyed(f"off-{who}", 16, foot=False)
+    if who == "bat":
+        a[:, 1088:1098, 3] = 0  # its capes touch
+    lab, n = nd.label(nd.binary_closing(a[..., 3] > 0, iterations=2))
+    big = sorted(nd.find_objects(lab), key=lambda b: -(b[0].stop - b[0].start) * (b[1].stop - b[1].start))[:3]
+    big.sort(key=lambda b: b[1].start)
+    for name, b in (("face", big[0]), ("mask", big[2])):
+        h, w = b[0].stop - b[0].start, b[1].stop - b[1].start
+        # The face is what counts, not the clothes: as much of it as it's wide
+        cut = a[b][: round(w * (1 if name == "face" else 9))]
+        # Nothing of the background shines through inside
+        inside = nd.binary_fill_holes(cut[..., 3] > 0)
+        if name == "mask":
+            holes, m = nd.label(inside & (cut[..., 3] == 0))
+            size = nd.sum(np.ones_like(holes), holes, range(1, m + 1))
+            inside &= ~np.isin(holes, 1 + np.where(size > 450)[0])  # the eyes, and not a pale spot
+        pieces, m = nd.label(inside)
+        inside &= pieces == 1 + np.argmax(nd.sum(inside, pieces, range(1, m + 1)))
+        cut[..., 3] = nd.gaussian_filter(inside.astype(float), 1.2) * 255
+        t = Image.fromarray(cut.clip(0, 255).astype("uint8"))
+        t.thumbnail((300, 300), Image.LANCZOS)
+        t.save(ROOT / f"public/night/{who}-{'face' if name == 'face' else 'off'}.webp", quality=84, method=6)
