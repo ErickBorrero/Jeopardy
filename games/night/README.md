@@ -149,13 +149,14 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `place.js` | walking: what's in the way, the pond, where the bat can land |
 | `bots.js` | computer children and a computer Seeker |
 | `Face.jsx` | a child without its mask. The masks come off when the children win |
-| `world.js` | the 3D forest: puts everything in its place, the lantern, the fireflies and the children |
-| `scenery.js`, `forest.json` | the trees, rocks, plants, pond and ground, built from pictures. `python3 art/night-forest.py <folder with the pictures>` cuts those into `public/night/forest-sheet.webp`, writes `forest.json`, and makes the title pictures, the two endings (`win-…`), and the children's faces and masks (`<name>-face`, `<name>-off`). What the light can't go through is in `light.js`: a new shape has to be about as big as the one there |
-| `creature.js` | how the children move and freeze, and the first version of all six, with masks and skins cut from pictures. `fromPictures` in `config.json` lists the children that are built after their own picture instead: take a name out, and the first version is back |
-| `sheet-child.js`, `wood-sheet.json` | the wooden mask child, built after a picture of its front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp` |
+| `world.js` | the 3D forest: puts everything in its place, the lantern, the fireflies and the children. It goes for 60 pictures a second: a phone or computer that can't keep up gets a softer picture (`shared/sharpness.js`), then thinner fur, and at last no small plants |
+| `scenery.js` | the shapes of the trees, rocks, stump, mushrooms and plants. `python3 art/night-forest.py <folder with the pictures>` cuts what they and the ground wear into `public/night/forest-….webp`, and makes the title pictures, the two endings (`win-…`), and the children's faces and masks (`<name>-face`, `<name>-off`). What the light can't go through is in `light.js`: a new shape has to be about as big as the one there |
+| `creature.js` | how the children and the Seeker walk, breathe, fly and freeze |
+| `sheet-child.js`, `wood-sheet.json` | Bramble, built after a picture of the front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp` |
 | `picture-figure.js`, `figures.js`, `sheets.json` | the other five children and the Seeker, built after pictures of their front, side and back. `figures.js` says where everything is in each picture. `python3 art/night-figures.py <folder with the pictures>` cuts them into `public/night/<name>-sheet.webp` and writes `sheets.json` |
-| `lantern.js` | the six-sided lantern, cut from its picture by the same script |
-| `look.js` | the look: big pixels, few colors, a hint of an old TV |
+| `shapes.js`, `skin.js` | round shapes, and what the figures wear: fur, bark, cloth, bone, stone and ice. A figure is one mesh that bends at its joints, plus one for its fur |
+| `lantern.js` | the six-sided lantern, cut from its picture by `art/night-figures.py` |
+| `look.js` | surfaces that are drawn by the game itself, and soft glows |
 | `Ending.jsx` | the winning screens: ice on the screen, or fireflies |
 | `sounds.js` | built-in sounds |
 | `config.json` | times, distances, sounds, music credits |

@@ -32,9 +32,9 @@ alpha[1066:, :420] = True
 def tile(box, k, al=None, rgbs=rgb):
     x0, y0, x1, y1 = box
     c = Image.fromarray(rgbs[y0:y1, x0:x1].astype('uint8')).resize((round((x1-x0)*k), round((y1-y0)*k)), Image.BOX)
-    m = Image.new('L', c.size, 255) if al is None else Image.fromarray((al[y0:y1, x0:x1]*255).astype('uint8')).resize(c.size, Image.BOX).point(lambda v: 255 if v > 110 else 0)
+    m = Image.new('L', c.size, 255) if al is None else Image.fromarray((al[y0:y1, x0:x1]*255).astype('uint8')).resize(c.size, Image.BOX)
     c.putalpha(m); return c
-K = .5
+K = 1
 fill = bleed(rgb, binary_dilation(bg, iterations=2))
 # the left wing alone
 wing = Image.new('L', (W, H), 0)
@@ -53,10 +53,10 @@ wa[1036:1100, 775:893] = True
 # front | back, with the wing and pieces of the side view under them
 tiles = {'front': (tile((35, 680, 405, 1330), K, alpha, fill), (35, 680)), 'back': (tile((720, 680, 1100, 1330), K, alpha, fill), (720, 680)),
          'wing': (tile((716, 1036, 900, 1240), K, wa, wfill), (716, 1036)), 'side': (tile((430, 680, 680, 1330), K, None, fill), (430, 680))}
-S = Image.new('RGBA', (512, 512)); at = {}
-for n, xy in {'front': (0, 0), 'back': (186, 0), 'side': (378, 0), 'wing': (0, 330)}.items():
+S = Image.new('RGBA', (1024, 1024)); at = {}
+for n, xy in {'front': (0, 0), 'back': (372, 0), 'side': (756, 0), 'wing': (0, 660)}.items():
     t, o = tiles[n]; S.paste(t, xy); at[n] = [*o, *xy]
-S.save('public/night/wood-sheet.webp', lossless=True, exact=True)
+S.save('public/night/wood-sheet.webp', quality=90, exact=True)
 # ---- the mask: corners with a depth, read from the front and the side view. Right half, mirrored.
 P = dict(T0=(0,797,.24),T1=(22,797,.235),T2=(38,802,.21),C1=(0,832,.29),C3=(0,911,.342),C4=(0,952,.318),R1=(20,815,.262),R2=(25,850,.288),R3=(14,868,.318),R4=(12,905,.336),
  B0=(40,822,.225),B1=(42,850,.262),B2=(60,858,.215),O1=(67,838,.165),O2=(70,870,.16),O3=(66,892,.165),O4=(62,908,.185),O5=(40,920,.235),O6=(32,940,.27),
@@ -71,4 +71,4 @@ for t in Delaunay([p[:2] for p in pts]).simplices:
     if O[int((c[1]-780)*2), int((c[0]+100)*2)]:
         q = [pts[i] for i in t]; area = (q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[2][0]-q[0][0])*(q[1][1]-q[0][1])
         if abs(area) > 1: T.append([int(i) for i in (t if area < 0 else t[::-1])])
-json.dump(dict(at=at, scale=K, size=512, mask=dict(points=[[x, y, round(z, 3)] for x, y, z in pts], triangles=T, outline=out)), open('games/night/wood-sheet.json', 'w'), separators=(',', ':'))
+json.dump(dict(at=at, scale=K, size=1024, mask=dict(points=[[x, y, round(z, 3)] for x, y, z in pts], triangles=T, outline=out)), open('games/night/wood-sheet.json', 'w'), separators=(',', ':'))

@@ -1,10 +1,11 @@
-"""Cuts the pictures of the forest into one sheet for the game: public/night/forest-sheet.webp, and games/night/forest.json
-that says where everything is in it. games/night/scenery.js builds the forest from those.
+"""Cuts the pictures of the forest: the surfaces that the game wears (public/night/forest-….webp, used by games/night/world.js
+and scenery.js), and one small sheet for the pictures on the home screen (art/night-forest.webp, with art/night-forest.json that
+says where everything is in it, used by art/night.py).
 
   python3 art/night-forest.py <folder with pine.jpg, oak.jpg, boulder.jpg, stump.jpg, shrooms.jpg, trail.jpg, pond.jpg,
                                plants.jpg, litter.jpg, far.jpg, t-*.jpg, title-*.jpg, win-*.jpg and off-*.jpg>
 
-Everything ends up small, because the game draws it in big pixels. A round thing (a rock, a mushroom, a trunk) is unrolled:
+In the sheet a round thing (a rock, a mushroom, a trunk) is unrolled:
 each row of it, from edge to edge, fills the whole width, so it can go around a 3D shape and its other half is the mirror image."""
 import json, sys
 from pathlib import Path
@@ -76,7 +77,32 @@ def unroll(a, y0, y1, x0, x1, w, h):
 
 
 
-# The surfaces. They're seamless, so each one repeats.
+# ---- what the game wears. The surfaces are seamless, so each one repeats.
+def save(name, im, quality=82):
+    im.save(ROOT / f"public/night/forest-{name}.webp", quality=quality, method=6, exact=True)
+
+
+for n, w in dict(floor=1024, dirt=512, moss=512, stone=1024, oak=1024, pine=1024, water=512).items():
+    save(n, Image.open(SRC / f"t-{n}.jpg").convert("RGB").resize((w, w), Image.LANCZOS))
+save("far", Image.open(SRC / "far.jpg").convert("RGB").resize((1024, 576), Image.LANCZOS), 78)
+# Leaves, a cone, an acorn and a stick: four in a row, each in the middle of its square. Without the picture's big pixels.
+C = 192
+some = Image.new("RGBA", (C * 4, C * 2), (90, 70, 40, 0))
+for k, p in enumerate(parts(keyed("litter"))):
+    al = nd.gaussian_filter((p[..., 3] > 0).astype(float), 0.8)
+    near = nd.distance_transform_edt(~nd.binary_erosion(p[..., 3] > 0, iterations=2), return_distances=False, return_indices=True)
+    im = Image.fromarray(np.dstack([p[near[0], near[1], :3], np.clip((al - 0.35) * 2.2, 0, 1) * 255]).astype("uint8"))
+    s = min((C - 10) / im.width, (C - 10) / im.height)
+    im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    some.paste(im, ((k % 4) * C + (C - im.width) // 2, (k // 4) * C + (C - im.height) // 2))
+soft = some.convert("RGB").filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.6))
+soft.putalpha(some.getchannel("A").filter(ImageFilter.GaussianBlur(2)).point(lambda v: max(0, min(255, int((v - 90) * 3)))))
+save("litter", soft, 85)
+a = keyed("stump")
+X, Y = np.meshgrid(np.linspace(-1, 1, 384), np.linspace(-1, 1, 384))
+save("rings", Image.fromarray(a[(250 + Y * 70).round().astype(int), (577 + X * 200).round().astype(int), :3].astype("uint8")).filter(ImageFilter.GaussianBlur(1)))
+
+# ---- the sheet for the home screen's pictures
 for n, w in dict(floor=192, dirt=128, moss=64, pine=64, oak=64, leaves=64, stone=64, water=96).items():
     put(n, pic("t-" + n), w, w)
 
@@ -144,9 +170,9 @@ for n in sorted(out, key=lambda n: -out[n].shape[0]):
 sheet = np.zeros((y + tall, W, 4), "uint8")
 for n, (x, y, w, h) in at.items():
     sheet[y : y + h, x : x + w] = out[n]
-Image.fromarray(sheet).save(ROOT / "public/night/forest-sheet.webp", quality=90, method=6, exact=True)
-(ROOT / "games/night/forest.json").write_text(json.dumps(at, separators=(",", ":")) + "\n")
-print(sheet.shape, (ROOT / "public/night/forest-sheet.webp").stat().st_size)
+Image.fromarray(sheet).save(ROOT / "art/night-forest.webp", quality=90, method=6, exact=True)
+(ROOT / "art/night-forest.json").write_text(json.dumps(at, separators=(",", ":")) + "\n")
+print(sheet.shape, (ROOT / "art/night-forest.webp").stat().st_size)
 
 # Whole pictures: the title for the TV and for a phone, and the two endings
 wide = lambda t, w: t.resize((w, round(w * t.height / t.width)), Image.LANCZOS)

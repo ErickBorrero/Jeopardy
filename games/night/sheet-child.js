@@ -1,9 +1,10 @@
-// The wooden mask child, built after a picture of its front, side and back. Every surface wears the very spot of the
-// picture it stands for: a corner's place in the 3D figure and its place in the picture are the same numbers (pixels of the
-// picture at 1125 x 2000, cut into public/night/wood-sheet.webp by art/night-sheet.py). It has the joints of the game's Creature, so it walks and breathes like one.
+// The wooden mask child, built after a picture of its front, side and back. Every surface wears the very spot of the picture it
+// stands for: a corner's place in the 3D figure and its place in the picture are the same numbers (pixels of the picture at
+// 1125 x 2000, cut into public/night/wood-sheet.webp by art/night-sheet.py).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Figure } from './creature.js';
+import { along as curve, flip, ring, sheet, smooth, through, turnOver } from './shapes.js';
+import { dress } from './skin.js';
 import shape from './wood-sheet.json';
 
 const S = 318; // pixels of the picture in one unit
@@ -15,6 +16,7 @@ const uv = (view, px, py) => {
   const [x0, y0, x, y] = at[view];
   return [(x + (px - x0) * scale) / size, 1 - (y + (py - y0) * scale) / size];
 };
+const turned2 = (l) => l.map((g) => turnOver(g));
 const lerp = (a, b, k) => a + (b - a) * k;
 const along = (pts, x) => {
   let i = 1;
@@ -32,37 +34,11 @@ const pong = (v, a, b) => {
   return a + (k > 1 ? 2 - k : k) * (b - a);
 };
 
-// A sheet of corners: f(u, v) gives [x, y, z, [u, v] on the sheet]
-function sheet(cols, rows, f) {
-  const p = [];
-  const t = [];
-  const ix = [];
-  for (let r = 0; r <= rows; r++)
-    for (let c = 0; c <= cols; c++) {
-      const [x, y, z, q] = f(c / cols, r / rows);
-      p.push(x, y, z);
-      t.push(...q);
-    }
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const a = r * (cols + 1) + c;
-      const b = a + cols + 1;
-      ix.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  return raw(p, t, ix);
-}
-function raw(p, t, ix) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2));
-  g.setIndex(ix);
-  return g.toNonIndexed();
-}
 // Round about, from the front half and the back half. rows: [height, half width, front, back, …] and skin(view, a, row) → [px, py]
 const round = (rows, n, skin) =>
   ['front', 'back'].map((view) =>
-    sheet(n, rows.length - 1, (u, v) => {
-      const row = rows[Math.round(v * (rows.length - 1))];
+    sheet(n * 2, (rows.length - 1) * 3, (u, v) => {
+      const row = curve(rows, v);
       const a = (u - 0.5) * Math.PI; // -90° to 90°, as seen in that view
       const dir = view === 'front' ? 1 : -1;
       return [Math.sin(a) * row[1] * dir, row[0], Math.cos(a) * (dir > 0 ? row[2] : -row[3]), uv(...skin(view, a, row))];
@@ -70,29 +46,20 @@ const round = (rows, n, skin) =>
   );
 // A tube through points [x, y, z, thickness, thickness front to back]. piece: [view, left, right, top, bottom] of the picture
 function tube(points, n, piece, long = 1) {
-  const pts = points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
   const [view, x0, x1, y0, y1] = piece;
-  return sheet(n, points.length - 1, (u, v) => {
-    const i = Math.round(v * (points.length - 1));
-    const d = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[Math.max(i - 1, 0)]).normalize();
+  const rows = points.map(([a, b, c, r, r2 = r]) => [a, b, c, r, r2]);
+  const at = (v) => new THREE.Vector3(...curve(rows, Math.min(1, Math.max(0, v))).slice(0, 3));
+  return sheet(Math.round(n * 1.7), (points.length - 1) * 3, (u, v) => {
+    const d = at(v + 0.02).sub(at(v - 0.02)).normalize();
     const x = (Math.abs(d.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0)).cross(d).normalize();
     const z = d.clone().cross(x);
     const t = -u * Math.PI * 2;
-    const [r, r2 = r] = points[i].slice(3);
-    const q = pts[i].clone().addScaledVector(x, Math.cos(t) * r).addScaledVector(z, Math.sin(t) * r2);
+    const cap = v > 0.95 ? Math.sqrt(Math.max(0, 1 - ((v - 0.95) / 0.05) ** 2)) : 1;
+    const [r, r2] = curve(rows, v).slice(3).map((k) => Math.max(0.001, k) * cap);
+    const q = at(v).addScaledVector(x, Math.cos(t) * r).addScaledVector(z, Math.sin(t) * r2);
     return [q.x, q.y, q.z, uv(view, pong(x0 + Math.abs(u - 0.5) * 2 * (x1 - x0), x0, x1), pong(y0 + v * (y1 - y0) * long, y0, y1))];
   });
 }
-const flip = (g) => {
-  // the other side: mirrored, and turned the right way out again
-  const m = g.clone().scale(-1, 1, 1);
-  for (const k of ['position', 'uv']) {
-    const { array: a, itemSize: n } = m.attributes[k];
-    for (let i = 0; i < a.length; i += n * 3) for (let j = 0; j < n; j++) [a[i + j], a[i + n + j]] = [a[i + n + j], a[i + j]];
-  }
-  return m;
-};
-
 // px from the middle, py, and px in the side view → a point of the figure
 const P = (dx, py, pz, r, r2) => [R(dx), Y(py), R(pz - SIDE), R(r), R(r2 ?? r)];
 const WOOD = ['front', 200, 238, 800, 860];
@@ -102,16 +69,17 @@ const HAND = ['side', 556, 604, 1140, 1180];
 const TWIG = ['front', 62, 76, 1172, 1194];
 
 export class SheetChild extends Figure {
-  constructor(who, color, wardrobe) {
-    super(who, wardrobe);
+  constructor(who, color, glow) {
+    super(who, glow);
     const joint = (p, x, y, z) => {
       const g = new THREE.Group();
       g.position.set(x, y, z);
       p.add(g);
-      g.geos = [];
+      g.geos = {};
       return g;
     };
-    const add = (j, ...geos) => j.geos.push(...geos.flat());
+    let made = 'bark';
+    const add = (j, ...geos) => (j.geos[made] ??= []).push(...geos.flat());
     // Everything is first made where it is in the picture, and then moved to its joint.
     const hip = (this.hip = joint(this.group, 0, 0, 0));
     const torso = (this.torso = joint(hip, 0, 0.5, 0));
@@ -120,26 +88,31 @@ export class SheetChild extends Figure {
 
     // ---- the body. Its chest is under the cape and the necklace, so there it wears what's below them once more.
     const body = [[1197, 8, 12, 2], [1188, 48, 55, 40], [1165, 78, 78, 62], [1135, 95, 95, 74], [1105, 97, 99, 76], [1075, 96, 97, 74], [1045, 92, 88, 70], [1010, 86, 76, 66], [970, 82, 70, 66], [935, 80, 66, 66]];
-    add(torso, round(body.map(([py, w, f, b]) => [Y(py), R(w), R(f), R(b), py, w]), 10, (view, a, row) => ['front', FRONT + turned(view, 'front') * spread(a) * Math.min(row[5], 92), pong(row[4], 1070, 1192)]));
+    add(torso, turned2(round(body.map(([py, w, f, b]) => [Y(py), R(w), R(f), R(b), py, w]), 10, (view, a, row) => ['front', FRONT + turned(view, 'front') * spread(a) * Math.min(row[5], 92), pong(row[4], 1070, 1192)])));
     // ---- the head: a trunk of bark, with the string of the mask around it
     const trunk = [[965, 92, 70, 78], [935, 94, 74, 80], [905, 94, 72, 81], [885, 92, 70, 80], [866, 90, 68, 78], [853, 88, 66, 77], [825, 84, 62, 72], [800, 70, 52, 62]];
-    add(head, round(trunk.map(([py, w, f, b]) => [Y(py), R(w), R(f), R(b), py, w]), 9, (view, a, row) => ['back', 907 + turned(view, 'back') * spread(a) * (row[5] - 3), row[4] > 905 ? pong(row[4], 888, 905) : Math.max(853, row[4])]));
+    add(head, turned2(round(trunk.map(([py, w, f, b]) => [Y(py), R(w), R(f), R(b), py, w]), 9, (view, a, row) => ['back', 907 + turned(view, 'back') * spread(a) * (row[5] - 3), row[4] > 905 ? pong(row[4], 888, 905) : Math.max(853, row[4])])));
     // ---- the cap, tipped back
     const cap = [[850, 66], [846, 80], [836, 90], [820, 92.5], [806, 90], [790, 83], [774, 70], [760, 52], [750, 30], [744, 6]];
     const tip = [812, 60]; // it turns around here
+    made = 'skin';
     const lid = round(cap.map(([py, w]) => [Y(py) - Y(tip[0]), R(w), R(w) * 0.94, R(w) * 0.94, py, w]), 9, (view, a, row) => ['back', 907 + turned(view, 'back') * spread(a) * (row[5] - 3), Math.min(846, Math.max(747, row[4]))]);
     lid.push(tube([[0, Y(748) - Y(812), 0, 0.03], [0.02, Y(736) - Y(812), 0, 0.024], [0.05, Y(726) - Y(812), -0.01, 0.028], [0.055, Y(724) - Y(812), -0.012, 0.001]], 6, ['back', 908, 915, 730, 739]));
-    add(head, lid.map((g) => g.rotateX(-0.3).translate(0, Y(806), R(556 - SIDE))));
+    add(head, lid.map((g) => turnOver(g)).map((g) => g.rotateX(-0.3).translate(0, Y(806), R(556 - SIDE))));
     // ---- the mask, carved out of wood
+    made = 'mask';
     const m = shape.mask;
-    add(head, raw(m.points.flatMap(([x, y, z]) => [R(x), Y(y), z + 0.015]), m.points.flatMap(([x, y]) => uv('front', FRONT + x * 0.97, y + (y < 800 ? 3 : 0))), m.triangles.flat()));
+    const deep = through(m.points.map(([x, y, z]) => [x, y, z * S]), 5);
     const rim = [...m.outline, ...m.outline.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
-    const deep = ([x, y]) => m.points.find((q) => q[0] === x && q[1] === y)[2] + 0.015;
-    add(head, sheet(rim.length, 1, (u, v) => {
-      const q = rim[Math.round(u * rim.length) % rim.length];
-      return [R(q[0]) * (1 - v * 0.05), Y(q[1]), deep(q) - v * 0.075, uv('front', FRONT + q[0] * 0.9, q[1] * 0.96 + 874 * 0.04)];
-    }));
+    add(head, turnOver(sheet(72, 30, (u, v) => {
+      const [ex, ey] = ring(rim, u);
+      const k = v < 0.8 ? (v / 0.8) ** 0.8 : 1;
+      const back = v < 0.8 ? 0 : (v - 0.8) / 0.2;
+      const [x, y] = [ex * k, lerp(874, ey, k)];
+      return [R(x) * (1 - back * 0.04), Y(y), R(deep(x, y)) + 0.015 - (1 - Math.cos(back * Math.PI / 2)) * 0.09, uv('front', FRONT + x * (0.96 - back * 0.13), lerp(y, 874, 0.03 + back * 0.1))];
+    })));
     // ---- the antlers, and the twigs behind them
+    made = 'horn';
     const horns = [
       tube([P(44, 826, 632, 15), P(62, 806, 616, 14), P(80, 792, 604, 11), P(103, 779, 590, 10), P(122, 772, 576, 9), P(138, 767, 568, 7), P(155, 745, 558, 2.5)], 6, WOOD, 2),
       tube([P(110, 778, 586, 7), P(121, 752, 580, 9), P(129, 727, 570, 8), P(119, 704, 566, 6), P(110, 683, 563, 2.5)], 6, WOOD, 2),
@@ -150,27 +123,29 @@ export class SheetChild extends Figure {
     add(head, horns, horns.map(flip));
 
     // ---- the fur around the neck: a thick roll, open in front
-    const fur = sheet(34, 8, (u, v) => {
+    made = 'fur';
+    const fur = sheet(44, 12, (u, v) => {
       const a = 0.05 + u * (Math.PI * 2 - 0.1); // from the front around the left side
       const f = Math.max(0, Math.cos(a));
       const b = Math.max(0, -Math.cos(a));
       const s = Math.abs(Math.sin(a));
-      const r = R(15 + 17 * Math.min(1, (1 - f) * 2.2) + b * 5) * (1 + (Math.round(u * 34) % 2) * 0.09);
+      const r = R(15 + 17 * Math.min(1, (1 - f) * 2.2) + b * 5);
       const t = v * Math.PI * 2;
       const [cx, cz] = [Math.sin(a) * R(96), Math.cos(a) * (f ? R(82) : R(76))];
       const cy = Y(945 + f ** 1.5 * 33 + b * 2 - s * 4);
       const out = Math.cos(t);
       const d = a < Math.PI ? a : Math.PI * 2 - a;
-      return [cx + Math.sin(a) * out * r, cy + Math.sin(t) * r * 1.12, cz + Math.cos(a) * out * r, uv('back', BACK + pong((d / Math.PI) * 220, 0, 108), 947 - Math.sin(t) * (out < 0 ? 26 : 31))];
+      return [cx + Math.sin(a) * out * r, cy + Math.sin(t) * r * 1.12, cz + Math.cos(a) * out * r, uv('back', BACK + pong((d / Math.PI) * 220, 0, 108), 947 - Math.sin(t) * (out < 0 ? 26 : 31)), 0.07];
     });
-    add(torso, fur);
+    add(torso, turnOver(fur));
     // ---- the shoulders of the cape. Its ragged edge is cut out of the picture.
+    made = 'cloth';
     const ends = { front: [[0, 996], [20, 1006], [40, 1026], [80, 1041], [120, 1049], [180, 1056]], back: [[0, 1086], [40, 1081], [90, 1064], [130, 1050], [178, 1057]] };
     for (const view of ['front', 'back']) {
       const mid = view === 'front' ? FRONT : BACK;
       const dir = view === 'front' ? 1 : -1;
       for (const s of [1, -1])
-        add(torso, sheet(9, 5, (u, v) => {
+        add(torso, sheet(24, 14, (u, v) => {
           const a = ((view === 'front' ? lerp(0.13, 1, u) : u) * Math.PI) / 2;
           const w = lerp(112, 181, v ** 0.9); // half as wide as it is at this height
           const px = spread(a) * w;
@@ -182,7 +157,7 @@ export class SheetChild extends Figure {
         }));
     }
     // ---- the two wings that hang down the back
-    const flap = sheet(8, 6, (u, v) => {
+    const flap = sheet(20, 14, (u, v) => {
       const top = lerp(142, 186, v);
       const px = lerp(10, top, u);
       const py = 1040 + v * 196;
@@ -192,14 +167,10 @@ export class SheetChild extends Figure {
     add(wing, flap, flip(flap));
 
     // ---- the necklace: two cords. The stone itself is below.
+    made = 'cord';
     const cord = tube([P(38, 984, 648, 3), P(24, 1002, 655, 3), P(8, 1012, 660, 3), P(0, 1016, 661, 3)], 4, TWIG);
     add(torso, cord, flip(cord));
-    const leaf = new THREE.ConeGeometry(0.062, 0.05, 5, 1).translate(0, Y(1025), R(94)).toNonIndexed();
-    leaf.deleteAttribute('normal');
-    const green = uv('back', 911, 735);
-    leaf.attributes.uv.array.forEach((v, i, all) => (all[i] = green[i % 2] + (v - 0.5) * 0.004));
-    add(torso, leaf);
-
+    made = 'bark';
     // ---- arms and legs
     this.limbs = [1, -1].map((s) => {
       const side = (g) => (s > 0 ? g : flip(g));
@@ -227,23 +198,10 @@ export class SheetChild extends Figure {
       return { s, arm, fore, leg, shin, foot };
     });
 
-    // Every joint is one mesh.
-    const wear = this.surfaces().sheet;
-    this.group.updateMatrixWorld(true);
-    this.group.traverse((j) => {
-      if (!j.geos?.length) return;
-      const g = mergeGeometries(j.geos);
-      const w = j.getWorldPosition(new THREE.Vector3());
-      g.translate(-w.x, -w.y, -w.z).computeVertexNormals();
-      const mesh = new THREE.Mesh(g, wear);
-      mesh.userData = { surface: 'sheet', home: j };
-      this.meshes.push(mesh);
-    });
-    this.meshes.forEach((mesh) => mesh.userData.home.add(mesh));
-    this.necklace(color, joint(torso, 0, Y(1048) - 0.5, R(100)));
-  }
-  surfaces(frozen = false) {
-    return this.wardrobe.sheet(this.who, frozen);
+    const gem = joint(torso, 0, Y(1048) - 0.5, R(100));
+    delete gem.geos;
+    dress(this, 'wood');
+    this.necklace(color, gem);
   }
   tick(dt, moving, air = false) {
     super.tick(dt, moving, air);

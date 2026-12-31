@@ -10,9 +10,9 @@ const made = vi.hoisted(() => []);
 vi.mock('three', async (original) => {
   const real = await original();
   class WebGLRenderer {
-    constructor({ canvas }) {
+    constructor({ canvas, antialias }) {
       if (!canvas.getContext('webgl2')) throw new Error('Error creating WebGL context.');
-      Object.assign(this, { canvas, shadowMap: {}, ratio: 1, freed: false });
+      Object.assign(this, { canvas, antialias, shadowMap: {}, ratio: 1, freed: false });
       made.push(this);
     }
     getPixelRatio() {
@@ -59,6 +59,8 @@ function paper(canvas) {
   own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
   return new Proxy(own, { get: (t, k) => t[k] ?? (() => void (did[k] = (did[k] ?? 0) + 1)) });
 }
+
+globalThis.Path2D ??= class { moveTo() {} lineTo() {} quadraticCurveTo() {} bezierCurveTo() {} closePath() {} arc() {} ellipse() {} addPath() {} };
 
 const POLICY = 'WebGL2 is disabled by enterprise policy or commandline switch';
 const CRASHED = 'Could not create a WebGL context, VENDOR = 0xffff, GL_VENDOR = Disabled';
@@ -172,6 +174,14 @@ describe.each(SCREENS)('%s', (name, address, selector) => {
 });
 
 // From the game night of 2026-12-24, when the TV was very laggy.
+// Some browsers don't tell which graphics chip they draw with. That isn't the same as having none.
+it('Children of the Night only gets its simple picture without a graphics chip, not when the browser keeps the chip’s name to itself', async () => {
+  const root = await play('/?game=night&demo=hide');
+  const canvas = await until('the 3D view', () => root.querySelector('.nt-canvas'));
+  const engine = await until('the first picture', () => made.findLast((r) => r.canvas === canvas && r.scene));
+  expect(engine.antialias).toBe(true);
+});
+
 describe('3D that isn’t too much work for the computer', () => {
   const picture = async (address, selector) => {
     const root = await play(address);

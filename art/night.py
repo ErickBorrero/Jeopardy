@@ -14,7 +14,7 @@ from kit import *
 from kit import _add, _mats
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GAME, PICTURES = os.path.join(HERE, '..', 'games', 'night'), os.path.join(HERE, '..', 'public', 'night')
+PICTURES = os.path.join(HERE, '..', 'public', 'night')
 THERE = tempfile.mkdtemp()
 CAMERA = Vector((0, -12 * math.cos(R(17)), 1.2 + 12 * math.sin(R(17))))  # as in kit.studio
 RED, PURPLE, SKY, YELLOW, GREEN = '#ff4a3d', '#a873ff', '#38a0ff', '#ffd84a', '#4fe06a'  # the players' colors, in game.js
@@ -32,9 +32,9 @@ def shapes():
 # A picture out of the game's sheet of the forest
 def tile(name):
     if name not in _tiles:
-        with open(os.path.join(GAME, 'forest.json')) as f: x, y, w, h = json.load(f)[name]
+        with open(os.path.join(HERE, 'night-forest.json')) as f: x, y, w, h = json.load(f)[name]
         path = os.path.join(THERE, f'{name}.png')
-        Image.open(os.path.join(PICTURES, 'forest-sheet.webp')).convert('RGBA').crop((x, y, x + w, y + h)).save(path)
+        Image.open(os.path.join(HERE, 'night-forest.webp')).convert('RGBA').crop((x, y, x + w, y + h)).save(path)
         _tiles[name] = path, w / h
     return _tiles[name]
 

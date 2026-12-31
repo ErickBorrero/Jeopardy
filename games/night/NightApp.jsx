@@ -10,7 +10,7 @@ import { ways } from './board.js';
 import { packGrid, unpackGrid } from './grid.js';
 import { getReady } from './light.js';
 import { Match, unpack } from './match.js';
-import { Forest } from './world.js';
+import { AWAY, Forest } from './world.js';
 import FlatMap from './FlatMap.jsx';
 import { loop, play } from './sounds.js';
 import { pickFirst } from '../../shared/hideseek/rules.js';
@@ -386,7 +386,7 @@ function TheForest({ game, view, match, bright, children }) {
       stage.setWays(g.at, open ? ways(g.at, open) : [], g.pick);
       const seen = match.seenBy(null);
       drawn.current = g.players.map((_, i) => (seen[i] ? glide(drawn.current[i], unpack(seen[i]), dt) : null));
-      stage.setKids(drawn.current.map((a, i) => a && { ...a, who: g.is[i], color: g.players[i].color, name: g.players[i].name, frozen: Boolean(g.frozen[i]), tag: true }), dt);
+      stage.setKids(drawn.current.map((a, i) => g.is[i] && { ...(a ?? AWAY), who: g.is[i], color: g.players[i].color, name: g.players[i].name, frozen: Boolean(g.frozen[i]), tag: true }), dt);
       stage.brightness = b;
       stage.tick(dt);
       stage.draw(null, dt);

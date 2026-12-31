@@ -39,8 +39,8 @@ describe('a 3D game on a computer that can’t keep up', () => {
       speed,
       width: () => Math.round(renderer.size[0] * renderer.ratio),
       took: () => Math.ceil((pc.speed * renderer.ratio ** 2 * renderer.size[0] * renderer.size[1]) / 1e6 / (1000 / screen)) * (1000 / screen),
-      newRound() {
-        pc.sharp = new Sharpness(renderer, { most: 1.5 });
+      newRound(rate, soft) {
+        pc.sharp = new Sharpness(renderer, { most: 1.5, rate, soft });
         pc.sharp.fit(1920, 1080);
       },
       // Returns the least sharp it ever was, as a width.
@@ -73,6 +73,16 @@ describe('a 3D game on a computer that can’t keep up', () => {
     expect(pc.took()).toBeLessThan(17);
   });
 
+  it('goes for 60 pictures a second in a game that asks for it', () => {
+    const pc = computer({ speed: 10, screen: 120 }); // 25 ms for a full one, 40 pictures a second
+    pc.play(4);
+    const usual = pc.took();
+    pc.newRound(60);
+    pc.play(4);
+    expect(usual).toBeLessThan(1000 / 45);
+    expect(pc.took()).toBeLessThan(1000 / 54);
+  });
+
   it('gets its sharp picture back when it was only busy for a moment', () => {
     const pc = computer({ speed: 25 });
     pc.play(4);
@@ -89,6 +99,9 @@ describe('a 3D game on a computer that can’t keep up', () => {
     pc.play(30);
     expect(pc.width()).toBe(960);
     expect(pc.sharp.spent).toBe(true);
+    pc.newRound(60, 0.7); // a game that looks better a bit softer than too slow
+    pc.play(30);
+    expect(pc.width()).toBe(672);
   });
 
   // The old code made the picture soft for good when a TV only shows 30 pictures a second.

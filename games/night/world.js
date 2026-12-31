@@ -2,28 +2,39 @@
 // the glow on the ground and its shining edge are drawn from the same cells that the rules go by (light.js).
 import * as THREE from 'three';
 import { LANTERN_HEIGHT, W, H, hides, lightFor, stones, trails } from './board.js';
-import { CELL, GH, GW } from './grid.js';
+import { GH, GW } from './grid.js';
 import { areaBox } from './game.js';
 import { hidingPlaces } from './light.js';
 import { BIG, POND, RING, SIZE, UNITS, inPond, toWorld } from './place.js';
 import { edgesOf } from './edge.js';
-import { OldTV, glowTexture, paint, seeded, speckle, wobbly } from './look.js';
+import { drawn, glowTexture, seeded } from './look.js';
 import config from './config.json';
-import { Creature, Wardrobe } from './creature.js';
-import { Pictures, boulder, ground as makeGround, lying, mushrooms, oak, pine, plant, rim, step, stump, wrap } from './scenery.js';
+import * as F from './scenery.js';
+import { load } from './skin.js';
+import { soften } from './shapes.js';
 import { SheetChild } from './sheet-child.js';
 import { PictureFigure } from './picture-figure.js';
 import { RING as GRIP, glassShape, lanternShape } from './lantern.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import painted from '../../shared/painted.js';
-import { stop3D } from '../../shared/start3d.js';
+import { graphicsChip, stop3D } from '../../shared/start3d.js';
+import { Sharpness } from '../../shared/sharpness.js';
 
-const NIGHT = '#12243c';
+const NIGHT = '#101f36';
 const [WIDE, DEEP] = SIZE;
 const FLY = '#cbff6a';
+// For a child nobody may know about here: it isn't drawn, only made ahead of time.
+export const AWAY = { x: 0, z: 0, yaw: 0, hide: true };
 export const TALL = 0.66; // the Seeker's scale. It holds the lantern as high as the rules say the light is.
-// Built from pieces of the first pictures, or after a picture of all its sides
-const figure = (who, ...rest) => new (!config.fromPictures.includes(who) ? Creature : who === 'wood' ? SheetChild : PictureFigure)(who, ...rest);
+// What lies around: [which one in the picture, wide, deep, how many, how curled]
+const LITTER = [[0, 0.18, 0.18, 170, 0.25], [1, 0.18, 0.18, 150, 0.25], [2, 0.17, 0.17, 130, 0.25], [5, 0.32, 0.32, 60, 0], [3, 0.12, 0.12, 60, 0], [4, 0.075, 0.075, 40, 0]];
+const canvasOf = (w, h, draw) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'), w, h);
+  return c;
+};
 const sprite = (o) => new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, ...o }));
 const glowing = (map, color, opacity = 1) => sprite({ map, color, opacity, blending: THREE.AdditiveBlending });
 
@@ -66,25 +77,26 @@ const drop = (o) => {
 
 export class Forest {
   constructor(canvas, { phone = false } = {}) {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    const chip = graphicsChip() !== null; // '' is one that doesn't give its name
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: chip, powerPreference: 'high-performance' });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
-    Object.assign(this, { canvas, renderer, phone, t: 0, brightness: 1, kids: [], signsOf: [], flies: new Map(), lines: 0, slow: 0 });
-    this.tv = new OldTV(renderer);
-    this.wardrobe = new Wardrobe(this.tv.grain);
-    this.pictures = new Pictures(this.tv.grain, phone ? 1 : 1.35);
+    Object.assign(this, { canvas, renderer, phone, t: 0, brightness: 1, kids: [], signsOf: [], flies: new Map(), hair: 1 });
+    this.sharpness = new Sharpness(renderer, { phone, most: phone ? 2 : 1.5, rate: 60, soft: chip ? 1 : 0.7 });
+    this.small = []; // what's left out when nothing else helps, the least important first
     this.glow = glowTexture();
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.05, 90);
     this.signs = new THREE.Scene();
     const scene = (this.scene = new THREE.Scene());
     scene.background = new THREE.Color(phone ? NIGHT : '#070d18');
-    scene.fog = phone ? new THREE.Fog(NIGHT, 4, 26) : null;
-    this.sky = new THREE.HemisphereLight('#a9c4ec', '#4c4530', phone ? 2.3 : 2.1);
-    this.moon = new THREE.DirectionalLight('#cfdcff', phone ? 2.2 : 1.6);
-    this.moon.position.set(-8, 14, 6);
+    scene.fog = phone ? new THREE.Fog(NIGHT, 5, 25) : null;
+    this.sky = new THREE.HemisphereLight('#8fb0e6', '#4c4530', phone ? 0.75 : 1.4);
+    this.moon = new THREE.DirectionalLight('#b9ceff', phone ? 1.7 : 2);
+    this.moon.position.set(...(phone ? [-14, 16, -12] : [-8, 14, 6]));
     scene.add(this.sky, this.moon);
+    this.nightLight();
     if (phone) this.heaven();
     this.floor();
     this.plants();
@@ -95,195 +107,426 @@ export class Forest {
     this.ways = new THREE.Group();
     this.signs.add(this.ways);
     renderer.shadowMap.needsUpdate = true;
+    // A computer that draws by itself, without a graphics chip, can't do it any other way.
+    if (!chip) {
+      this.sharpness.part = 0;
+      this.makePlain();
+    }
+  }
+  figure(who, color) {
+    const f = new (who === 'wood' ? SheetChild : PictureFigure)(who, color, this.glow);
+    if (this.plain) this.simplify(f.group);
+    return f;
+  }
+  // The last resort when it's still too slow in the softest picture: no fur, no small plants, and light that's easier to work out.
+  makePlain() {
+    if (this.plain) return;
+    this.plain = new Map();
+    this.hair = 0;
+    this.small.forEach((m) => (m.visible = false));
+    this.flatPictures.forEach((t) => Object.assign(t, { anisotropy: 1, needsUpdate: Boolean(t.image) }));
+    this.simplify(this.scene);
+  }
+  simplify(root) {
+    root.traverse((o) => {
+      const m = o.material;
+      if (!m?.isMeshStandardMaterial) return;
+      if (!this.plain.has(m)) {
+        const { map, color, alphaTest, side, onBeforeCompile, customProgramCacheKey } = m;
+        if (map) Object.assign(map, { anisotropy: 1, needsUpdate: Boolean(map.image) });
+        const l = new THREE.MeshLambertMaterial({ map: map ?? null, color, alphaTest, side });
+        this.plain.set(m, Object.assign(l, { onBeforeCompile, customProgramCacheKey }));
+      }
+      o.material = this.plain.get(m);
+    });
+  }
+  // What shiny things and shadows see around them
+  nightLight() {
+    const sky = new THREE.Scene();
+    sky.add(new THREE.Mesh(new THREE.SphereGeometry(10), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 d; void main() { vec3 n = normalize(d); vec3 c = mix(vec3(0.03, 0.035, 0.03), vec3(0.13, 0.2, 0.36), smoothstep(-0.3, 0.8, n.y)); c += vec3(3.0, 3.6, 5.0) * pow(max(0.0, dot(n, normalize(vec3(-21.5, 18.0, -27.0)))), 60.0); gl_FragColor = vec4(c, 1.0); }' })));
+    const maker = new THREE.PMREMGenerator(this.renderer);
+    this.around?.dispose();
+    this.around = maker.fromScene(sky, 0.02);
+    maker.dispose();
+    sky.children[0].geometry.dispose();
+    sky.children[0].material.dispose();
+    this.scene.environment = this.around.texture;
+    this.scene.environmentIntensity = this.phone ? 1.15 : 1.5;
   }
   // Stars, and the moon over the trees
   heaven() {
-    const map = paint(512, 128, (g, w, h) => {
-      const sky = g.createLinearGradient(0, 0, 0, h);
-      ['#050a18', '#0a1730', '#132844', '#1b3452'].forEach((c, i) => sky.addColorStop(i / 3, c));
-      g.fillStyle = sky;
-      g.fillRect(0, 0, w, h);
-      const rnd = seeded(91);
-      for (let i = 0; i < 260; i++) {
-        g.fillStyle = `rgba(220,232,255,${0.25 + rnd() * 0.7})`;
-        g.fillRect((rnd() * w) | 0, (rnd() ** 1.5 * h * 0.85) | 0, 1, 1);
-      }
-    });
-    const dome = new THREE.Mesh(new THREE.CylinderGeometry(42, 42, 46, 24, 1, true).translate(WIDE / 2, 20, DEEP / 2), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false, depthWrite: false }));
-    dome.renderOrder = -2;
-    const halo = glowing(this.glow, '#9fc0ff', 0.5);
-    halo.position.set(-8, 20, -18);
-    halo.scale.setScalar(20);
-    const moon = new THREE.Mesh(new THREE.CircleGeometry(2.1, 14), new THREE.MeshBasicMaterial({ color: '#e8f0ff', fog: false, depthWrite: false }));
-    moon.position.copy(halo.position);
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(44, 24, 16).translate(WIDE / 2, 0, DEEP / 2),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        vertexShader: 'varying vec3 d; void main() { d = position - vec3(13.5, 0.0, 9.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `varying vec3 d; void main() { vec3 n = normalize(d);
+          vec3 c = mix(vec3(0.022, 0.052, 0.11), vec3(0.004, 0.008, 0.025), smoothstep(0.0, 0.75, n.y));
+          float m = max(0.0, dot(n, normalize(vec3(-21.5, 20.0, -27.0))));
+          c += vec3(0.10, 0.17, 0.3) * pow(m, 14.0) + vec3(0.12, 0.17, 0.26) * pow(m, 160.0);
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      })
+    );
+    dome.renderOrder = 3; // last, only where nothing's in front of it
+    const rnd = seeded(91);
+    const [p, c] = [[], []];
+    for (let i = 0; i < 900; i++) {
+      const [a, y] = [rnd() * 6.283, 0.12 + rnd() * 0.88];
+      const f = Math.sqrt(1 - y * y);
+      p.push(WIDE / 2 + Math.cos(a) * f * 42, y * 42, DEEP / 2 + Math.sin(a) * f * 42);
+      const k = 0.25 + rnd() ** 4 * 1.6;
+      c.push(k * (0.85 + rnd() * 0.3), k, k * 1.15);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    const dots = new THREE.Points(g, new THREE.PointsMaterial({ map: this.glow, size: 0.34, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    dots.renderOrder = -2;
+    const moon = new THREE.Mesh(
+      new THREE.CircleGeometry(2, 48),
+      new THREE.MeshBasicMaterial({
+        fog: false,
+        depthWrite: false,
+        transparent: true,
+        map: drawn(256, 256, (q) => {
+          const f = q.createRadialGradient(150, 110, 20, 128, 128, 128);
+          [[0, '#fbfdff'], [0.75, '#dde8fa'], [0.96, '#b4c6e2'], [1, 'rgba(160,180,215,0)']].forEach((s) => f.addColorStop(...s));
+          q.fillStyle = f;
+          q.fillRect(0, 0, 256, 256);
+          [[92, 92, 34], [140, 74, 22], [84, 146, 26], [160, 150, 18], [122, 184, 14], [180, 104, 12], [118, 122, 16]].forEach(([x, y, r]) => {
+            const s = q.createRadialGradient(x, y, 0, x, y, r);
+            s.addColorStop(0, 'rgba(130,150,185,0.4)');
+            s.addColorStop(0.7, 'rgba(130,150,185,0.26)');
+            s.addColorStop(1, 'rgba(130,150,185,0)');
+            q.fillStyle = s;
+            q.fillRect(0, 0, 256, 256);
+          });
+        }),
+      })
+    );
+    moon.position.set(-8, 20, -18);
     moon.lookAt(WIDE / 2, 2, DEEP / 2);
-    halo.renderOrder = moon.renderOrder = -1;
-    this.scene.add(dome, halo, moon);
+    moon.renderOrder = -1;
+    this.scene.add(dome, dots, moon);
   }
   floor() {
-    const { pictures } = this;
-    const flat = wobbly(new THREE.MeshLambertMaterial({ map: paint(8, 8, speckle(['#33251b', '#3a2a1e', '#2e2218'], seeded(3))), color: new THREE.Color().setScalar(this.phone ? 1 : 1.25) }), this.tv.grain);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, DEEP, 54, 36).rotateX(-Math.PI / 2).translate(WIDE / 2, 0, DEEP / 2), flat);
-    ground.receiveShadow = true;
+    const K = 1024 / WIDE;
     const inMeters = (l) => l.map(([x, y]) => toWorld(x, y));
-    const soft = [...hides.map((h) => [...toWorld(h.x, h.y), (h.r / UNITS) * 1.7]), [POND.x, POND.z, POND.r * 1.7]];
-    pictures.when(() => {
-      flat.map.dispose();
-      flat.map = makeGround(pictures, SIZE, trails.map(inMeters), soft, seeded(11));
+    const rnd = seeded(11);
+    // Red: the trail. Green: moss. Blue: dark, under what stands there.
+    const mask = canvasOf(1024, Math.round(DEEP * K), (g, w, h) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter';
+      const dab = (x, y, r, rgb, a) => {
+        const f = g.createRadialGradient(x * K, y * K, 0, x * K, y * K, r * K);
+        f.addColorStop(0, `rgba(${rgb},${a})`);
+        f.addColorStop(0.5, `rgba(${rgb},${a * 0.65})`);
+        f.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = f;
+        g.fillRect((x - r) * K, (y - r) * K, r * 2 * K, r * 2 * K);
+      };
+      trails.map(inMeters).forEach(([a, c, b]) => {
+        const n = Math.hypot(a[0] - b[0], a[1] - b[1]) * 7;
+        for (let i = 0; i <= n; i++) {
+          const t = i / n;
+          const at = (m) => (1 - t) ** 2 * a[m] + 2 * t * (1 - t) * c[m] + t * t * b[m] + (rnd() - 0.5) * 0.12;
+          dab(at(0), at(1), 0.4 + rnd() * 0.14, '255,0,0', 0.34);
+        }
+      });
+      [...hides.map((o) => [...toWorld(o.x, o.y), (o.r / UNITS) * 1.7]), [POND.x, POND.z, POND.r * 1.75]].forEach(([x, z, r]) => {
+        for (let j = 0; j < 22; j++) {
+          const [a, d] = [rnd() * 7, Math.sqrt(rnd()) * r];
+          dab(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.2 + rnd() * 0.4, '0,255,0', 0.3);
+        }
+      });
+      hides.forEach((o) => dab(...toWorld(o.x, o.y), (o.r / UNITS) * 1.35, '0,0,255', o.t === 'oak' ? 0.6 : 0.9));
+      stones.forEach((s) => dab(...toWorld(s.x, s.y), 0.42, '0,0,255', 0.55));
     });
-    const around = new THREE.Mesh(wrap(new THREE.PlaneGeometry(WIDE + 60, DEEP + 60, 40, 40).rotateX(-Math.PI / 2), 2.6).translate(WIDE / 2, -0.05, DEEP / 2), pictures.get('floor', { color: this.phone ? '#b9c4b4' : '#a3aca0' }));
-    this.scene.add(ground, around);
-    // The stones the lantern walks on: gray, mossy on the crossings, red where it can start
-    for (const [t, name] of [['stone', 'way'], ['moss', 'crossing'], ['start', 'start']]) {
+    const [floor, dirt, moss] = ['floor', 'dirt', 'moss'].map((k) => load(`/night/forest-${k}.webp`, true));
+    this.flatPictures = [floor, dirt, moss]; // seen from the side, so they'd get blurry
+    this.flatPictures.forEach((t) => (t.anisotropy = 8));
+    const m = new THREE.MeshStandardMaterial({ map: floor, bumpMap: floor, bumpScale: 5, roughness: 0.95 });
+    const maskMap = painted(mask);
+    m.onBeforeCompile = (q) => {
+      Object.assign(q.uniforms, { dirt: { value: dirt }, moss: { value: moss }, mask: { value: maskMap } });
+      q.vertexShader = `varying vec2 at;\n${q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nat = position.xz;')}`;
+      q.fragmentShader = `uniform sampler2D dirt, moss, mask; varying vec2 at;\n${q.fragmentShader.replace('#include <map_fragment>', `
+        vec2 b = at / 2.4;
+        // The same picture again, turned, so nobody sees that it repeats
+        vec2 c = mat2(-0.73, 0.68, -0.68, -0.73) * at / 3.1 + 0.37;
+        vec2 inside = at / vec2(${WIDE.toFixed(3)}, ${DEEP.toFixed(3)});
+        vec4 k = texture2D(mask, vec2(inside.x, 1.0 - inside.y));
+        vec2 e = smoothstep(vec2(0.0), vec2(0.015), inside) * smoothstep(vec2(1.0), vec2(0.985), inside);
+        k.rgb *= e.x * e.y;
+        vec3 one = texture2D(map, b).rgb;
+        vec3 two = texture2D(map, c).rgb;
+        float swap = smoothstep(-0.25, 0.25, sin(at.x * 0.9 + sin(at.y * 1.3)) * sin(at.y * 1.1 + 1.0) + (one.g - two.g) * 0.8);
+        vec3 leaf = mix(one, two, swap);
+        vec3 d = texture2D(dirt, at / 1.6).rgb;
+        vec3 g = texture2D(moss, at / 1.15).rgb;
+        float tall = dot(leaf, vec3(0.6));
+        vec3 all = mix(leaf * vec3(0.95, 0.92, 0.9), g * vec3(0.62, 0.72, 0.5), smoothstep(0.32, 0.62, k.g + (g.g - tall) * 0.9));
+        all = mix(all, d * vec3(0.5, 0.41, 0.33), smoothstep(0.35, 0.65, k.r + (0.22 - tall) * 0.9));
+        diffuseColor.rgb = all * (1.0 - 0.72 * k.b);`)}`;
+    };
+    const g = new THREE.PlaneGeometry(WIDE + 64, DEEP + 64, 72, 64).rotateX(-Math.PI / 2).translate(WIDE / 2, 0, DEEP / 2);
+    const [p, u] = [g.attributes.position, g.attributes.uv];
+    for (let i = 0; i < p.count; i++) {
+      const [x, z] = [p.getX(i), p.getZ(i)];
+      const out = Math.max(0, -x, x - WIDE, -z, z - DEEP);
+      p.setY(i, Math.min(1, out / 5) * (0.3 + 0.35 * Math.sin(x * 0.7) * Math.cos(z * 0.6 + 1)));
+      u.setXY(i, x / 2.4, z / 2.4);
+    }
+    g.computeVertexNormals();
+    const ground = new THREE.Mesh(g, m);
+    ground.receiveShadow = true;
+    ground.renderOrder = 2; // after what stands on it, so nothing's painted twice
+    this.scene.add(ground);
+
+    // The stones the lantern walks on
+    const rock = load('/night/forest-stone.webp', true);
+    const o = new THREE.Object3D();
+    for (const [t, color, green] of [['stone', '#c4b8a2', 0], ['moss', '#b8b594', 1.1], ['start', '#d0604a', 0]]) {
       const all = stones.filter((s) => s.t === t);
-      const m = new THREE.InstancedMesh(step(), pictures.solid(name), all.length);
-      const o = new THREE.Object3D();
+      const im = new THREE.InstancedMesh(slab(seeded(5), green), F.covered(rock, { color, bump: 4, scale: 0.8 }), all.length);
       all.forEach((s, i) => {
         const [x, z] = toWorld(s.x, s.y);
-        o.position.set(x, 0.05, z);
-        o.rotation.y = s.id * 1.7;
+        o.position.set(x, 0, z);
+        o.rotation.set(0, s.id * 1.7, 0);
         o.scale.setScalar(t === 'stone' ? 0.9 + ((s.id * 7) % 5) * 0.05 : 1.25);
+        o.scale.y = 1;
         o.updateMatrix();
-        m.setMatrixAt(i, o.matrix);
+        im.setMatrixAt(i, o.matrix);
       });
-      m.receiveShadow = true;
-      this.scene.add(m);
+      im.receiveShadow = true;
+      this.scene.add(im);
     }
   }
 
-  // Puts shapes in the forest, one mesh for every picture they wear. look: 'name' is a cut-out, 'name solid' isn't.
-  build(shapes) {
-    Object.entries(shapes).forEach(([look, all]) => {
-      const m = new THREE.Mesh(mergeGeometries(all), look.endsWith(' solid') ? this.pictures.solid(look.slice(0, -6)) : this.pictures.card(look));
-      m.receiveShadow = true;
-      this.scene.add(m);
-    });
-  }
 
   plants() {
     const rnd = seeded(7);
-    const { pictures } = this;
-    // What the rules say is in the light's way throws the shadows. You don't see it, but what you see is built around it.
+    const { scene } = this;
     const solid = hidingPlaces(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
     solid.scale.setScalar(BIG);
     solid.position.set(WIDE / 2, 0, DEEP / 2);
     solid.traverse((o) => (o.castShadow = o.isMesh));
-    this.scene.add(solid);
-    const shapes = {};
+    scene.add(solid);
+
+    const [bark, needleBark, rock] = ['oak', 'pine', 'stone'].map((k) => load(`/night/forest-${k}.webp`, true));
+    const light = this.phone ? 1 : 1.5;
+    const mat = {
+      oak: F.covered(bark, { color: new THREE.Color('#c4b4a6').multiplyScalar(light), bump: 7 }),
+      pine: F.covered(needleBark, { color: '#b9a999', bump: 5 }),
+      rock: F.covered(rock, { color: '#c6beae', bump: 7, scale: 1 }),
+      leaf: F.leafy(F.oakTwig(seeded(4)), { color: new THREE.Color(light, light, light) }),
+      needle: F.leafy(F.pineBough(seeded(6)), { sway: 0.02, color: new THREE.Color(1.35 * light, 1.2 * light, 0.95 * light) }),
+      stem: new THREE.MeshStandardMaterial({ color: '#cdbfa5', roughness: 0.8 }),
+      gills: new THREE.MeshStandardMaterial({ color: '#a8957a', roughness: 0.9, side: THREE.DoubleSide }),
+      cap: new THREE.MeshStandardMaterial({ map: F.capMap(seeded(12)), roughness: 0.38 }),
+      shelf: new THREE.MeshStandardMaterial({ color: '#b98a58', roughness: 0.75 }),
+      rings: new THREE.MeshStandardMaterial({ map: load('/night/forest-rings.webp'), roughness: 0.9 }),
+    };
+    const put = (geos, m, x = 0, z = 0, shaded = false) => {
+      const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos), m);
+      mesh.position.set(x, 0, z);
+      mesh.receiveShadow = shaded;
+      scene.add(mesh);
+      return mesh;
+    };
+    const oakCard = F.oakCard();
+    const bough = F.pineCard();
     hides.forEach((h) => {
       const [x, z] = toWorld(h.x, h.y);
       const [r, tall] = [h.r / UNITS, h.tall * BIG];
-      const all = {
-        oak: () => oak({ r, rnd }),
-        boulder: () => boulder({ r: r * 0.96, tall, rnd }),
-        stump: () => stump({ r, tall, rnd }),
-        mushrooms: () => mushrooms({ all: [[0, 0, 0.22, h.tall], [0.22, 0.12, 0.15, h.tall * 0.7], [-0.16, 0.18, 0.12, h.tall * 0.55]].map((m) => m.map((v) => v * BIG)), rnd }),
-      }[h.t]?.() ?? pine({ r: r * 1.08, tall, low: 0.3, rnd });
-      Object.entries(all).forEach(([look, list]) => (shapes[look] ??= []).push(...list.map((g) => g.translate(x, 0, z))));
+      if (h.t === 'oak' || h.t.startsWith('pine')) {
+        const isOak = h.t === 'oak';
+        const { wood, tufts } = isOak ? F.oak({ r, rnd, x, z }) : F.pine({ r: r * 1.08, tall, low: 0.3, rnd, x, z });
+        put(wood.map(soften), isOak ? mat.oak : mat.pine, 0, 0, true);
+        scene.add(F.many(isOak ? oakCard : bough, isOak ? mat.leaf : mat.needle, tufts));
+      } else if (h.t === 'boulder') {
+        const a = rnd() * 6;
+        put([F.rock(r * 0.98, tall, rnd, { detail: 14 }), F.rock(r * 0.4, tall * 0.42, rnd, { detail: 8 }).translate(Math.cos(a) * r * 0.98, 0, Math.sin(a) * r * 0.98)], mat.rock, x, z);
+      } else if (h.t === 'stump') {
+        const s = F.stump({ r, tall, rnd });
+        put(s.wood.map(soften), mat.oak, x, z);
+        put([soften(s.rings)], mat.rings, x, z);
+        put(s.shelves, mat.shelf, x, z);
+      } else {
+        const s = F.mushrooms([[0, 0, 0.22, h.tall], [0.22, 0.12, 0.15, h.tall * 0.7], [-0.16, 0.18, 0.12, h.tall * 0.55]].map((m) => m.map((v) => v * BIG)), rnd);
+        put(s.stems, mat.stem, x, z);
+        put(s.gills, mat.gills, x, z);
+        put(s.caps, mat.cap, x, z);
+      }
     });
-    this.build(shapes);
 
-    const free = (x, y, d) => !hides.some((h) => Math.hypot(h.x - x, h.y - y) < h.r + d) && !stones.some((s) => Math.hypot(s.x - x, s.y - y) < 17) && !inPond({ x: x / UNITS, z: y / UNITS }, 0.35);
+    // ---- what grows and lies between them
+    const free = (x, y, d) => !hides.some((h) => Math.hypot(h.x - x, h.y - y) < h.r * (h.t === 'oak' ? 0.7 : 1) + d) && !stones.some((s) => Math.hypot(s.x - x, s.y - y) < 17) && !inPond({ x: x / UNITS, z: y / UNITS }, 0.3);
     const o = new THREE.Object3D();
-    const scatter = (geo, mat, n, put, d = 6) => {
-      const m = new THREE.InstancedMesh(geo, mat, n);
+    const up = new THREE.Vector3(0, 1, 0);
+    const [CX, CZ] = [3, 2];
+    const scatter = (geo, m, n, put, { d = 6, near = null, ball = true } = {}) => {
+      const cells = Array.from({ length: CX * CZ }, () => []);
       let k = 0;
-      for (let t = 0; t < n * 6 && k < n; t++) {
-        const [x, y] = [rnd() * W, rnd() * H];
-        if (!free(x, y, d)) continue;
+      for (let t = 0; t < n * 8 && k < n; t++) {
+        let [x, y] = [rnd() * W, rnd() * H];
+        if (near && rnd() < near) {
+          // Grass likes to stand around something.
+          const h = hides[(rnd() * hides.length) | 0];
+          const [a, q] = [rnd() * 6.28, h.r * (0.8 + rnd() * 0.9) + 4];
+          [x, y] = [h.x + Math.cos(a) * q, h.y + Math.sin(a) * q];
+        }
+        if (x < 0 || y < 0 || x > W || y > H || !free(x, y, d)) continue;
         const [wx, wz] = toWorld(x, y);
         o.position.set(wx, 0, wz);
         o.rotation.set(0, rnd() * 7, 0);
         o.scale.setScalar(1);
-        put(o);
+        const color = put(o);
         o.updateMatrix();
-        m.setMatrixAt(k++, o.matrix);
+        cells[Math.min(CX - 1, ((wx / WIDE) * CX) | 0) + CX * Math.min(CZ - 1, ((wz / DEEP) * CZ) | 0)].push([o.matrix.clone(), up, color]);
+        k++;
       }
-      m.count = k;
-      m.receiveShadow = true;
-      this.scene.add(m);
+      cells.filter((l) => l.length).forEach((l) => {
+        const im = F.many(geo, m, l, ball);
+        im.receiveShadow = !ball;
+        scene.add(im);
+        this.small.push(im);
+      });
     };
-    // On the TV many small ones would only flicker.
-    const some = this.phone ? 1 : 0.4;
-    const size = (from, to) => (p) => p.scale.setScalar(from + rnd() * (to - from));
-    scatter(plant(0.36, 0.2), pictures.card('grass'), Math.round(1100 * some), size(0.6, 1.3));
-    scatter(plant(0.28, 0.3), pictures.card('tall'), Math.round(420 * some), size(0.6, 1.15));
-    scatter(plant(0.66, 0.35, 3), pictures.card('fern'), Math.round(230 * some), size(0.6, 1.15), 12);
-    scatter(plant(0.2, 0.2), pictures.card('curl'), Math.round(70 * some), size(0.7, 1.2));
-    const flat = (from, to) => (p) => {
-      p.position.y = 0.015 + rnd() * 0.02;
-      p.rotation.set((rnd() - 0.5) * 0.3, rnd() * 7, (rnd() - 0.5) * 0.3);
-      p.scale.setScalar(from + rnd() * (to - from));
+    const size = (from, to) => o.scale.setScalar(from + rnd() * (to - from));
+    const green = (h, s, l) => new THREE.Color().setHSL(h[0] + rnd() * h[1], s, l[0] + rnd() * l[1]).multiplyScalar(light);
+    const blade = F.leafy(null, { sway: 0.12 });
+    const some = this.phone ? 1 : 0.8;
+    for (let v = 0; v < 2; v++) scatter(F.grassTuft(rnd), blade, Math.round(520 * some), () => (size(0.6, 1.25), green([0.2, 0.07], 0.4, [0.05, 0.07])), { near: 0.35 });
+    scatter(F.grassTuft(rnd, { blades: 7, wide: 0.01, tall: 0.32, spread: 0.05 }), blade, Math.round(260 * some), () => (size(0.7, 1.15), green([0.14, 0.05], 0.34, [0.07, 0.07])), { near: 0.3 });
+    scatter(F.fern(rnd), F.leafy(F.fernFrond(seeded(8)), { sway: 0.06, color: new THREE.Color(light, light, light) }), Math.round(190 * some), () => size(0.65, 1.2), { d: 12, near: 0.55 });
+    const litter = new THREE.MeshStandardMaterial({ map: load('/night/forest-litter.webp'), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9 });
+    const lie = (from, to) => {
+      o.position.y = 0.012 + rnd() * 0.014;
+      o.rotation.set((rnd() - 0.5) * 0.35, rnd() * 7, (rnd() - 0.5) * 0.35);
+      size(from, to);
+      return new THREE.Color().setScalar((0.55 + rnd() * 0.45) * light);
     };
-    [['leaf0', 0.1, 0.17, 170], ['leaf1', 0.16, 0.17, 150], ['leaf2', 0.11, 0.17, 130], ['stick', 0.32, 0.32, 60], ['cone', 0.09, 0.12, 60], ['acorn', 0.06, 0.08, 40]].forEach(([name, w, h, n]) => scatter(lying(w, h), pictures.card(name), Math.round(n * some), flat(0.8, 1.3), 2));
-    scatter(rim(0.09, rnd), pictures.solid('rim'), 110, (p) => p.scale.set(0.7 + rnd(), 0.5 + rnd() * 0.4, 0.7 + rnd()));
+    LITTER.forEach(([cell, w, h, n, curl]) => scatter(F.flat(cell, w, h, curl), litter, n, () => lie(0.8, 1.35), { d: 2, ball: false }));
+    scatter(F.rock(0.09, 0.09, rnd, { detail: 3, cuts: 9 }), mat.rock, 110, () => void o.scale.set(0.7 + rnd(), 0.5 + rnd() * 0.5, 0.7 + rnd()), { ball: false });
 
-    // Dark trees all around, so the forest doesn't end in nothing
-    const n = this.phone ? 300 : 170;
-    const dark = { color: this.phone ? '#dfe8ea' : '#8f9c9a' };
-    const far = pine({ r: 1.5, tall: 7, low: 1.7, rnd, few: true });
-    const trunk = new THREE.InstancedMesh(far['pine solid'][0], pictures.get('pine', { flatShading: true, ...dark }, 'pine far'), n);
-    const crown = new THREE.InstancedMesh(far.branch[0], pictures.get('branch', { alphaTest: 0.5, ...dark }, 'branch far'), n);
-    const bush = new THREE.InstancedMesh(plant(1, 0.62, 3), pictures.get('bush', { alphaTest: 0.5, ...dark }, 'bush far'), n);
+    // ---- dark trees all around, so the forest doesn't end in nothing
+    const n = this.phone ? 260 : 150;
+    const shapes = [F.farPine(rnd), F.farPine(rnd)];
+    const farTrunk = new THREE.MeshStandardMaterial({ map: needleBark, color: '#9a8f86', roughness: 1 });
+    const spots = shapes.map(() => []);
     for (let k = 0; k < n; ) {
       const [x, z] = [-13 + rnd() * (WIDE + 26), -13 + rnd() * (DEEP + 26)];
       const out = Math.max(-x, x - WIDE, -z, z - DEEP);
-      // The TV looks in from the front: nothing tall may stand there.
       if (out < (this.phone ? 0.9 : 1.4) || (!this.phone && z > DEEP - 1)) continue;
-      // Not where the Seeker looks from at the start of a game either
       if (stones.some((s) => s.t === 'start' && Math.hypot(s.x / UNITS - x, s.y / UNITS - z) < 5)) continue;
       o.position.set(x, 0, z);
       o.rotation.set((rnd() - 0.5) * 0.08, rnd() * 7, (rnd() - 0.5) * 0.08);
-      o.scale.setScalar(0.6 + rnd() * 0.7);
+      size(0.6, 1.3);
       o.updateMatrix();
-      trunk.setMatrixAt(k, o.matrix);
-      crown.setMatrixAt(k, o.matrix);
-      o.position.x += rnd() - 0.5;
-      o.position.z += 0.4;
-      o.updateMatrix();
-      bush.setMatrixAt(k++, o.matrix);
+      spots[k++ % 2].push([o.matrix.clone(), null, new THREE.Color().setScalar(0.75 + rnd() * 0.4), x, z]);
     }
-    this.scene.add(trunk, crown, bush);
+    // In four parts, so what's behind you isn't drawn
+    shapes.forEach(([crown, trunk], i) => {
+      for (let side = 0; side < 4; side++) {
+        const l = spots[i].filter(([, , , x, z]) => (x / WIDE > z / DEEP ? 1 : 0) + (x / WIDE + z / DEEP > 1 ? 2 : 0) === side);
+        if (!l.length) continue;
+        scene.add(F.many(crown, mat.needle, l, false), F.many(trunk, farTrunk, l, false));
+      }
+    });
     if (this.phone) this.horizon();
   }
-  // And behind those, the picture of the forest far away, all the way around
   horizon() {
-    const mat = new THREE.MeshBasicMaterial({ color: '#8f9fb0', side: THREE.BackSide, fog: false, depthWrite: false, transparent: true, map: paint(1, 1, () => {}) });
-    this.pictures.when(() => {
-      mat.map.dispose();
-      const c = this.pictures.cut('far');
-      mat.map = paint(c.width, c.height, (g, w, h) => {
-        g.drawImage(c, 0, 0);
-        // It fades into the sky
-        const up = g.createLinearGradient(0, 0, 0, h * 0.36);
+    const mat = new THREE.MeshBasicMaterial({ color: '#8795a8', side: THREE.BackSide, fog: false, depthWrite: false, transparent: true });
+    const img = new Image();
+    img.onload = () => {
+      mat.map = drawn(1024, 576, (g, w, h) => {
+        g.drawImage(img, 0, 0, w, h);
+        const up = g.createLinearGradient(0, 0, 0, h * 0.4);
         up.addColorStop(0, 'rgba(0,0,0,1)');
         up.addColorStop(1, 'rgba(0,0,0,0)');
         g.globalCompositeOperation = 'destination-out';
         g.fillStyle = up;
         g.fillRect(0, 0, w, h);
       });
+      mat.map.wrapS = THREE.MirroredRepeatWrapping;
       mat.map.repeat.x = 8;
-    });
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 13.2, 32, 1, true).translate(WIDE / 2, 5, DEEP / 2), mat);
+      mat.needsUpdate = true;
+    };
+    img.src = '/night/forest-far.webp';
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 13.2, 48, 1, true).translate(WIDE / 2, 5, DEEP / 2), mat);
     ring.renderOrder = -1;
     this.scene.add(ring);
   }
 
   pond() {
     const rnd = seeded(61);
-    const { pictures } = this;
-    this.water = new THREE.Mesh(wrap(new THREE.CircleGeometry(POND.r + 0.06, 18).rotateX(-Math.PI / 2), 1.5).translate(POND.x, 0.05, POND.z), pictures.get('water', { emissive: '#0c2230' }));
-    const n = 16;
+    const { scene } = this;
+    this.ripples = { value: 0 };
+    const map = load('/night/forest-water.webp', true);
+    const water = new THREE.MeshStandardMaterial({ map, color: '#5d7f86', roughness: 0.08, metalness: 0.15, envMapIntensity: 2 });
+    water.onBeforeCompile = (q) => {
+      q.uniforms.time = this.ripples;
+      q.vertexShader = `varying vec2 at;\n${q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nat = position.xz;')}`;
+      q.fragmentShader = `uniform float time; varying vec2 at;\n${q.fragmentShader
+        .replace('#include <map_fragment>', `
+          float mid = length(at - vec2(${POND.x.toFixed(3)}, ${POND.z.toFixed(3)})) / ${POND.r.toFixed(3)};
+          diffuseColor.rgb *= mix(vec3(0.05, 0.12, 0.15), texture2D(map, vMapUv).rgb, smoothstep(0.35, 1.05, mid) * 0.8);`)
+        .replace('#include <normal_fragment_maps>', `
+          vec2 w = vec2(0.0);
+          for (int i = 0; i < 5; i++) { float f = float(i); vec2 d = vec2(cos(f * 2.4 + 0.3), sin(f * 2.4 + 0.3)); float s = 7.0 + f * 5.3; w += d * cos(dot(d, at) * s + time * (1.0 + f * 0.35)) * 0.022; }
+          normal = normalize(normal + (viewMatrix * vec4(w.x, 0.0, w.y, 0.0)).xyz);`)}`;
+    };
+    this.water = new THREE.Mesh(new THREE.CircleGeometry(POND.r + 0.1, 48).rotateX(-Math.PI / 2).translate(POND.x, 0.05, POND.z), water);
+    const u = this.water.geometry.attributes;
+    for (let i = 0; i < u.uv.count; i++) u.uv.setXY(i, u.position.getX(i) / 1.5, u.position.getZ(i) / 1.5);
+    const n = 19;
     const edge = Array.from({ length: n }, (_, i) => {
-      const a = (i / n) * Math.PI * 2;
-      const d = POND.r + 0.13;
-      return rim(0.24 + (i % 3) * 0.03, rnd).rotateY(i * 2.1).scale(1.12, 0.92, 1).translate(POND.x + Math.cos(a) * d, 0, POND.z + Math.sin(a) * d);
+      const a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.1;
+      const s = 0.2 + rnd() * 0.09;
+      const d = POND.r + 0.12 + rnd() * 0.05;
+      return F.rock(s, s * (0.9 + rnd() * 0.45), rnd, { detail: 6, cuts: 11 }).translate(POND.x + Math.cos(a) * d, 0, POND.z + Math.sin(a) * d);
     });
-    const pads = [[0.6, 0.4, 0.26], [-0.7, 0.25, 0.3], [0.15, -0.8, 0.22], [-0.35, 0.85, 0.2], [0.85, -0.3, 0.2]].map(([x, z, r], i) => lying(r * 2, r * 2).rotateY(i * 1.9).translate(POND.x + x, 0.065, POND.z + z));
-    const reeds = [2.6, 3, 5.4].map((a, i) => plant(0.42, 0.56 + i * 0.05).translate(POND.x + Math.cos(a) * (POND.r - 0.12), 0.03, POND.z + Math.sin(a) * (POND.r - 0.12)));
-    this.build({ 'rim solid': edge, pad: pads, reeds });
-    this.scene.add(this.water);
-    this.ringShape = new THREE.RingGeometry(0.91, 1, 16).rotateX(-Math.PI / 2);
+    const rocks = new THREE.Mesh(mergeGeometries(edge), F.covered(load('/night/forest-stone.webp', true), { color: '#b8b0a0', bump: 6, scale: 1, rough: 0.8 }));
+    const pads = [[0.6, 0.4, 0.26], [-0.7, 0.25, 0.3], [0.15, -0.8, 0.22], [-0.35, 0.85, 0.2], [0.85, -0.3, 0.2]].map(([x, z, r], i) => {
+      const g = new THREE.RingGeometry(0.001, r, 40, 6, 0.16, Math.PI * 2 - 0.32).rotateX(-Math.PI / 2);
+      const p = g.attributes.position;
+      for (let k = 0; k < p.count; k++) p.setY(k, 0.022 * (Math.hypot(p.getX(k), p.getZ(k)) / r) ** 5);
+      g.computeVertexNormals();
+      return g.rotateY(i * 1.9).translate(POND.x + x, 0.062, POND.z + z);
+    });
+    const leaf = drawn(256, 256, (q) => {
+      const f = q.createRadialGradient(128, 128, 0, 128, 128, 128);
+      [[0, '#7f9a4a'], [0.35, '#4f7038'], [0.88, '#3c5a30'], [1, '#6a5a34']].forEach((s) => f.addColorStop(...s));
+      q.fillStyle = f;
+      q.fillRect(0, 0, 256, 256);
+      q.lineWidth = 2;
+      q.strokeStyle = 'rgba(165,185,110,0.55)';
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * 6.283;
+        q.beginPath();
+        q.moveTo(128, 128);
+        q.quadraticCurveTo(128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70, 128 + Math.cos(a + 0.07) * 122, 128 + Math.sin(a + 0.07) * 122);
+        q.stroke();
+      }
+    });
+    const lily = new THREE.Mesh(mergeGeometries(pads), new THREE.MeshStandardMaterial({ map: leaf, roughness: 0.35, side: THREE.DoubleSide }));
+    const [stalk, heads] = F.reed(rnd);
+    const o = new THREE.Object3D();
+    const spots = [2.5, 2.75, 3, 5.3, 5.55].map((a, i) => {
+      o.position.set(POND.x + Math.cos(a) * (POND.r - 0.12), 0.02, POND.z + Math.sin(a) * (POND.r - 0.12));
+      o.rotation.y = i * 2;
+      o.scale.setScalar(0.85 + rnd() * 0.3);
+      o.updateMatrix();
+      return [o.matrix.clone(), new THREE.Vector3(0, 1, 0), new THREE.Color('#4d5a2c')];
+    });
+    scene.add(this.water, rocks, lily, F.many(stalk, F.leafy(null, { sway: 0.07 }), spots), F.many(heads, new THREE.MeshStandardMaterial({ roughness: 0.95 }), spots.map(([m]) => [m, null, new THREE.Color('#4a2c18')]), false));
+    this.ringShape = new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2);
   }
 
   // ---- the lantern, and the Seeker who carries it
@@ -295,14 +538,15 @@ export class Forest {
       g.add(m);
       return m;
     };
-    add(lanternShape().translate(0, y, 0), this.wardrobe.sheet('lantern').sheet);
-    add(glassShape().translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#ffcf80', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-    this.seeker = new PictureFigure('seeker', null, this.wardrobe);
+    const map = load('/night/lantern-sheet.webp');
+    add(lanternShape().translate(0, y, 0), new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.45, emissiveMap: map, emissive: '#5a2a08' }));
+    add(glassShape().translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#ffcf80', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    this.seeker = this.figure('seeker', null);
     this.seeker.group.scale.setScalar(TALL);
     this.seeker.pace = 0;
     this.seeker.group.visible = false;
     this.scene.add(this.seeker.group);
-    this.flame = add(new THREE.OctahedronGeometry(0.045, 0).scale(1, 1.6, 1).translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#fff0c0' }));
+    this.flame = add(new THREE.SphereGeometry(0.05, 14, 12).scale(1, 1.7, 1).translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#fff0c0' }));
     const halo = glowing(this.glow, '#ffb04a', 0.9);
     halo.position.y = y;
     halo.scale.setScalar(1.5);
@@ -312,6 +556,8 @@ export class Forest {
     light.castShadow = true;
     light.shadow.mapSize.setScalar(512);
     light.shadow.bias = -0.004;
+    light.shadow.normalBias = 0.02;
+    light.shadow.radius = 3;
     light.shadow.camera.near = 0.2;
     g.add(halo, light);
     g.visible = false;
@@ -333,52 +579,52 @@ export class Forest {
       this.seeker.yaw = Math.atan2(WIDE / 2 - x, DEEP / 2 - z);
     }
     this.lantern.visible = this.seeker.group.visible = true;
-    const { radius, rayLength } = lightFor(level);
+    const { radius } = lightFor(level);
     this.light.distance = (radius / UNITS) * 1.7;
-    this.light.intensity = 7;
-    this.carpet(grid, stones[stone], rayLength);
+    this.light.intensity = this.phone ? 9 : 11;
+    this.carpet(grid);
     this.renderer.shadowMap.needsUpdate = true;
   }
-  carpet(grid, at, far) {
+  carpet(grid) {
     if (this.edge) this.edge.forEach(drop);
-    // The glow on the ground
-    const small = document.createElement('canvas');
-    small.width = GW;
-    small.height = GH;
-    const sg = small.getContext('2d');
-    const im = sg.createImageData(GW, GH);
-    for (let k = 0; k < grid.length; k++) {
-      const d = Math.hypot(((k % GW) + 0.5) * CELL - at.x, (((k / GW) | 0) + 0.5) * CELL - at.y) / far;
-      const v = grid[k] ? 255 * (0.62 + 0.38 * Math.min(1, d * 1.6)) : 0;
-      im.data.set([v, v * 0.66, v * 0.27, 255], k * 4);
+    // The glow on the ground. It brightens what's there, instead of lying on it like paint.
+    const v = Float32Array.from(grid);
+    for (let n = 0; n < 2; n++) {
+      const w = Float32Array.from(v);
+      for (let j = 1; j < GH - 1; j++)
+        for (let i = 1; i < GW - 1; i++) {
+          const k = j * GW + i;
+          v[k] = w[k] * 0.36 + (w[k - 1] + w[k + 1] + w[k - GW] + w[k + GW]) * 0.12 + (w[k - GW - 1] + w[k - GW + 1] + w[k + GW - 1] + w[k + GW + 1]) * 0.04;
+        }
     }
-    sg.putImageData(im, 0, 0);
-    const big = document.createElement('canvas');
-    big.width = GW * 4;
-    big.height = GH * 4;
-    const bg = big.getContext('2d');
-    bg.imageSmoothingEnabled = true;
-    bg.drawImage(small, 0, 0, big.width, big.height);
-    const map = painted(big);
-    map.colorSpace = THREE.SRGBColorSpace;
+    const cells = canvasOf(GW, GH, (g) => {
+      const im = g.createImageData(GW, GH);
+      v.forEach((k, i) => im.data.set([255 * k, 176 * k, 84 * k, 255], i * 4));
+      g.putImageData(im, 0, 0);
+    });
+    const map = drawn(GW * 4, GH * 4, (g, w, h) => {
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(cells, 0, 0, w, h);
+    });
     const glow = new THREE.Mesh(
       new THREE.PlaneGeometry(WIDE, DEEP).rotateX(-Math.PI / 2).translate(WIDE / 2, 0.075, DEEP / 2),
-      new THREE.MeshBasicMaterial({ map, transparent: true, opacity: this.phone ? 0.42 : 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, toneMapped: false, fog: false })
     );
-    // And a shining veil where it ends, which can be seen from down on the ground
+    glow.renderOrder = 1;
+    // And a shining veil where it ends, which can be seen from down on the ground. (Not right in front of the camera: it'd be a wall.)
     const high = this.phone ? 0.75 : 0.22;
-    const v = [];
+    const p3 = [];
     const up = [];
     edgesOf(grid).forEach((line) => {
       const p = line.map(([x, y]) => toWorld(x, y));
       for (let i = 1; i < p.length; i++) {
         const [[ax, az], [bx, bz]] = [p[i - 1], p[i]];
-        v.push(ax, 0.02, az, bx, 0.02, bz, bx, high, bz, ax, 0.02, az, bx, high, bz, ax, high, az);
+        p3.push(ax, 0.02, az, bx, 0.02, bz, bx, high, bz, ax, 0.02, az, bx, high, bz, ax, high, az);
         up.push(1, 1, 0, 1, 0, 0);
       }
     });
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3));
     geo.setAttribute('low', new THREE.Float32BufferAttribute(up, 1));
     this.time ??= { value: 0 };
     const veil = new THREE.Mesh(
@@ -390,10 +636,11 @@ export class Forest {
         blending: THREE.AdditiveBlending,
         uniforms: { time: this.time },
         vertexShader: 'attribute float low; varying float k; varying vec3 w; varying float far; void main() { k = low; w = position; vec4 p = modelViewMatrix * vec4(position, 1.0); far = -p.z; gl_Position = projectionMatrix * p; }',
-        fragmentShader: `uniform float time; varying float k; varying vec3 w; varying float far; void main() { float s = 0.78 + 0.22 * sin(w.x * 7.0 + w.z * 6.0 + time * 1.6); gl_FragColor = vec4(vec3(1.0, 0.62, 0.22) * pow(k, 1.6) * s * ${this.phone ? '0.75 * clamp(1.25 - far / 20.0, 0.12, 1.0)' : '0.5'}, 1.0); }`,
+        fragmentShader: `uniform float time; varying float k; varying vec3 w; varying float far; void main() { float s = 0.78 + 0.22 * sin(w.x * 7.0 + w.z * 6.0 + time * 1.6); gl_FragColor = vec4(vec3(1.0, 0.62, 0.22) * pow(k, 2.4) * s * smoothstep(0.6, 3.0, far) * ${this.phone ? '0.75 * clamp(1.25 - far / 20.0, 0.12, 1.0)' : '0.5'}, 1.0); }`,
       })
     );
     veil.frustumCulled = false;
+    veil.renderOrder = 2;
     this.edge = [glow, veil];
     this.scene.add(glow, veil);
   }
@@ -480,6 +727,7 @@ export class Forest {
 
   // ---- the children. list[i]: { who, color, name, x, z, yaw, moving, frozen, air, wet } or null when not to be seen
   setKids(list, dt) {
+    let made = 0;
     list.forEach((k, i) => {
       const was = this.kids[i];
       if (was && (!k || was.who !== k.who || was.color !== k.color)) {
@@ -491,7 +739,9 @@ export class Forest {
         return;
       }
       if (!this.kids[i]) {
-        const c = (this.kids[i] = figure(k.who, k.color, this.wardrobe));
+        // Whoever isn't to be seen yet is made ahead of time, one in every picture, so nothing stops when they show up.
+        if (made++ && k.hide) return;
+        const c = (this.kids[i] = this.figure(k.who, k.color));
         c.color = k.color;
         c.up = 0;
         this.scene.add(c.group);
@@ -507,6 +757,9 @@ export class Forest {
       c.group.visible = !k.hide;
       c.tick(dt, k.moving ? 1 : 0, Boolean(k.air));
       this.ripple(c, k, big);
+      const named = Boolean(k.tag && !k.hide);
+      if (this.signsOf[i]) this.signsOf[i].visible = named;
+      if (!named) return;
       const text = `${k.name}|${k.color}|${Boolean(k.frozen)}`;
       if (this.signsOf[i]?.text !== text) {
         if (this.signsOf[i]) drop(this.signsOf[i]);
@@ -514,7 +767,7 @@ export class Forest {
         this.signs.add(this.signsOf[i]);
       }
       const s = this.signsOf[i];
-      s.visible = Boolean(k.tag && !k.hide);
+      s.visible = true;
       s.position.set(k.x, Math.max(0, c.up) + (this.phone ? 0.92 : 1.9), k.z);
       s.scale.set(this.phone ? 0.8 : 2.6, this.phone ? 0.2 : 0.65, 1);
     });
@@ -523,6 +776,32 @@ export class Forest {
       if (this.signsOf[i]) drop(this.signsOf[i]);
     }
     this.kids.length = this.signsOf.length = list.length;
+    this.near();
+  }
+  // A soft shadow under everybody, and hair that gets thinner far away, where nobody sees it
+  near() {
+    this.shade ??= drawn(64, 64, (g) => {
+      const f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      [[0, 0.75], [0.45, 0.5], [1, 0]].forEach(([k, a]) => f.addColorStop(k, `rgba(0,0,0,${a})`));
+      g.fillStyle = f;
+      g.fillRect(0, 0, 64, 64);
+    });
+    [...this.kids, this.seeker].forEach((c) => {
+      if (!c) return;
+      if (!c.blob) {
+        c.blob = new THREE.Mesh((this.flatShape ??= new THREE.PlaneGeometry(1.35, 1.35).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: this.shade, transparent: true, depthWrite: false, fog: false }));
+        this.scene.add(c.blob);
+      }
+      const g = c.group;
+      const high = Math.max(0, g.position.y);
+      c.blob.visible = g.visible && g.position.y > -0.1;
+      c.blob.position.set(g.position.x, 0.02, g.position.z);
+      c.blob.scale.setScalar(g.scale.x * (1 + high * 0.4));
+      c.blob.material.opacity = Math.max(0.15, 1 - high * 0.8);
+      // Hair in fewer layers from far away
+      const d = g.position.distanceTo(this.camera.position) / (g.scale.x / 0.33);
+      c.setHair?.(Math.round((d < 1.6 ? 14 : d < 3.2 ? 10 : d < 7 ? 6 : 0) * this.hair));
+    });
   }
 
   // Rings on the water around somebody who's in it
@@ -545,6 +824,8 @@ export class Forest {
   // Takes a child out of the forest
   leave(c) {
     c.rings?.forEach((m) => (m.removeFromParent(), m.material.dispose()));
+    c.blob?.removeFromParent();
+    c.blob?.material.dispose();
     c.dispose();
   }
 
@@ -567,6 +848,8 @@ export class Forest {
     this.t += dt;
     const { t } = this;
     if (this.time) this.time.value = t;
+    this.ripples.value = t;
+    F.wind(t);
     if (this.goal) {
       // From stone to stone in one long, heavy stride. It's slowest when a foot comes down, which is when its sound plays.
       const { goal } = this;
@@ -609,16 +892,12 @@ export class Forest {
   draw(view, dt = 0) {
     const w = this.canvas.clientWidth || 1;
     const h = this.canvas.clientHeight || 1;
-    const sharp = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((1920 * 1080) / (w * h)));
-    // How many pixels high the picture is. A phone gets the look of the old console, the TV has more to show.
-    const lines = this.phone ? Math.min(420, h / (Math.max(1, Math.min(w, h) / 390) * 1.75)) : 540;
-    const size = `${w}x${h}x${sharp}`;
-    if (this.size !== size) {
-      this.size = size;
-      this.renderer.setPixelRatio(sharp);
-      this.renderer.setSize(w, h, false);
-      this.tv.fit(w, h, lines);
+    if (this.size !== `${w}x${h}`) {
+      this.size = `${w}x${h}`;
+      this.sharpness.fit(w, h);
     }
+    this.sharpness.keepUp(dt);
+    this.easier();
     const c = this.camera;
     c.aspect = w / h;
     if (view) {
@@ -636,8 +915,17 @@ export class Forest {
     // Names can be read from far away too.
     if (view) this.signsOf.forEach((s) => s?.visible && s.scale.set(0.8, 0.2, 1).multiplyScalar(Math.max(1, s.position.distanceTo(c.position) / 3.2)));
     this.renderer.toneMappingExposure = this.brightness * (this.phone ? 1.1 : 1.3);
-    this.tv.draw(this.scene, c, this.signs);
-    if (dt) this.pace = (this.pace ?? dt) * 0.95 + dt * 0.05;
+    const { renderer } = this;
+    renderer.render(this.scene, c);
+    renderer.autoClear = false;
+    renderer.render(this.signs, c);
+    renderer.autoClear = true;
+  }
+  // Thinner fur when the picture had to get softer
+  easier() {
+    const { part, spent } = this.sharpness;
+    if (spent) this.makePlain();
+    if (!this.plain) this.hair = part > 0.95 ? 1 : part > 0.7 ? 0.7 : 0.45;
   }
   // Where a spot is on the screen, 0 to 1 from the top left (for tests and labels)
   where(x, y, z) {
@@ -645,6 +933,7 @@ export class Forest {
     return [(v.x + 1) / 2, (1 - v.y) / 2];
   }
   rebuild() {
+    this.nightLight();
     this.renderer.shadowMap.needsUpdate = true;
   }
   dispose() {
@@ -663,10 +952,19 @@ export class Forest {
         if (o.isLight) o.dispose?.();
       })
     );
-    this.wardrobe.dispose();
-    this.pictures.dispose();
-    this.tv.dispose();
+    [this.glow, this.shade, this.around, this.flatShape].forEach((x) => x?.dispose());
     stop3D(this);
   }
 }
-
+// A flat stone with a round edge
+function slab(rnd, moss) {
+  const turn = rnd() * 6;
+  const g = F.grid(28, 9, (u, v) => {
+    const a = u * Math.PI * 2;
+    const edge = 1 + 0.07 * Math.sin(a * 3 + turn) + 0.045 * Math.sin(a * 5 + 1) + 0.02 * Math.sin(a * 11);
+    const [r, y] = v < 0.3 ? [0.3, v * 0.27] : v < 0.7 ? [0.3 - 0.045 * ((v - 0.3) / 0.4) ** 2, 0.081 + 0.03 * Math.sin(((v - 0.3) / 0.4) * 1.57)] : [0.255 * (1 - (v - 0.7) / 0.3), 0.111 + 0.004 * ((v - 0.7) / 0.3)];
+    const [x, z] = [Math.cos(a) * r * edge, Math.sin(a) * r * edge];
+    return [x, y + 0.006 * Math.sin(x * 21) * Math.cos(z * 17), z, x / 0.8 + 0.5, (z + y) / 0.8 + 0.5, moss * (0.45 + 0.4 * Math.sin(x * 14 + 1) * Math.sin(z * 12)), v < 0.3 ? 0.5 + v * 1.6 : 1];
+  });
+  return soften(g);
+}

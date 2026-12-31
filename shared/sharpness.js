@@ -4,13 +4,12 @@
 const TV_MOST = 1920 * 1080; // pixels
 const TV_LEAST = 960 * 540;
 const LEAST = 0.75; // pixels for each point of the screen, on a phone or a small window
-const GOOD = 1 / 45; // seconds. A picture that takes longer is too slow,
-const AIM = 1 / 50; // and then it goes for this.
+const RATE = 50; // pictures a second that it goes for. Under nine tenths of that is too slow.
 
 // What this page has found out so far. The Labyrinth makes a new stage for every round, which carries on from here.
 const known = {
   part: 1, // how much of the full sharpness the last stage could handle
-  pace: GOOD, // it doesn't get quicker than this, however soft: a TV cable or a battery saver can stop at 30 a second
+  pace: 0, // seconds. It doesn't get quicker than this, however soft: a TV cable or a battery saver can stop at 30 a second
   picture: null, // for the 📱 panel
 };
 // { rate (pictures a second), width, height, at }, or null when nothing was drawn in the last few seconds.
@@ -18,9 +17,9 @@ export const lastPicture = () => (known.picture && Date.now() - known.picture.at
 
 export class Sharpness {
   // renderer: three.js's, or something with the same setPixelRatio() and setSize().
-  // most: pixels for each point of the screen, at most.
-  constructor(renderer, { phone = false, most }) {
-    Object.assign(this, { renderer, phone, most });
+  // most: pixels for each point of the screen, at most. soft: how much softer than usual it may get, 1 is as usual. rate: how many pictures a second this game goes for.
+  constructor(renderer, { phone = false, most, rate = RATE, soft = 1 }) {
+    Object.assign(this, { renderer, phone, most, rate, soft });
     // A step sharper than last time, in case the computer was only busy for a moment.
     this.part = Math.min(1, known.part * 1.2);
   }
@@ -29,7 +28,7 @@ export class Sharpness {
   fit(w, h) {
     const full = Math.min(window.devicePixelRatio || 1, this.most, this.phone ? Infinity : Math.sqrt(TV_MOST / (w * h)));
     const least = this.phone ? LEAST : Math.min(LEAST, Math.sqrt(TV_LEAST / (w * h)));
-    Object.assign(this, { w, h, full, floor: least / full });
+    Object.assign(this, { w, h, full, floor: (least * this.soft) / full });
     this.best = null; // the sharpest picture that was as quick as it gets
     this.spent = false; // as soft as it may get, and still too slow
     this.use(this.part);
@@ -71,12 +70,13 @@ export class Sharpness {
 
   // took: how long a picture takes now, in seconds.
   judge(took) {
-    if (took <= known.pace) this.best = null;
-    if (took <= known.pace || this.spent) return;
+    const enough = took <= Math.max(known.pace, 1 / (this.rate * 0.9));
+    if (enough) this.best = null;
+    if (enough || this.spent) return;
     if (!this.best || took < this.best.took * 0.85) this.best = { part: this.part, took, tries: 0 };
     else this.best.tries += 1;
     if (this.part > this.floor && this.best.tries < 2) {
-      this.use(this.part * Math.min(0.9, Math.max(0.5, Math.sqrt(AIM / took))));
+      this.use(this.part * Math.min(0.9, Math.max(0.5, Math.sqrt(1 / this.rate / took))));
     } else if (this.best.part > this.part) {
       // Softer isn't quicker, so it's something else. Make it sharp again, and live with this pace.
       known.pace = took * 1.25;

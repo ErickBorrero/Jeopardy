@@ -6,8 +6,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
 from scipy.ndimage import binary_dilation, distance_transform_edt, label
 
-K = .36       # how much smaller the sheet is than the picture
-SIZE = 1024
+K = .5
+SIZE = 1536
 # tiles: name → box, and the outline of what's cut out of it (None: all of it). The capes are left halves; the other half is their mirror image.
 # paint: [box, dx, dy] what's in the way (a necklace that becomes a 3D one) gets what's dx, dy further on. fold: [box, x] what's right of x becomes the mirror image of what's left of it.
 F = {
@@ -59,7 +59,7 @@ def tile(rgb, alpha, box):
     size = (round((x1 - x0) * K), round((y1 - y0) * K))
     c = Image.fromarray(rgb[y0:y1, x0:x1].astype('uint8')).resize(size, Image.BOX)
     if alpha is not None:
-        c.putalpha(Image.fromarray((alpha[y0:y1, x0:x1] * 255).astype('uint8')).resize(size, Image.BOX).point(lambda v: 255 if v > 110 else 0))
+        c.putalpha(Image.fromarray((alpha[y0:y1, x0:x1] * 255).astype('uint8')).resize(size, Image.BOX))
     return c.convert('RGBA')
 def box(pts):
     xs, ys = zip(*pts)
@@ -70,8 +70,7 @@ def lantern():                                 # one side of it, with holes for 
     m = Image.new('L', im.size, 255)
     for hole in ([(387, 536), (513, 536), (534, 850), (366, 850)], [(367, 874), (533, 874), (512, 955), (388, 955)]): ImageDraw.Draw(m).polygon(hole, fill=0)
     im.putalpha(m)
-    im = im.crop((250, 60, 650, 1140)).resize((128, 346), Image.BOX)
-    im.putalpha(im.getchannel('A').point(lambda v: 255 if v > 110 else 0))
+    im = im.crop((250, 60, 650, 1140)).resize((400, 1080), Image.LANCZOS)
     im.save('public/night/lantern-sheet.webp', quality=93, method=6, exact=True)
 
 folder, who = sys.argv[1], sys.argv[2:] or list(F)

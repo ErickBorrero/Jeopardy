@@ -20,7 +20,6 @@
 	"ping": { "every": 3, "cols": 3, "rows": 2 },
 	"wood": { "catch": 3 },
 	"fox": { "steps": 2 },
-	"fromPictures": ["wood", "raven", "stone", "frog", "fox", "bat"],
 	"soundVolume": { "rustle": 1 },
 	"musicVolume": { "intro": 0.25, "forest": 0.6, "winnerChildren": 0.5, "winnerSeeker": 0.5 },
 	"musicCredit": [

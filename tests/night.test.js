@@ -9,13 +9,11 @@ import { edgesOf } from '../games/night/edge.js';
 import { lightAt } from '../games/night/light.js';
 import { Match, pack } from '../games/night/match.js';
 import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toBoard, toWorld, treeAt, UNITS } from '../games/night/place.js';
-import { Creature, Wardrobe } from '../games/night/creature.js';
 import { SheetChild } from '../games/night/sheet-child.js';
 import { PictureFigure } from '../games/night/picture-figure.js';
 import { RING as GRIP } from '../games/night/lantern.js';
-import { TALL } from '../games/night/world.js';
+import { AWAY, Forest, TALL } from '../games/night/world.js';
 import * as Scenery from '../games/night/scenery.js';
-import SHEET from '../games/night/forest.json';
 import { dice, freeze } from './play.jsx';
 import { existsSync } from 'node:fs';
 import * as THREE from 'three';
@@ -339,30 +337,29 @@ it('a child has room to stand between a tree and the ring around it', () => {
 
 describe('the forest', () => {
   const kinds = {
-    oak: (h, r, rnd) => Scenery.oak({ r, rnd }),
-    boulder: (h, r, rnd) => Scenery.boulder({ r, tall: h.tall * BIG, rnd }),
+    oak: (h, r, rnd) => Scenery.oak({ r, rnd, x: 0, z: 0 }),
+    boulder: (h, r, rnd) => ({ wood: [Scenery.rock(r * 0.98, h.tall * BIG, rnd, { detail: 14 })] }),
     stump: (h, r, rnd) => Scenery.stump({ r, tall: h.tall * BIG, rnd }),
     pine: (h, r, rnd) => Scenery.pine({ r, tall: h.tall * BIG, low: 0.3, rnd }),
   };
   it.each(Object.entries(kinds))('%s stands where the rules say it is, on the ground', (t, make) => {
     const h = hides.find((o) => o.t === t);
     const r = h.r / UNITS;
-    const shapes = make(h, r, dice(3));
+    const { tufts = [], ...solid } = make(h, r, dice(3));
     let [wide, low, high] = [0, 9, 0];
-    for (const [look, all] of Object.entries(shapes)) {
-      // Every shape wears something that's in the sheet
-      expect(SHEET[look.replace(' solid', '')], look).toBeTruthy();
-      for (const g of all) {
-        const p = g.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-          if (!Number.isFinite(x + y + z)) throw new Error(`${t} has a corner that's nowhere`);
-          // As high as a child, that's as far as you'd bump into it
-          if (y < ME.tall) wide = Math.max(wide, Math.hypot(x, z));
-          [low, high] = [Math.min(low, y), Math.max(high, y)];
-        }
-      }
+    const at = new THREE.Vector3();
+    const reach = () => {
+      if (!Number.isFinite(at.x + at.y + at.z)) throw new Error(`${t} has a corner that's nowhere`);
+      // As high as a child, that's as far as you'd bump into it
+      if (at.y < ME.tall) wide = Math.max(wide, Math.hypot(at.x, at.z));
+      [low, high] = [Math.min(low, at.y), Math.max(high, at.y)];
+    };
+    for (const g of Object.values(solid).flat()) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) reach(at.fromBufferAttribute(p, i));
     }
+    // Every twig, from where it starts to its tip
+    for (const [m] of tufts) for (const y of [0, 0.9]) reach(at.set(0, y, 0).applyMatrix4(m));
     expect(wide).toBeGreaterThan(r * 0.85);
     expect(wide).toBeLessThan(r * 1.4);
     expect(low).toBeGreaterThan(-0.2);
@@ -370,37 +367,31 @@ describe('the forest', () => {
     expect(high).toBeGreaterThan(h.tall * BIG * 0.9);
   });
   it('has its pictures', () => {
-    for (const f of ['forest-sheet', 'title', 'title-phone', 'win-children', 'win-seeker', ...G.IDS.flatMap((who) => [`${who}-face`, `${who}-off`])]) expect(existsSync(`public/night/${f}.webp`), f).toBe(true);
-    // Nothing in the sheet lies on top of something else
-    const all = Object.entries(SHEET);
-    all.forEach(([a, [x, y, w, h]], i) => all.slice(i + 1).forEach(([b, [X, Y, W, H]]) => expect(x < X + W && X < x + w && y < Y + H && Y < y + h, `${a} on ${b}`).toBe(false)));
+    for (const f of [...['floor', 'dirt', 'moss', 'stone', 'oak', 'pine', 'water', 'far', 'litter', 'rings'].map((n) => `forest-${n}`), 'title', 'title-phone', 'win-children', 'win-seeker', ...G.IDS.flatMap((who) => [`${who}-face`, `${who}-off`])]) expect(existsSync(`public/night/${f}.webp`), f).toBe(true);
   });
 });
 
 describe('the figures', () => {
-  // A pretend canvas can't draw, and what's drawn doesn't matter here.
-  const wardrobe = { glow: null, get: (who, frozen) => new Proxy({}, { get: (_, m) => `${m}${frozen ? ' frozen' : ''}` }), sheet: (who, frozen) => ({ sheet: `sheet${frozen ? ' frozen' : ''}` }) };
   // How low and how high a figure (or a part of it) reaches.
   const reach = (meshes, name) => {
     let [low, high] = [9, -9];
     const at = new THREE.Vector3();
     for (const m of meshes) {
+      m.skeleton.update();
       const p = m.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
-        at.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+        m.applyBoneTransform(i, at.fromBufferAttribute(p, i));
         if (!Number.isFinite(at.x + at.y + at.z)) throw new Error(`${name} has a corner that's nowhere`);
         [low, high] = [Math.min(low, at.y), Math.max(high, at.y)];
       }
     }
     return [low, high];
   };
-  const pictured = config.fromPictures.map((who) => [`${who}, from its picture`, who === 'wood' ? SheetChild : PictureFigure]);
-  it('that are made after a picture have the picture', () => {
-    for (const who of config.fromPictures) expect(G.IDS).toContain(who);
-    for (const who of [...config.fromPictures, 'seeker', 'lantern']) expect(existsSync(`public/night/${who}-sheet.webp`), who).toBe(true);
+  it('have their pictures', () => {
+    for (const who of [...G.IDS, 'seeker', 'lantern']) expect(existsSync(`public/night/${who}-sheet.webp`), who).toBe(true);
   });
-  it.each([...G.IDS.map((who) => [who, Creature]), ...pictured])('%s stands on the ground, walks, freezes and thaws', (name, Kind) => {
-    const kid = new Kind(name.split(',')[0], '#fff', wardrobe);
+  it.each(G.IDS)('%s stands on the ground, walks, freezes and thaws', (name) => {
+    const kid = new (name === 'wood' ? SheetChild : PictureFigure)(name, '#fff', null);
     kid.group.updateMatrixWorld(true);
     const [low, high] = reach(kid.meshes, name);
     expect(Math.abs(low)).toBeLessThan(0.12);
@@ -415,12 +406,12 @@ describe('the figures', () => {
     const still = step();
     kid.tick(0.05, 1);
     expect(step()).toBe(still);
-    expect(kid.meshes.every((m) => m.material.endsWith('frozen'))).toBe(true);
+    expect(kid.ice.value).toBe(1);
     kid.setFrozen(false);
-    expect(kid.meshes.some((m) => m.material.endsWith('frozen'))).toBe(false);
+    expect(kid.ice.value).toBe(0);
   });
   it('the Seeker stands on the ground, taller than the children, and holds the lantern up by its ring', () => {
-    const seeker = new PictureFigure('seeker', null, wardrobe);
+    const seeker = new PictureFigure('seeker', null, null);
     seeker.group.updateMatrixWorld(true);
     const [low, high] = reach(seeker.meshes, 'seeker');
     expect(Math.abs(low)).toBeLessThan(0.12);
@@ -431,10 +422,41 @@ describe('the figures', () => {
     expect(hand.z).toBeGreaterThan(0.3);
   });
   it('the bat opens its wings in the air, and folds them on the ground', () => {
-    const bat = new PictureFigure('bat', '#fff', wardrobe);
+    const bat = new PictureFigure('bat', '#fff', null);
+    // Its wings are part of the same mesh as the rest, so they're folded right from the start: on the TV it may show up frozen.
+    expect(bat.flaps.every((f) => f.scale.x < 0.01)).toBe(true);
     const wings = (air) => { bat.tick(0.05, 0, air); return bat.flaps.every((f) => f.visible); };
     expect([wings(false), wings(true), wings(false)]).toEqual([false, true, false]);
   });
+  it('of children nobody may see are made ahead of time, one in every picture, and never shown', () => {
+    const forest = { phone: false, kids: [], signsOf: [], scene: new THREE.Scene(), figure: (who) => new PictureFigure(who, '#fff', null), ripple() {}, near() {} };
+    const list = ['bat', 'fox', 'stone'].map((who) => ({ ...AWAY, who, color: '#fff', name: who, tag: true }));
+    for (let n = 1; n <= 3; n++) {
+      Forest.prototype.setKids.call(forest, list, 0.02);
+      expect(forest.kids.filter(Boolean).length).toBe(n);
+      expect(forest.kids.some((k) => k?.group.visible)).toBe(false);
+      expect(forest.signsOf.some((s) => s?.visible)).toBe(false);
+    }
+  });
+});
+
+// Without a graphics chip the smooth look came to 2 pictures a second, on the computer the whole family looks at.
+it('the forest leaves out fur, small plants and costly light when the softest picture is still too slow', () => {
+  const forest = Object.assign(Object.create(Forest.prototype), { scene: new THREE.Scene(), hair: 1, small: [new THREE.Object3D()], flatPictures: [], sharpness: { part: 0.8, spent: false } });
+  const fox = new PictureFigure('fox', '#fff', null);
+  forest.scene.add(fox.group);
+  const costly = () => {
+    let n = 0;
+    forest.scene.traverse((o) => (n += o.material?.isMeshStandardMaterial ? 1 : 0));
+    return n;
+  };
+  forest.easier();
+  expect(costly()).toBeGreaterThan(0);
+  expect(forest.small[0].visible).toBe(true);
+  forest.sharpness.spent = true;
+  forest.easier();
+  forest.scene.add(forest.figure('frog', '#fff').group, forest.figure('wood', '#fff').group); // who comes later too
+  expect([costly(), forest.hair, forest.small[0].visible]).toEqual([0, 0, false]);
 });
 
 it('a branch breaks under the Seeker’s foot after a few thuds, and not always as many', async () => {

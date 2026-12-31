@@ -19,18 +19,26 @@ const POSES = {
 const FLYING = ['vesper'];
 
 Math.random = () => 0.5; // the same picture every time
+globalThis.document = { createElementNS: () => ({ addEventListener() {}, removeEventListener() {} }) }; // for the pictures they wear, which nobody needs here
 const vite = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error' });
 const game = (file) => vite.ssrLoadModule(`/games/night/${file}.js`);
 const [{ PictureFigure }, { SheetChild }, { glassShape, lanternShape, RING }, { mushrooms }] = await Promise.all(['picture-figure', 'sheet-child', 'lantern', 'scenery'].map(game));
 
 const short = (numbers) => Array.from(numbers, (v) => +v.toFixed(5));
 const triangles = (...geos) => ({ p: geos.flatMap((g) => short(g.attributes.position.array)), u: geos.flatMap((g) => short(g.attributes.uv.array)) });
-const isSeen = (o) => !o || (o.visible && isSeen(o.parent));
+// One mesh that bends at its joints, the way it stands now
+const posed = (m) => {
+  m.skeleton.update();
+  const g = m.geometry.clone();
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, ...m.applyBoneTransform(i, v.fromBufferAttribute(p, i)).toArray());
+  return g.toNonIndexed();
+};
 
 // What they wear comes later, in Blender.
-const wardrobe = { sheet: () => ({ sheet: new THREE.MeshBasicMaterial() }), get: () => ({}), glow: null };
 function figure(name, [who, joints]) {
-  const f = new (who === 'wood' ? SheetChild : PictureFigure)(who, '#fff', wardrobe);
+  const f = new (who === 'wood' ? SheetChild : PictureFigure)(who, '#fff', null);
   Object.assign(f, { t: 0, walk: 0, speed: 0 });
   f.tick(0, 0, FLYING.includes(name));
   const part = (joint) => {
@@ -40,7 +48,7 @@ function figure(name, [who, joints]) {
   };
   for (const [joint, turned] of Object.entries(joints)) part(joint).rotation.set(...turned);
   f.group.updateMatrixWorld(true);
-  const shape = { wears: who, ...triangles(...f.meshes.filter(isSeen).map((m) => m.geometry.clone().applyMatrix4(m.matrixWorld))) };
+  const shape = { wears: who, ...triangles(posed(f.meshes[0])) };
   if (f.gem) shape.gem = f.gem.getWorldPosition(new THREE.Vector3()).toArray();
   if (name === 'seeker') {
     // Where its raised hand holds the lantern: the spot that hold() takes, too
@@ -56,7 +64,7 @@ function figure(name, [who, joints]) {
 const out = Object.fromEntries(Object.entries(POSES).map(([name, pose]) => [name, figure(name, pose)]));
 out.lantern = { wears: 'lantern', ring: RING, ...triangles(lanternShape()) };
 out.glass = triangles(glassShape().toNonIndexed());
-const patch = mushrooms({ all: [[0, 0, 0.22, 0.3], [0.24, 0.14, 0.15, 0.2], [-0.15, 0.22, 0.12, 0.15]], rnd: () => 0.5 });
-out.mushrooms = Object.entries(patch).map(([look, geos]) => ({ tile: look.replace(' solid', ''), ...triangles(...geos) }));
+const { stems, caps, gills } = mushrooms([[0, 0, 0.22, 0.3], [0.24, 0.14, 0.15, 0.2], [-0.15, 0.22, 0.12, 0.15]], () => 0.5);
+out.mushrooms = Object.entries({ stem: stems, cap: caps, gills }).map(([tile, geos]) => ({ tile, ...triangles(...geos.map((g) => g.toNonIndexed())) }));
 writeFileSync(process.argv[2], JSON.stringify(out));
 await vite.close();

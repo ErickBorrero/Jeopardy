@@ -7,7 +7,7 @@ import { H, W, hides, stones, ways } from './board.js';
 import { unpackGrid } from './grid.js';
 import { SIZE, inPond, landing, mapFor, nameOf, nearestTree, sneak, toWorld } from './place.js';
 import { pack, unpack } from './match.js';
-import { Forest } from './world.js';
+import { AWAY, Forest } from './world.js';
 import FlatMap from './FlatMap.jsx';
 import Stick from '../../shared/hideseek/Stick.jsx';
 import Face from './Face.jsx';
@@ -303,7 +303,7 @@ function Play({ game, x, me, send, live }) {
       stage.setKids(
         g.players.map((p, i) => {
           const a = c.drawn[i];
-          return a && g.is[i] ? { ...a, who: g.is[i], color: p.color, name: p.name, frozen: Boolean(g.frozen[i]), wet: g.is[i] === 'frog' && inPond(a), tag: i !== me, hide: i === me && c.dist < 0.5 } : null;
+          return g.is[i] ? { ...(a ?? AWAY), who: g.is[i], color: p.color, name: p.name, frozen: Boolean(g.frozen[i]), wet: Boolean(a) && g.is[i] === 'frog' && inPond(a), tag: i !== me, hide: !a || (i === me && c.dist < 0.5) } : null;
         }),
         dt
       );
