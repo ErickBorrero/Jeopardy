@@ -105,7 +105,7 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | `meet` | somebody puts up the sign where to meet | built-in |
 | `pick` | the Seeker picks a way | built-in |
 | `hurry` | the last 10 seconds of a turn | built-in |
-| `childrenWin`, `seekerWins` | the end | a kalimba, and the same ice as `freeze` |
+| `childrenWin`, `seekerWins` | the end, right before its song | a fairy twinkle, and the same ice as `freeze` |
 
 `musicVolume` sets how loud each song is, from 0 to 1. This game doesn't use the shared crowd cheer and fireworks.
 
@@ -116,7 +116,8 @@ shortened and with their volume changed. The license asks for the credit in `mus
 The ice is made from "Ice, Crackle, Creak" and "Wind Chimes, Small, Tinkling", and all the other recordings are made from
 [The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
 domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface",
-and "Kalimba, Notes". The Seeker's steps are made from
+and "Kalimba, Notes". The twinkle is
+["Magic Wand Glitter"](https://freesound.org/s/211624/) by qubodup (CC0). The Seeker's steps are made from
 "Slow Footsteps Deep Dirt" and "Muffled Steps on Floor or Stairs" from the USC sound effects library (CC0), on archive.org in
 [Red Library Footsteps 4](https://archive.org/details/Red_Library_Footsteps_4) and [2](https://archive.org/details/Red_Library_Footsteps_2).
 **🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.

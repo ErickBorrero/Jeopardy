@@ -26,7 +26,7 @@
 		"The forest music is our own song.",
 		"When the children win: “Enchanted Journey” by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Shortened, and its volume changed.",
 		"When the Seeker wins: “Magic Forest” by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Shortened, and its volume changed.",
-		"The crickets, the ice and the small sounds are made from recordings by Nicholas A. Judy (The Designer's Choice), and the Seeker's steps from the USC sound effects library: public domain (CC0)."
+		"The crickets, the ice and the small sounds are made from recordings by Nicholas A. Judy (The Designer's Choice), the twinkle is “Magic Wand Glitter” by qubodup, and the Seeker's steps from the USC sound effects library: public domain (CC0)."
 	],
 	"sounds": {
 		"intro": "/sounds/night/menu-night-crickets.mp3",
@@ -50,7 +50,7 @@
 		"meet": "",
 		"pick": "",
 		"hurry": "",
-		"childrenWin": "/sounds/night/children-win.mp3",
+		"childrenWin": "/sounds/night/children-win-twinkle.mp3",
 		"seekerWins": "/sounds/night/child-freezes-ice.mp3"
 	}
 }
