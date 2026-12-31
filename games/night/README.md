@@ -68,7 +68,7 @@ Everybody picks one on their phone before the game. No two can be the same.
 | `lightOptions` | how bright the lantern can be in setup. 4 is the usual. With more, everybody is found in a few steps |
 | `hideSeconds`, `turnSeconds`, `turnOptions` | seconds to hide, and for the children's turn |
 | `rollSeconds`, `forkSeconds` | after this long the game rolls or picks a way for a Seeker who doesn't |
-| `lantern` | milliseconds the `dice` are up, for every `step`, and to `rest` at the end |
+| `lantern` | milliseconds the `dice` are up, for every `step`, and to `rest` at the end. `branch`: after how many steps a branch breaks, at least and at most |
 | `dawn` | the round after which the Seeker wins |
 | `speed`, `catch`, `wake` | meters a second, and from how many meters a child gets a firefly or wakes a friend |
 | `ping` | the Seeker hears the children `every` so many rounds, in a forest cut into `cols` × `rows` parts |
@@ -92,7 +92,8 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | `seekerTurn` | the lantern's turn begins | rustling leaves |
 | `childrenTurn` | the children's turn begins | built-in |
 | `roll` | the dice | dice on wood |
-| `step` | the lantern's every step | four heavy steps on soil, in turn |
+| `step` | the Seeker's every step | a muffled thud |
+| `branch` | instead of `step`, after 2 to 5 thuds (`lantern.branch`, a different number every time) | wood breaking underfoot |
 | `fork` | the lantern gets to a crossing | a kalimba |
 | `freeze` | the light touches a child (not the last one: then `seekerWins` plays) | ice |
 | `wake` | a child wakes up | a kalimba |
@@ -117,9 +118,10 @@ The ice is made from "Ice, Crackle, Creak" and "Wind Chimes, Small, Tinkling", a
 [The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
 domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface",
 and "Kalimba, Notes". The twinkle is
-["Magic Wand Glitter"](https://freesound.org/s/211624/) by qubodup (CC0). The Seeker's steps are made from
-"Slow Footsteps Deep Dirt" and "Muffled Steps on Floor or Stairs" from the USC sound effects library (CC0), on archive.org in
-[Red Library Footsteps 4](https://archive.org/details/Red_Library_Footsteps_4) and [2](https://archive.org/details/Red_Library_Footsteps_2).
+["Magic Wand Glitter"](https://freesound.org/s/211624/) by qubodup (CC0). The Seeker's steps are
+["Muffled thud"](https://freesound.org/s/512241/) by NeoSpica (CC0), and the branches are
+["Monster footsteps on wood"](https://freesound.org/s/413504/) by DylanTheFish, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+cut into single steps. That license asks for the credit in `musicCredit` too.
 **🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.
 
 ## The light

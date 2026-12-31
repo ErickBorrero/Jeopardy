@@ -11,6 +11,7 @@ const synth = {
   childrenTurn: () => run([76, 72, 79], 0.14, { gain: 0.09 }),
   roll: () => [0, 0.09, 0.2, 0.34].forEach((start) => tone({ freq: 240, start, dur: 0.05, type: 'square', gain: 0.07 })),
   step: () => tone({ freq: 150, dur: 0.12, type: 'sine', gain: 0.2, slideTo: 90 }),
+  branch: () => [0, 0.05, 0.11].forEach((start) => tone({ freq: 700, start, dur: 0.04, type: 'square', gain: 0.08, slideTo: 180 })),
   fork: () => run([72, 76], 0.12),
   freeze: () => run([88, 83, 79, 76], 0.1, { gain: 0.12 }),
   wake: () => run([72, 76, 79, 84], 0.1),
@@ -29,4 +30,21 @@ const synth = {
 // An iPhone on silent only lets an <audio> be heard, so the music but not the small sounds. Unless the page says that it
 // plays sound on purpose (iOS 17).
 if (globalThis.navigator?.audioSession) navigator.audioSession.type = 'playback';
-export const { play, loop, volumeOf, wakeSound } = soundbox(config, synth, { over: ['childrenWin', 'seekerWins'] });
+const box = soundbox(config, synth, { over: ['childrenWin', 'seekerWins'] });
+export const { loop, volumeOf, wakeSound } = box;
+
+// The Seeker's steps are thuds. After a few of them, never the same number for long, a branch breaks under its foot.
+export function footsteps([least, most], random = Math.random) {
+  const some = () => least + Math.floor(random() * (most - least + 1));
+  let thuds = some();
+  return () => {
+    if (thuds > 0) {
+      thuds -= 1;
+      return 'step';
+    }
+    thuds = some();
+    return 'branch';
+  };
+}
+const nextStep = footsteps(config.lantern.branch);
+export const play = (name, opt) => box.play(name === 'step' ? nextStep() : name, opt);

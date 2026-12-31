@@ -2,7 +2,7 @@ Put your own Children of the Night sounds (mp3) in this folder, then add them to
 under "sounds", e.g. "freeze": "/sounds/night/child-freezes-ice.mp3".
 
 Music: intro (the start screens), forest (during the game), winnerChildren and winnerSeeker (the end, once)
-Sounds: start, seekerTurn, childrenTurn, roll, step, fork, freeze, wake, thaw, ping, catch, allCaught, fly, dive, meet, pick, hurry,
+Sounds: start, seekerTurn, childrenTurn, roll, step, branch, fork, freeze, wake, thaw, ping, catch, allCaught, fly, dive, meet, pick, hurry,
 childrenWin, seekerWins
 
 games/night/README.md says when each one plays, and where the sounds that are here now come from.

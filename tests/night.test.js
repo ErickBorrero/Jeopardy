@@ -431,3 +431,11 @@ describe('the figures', () => {
     expect([wings(false), wings(true), wings(false)]).toEqual([false, true, false]);
   });
 });
+
+it('a branch breaks under the Seeker’s foot after a few thuds, and not always as many', async () => {
+  const { footsteps } = await import('../games/night/sounds.js');
+  const [least, most] = config.lantern.branch;
+  const next = footsteps([least, most]);
+  const thuds = Array.from({ length: 2000 }, next).join().split('branch').slice(0, -1).map((s) => s.split('step').length - 1);
+  expect(new Set(thuds)).toEqual(new Set(Array.from({ length: most - least + 1 }, (_, i) => least + i)));
+});

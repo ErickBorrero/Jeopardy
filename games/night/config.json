@@ -11,7 +11,7 @@
 	"turnOptions": [40, 60, 90, 120],
 	"rollSeconds": 45,
 	"forkSeconds": 12,
-	"lantern": { "dice": 1300, "step": 950, "rest": 1700 },
+	"lantern": { "dice": 1300, "step": 950, "rest": 1700, "branch": [2, 5] },
 	"dawn": 25,
 	"catch": 0.55,
 	"wake": 1.1,
@@ -26,7 +26,8 @@
 		"The forest music is our own song.",
 		"When the children win: “Enchanted Journey” by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Shortened, and its volume changed.",
 		"When the Seeker wins: “Magic Forest” by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Shortened, and its volume changed.",
-		"The crickets, the ice and the small sounds are made from recordings by Nicholas A. Judy (The Designer's Choice), the twinkle is “Magic Wand Glitter” by qubodup, and the Seeker's steps from the USC sound effects library: public domain (CC0)."
+		"The crickets, the ice and the small sounds are made from recordings by Nicholas A. Judy (The Designer's Choice), the twinkle is “Magic Wand Glitter” by qubodup, and the Seeker's steps are “Muffled thud” by NeoSpica: public domain (CC0).",
+		"The branches that break under the Seeker's feet: “Monster footsteps on wood” by DylanTheFish (freesound.org/s/413504), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Cut into single steps, and their volume changed."
 	],
 	"sounds": {
 		"intro": "/sounds/night/menu-night-crickets.mp3",
@@ -37,7 +38,8 @@
 		"seekerTurn": "/sounds/night/children-hide-rustle.mp3",
 		"childrenTurn": "",
 		"roll": "/sounds/night/dice-roll.mp3",
-		"step": ["/sounds/night/seeker-step-1.mp3", "/sounds/night/seeker-step-2.mp3", "/sounds/night/seeker-step-3.mp3", "/sounds/night/seeker-step-4.mp3"],
+		"step": ["/sounds/night/seeker-step-thud-1.mp3", "/sounds/night/seeker-step-thud-2.mp3"],
+		"branch": ["/sounds/night/seeker-step-branch-1.mp3", "/sounds/night/seeker-step-branch-2.mp3", "/sounds/night/seeker-step-branch-3.mp3", "/sounds/night/seeker-step-branch-4.mp3"],
 		"fork": "/sounds/night/fork-in-path.mp3",
 		"freeze": "/sounds/night/child-freezes-ice.mp3",
 		"wake": "/sounds/night/child-wakes.mp3",
