@@ -3,17 +3,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import config from '../../shared/config.json';
 import { fetchCsv, spreadsheetId, tabCsvUrl } from '../../shared/sheet.js';
+import { patient, WAITS } from '../patient.js';
 import { boardRules, RULES } from '../sheet-rules.js';
 
 const id = spreadsheetId(config.sheetUrl);
+// Where Google can't be reached at all, there's no use in waiting long.
+const waits = process.env.NETLIFY ? WAITS : [1500, 3000];
 const read = async (tab) => {
-  for (let i = 0; ; i++) {
-    try {
-      return await fetchCsv(tabCsvUrl(id, tab));
-    } catch (e) {
-      if (i === 3) throw new Error(`couldn't read the "${tab}" tab: ${e.message}`);
-      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
-    }
+  try {
+    return await patient(() => fetchCsv(tabCsvUrl(id, tab)), waits);
+  } catch (e) {
+    throw new Error(`couldn't read the "${tab}" tab: ${e.message}`);
   }
 };
 const same = (a, b) => JSON.stringify(a?.[0]) === JSON.stringify(b?.[0]) && JSON.stringify(a?.[1]) === JSON.stringify(b?.[1]);
