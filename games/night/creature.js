@@ -152,7 +152,7 @@ export class Wardrobe {
 // What every figure can do, however it's built: its necklace, and walking, breathing, flying and freezing.
 export class Figure {
   constructor(who, wardrobe) {
-    Object.assign(this, { who, wardrobe, walk: Math.random() * 6, speed: 0, t: Math.random() * 9, frozen: false, meshes: [] });
+    Object.assign(this, { who, wardrobe, walk: Math.random() * 6, pace: 1, speed: 0, t: Math.random() * 9, frozen: false, meshes: [] });
     this.group = new THREE.Group();
   }
   surfaces(frozen = false) {
@@ -184,10 +184,11 @@ export class Figure {
   // moving: how fast they go, 0 to 1. air: flying
   tick(dt, moving, air = false) {
     this.t += dt;
+    // (pace: how fast its legs go. The Seeker's are 0: world.js moves them, one stride from stone to stone.)
     if (!this.frozen) this.speed += (moving - this.speed) * (1 - Math.exp(-9 * dt));
     else this.speed = 0;
     if (this.frozen) return;
-    this.walk += dt * this.speed * 9.5;
+    this.walk += dt * this.speed * 9.5 * this.pace;
     const [k, s, t] = [this.speed, Math.sin(this.walk), this.t];
     this.hip.position.y = Math.abs(Math.cos(this.walk)) * 0.045 * k - 0.02 * k;
     this.hip.rotation.set(0, s * 0.1 * k, s * 0.055 * k);

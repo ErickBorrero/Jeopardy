@@ -298,6 +298,7 @@ export class Forest {
     add(glassShape().translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#ffcf80', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     this.seeker = new PictureFigure('seeker', null, this.wardrobe);
     this.seeker.group.scale.setScalar(TALL);
+    this.seeker.pace = 0;
     this.seeker.group.visible = false;
     this.scene.add(this.seeker.group);
     this.flame = add(new THREE.OctahedronGeometry(0.045, 0).scale(1, 1.6, 1).translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#fff0c0' }));
@@ -323,8 +324,10 @@ export class Forest {
     const jump = !this.lit;
     this.lit = key;
     const [x, z] = toWorld(stones[stone].x, stones[stone].y);
-    this.goal = { x, z };
+    const p = this.lantern.position;
+    this.goal = { x, z, from: { x: p.x, z: p.z }, gone: 0, n: (this.goal?.n ?? 0) + 1 };
     if (jump) {
+      this.goal.gone = 2;
       this.lantern.position.set(x, 0, z);
       this.seeker.yaw = Math.atan2(WIDE / 2 - x, DEEP / 2 - z);
     }
@@ -549,17 +552,23 @@ export class Forest {
     const { t } = this;
     if (this.time) this.time.value = t;
     if (this.goal) {
+      // From stone to stone in one long, heavy stride. It's slowest when a foot comes down, which is when its sound plays.
+      const { goal } = this;
       const p = this.lantern.position;
-      const [dx, dz] = [this.goal.x - p.x, this.goal.z - p.z];
-      const d = Math.hypot(dx, dz);
-      this.carry(dt, d > 0.02, dx, dz);
-      if (d > 0.002) {
-        const go = Math.min(d, Math.max(d > 3 ? d : 0, dt * 2.7));
-        p.x += (dx / d) * go;
-        p.z += (dz / d) * go;
-        this.lantern.rotation.z = Math.sin(t * 9) * 0.05;
-        if (d <= go + 0.01) this.renderer.shadowMap.needsUpdate = true;
-      } else this.lantern.rotation.z *= 0.9;
+      const was = goal.gone;
+      goal.gone += (dt * 1000) / config.lantern.step;
+      const k = Math.min(1, Math.hypot(goal.x - goal.from.x, goal.z - goal.from.z) > 3 ? 1 : goal.gone);
+      const far = k - (Math.sin(k * Math.PI * 2) * 0.7) / (Math.PI * 2);
+      p.x = goal.from.x + (goal.x - goal.from.x) * far;
+      p.z = goal.from.z + (goal.z - goal.from.z) * far;
+      this.seeker.walk = (goal.n + 0.5 + k) * Math.PI;
+      // (The next stone may come a moment late: its legs don't close in between.)
+      this.carry(dt, goal.gone < 1.2, goal.x - goal.from.x, goal.z - goal.from.z);
+      if (k < 1) this.lantern.rotation.z = Math.sin((goal.n + far) * Math.PI) * 0.07;
+      else this.lantern.rotation.z *= 0.9;
+      // The shadows turn along, but not in every picture: that's a lot of work.
+      const often = this.phone ? 4 : 10;
+      if (was < 1 && Math.floor(was * often) !== Math.floor(k * often)) this.renderer.shadowMap.needsUpdate = true;
     }
     const flicker = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 17.3) * 0.025;
     this.halo.material.opacity = 0.85 * flicker;

@@ -11,7 +11,7 @@
 	"turnOptions": [40, 60, 90, 120],
 	"rollSeconds": 45,
 	"forkSeconds": 12,
-	"lantern": { "dice": 1300, "step": 480, "rest": 1300 },
+	"lantern": { "dice": 1300, "step": 1100, "rest": 1900 },
 	"dawn": 25,
 	"catch": 0.55,
 	"wake": 1.1,
