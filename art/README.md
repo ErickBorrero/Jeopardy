@@ -16,6 +16,7 @@ Every game has a picture of its own: a toy on a round stand. It's on the game's 
    ```
    - On a phone the box shows it no bigger than a fingertip. Shrink it to 60 pixels: can you still tell what it is? Few and big parts, thick lines, and colors that stand out from the stand and from the box.
    - Nothing sticks out of the picture.
+   - If the big picture really needs more than that, add a second function, `<name>_small`, with a simpler toy. The box and the wheel get that one.
 4. Draw the real one, big and small. That takes about half a minute, and puts them in `public/home/` and `public/home/small/`:
    ```
    ~/blender/bin/python art/draw.py <name>
@@ -28,6 +29,17 @@ The Price Is Right, Pictionary and Lingo are drawn already (`priceright`, `picti
 ## The maps of Wallflowers and Prop Hunt
 
 The pictures for the vote on the map come from `maps.mjs`, which draws them from the maps themselves, without Blender. See [its README](../shared/hideseek/README.md).
+
+## Children of the Night
+
+Its pictures are made of the game's own 3D figures, in what they wear in the game. After a change to one of them, `~/blender/bin/python art/draw.py night` puts it in the pictures too. That needs `npm install`, and takes a few minutes. The big one has all six children, with the Seeker and the lantern behind them. The small one has only Pip and the Seeker, because on a fingertip all seven are a blur.
+
+| File | What it does |
+| --- | --- |
+| `night.mjs` | takes the figures out of the game and puts them in their poses |
+| `night.py` | puts them on the stand: who is where, the floor of the forest, the lights |
+| `night-box.py` | makes the cover of the box, out of the picture of the forest in the fog |
+| `night-figures.py`, `night-sheet.py`, `night-forest.py` | cut the pictures for the game itself. See [its README](../games/night/README.md) |
 
 ## The rest
 

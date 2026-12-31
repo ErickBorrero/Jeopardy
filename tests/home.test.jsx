@@ -83,6 +83,7 @@ describe('every game is on the home screen', () => {
   it.each(folders)('%s has everything its box and its slice need', (id) => {
     const g = GAMES.find((x) => x.id === id);
     for (const part of ['name', 'blurb', 'phone', 'ink', 'color', 'print']) expect(g?.[part], `${id} has no "${part}" in shared/home/games.js`).toBeTruthy();
+    for (const [, file] of g.print.matchAll(/url\(([^)]+)\)/g)) expect(existsSync(`public${file}`), `${file} isn’t there, so there’s nothing on the box of ${id}`).toBe(true);
     expect(g.name).toBe(g.name.toUpperCase());
     // Big enough to read from the couch: the wheel is drawn 880 wide.
     expect(nameOn(g.name, GAMES.length).size, `“${g.name}” is too small on the wheel`).toBeGreaterThanOrEqual(24);

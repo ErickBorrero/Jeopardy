@@ -49,9 +49,11 @@ ask.add_argument('--threads', type=int, default=0)
 wanted = ask.parse_args()
 for name in wanted.names:
     if name not in OTHERS and not callable(getattr(games, name, None)): ask.error(f'nobody has drawn "{name}" yet: add it to games.py')
+# A game with too much in its picture for something as small as a fingertip has a simpler one for that: <name>_small
+names = [n for name in wanted.names for n in (name, f'{name}_small') if n == name or hasattr(games, n)]
 
 there = tempfile.mkdtemp()
-for name in wanted.names:
+for name in names:
     start = time.time()
     kit.reset()
     scene, real, look, wide, quality = OTHERS.get(name) or a_game(name)
@@ -67,5 +69,6 @@ for name in wanted.names:
     picture = Image.open(png)
     if not render.film_transparent: picture = picture.convert('RGB')
     os.makedirs(os.path.join(SITE, 'small'), exist_ok=True)
-    save(picture, os.path.join(SITE, f'{name}.webp'), wide, quality)
-    if name not in OTHERS and name != 'mystery': save(picture, os.path.join(SITE, 'small', f'{name}.webp'), 240, 82)
+    if not name.endswith('_small'): save(picture, os.path.join(SITE, f'{name}.webp'), wide, quality)
+    if name in OTHERS or name == 'mystery' or f'{name}_small' in names: continue
+    save(picture, os.path.join(SITE, 'small', f"{name.removesuffix('_small')}.webp"), 240, 82)

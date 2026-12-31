@@ -145,3 +145,5 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `Ending.jsx` | the winning screens: ice on the screen, or fireflies |
 | `sounds.js` | built-in sounds |
 | `config.json` | times, distances, sounds, music credits |
+
+The game's box and pictures on the home screen are made of these figures too. After a change to one of them, draw those again: [art/README.md](../../art/README.md).
