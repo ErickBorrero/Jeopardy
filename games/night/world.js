@@ -1,12 +1,13 @@
 // The forest at night in 3D, for the TV and the phones. In meters (place.js). What stands in the light isn't decided here:
-// the glow on the ground and its shining edge are drawn from the same cells that the rules go by (light.js).
+// the glow on the ground and the mist where it ends are drawn from the same cells that the rules go by (light.js).
 import * as THREE from 'three';
 import { LANTERN_HEIGHT, W, H, hides, lightFor, stones, trails } from './board.js';
-import { GH, GW } from './grid.js';
+import { CELL } from './grid.js';
 import { areaBox } from './game.js';
 import { hidingPlaces } from './light.js';
 import { BIG, POND, RING, SIZE, UNITS, inPond, toWorld } from './place.js';
 import { edgesOf } from './edge.js';
+import { DEEPEST, NOISE, depthMap } from './glow.js';
 import { drawn, glowTexture, seeded } from './look.js';
 import config from './config.json';
 import * as F from './scenery.js';
@@ -22,6 +23,7 @@ import { Sharpness } from '../../shared/sharpness.js';
 
 const NIGHT = '#101f36';
 const [WIDE, DEEP] = SIZE;
+const CELL_M = CELL / UNITS;
 const FLY = '#cbff6a';
 // For a child nobody may know about here: it isn't drawn, only made ahead of time.
 export const AWAY = { x: 0, z: 0, yaw: 0, hide: true };
@@ -102,7 +104,6 @@ export class Forest {
     this.plants();
     this.pond();
     this.lamp();
-    this.edge = null;
     this.ring = null;
     this.ways = new THREE.Group();
     this.signs.add(this.ways);
@@ -283,7 +284,7 @@ export class Forest {
       u.setXY(i, x / 2.4, z / 2.4);
     }
     g.computeVertexNormals();
-    const ground = new THREE.Mesh(g, m);
+    const ground = (this.ground = new THREE.Mesh(g, m));
     ground.receiveShadow = true;
     ground.renderOrder = 2; // after what stands on it, so nothing's painted twice
     this.scene.add(ground);
@@ -551,6 +552,11 @@ export class Forest {
     halo.position.y = y;
     halo.scale.setScalar(1.5);
     this.halo = halo;
+    // Light that hangs in the air around it
+    const air = (this.air = glowing(this.glow, '#ff9a3c', 0.3));
+    air.position.y = y;
+    air.scale.setScalar(this.phone ? 5 : 7);
+    air.material.depthTest = this.phone;
     const light = (this.light = new THREE.PointLight('#ffb765', 1, 5, 1));
     light.position.y = y;
     light.castShadow = true;
@@ -559,7 +565,7 @@ export class Forest {
     light.shadow.normalBias = 0.02;
     light.shadow.radius = 3;
     light.shadow.camera.near = 0.2;
-    g.add(halo, light);
+    g.add(halo, air, light);
     g.visible = false;
     this.scene.add(g);
   }
@@ -585,64 +591,113 @@ export class Forest {
     this.carpet(grid);
     this.renderer.shadowMap.needsUpdate = true;
   }
+  // The light on the ground and in the air. It's brightest around the lantern and fades out softly where the rules end it.
+  // When the lantern takes a step, the old light flows over into the new one.
   carpet(grid) {
-    if (this.edge) this.edge.forEach(drop);
-    // The glow on the ground. It brightens what's there, instead of lying on it like paint.
-    const v = Float32Array.from(grid);
-    for (let n = 0; n < 2; n++) {
-      const w = Float32Array.from(v);
-      for (let j = 1; j < GH - 1; j++)
-        for (let i = 1; i < GW - 1; i++) {
-          const k = j * GW + i;
-          v[k] = w[k] * 0.36 + (w[k - 1] + w[k + 1] + w[k - GW] + w[k + GW]) * 0.12 + (w[k - GW - 1] + w[k - GW + 1] + w[k + GW - 1] + w[k + GW + 1]) * 0.04;
-        }
+    const u = (this.glowing ??= { time: { value: 0 }, was: { value: null }, now: { value: null }, turn: { value: 1 }, lamp: { value: new THREE.Vector3() }, reach: { value: 1 } });
+    if (u.was.value !== u.now.value) u.was.value?.dispose();
+    u.was.value = u.now.value ?? depthMap(grid);
+    u.now.value = depthMap(grid);
+    u.turn.value = 0;
+    u.reach.value = this.light.distance / 1.7;
+    this.pool ??= this.shine(u);
+    this.veils?.old && drop(this.veils.old);
+    this.veils = { old: this.veils?.now, now: this.mist(grid, u) };
+    this.scene.add(this.veils.now);
+  }
+  shine(uniforms) {
+    // On the ground itself, which has little hills past the edge of the forest. Further away it's always dark.
+    const all = this.ground.geometry;
+    const at = all.attributes.position;
+    const near = (k) => Math.max(-at.getX(k), at.getX(k) - WIDE, -at.getZ(k), at.getZ(k) - DEEP) < 2;
+    const tris = [];
+    for (let i = 0; i < all.index.count; i += 3) {
+      const t = [0, 1, 2].map((n) => all.index.getX(i + n));
+      if (t.some(near)) tris.push(...t);
     }
-    const cells = canvasOf(GW, GH, (g) => {
-      const im = g.createImageData(GW, GH);
-      v.forEach((k, i) => im.data.set([255 * k, 176 * k, 84 * k, 255], i * 4));
-      g.putImageData(im, 0, 0);
-    });
-    const map = drawn(GW * 4, GH * 4, (g, w, h) => {
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(cells, 0, 0, w, h);
-    });
-    const glow = new THREE.Mesh(
-      new THREE.PlaneGeometry(WIDE, DEEP).rotateX(-Math.PI / 2).translate(WIDE / 2, 0.075, DEEP / 2),
-      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, toneMapped: false, fog: false })
+    const geo = new THREE.BufferGeometry().setIndex(tris).setAttribute('position', at.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.075, 0)));
+    const pool = new THREE.Mesh(
+      geo,
+      new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.CustomBlending, // it brightens what's there, instead of lying on it like paint
+        blendSrc: THREE.DstColorFactor,
+        blendDst: THREE.OneFactor,
+        vertexShader: 'varying vec2 at; void main() { at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform sampler2D was, now; uniform float time, turn, reach; uniform vec3 lamp; varying vec2 at; ${NOISE}
+          const vec2 size = vec2(${WIDE.toFixed(2)}, ${DEEP.toFixed(2)});
+          void main() {
+            // Past the edge of the forest the light goes on the way it left
+            vec2 d = at - lamp.xy;
+            vec2 room = (mix(vec2(0.12), size - 0.12, step(0.0, d)) - lamp.xy) / (d + sign(d) * 1e-4 + 1e-6);
+            float k = clamp(min(room.x, room.y), 0.0, 1.0);
+            vec2 p = (lamp.xy + d * k) / size;
+            float deep = (mix(texture2D(was, p).r, texture2D(now, p).r, turn) * 255.0 - 128.0) / 127.0 * ${(DEEPEST * CELL_M).toFixed(3)}; // meters
+            float far = length(d);
+            float r = far / reach;
+            vec2 off = max(vec2(0.0), max(-at, at - size));
+            float beyond = 1.0 - smoothstep(0.0, 1.8, length(off));
+            if (k < 1.0) beyond *= max(1.0 - smoothstep(0.75, 1.05, r), smoothstep(1.06, 1.16, r * k) * (1.0 - smoothstep(0.5, 2.5, far * (1.0 - k))));
+            float haze = noise(at * 0.9 + vec2(time * 0.10, -time * 0.07)) * 0.6 + noise(at * 2.3 - time * 0.12) * 0.4;
+            float inside = smoothstep(-0.10, ${this.phone ? '1.3' : '0.55'}, deep);
+            float near = exp(-r * r * 2.6);
+            float rays = 0.36 * inside + 0.62 * smoothstep(${this.phone ? '-0.16, 0.42' : '-0.05, 0.13'}, deep) + ${this.phone ? '0.10' : '0.22'} * exp(-abs(deep - 0.08) * 9.0); // a bit brighter along its edge, so everybody sees where it ends
+            rays *= 1.0 + 0.6 * smoothstep(0.9, 1.4, r); // the thin rays far out
+            float all = (rays * (0.62 + 0.3 * haze) + 1.0 * near * inside) * (0.97 + 0.03 * sin(time * 7.0) * sin(time * 4.3));
+            float spill = 0.10 * exp(min(deep, 0.0) * 5.0);
+            vec3 tint = mix(vec3(0.95, 0.42, 0.13), vec3(1.0, 0.74, 0.42), clamp(near * 1.3, 0.0, 1.0));
+            gl_FragColor = vec4(tint * (all + spill) * 1.05 * beyond, 1.0);
+          }`,
+      })
     );
-    glow.renderOrder = 1;
-    // And a shining veil where it ends, which can be seen from down on the ground. (Not right in front of the camera: it'd be a wall.)
-    const high = this.phone ? 0.75 : 0.22;
+    pool.renderOrder = 1;
+    this.scene.add(pool);
+    return pool;
+  }
+  // Where the light ends, warm mist hangs in the air, so it can be seen from down on the ground.
+  mist(grid, { time, turn, lamp }) {
+    const high = this.phone ? 1.05 : 0.3;
     const p3 = [];
     const up = [];
     edgesOf(grid).forEach((line) => {
       const p = line.map(([x, y]) => toWorld(x, y));
       for (let i = 1; i < p.length; i++) {
         const [[ax, az], [bx, bz]] = [p[i - 1], p[i]];
+        // Not where the forest itself ends
+        if ([ax, bx].every((x) => x < 0.3 || x > WIDE - 0.3) || [az, bz].every((z) => z < 0.3 || z > DEEP - 0.3)) continue;
         p3.push(ax, 0.02, az, bx, 0.02, bz, bx, high, bz, ax, 0.02, az, bx, high, bz, ax, high, az);
-        up.push(1, 1, 0, 1, 0, 0);
+        up.push(0, 0, 1, 0, 1, 1);
       }
     });
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3));
-    geo.setAttribute('low', new THREE.Float32BufferAttribute(up, 1));
-    this.time ??= { value: 0 };
-    const veil = new THREE.Mesh(
+    geo.setAttribute('up', new THREE.Float32BufferAttribute(up, 1));
+    const mist = new THREE.Mesh(
       geo,
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
-        uniforms: { time: this.time },
-        vertexShader: 'attribute float low; varying float k; varying vec3 w; varying float far; void main() { k = low; w = position; vec4 p = modelViewMatrix * vec4(position, 1.0); far = -p.z; gl_Position = projectionMatrix * p; }',
-        fragmentShader: `uniform float time; varying float k; varying vec3 w; varying float far; void main() { float s = 0.78 + 0.22 * sin(w.x * 7.0 + w.z * 6.0 + time * 1.6); gl_FragColor = vec4(vec3(1.0, 0.62, 0.22) * pow(k, 2.4) * s * smoothstep(0.6, 3.0, far) * ${this.phone ? '0.75 * clamp(1.25 - far / 20.0, 0.12, 1.0)' : '0.5'}, 1.0); }`,
+        uniforms: { time, turn, lamp, leaving: { value: 0 } },
+        vertexShader: 'attribute float up; varying float h; varying vec3 w; varying float far; void main() { h = up; w = position; vec4 p = modelViewMatrix * vec4(position, 1.0); far = -p.z; gl_Position = projectionMatrix * p; }',
+        fragmentShader: `uniform float time, turn, leaving; uniform vec3 lamp; varying float h; varying vec3 w; varying float far; ${NOISE}
+          void main() {
+            float along = w.x * 0.8 + w.z * 0.7;
+            float wisp = noise(vec2(along * 1.5 + time * 0.12, w.y * 1.6 - time * 0.22)) * 0.6 + noise(vec2(along * 3.7 - time * 0.16, w.y * 3.0 - time * 0.4)) * 0.4;
+            float top = 0.35 + 0.65 * wisp; // it's higher in some places
+            float k = pow(max(0.0, 1.0 - h / top), 1.7) * (0.45 + 0.75 * wisp) * smoothstep(0.0, 0.4, h); // no hard line on the ground
+            float lampFar = length(w.xz - lamp.xy);
+            float a = k * mix(turn, 1.0 - turn, leaving) * smoothstep(0.7, 3.2, far) * (0.55 + 0.45 * exp(-lampFar * lampFar * 0.05));
+            gl_FragColor = vec4(vec3(1.0, 0.60, 0.25) * a * ${this.phone ? '1.3 * clamp(1.25 - far / 20.0, 0.15, 1.0)' : '0.30'}, 1.0);
+          }`,
       })
     );
-    veil.frustumCulled = false;
-    veil.renderOrder = 2;
-    this.edge = [glow, veil];
-    this.scene.add(glow, veil);
+    mist.frustumCulled = false;
+    mist.renderOrder = 2;
+    return mist;
   }
 
   // ---- fireflies. gone: a ring where one just went out.
@@ -847,7 +902,18 @@ export class Forest {
   tick(dt) {
     this.t += dt;
     const { t } = this;
-    if (this.time) this.time.value = t;
+    if (this.glowing) {
+      const u = this.glowing;
+      u.time.value = t;
+      u.turn.value = Math.min(1, u.turn.value + dt / 0.45);
+      u.lamp.value.set(this.lantern.position.x, this.lantern.position.z, 0);
+      const { old } = this.veils;
+      if (old) old.material.uniforms.leaving.value = 1;
+      if (old && u.turn.value === 1) {
+        drop(old);
+        this.veils.old = null;
+      }
+    }
     this.ripples.value = t;
     F.wind(t);
     if (this.goal) {
@@ -871,6 +937,7 @@ export class Forest {
     }
     const flicker = 1 + Math.sin(t * 11) * 0.03 + Math.sin(t * 17.3) * 0.025;
     this.halo.material.opacity = 0.85 * flicker;
+    this.air.material.opacity = (this.phone ? 0.3 : 0.22) * flicker;
     this.flame.scale.set(1, flicker, 1);
     this.water.material.map.offset.set(Math.sin(t * 0.25) * 0.1, t * 0.012);
     this.flies.forEach((g) => {

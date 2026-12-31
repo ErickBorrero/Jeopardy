@@ -154,6 +154,7 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `creature.js` | how the children and the Seeker walk, breathe, fly and freeze |
 | `sheet-child.js`, `wood-sheet.json` | Bramble, built after a picture of the front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp` |
 | `picture-figure.js`, `figures.js`, `sheets.json` | the other five children and the Seeker, built after pictures of their front, side and back. `figures.js` says where everything is in each picture. `python3 art/night-figures.py <folder with the pictures>` cuts them into `public/night/<name>-sheet.webp` and writes `sheets.json` |
+| `glow.js` | what the light looks like: how deep in the light every spot is, from the cells that the rules go by. So it's soft, and still shows every spot that can freeze a child |
 | `shapes.js`, `skin.js` | round shapes, and what the figures wear: fur, bark, cloth, bone, stone and ice. A figure is one mesh that bends at its joints, plus one for its fur |
 | `lantern.js` | the six-sided lantern, cut from its picture by `art/night-figures.py` |
 | `look.js` | surfaces that are drawn by the game itself, and soft glows |

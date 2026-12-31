@@ -2,9 +2,15 @@
 import { useEffect, useRef } from 'react';
 import { H, W, hides, stones } from './board.js';
 import { areaBox } from './game.js';
-import { CELL, GH, GW } from './grid.js';
+import { edgesOf } from './edge.js';
 import { POND, RING, UNITS, toBoard } from './place.js';
 
+// It's drawn a few times a second, and the light only changes when the lantern moves.
+const known = new WeakMap();
+const linesOf = (grid) => {
+  if (!known.has(grid)) known.set(grid, edgesOf(grid));
+  return known.get(grid);
+};
 const dot = (g, x, y, r, fill, line, wide = 5) => {
   g.beginPath();
   g.arc(x, y, r, 0, 7);
@@ -27,12 +33,17 @@ export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids
   stones.forEach((s) => s.nb.forEach((n) => n > s.id && (g.moveTo(s.x, s.y), g.lineTo(stones[n].x, stones[n].y))));
   g.stroke();
   dot(g, POND.x * UNITS, POND.z * UNITS, POND.r * UNITS, '#2f6f9a');
-  const cells = (cover, color) => {
-    if (!cover) return;
-    g.fillStyle = color;
-    for (let k = 0; k < GW * GH; k++) if (cover[k]) g.fillRect((k % GW) * CELL, ((k / GW) | 0) * CELL, CELL + 0.5, CELL + 0.5);
-  };
-  cells(grid, 'rgba(255,184,84,.82)');
+  if (grid) {
+    // The lantern's light: round, and brightest in the middle
+    g.beginPath();
+    linesOf(grid).forEach((line) => line.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)));
+    const [x, y] = at == null ? [W / 2, H / 2] : [stones[at].x, stones[at].y];
+    const shine = g.createRadialGradient(x, y, 0, x, y, 190);
+    shine.addColorStop(0, 'rgba(255,214,130,.95)');
+    shine.addColorStop(1, 'rgba(255,170,72,.72)');
+    g.fillStyle = shine;
+    g.fill('evenodd');
+  }
   if (meet != null) dot(g, hides[meet].x, hides[meet].y, hides[meet].r + RING, 'rgba(120,220,255,.35)', '#8fe9ff', 6);
   hides.forEach((o) => dot(g, o.x, o.y, o.r, /oak|pine/.test(o.t) ? '#3f8a55' : o.t === 'mushrooms' ? '#b8573f' : '#7d8590'));
   const area = (a, fill, line, wide = 8) => {

@@ -6,6 +6,7 @@ import * as G from '../games/night/game.js';
 import { LANTERN_HEIGHT, START_STONES, hides, stones } from '../games/night/board.js';
 import { packGrid, unpackGrid } from '../games/night/grid.js';
 import { edgesOf } from '../games/night/edge.js';
+import { DEPTH_H, DEPTH_W, depthOf } from '../games/night/glow.js';
 import { lightAt } from '../games/night/light.js';
 import { Match, pack } from '../games/night/match.js';
 import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toBoard, toWorld, treeAt, UNITS } from '../games/night/place.js';
@@ -57,6 +58,24 @@ describe('the light', () => {
     const lines = edgesOf(grid);
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) for (const p of line) expect(p.every(Number.isFinite)).toBe(true);
+  });
+  it('looks soft, but shows every spot that the rules call lit, and none that they call dark', () => {
+    for (const s of stones) {
+      const grid = lightAt(s.id, 6);
+      const depth = depthOf(grid);
+      const wide = DEPTH_W / 2;
+      expect((DEPTH_H / 2) * wide).toBe(grid.length);
+      const deepest = new Float32Array(grid.length).fill(-99);
+      depth.forEach((d, k) => {
+        const cell = (((k / DEPTH_W) | 0) >> 1) * wide + ((k % DEPTH_W) >> 1);
+        deepest[cell] = Math.max(deepest[cell], d);
+      });
+      expect(grid.filter((on, k) => on && deepest[k] < 0.2).length, `lit but not seen, stone ${s.id}`).toBe(0);
+      // (A dark gap that's thinner than a child is no place to be.)
+      const dark = (k) => [-1, 0, 1].every((a) => [-1, 0, 1].every((b) => !grid[k + a * wide + b]));
+      expect(grid.filter((on, k) => dark(k) && deepest[k] > 1).length, `seen but not lit, stone ${s.id}`).toBe(0);
+      expect(Math.max(...depth)).toBeGreaterThan(3);
+    }
   });
   it('stops a child that walks into it, from anywhere and however slow the phone is', () => {
     const m = sneaking('wood', 'bat');
