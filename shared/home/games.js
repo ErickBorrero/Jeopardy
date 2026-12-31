@@ -43,7 +43,7 @@ export const GAMES = [
   },
   {
     id: 'night', name: 'CHILDREN OF THE NIGHT', blurb: 'Sneak through a dark forest and catch the fireflies. If the lantern finds you, you’re frozen', phone: 'Hide from the lantern, or carry it',
-    ink: '#ffdf9a', color: '#1f5548', print: 'radial-gradient(circle at 78% 42%, #ffb84f 0, #8a5a1c 14%, transparent 40%), linear-gradient(100deg, #0c1a2e, #1f5548 60%, #0c1a2e)',
+    ink: '#ffdf9a', color: '#1f5548', print: 'url(/home/night-box.webp) 100% 74% / cover #143a42',
   },
   {
     id: 'bingo', name: 'BINGO', blurb: 'Numbers, pictures, Christmas or Disney: a card on every phone, or print them', phone: 'Your card against the computer’s',
