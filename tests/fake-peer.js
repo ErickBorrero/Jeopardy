@@ -31,6 +31,9 @@ class Conn extends Emitter {
   }
   send(msg) {
     const copy = JSON.parse(JSON.stringify(msg));
+    // All the phones in a test share one storage, so a phone that connects again would say it's the phone that joined last, and
+    // the TV would send one of the two away. A real phone has its own storage: here it keeps the id it first said.
+    if (copy?.type === 'hello' && this.phone) copy.device = this.phone.device ??= copy.device;
     setTimeout(() => {
       if (!this.other.open) return;
       this.other.log.push(copy);
@@ -78,7 +81,7 @@ export class FakePeer extends Emitter {
     const id = `c${++n}`;
     const mine = new Conn(id);
     const theirs = new Conn(id);
-    Object.assign(mine, { other: theirs, peer: to });
+    Object.assign(mine, { other: theirs, peer: to, phone: this });
     Object.assign(theirs, { other: mine, peer: this.id });
     lines.push(mine);
     setTimeout(() => {

@@ -64,7 +64,7 @@ What they check (`tests/`):
 | `sheet.test.js`, `live/sheet.test.js`, `sheet-rules.js` | The games use every row of the sheet (Google left out number answers and Fastest Finger rows, and the game skipped them silently) |
 | `spanish-phones.test.jsx` | A Spanish phone is all in Spanish, answers in the same order as in English, and no phone is sent an answer before the TV shows it |
 | `spanish-text.test.js` | Every built-in question, card and phone button has its Spanish |
-| `phones.test.jsx` | A removed player can come back; the TV remembers each player's language |
+| `phones.test.jsx` | A removed player can come back; the TV remembers each player's language; everybody comes back after a dropped connection |
 | `pick-color.test.jsx` | On the join screen everybody picks the color of their game piece with two arrows, and nobody can take somebody else's. The TV and the games show the same color, a phone that went to sleep gets it back, and teams keep their own |
 | `battleship.test.js` | Battles start and end, also with only computer captains. The message after a shot names the square that was hit |
 | `battleship-teams.test.jsx` | Battleship teams, all at once: everybody fires in every round, both teams get as many shots, two teammates never fire at the same square, a phone that's gone leaves its shot to the others, and one of the team fires Scorched Earth. Also on the TV, the phones and the host's phone |
