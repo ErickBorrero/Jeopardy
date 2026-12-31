@@ -12,15 +12,17 @@ export const MIN_PLAYERS = 3;
 // A color for every game piece from the join screen: the glow of a child's necklace, so all of them can be seen at night.
 export const COLORS = { green: '#4fe06a', red: '#ff4a3d', purple: '#a873ff', sky: '#38a0ff', yellow: '#ffd84a', pink: '#ff63c8', teal: '#25d8c4', orange: '#ff962e', lime: '#b6f03c', white: '#f4f0e6', brown: '#d08a4e', black: '#9aa4b8' };
 
+// Their names are Erick's (2026-12-31).
 export const CREATURES = {
-  wood: { name: 'Wooden mask', icon: '🦌', can: 'Fireflies come to you from 3 meters away, even across a ray of light.' },
-  bat: { name: 'Bat', icon: '🦇', can: `Flies over a wall of light and lands behind it, once every ${config.bat.wait} rounds.`, button: 'Fly' },
-  frog: { name: 'Frog', icon: '🐸', can: 'Dives in the pond, where the light can’t freeze you. Never two rounds in a row.' },
-  raven: { name: 'Raven', icon: '🐦‍⬛', can: 'Your map shows where the light could land next. Warn the others!' },
-  fox: { name: 'Fox', icon: '🦊', can: 'Gives half a turn of steps to a friend who needs to get farther.', button: 'Give' },
-  stone: { name: 'Stone child', icon: '🪨', can: 'Wakes a frozen friend from 3 meters away instead of 1.' },
+  wood: { name: 'Bramble', icon: '🦌', can: 'Fireflies come to you from 3 meters away, even across a ray of light.' },
+  bat: { name: 'Vesper', kind: 'bat', icon: '🦇', can: `Flies over a wall of light and lands behind it, once every ${config.bat.wait} rounds.`, button: 'Fly' },
+  frog: { name: 'Mire', kind: 'frog', icon: '🐸', can: 'Dives in the pond, where the light can’t freeze you. Never two rounds in a row.' },
+  raven: { name: 'Marrow', kind: 'raven', icon: '🐦‍⬛', can: 'Once a game: carries a frozen friend to any dark spot in the forest. Somebody still has to wake them there.', button: 'Carry' },
+  fox: { name: 'Pip', kind: 'fox', icon: '🦊', can: `Quick on its feet: walks ${config.fox.steps === 2 ? 'twice' : `${config.fox.steps} times`} as far as the others every round.` },
+  stone: { name: 'Cinder', kind: 'stone child', icon: '🪨', can: `The fire inside melts the ice: after ${config.stone.thaw} rounds you wake up all by yourself, if it’s dark where you are.` },
 };
 export const IDS = Object.keys(CREATURES);
+export const fullName = (who) => (who === 'wood' ? `${CREATURES[who].name} with the antlers` : `${CREATURES[who].name} the ${CREATURES[who].kind}`);
 export const settings = { seekers: 1, light: 4, steps: config.steps, flies: config.flies, turn: config.turnSeconds, skill: 'normal' };
 
 export function newGame(players, s = {}, before = null) {
@@ -88,6 +90,9 @@ export const canDive = (g, i) => g.is[i] === 'frog' && g.dive?.[i] !== g.turn;
 // Rounds until the bat can fly again. 0: now.
 export const rest = (g, i) => (g.fly?.[i] == null ? 0 : Math.max(0, g.fly[i] + config.bat.wait - g.turn));
 
+// Rounds until a frozen stone child melts free. 0: as soon as it's dark there.
+export const thaw = (g, i) => Math.max(0, g.frozen[i] + config.stone.thaw - g.turn);
+
 // ---- what everybody may know: the TV shows it, and it goes to every phone
 let packed = {};
 export function publicView(g) {
@@ -97,7 +102,7 @@ export function publicView(g) {
   return { phase, rid, players, picked, seekers: 1, wish, seeker, is, turn, frozen, flies, done, news, winner, why, wins, at, prev, pick, fork, roll, endsAt, startAt, steps: s.steps, level: s.light, dawn: config.dawn, light: at != null ? packed.grid : null };
 }
 // ---- and what only one child's phone knows. The Seeker's phone gets nothing: those are the children's secrets.
-export function secretsFor(g, risk) {
+export function secretsFor(g) {
   if (!g || g.seeker == null || !['hide', 'seek', 'sneak'].includes(g.phase)) return null;
   return Object.fromEntries(
     kidsOf(g).map((i) => [
@@ -107,8 +112,7 @@ export function secretsFor(g, risk) {
         budget: g.budget?.[i] ?? 0,
         ...(g.is[i] === 'bat' ? { rest: rest(g, i) } : {}),
         ...(g.is[i] === 'frog' ? { under: under(g, i), canDive: canDive(g, i) } : {}),
-        ...(g.is[i] === 'fox' ? { gave: g.gave?.[i] === g.turn } : {}),
-        ...(g.is[i] === 'raven' && risk && g.phase !== 'seek' ? { risk } : {}),
+        ...(g.is[i] === 'raven' ? { carried: Boolean(g.carried?.[i]) } : {}),
       },
     ])
   );

@@ -14,8 +14,8 @@ const dot = (g, x, y, r, fill, line, wide = 5) => {
   g.strokeStyle = line;
   g.stroke();
 };
-// what: { at (the lantern's stone), grid, flies, turn, meet, kids: [{ x, z, yaw, color, frozen, me }], risk: [two grids], ways, pick }
-export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids = [], risk, ways = [], pick }) {
+// what: { at (the lantern's stone), grid, flies, turn, meet, kids: [{ x, z, yaw, color, frozen, me }], ways, pick }
+export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids = [], ways = [], pick }) {
   g.setTransform(w / W, 0, 0, h / H, 0, 0);
   g.fillStyle = '#12251d';
   g.fillRect(0, 0, W, H);
@@ -30,8 +30,6 @@ export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids
     g.fillStyle = color;
     for (let k = 0; k < GW * GH; k++) if (cover[k]) g.fillRect((k % GW) * CELL, ((k / GW) | 0) * CELL, CELL + 0.5, CELL + 0.5);
   };
-  cells(risk?.[0], 'rgba(190,120,255,.22)');
-  cells(risk?.[1], 'rgba(190,120,255,.3)');
   cells(grid, 'rgba(255,184,84,.82)');
   if (meet != null) dot(g, hides[meet].x, hides[meet].y, hides[meet].r + RING, 'rgba(120,220,255,.35)', '#8fe9ff', 6);
   hides.forEach((o) => dot(g, o.x, o.y, o.r, /oak|pine/.test(o.t) ? '#3f8a55' : o.t === 'mushrooms' ? '#b8573f' : '#7d8590'));

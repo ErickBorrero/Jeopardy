@@ -16,35 +16,41 @@
 	"catch": 0.55,
 	"wake": 1.1,
 	"bat": { "wait": 3 },
-	"stone": { "wake": 3 },
+	"stone": { "thaw": 3 },
+	"raven": { "apart": 2 },
 	"wood": { "catch": 3 },
+	"fox": { "steps": 2 },
 	"fromPictures": ["wood", "raven", "stone", "frog", "fox", "bat"],
-	"musicVolume": { "intro": 0.25, "forest": 0.6, "winner": 0.25, "cheer": 0.5, "fireworks": 0.2 },
+	"musicVolume": { "intro": 0.25, "forest": 0.6, "winnerChildren": 0.5, "winnerSeeker": 0.5 },
 	"musicCredit": [
 		"The forest music is our own song.",
-		"The crickets and the small sounds are made from recordings by Nicholas A. Judy (The Designer's Choice): public domain (CC0)."
+		"When the children win: “Enchanted Journey” by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Shortened, and its volume changed.",
+		"When the Seeker wins: “Magic Forest” by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0). Shortened, and its volume changed.",
+		"The crickets, the ice and the small sounds are made from recordings by Nicholas A. Judy (The Designer's Choice): public domain (CC0)."
 	],
 	"sounds": {
 		"intro": "/sounds/night/menu-night-crickets.mp3",
 		"forest": "/sounds/night/forest-music.mp3",
-		"winner": "/sounds/night/menu-night-crickets.mp3",
+		"winnerChildren": "/sounds/night/children-win-enchanted-journey.mp3",
+		"winnerSeeker": "/sounds/night/seeker-wins-magic-forest.mp3",
 		"start": "/sounds/night/owl-start.mp3",
 		"seekerTurn": "/sounds/night/children-hide-rustle.mp3",
 		"childrenTurn": "",
 		"roll": "/sounds/night/dice-roll.mp3",
 		"step": "/sounds/night/lantern-step.mp3",
 		"fork": "/sounds/night/fork-in-path.mp3",
-		"freeze": "/sounds/night/child-frozen.mp3",
+		"freeze": "/sounds/night/child-freezes-ice.mp3",
 		"wake": "/sounds/night/child-wakes.mp3",
+		"thaw": "",
+		"carry": "",
 		"catch": "",
 		"allCaught": "",
 		"fly": "",
 		"dive": "",
-		"gift": "",
 		"meet": "",
 		"pick": "",
 		"hurry": "",
 		"childrenWin": "/sounds/night/children-win.mp3",
-		"seekerWins": "/sounds/night/seeker-wins.mp3"
+		"seekerWins": "/sounds/night/seeker-wins-ice.mp3"
 	}
 }

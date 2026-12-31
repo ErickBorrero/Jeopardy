@@ -10,10 +10,9 @@ import { ways } from './board.js';
 import { packGrid, unpackGrid } from './grid.js';
 import { getReady } from './light.js';
 import { Match, unpack } from './match.js';
-import { ravenSees } from './bots.js';
 import { Forest } from './world.js';
 import FlatMap from './FlatMap.jsx';
-import { loop, play, volumeOf } from './sounds.js';
+import { loop, play } from './sounds.js';
 import { pickFirst } from '../../shared/hideseek/rules.js';
 import FirstSeekers from '../../shared/hideseek/FirstSeekers.jsx';
 import { glide } from '../../shared/hideseek/moves.js';
@@ -22,7 +21,7 @@ import { buzzersWanted, onPlayer, onRemote, pieceOf, removePhone, sendLiveTo, se
 import { playerColors } from '../../shared/phones/pawns.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import HowToPlay from '../../shared/components/HowToPlay.jsx';
-import Celebration from '../../shared/components/Celebration.jsx';
+import Ending from './Ending.jsx';
 import MusicCredit from '../../shared/components/MusicCredit.jsx';
 import { RemovedPhones, phoneNames } from '../../shared/components/TeamPicker.jsx';
 import { secs, useNow } from '../../shared/time.js';
@@ -168,13 +167,10 @@ export default function NightApp() {
   }, []);
   const view = useMemo(() => G.publicView(game), [game]);
   const teams = game ? game.players.map((p) => ({ name: p.name, score: 0 })) : [];
-  // Where the light could land next, for a raven with a phone
-  const raven = game?.is?.some((w, i) => w === 'raven' && !game.players[i].bot);
-  const risk = useMemo(() => (raven && ['hide', 'sneak'].includes(game.phase) ? ravenSees(game).map(packGrid) : null), [raven, game?.phase, game?.at, game?.prev, game?.settings.light]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    syncGame(game?.phase ?? null, teams, 'night', view, G.secretsFor(game, risk));
+    syncGame(game?.phase ?? null, teams, 'night', view, G.secretsFor(game));
     match.moved = true;
-  }, [game, risk]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // Without the light's cells: the host's phone doesn't draw them.
     setHostInfo(game ? { kind: 'night', phase: game.phase, view: { ...view, light: null } } : { kind: 'night', phase: 'setup' });
@@ -205,10 +201,10 @@ export default function NightApp() {
   }, [act, howTo, match, showPhones]);
 
   // The music
-  const music = playing ? 'forest' : game?.phase === 'over' ? 'winner' : 'intro';
+  const music = playing ? 'forest' : game?.phase === 'over' ? { children: 'winnerChildren', seeker: 'winnerSeeker' }[game.winner] : 'intro';
   const away = useAway();
   const round = game && music !== 'intro' ? game.rid : '';
-  useEffect(() => (away ? undefined : loop(music, round, { wait: { forest: 1500, winner: 2500 }[music], once: music === 'winner' })), [music, round, muted, away]);
+  useEffect(() => (away ? undefined : loop(music, round, { wait: { forest: 1500, winnerChildren: 1500, winnerSeeker: 3000 }[music], after: ['childrenWin'], once: music.startsWith('winner') })), [music, round, muted, away]);
 
   const leave = () => {
     if (game && game.phase !== 'over' && !window.confirm('End this game and start over?')) return;
@@ -261,7 +257,7 @@ export default function NightApp() {
             )}
             {['hide', 'sneak'].includes(game?.phase) && (
               <button className="btn small" onClick={() => act('next')}>
-                🏮 Lantern’s turn now
+                🏮 Seeker’s turn now
               </button>
             )}
             {game && (
@@ -312,7 +308,7 @@ function NightPhoneStart({ onStart }) {
       defaults={{ role: 'child', who: 'bat', bots: 4, skill: 'normal', flies: config.flies }}
       options={(c) => [
         { key: 'role', label: 'You', choices: [['child', '🌙 A child'], ['seeker', '🏮 The Seeker']] },
-        ...(c.role === 'child' ? [{ key: 'who', label: 'Which child', choices: G.IDS.map((id) => [id, `${G.CREATURES[id].icon} ${G.CREATURES[id].name}`]), note: G.CREATURES[c.who]?.can }] : []),
+        ...(c.role === 'child' ? [{ key: 'who', label: 'Which child', choices: G.IDS.map((id) => [id, `${G.CREATURES[id].icon} ${G.fullName(id)}`]), note: G.CREATURES[c.who]?.can }] : []),
         { key: 'bots', label: c.role === 'child' ? 'Computer players (one is the Seeker)' : 'Computer children', choices: [3, 4, 5].map((n) => [n, n]) },
         ...(c.role === 'child' ? [{ key: 'skill', label: 'How good the Seeker is', choices: Object.entries(SKILLS) }] : []),
         { key: 'flies', label: 'Fireflies for each child', choices: config.flyOptions.map((n) => [n, n]) },
@@ -334,8 +330,8 @@ function howToSteps({ settings: s, players }) {
     tagline: 'One lantern, one Seeker, and a forest full of children who only move in the dark.',
     steps: [
       { icon: '🌑', title: 'Hide', text: `The children have ${config.hideSeconds} seconds to find a dark spot behind a tree, a rock or a stump.` },
-      { icon: '🏮', title: 'The lantern moves', text: 'The Seeker rolls two dice and picks the way at every crossing. Whoever the light touches is frozen.' },
-      { icon: '👣', title: 'The children sneak', text: `Then every child walks up to ${s.steps} meters, all at the same time. Light is a wall: you can’t walk into it.` },
+      { icon: '🏮', title: 'The Seeker moves', text: 'The Seeker rolls two dice and picks the way at every crossing. Whoever the light touches is frozen.' },
+      { icon: '👣', title: 'The children sneak', text: `Then every child walks up to ${s.steps} meters, all at the same time. (${G.CREATURES.fox.name} gets ${s.steps * config.fox.steps}.) Light is a wall: you can’t walk into it.` },
       { icon: '✨', title: 'Catch the fireflies', text: `There are ${s.flies * kids}. Walk into one to put it out. But a ring shows everybody, the Seeker too, where that was!` },
       { icon: '❄️', title: 'Wake your friends', text: 'Get to a frozen child while it’s dark there, and they’re back in the game.' },
       { icon: '🌳', title: 'Meet at one hiding place', text: `When all fireflies are out and nobody is frozen, get together around one tree, rock or stump. That’s how the children win!` },
@@ -451,7 +447,7 @@ function Over({ game, act, children }) {
   const won = game.winner === 'children' ? G.kidsOf(game) : [game.seeker];
   return (
     <div className="nt-over">
-      <Celebration duration={12000} sound volume={volumeOf('fireworks')} />
+      <Ending winner={game.winner} />
       <div className="nt-say">
         <h1>{game.winner === 'children' ? 'The children win! 🌙' : `${game.players[game.seeker].name} wins with the lantern! 🏮`}</h1>
         <p>{game.why}</p>

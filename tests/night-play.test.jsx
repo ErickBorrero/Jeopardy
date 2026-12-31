@@ -5,7 +5,6 @@ import { hides, stones } from '../games/night/board.js';
 import { lightAt } from '../games/night/light.js';
 import { lit, mapFor, roomFor, toWorld } from '../games/night/place.js';
 
-vi.mock('../shared/components/Celebration.jsx', () => ({ default: () => null })); // it needs a real canvas
 const noises = vi.hoisted(() => []);
 vi.mock('../games/night/sounds.js', async (original) => ({ ...(await original()), play: (name) => noises.push(name) }));
 
@@ -56,10 +55,10 @@ it('a whole game with phones: hide, the lantern, sneaking, waking, fireflies and
   const cleo = await t.phone('Cleo');
   const host = await t.hostPhone((await import('../games/night/Remote.jsx')).default);
   await tv.tap('Next: how to play');
-  await ben.tap('Bat');
+  await ben.tap('Vesper the bat');
   await tv.see('🦇 Ben');
   await cleo.see('Ben took this one');
-  await cleo.tap('Wooden mask');
+  await cleo.tap('Bramble with the antlers');
   await tv.tap('Ana'); // carries the lantern
   await ana.see('You’re the Seeker');
   await host.tap('Into the forest');
@@ -129,6 +128,8 @@ it('a whole game with phones: hide, the lantern, sneaking, waking, fireflies and
   await place(match, 2, b);
   her.joy = { x: 0.3, y: 0 };
   for (const screen of [tv, ana, ben, cleo, host]) await screen.see('The children win!');
+  // Fireflies, and no fireworks (Erick, 2026-12-31)
+  for (const screen of [tv, ana, ben, cleo]) expect([screen.box.querySelectorAll('.nt-flies').length, screen.box.querySelector('.nt-over > canvas:not(.nt-flies), .nt-phone > canvas:not(.nt-flies)'), screen.box.querySelector('.nt-frost')]).toEqual([1, null, null]);
   her.joy = { x: 0, y: 0 };
   await host.tap('Play again');
   // Somebody else has the lantern now.
@@ -138,23 +139,20 @@ it('a whole game with phones: hide, the lantern, sneaking, waking, fireflies and
 
 it('right on a phone: a child runs out of steps and is done, and the light is a wall', async () => {
   localStorage.setItem('night-rules-seen', '1');
-  localStorage.setItem('night-phone-choices', JSON.stringify({ role: 'child', who: 'fox', bots: 3 }));
+  localStorage.setItem('night-phone-choices', JSON.stringify({ role: 'child', who: 'stone', bots: 3 }));
   const game = await open('/?game=night&play=phone');
   await game.tap('.phone-start-go');
-  await game.see('🦊 Fox');
+  await game.see('🪨 Cinder');
   const match = window.__nightTv;
   const me = await t.until('me', () => window.__night?.p && window.__night);
   expect(match.g.seeker).toBe(1);
   match.g = { ...match.g, turn: 1 };
   match.sneak(Date.now());
   await game.see('8.0 m left');
-  await press(game, 'Gives half');
-  await game.tap(/🤖/);
-  await game.see('4.0 m left');
   // Straight at the lantern, and then around it
   let blocked = false;
   const target = toWorld(stones[match.g.at].x, stones[match.g.at].y);
-  for (let k = 0; k < 90 && !match.g.done[0]; k++) {
+  for (let k = 0; k < 180 && !match.g.done[0]; k++) {
     const [dx, dz] = [target[0] - me.p.x, target[1] - me.p.z];
     const d = Math.hypot(dx, dz);
     const aside = k % 30 > 20 ? 1 : 0;
@@ -164,7 +162,7 @@ it('right on a phone: a child runs out of steps and is done, and the light is a 
     expect(lit(match.grid, me.p)).toBe(false);
   }
   await t.until('done', () => match.g.done[0] || blocked);
-  expect(match.kids[0].walked).toBeLessThan(4.4);
+  expect(match.kids[0].walked).toBeLessThan(8.4);
 }, 40000);
 
 it('a game goes on where it was after the TV is refreshed', async () => {
@@ -178,4 +176,24 @@ it('a game goes on where it was after the TV is refreshed', async () => {
   const again = await open('/?game=night&play=phone');
   await again.see('Find a dark spot');
   expect(window.__nightTv.g).toMatchObject({ rid: g.rid, is: g.is, seeker: g.seeker });
+});
+
+it('ice fogs up the screen when the Seeker wins, and its sound is only played once', async () => {
+  localStorage.setItem('night-rules-seen', '1');
+  localStorage.setItem('night-phone-choices', JSON.stringify({ role: 'child', who: 'fox', bots: 3 }));
+  const game = await open('/?game=night&play=phone');
+  await game.tap('.phone-start-go');
+  await game.see('🦊 Pip');
+  const match = window.__nightTv;
+  await t.until('everybody', () => match.kids.filter(Boolean).length === 3);
+  // The light is on the last child who isn't frozen.
+  const to = stones[match.g.at].nb[0];
+  match.g = { ...match.g, phase: 'seek', turn: 1, roll: { dice: [1, 1], left: 1 }, frozen: Object.fromEntries(match.g.players.map((_, i) => i).filter((i) => i > 0 && i !== match.g.seeker).map((i) => [i, 1])) };
+  const [x, z] = toWorld(stones[to].x, stones[to].y);
+  Object.assign(match.kids[0], { x, z });
+  noises.length = 0;
+  match.go(to, Date.now());
+  await game.see('wins with the lantern!');
+  expect(noises.filter((n) => ['freeze', 'seekerWins'].includes(n))).toEqual(['seekerWins']);
+  expect([game.box.querySelectorAll('.nt-frost').length, game.box.querySelector('.nt-flies')]).toEqual([1, null]);
 });

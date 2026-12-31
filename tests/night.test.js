@@ -20,6 +20,11 @@ import { dice, freeze } from './play.jsx';
 import { existsSync } from 'node:fs';
 import * as THREE from 'three';
 
+// Right where the lantern is
+const stoneSpot = (m) => {
+  const [x, z] = toWorld(stones[m.g.at].x, stones[m.g.at].y);
+  return { x, z };
+};
 const NOW = 1_000_000;
 // A game with these children (the first player is the Seeker), in the children's turn. Everybody's a person.
 function sneaking(...who) {
@@ -98,22 +103,72 @@ describe('what every child can do', () => {
       expect(m.g.flies.filter((f) => f.gone != null)).toHaveLength(want);
     }
   });
-  it('the stone child wakes a friend from farther away, but nobody wakes in the light', () => {
-    for (const [who, awake] of [['stone', true], ['wood', false]]) {
-      const m = sneaking(who, 'bat');
-      const spots = darkSpots(m);
-      const a = spots.find((p) => spots.some((q) => q.x === p.x + 2 && q.z === p.z));
-      put(m, 1, a);
-      put(m, 2, { x: a.x + 2, z: a.z });
+  it('nobody wakes in the light, and a friend has to be close', () => {
+    const m = sneaking('stone', 'bat');
+    const spots = darkSpots(m);
+    const a = spots.find((p) => spots.some((q) => q.x === p.x + 2 && q.z === p.z));
+    put(m, 1, a);
+    for (const [spot, still] of [[{ x: a.x + 2, z: a.z }, 1], [{ x: a.x + 0.8, z: a.z }, undefined], [stoneSpot(m), 1]]) {
+      put(m, 2, spot);
       m.g = { ...m.g, frozen: { 2: 1 } };
+      if (still && spot.x !== a.x + 2) put(m, 1, spot);
       m.touch(1, NOW);
-      expect(!m.g.frozen[2]).toBe(awake);
-      const [x, z] = toWorld(stones[m.g.at].x, stones[m.g.at].y);
-      put(m, 2, { x, z });
-      m.g = { ...m.g, frozen: { 2: 1 } };
-      m.touch(1, NOW);
-      expect(m.g.frozen[2]).toBe(1);
+      expect(m.g.frozen[2]).toBe(still);
     }
+  });
+  it('the stone child melts free after three rounds, if it’s dark there, and walks right away', () => {
+    const m = sneaking('stone', 'bat');
+    const dark = darkSpots(m)[0];
+    put(m, 1, dark);
+    const round = (turn) => {
+      m.g = { ...m.g, turn };
+      m.sneak(NOW);
+      return [m.g.frozen[1], m.g.budget[1]];
+    };
+    m.g = { ...m.g, frozen: { 1: 1, 2: 1 } };
+    for (const turn of [1, 2, 3]) expect(round(turn)).toEqual([1, 0]);
+    put(m, 1, stoneSpot(m));
+    expect(round(4)).toEqual([1, 0]);
+    put(m, 1, dark);
+    expect(round(5)).toEqual([undefined, config.steps]);
+    expect(m.g.news.text).toContain('melted free');
+    expect(m.g.frozen[2]).toBe(1); // only the stone child
+  });
+  it('the raven carries a frozen friend into the dark, once a game, and they stay frozen until somebody gets there', () => {
+    const m = sneaking('raven', 'bat', 'fox');
+    const spots = darkSpots(m);
+    put(m, 1, spots[0]);
+    put(m, 3, spots[0]);
+    put(m, 2, stoneSpot(m));
+    m.g = { ...m.g, frozen: { 2: 1 } };
+    const far = spots.find((p) => Math.hypot(p.x - spots[0].x, p.z - spots[0].z) > 5);
+    const ask = (i, to, p) => m.ask(i, 'carry', { r: m.g.rid, to, ...p }, NOW);
+    const was = { ...m.kids[2] };
+    ask(3, 2, far); // the fox can't
+    ask(1, 3, far); // not frozen
+    ask(1, 0, far); // the Seeker
+    ask(1, 2, stoneSpot(m)); // in the light
+    ask(1, 2, spots[0]); // right next to somebody... so it lands farther away or not at all
+    if (m.g.carried[1]) expect(Math.hypot(m.kids[2].x - spots[0].x, m.kids[2].z - spots[0].z)).toBeGreaterThanOrEqual(config.raven.apart - 0.01);
+    else expect(m.kids[2]).toEqual(was);
+    m.g = { ...m.g, carried: {}, frozen: { 1: 1, 2: 1 } };
+    ask(1, 2, far); // frozen itself
+    expect(m.g.carried).toEqual({});
+    m.g = { ...m.g, frozen: { 2: 1 } };
+    ask(1, 2, far);
+    expect(m.kids[2].x).toBeCloseTo(far.x, 2);
+    expect(m.kids[2].z).toBeCloseTo(far.z, 2);
+    expect(m.kids[2].fix).toBeGreaterThan(was.fix); // so its phone goes along
+    expect(m.g.frozen[2]).toBe(1);
+    expect(G.secretsFor(m.g)[1].carried).toBe(true);
+    const there = { ...m.kids[2] };
+    ask(1, 2, spots[0]);
+    m.sneak(NOW);
+    ask(1, 2, spots[0]);
+    expect(m.kids[2]).toMatchObject({ x: there.x, z: there.z });
+    put(m, 3, { x: there.x + 0.3, z: there.z });
+    m.touch(3, NOW);
+    expect(m.g.frozen[2]).toBeUndefined();
   });
   it('the bat flies over the light and lands in the dark, once every three rounds, and nobody else does', () => {
     const m = sneaking('bat', 'wood');
@@ -167,12 +222,12 @@ describe('what every child can do', () => {
     at(m, 1, p, NOW + 5000);
     expect(m.kids[1].z).toBeCloseTo(p.z, 2);
   });
-  it('the fox gives half a turn of steps away, once a round, and only if it still has them', () => {
+  it('the fox walks twice as far as the others, every round', () => {
     const m = sneaking('fox', 'wood');
-    m.ask(1, 'gift', { r: m.g.rid, to: 2 }, NOW);
-    expect(m.g.budget).toEqual({ 1: 4, 2: 12 });
-    m.ask(1, 'gift', { r: m.g.rid, to: 2 }, NOW);
-    expect(m.g.budget).toEqual({ 1: 4, 2: 12 });
+    expect(m.g.budget).toEqual({ 1: 2 * config.steps, 2: config.steps });
+    m.g = { ...m.g, turn: 2 };
+    m.sneak(NOW);
+    expect(m.g.budget).toEqual({ 1: 2 * config.steps, 2: config.steps });
   });
   it('two people can’t be the same child, and everybody who didn’t pick gets one that’s left', () => {
     let g = freeze(G.newGame(Array.from({ length: 7 }, (_, i) => ({ name: `P${i}` }))));
@@ -191,10 +246,8 @@ describe('who knows what', () => {
     m.g = { ...m.g, frozen: { 2: 1 }, meet: { tree: 3, by: 1 } };
     for (const i of [0, null]) expect(m.seenBy(i).map(Boolean)).toEqual([false, false, true, false]);
     expect(m.seenBy(1).map(Boolean)).toEqual([false, true, true, true]);
-    const secrets = G.secretsFor(m.g, ['a', 'b']);
+    const secrets = G.secretsFor(m.g);
     expect(secrets[0]).toBeUndefined();
-    expect(secrets[1].risk).toEqual(['a', 'b']);
-    expect(secrets[2].risk).toBeUndefined();
     expect(JSON.stringify(G.publicView(m.g))).not.toMatch(/meet|budget|dive/);
     m.finish('children', '', NOW);
     expect(m.seenBy(0).map(Boolean)).toEqual([false, true, true, true]);

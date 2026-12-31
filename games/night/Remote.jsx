@@ -78,7 +78,7 @@ export default function NightRemote({ code }) {
           🌕 TV brighter
         </button>
       </div>
-      {v.phase === 'seek' ? !v.roll && big('Roll for the Seeker') : big('Lantern’s turn now')}
+      {v.phase === 'seek' ? !v.roll && big('Roll for the Seeker') : big('Seeker’s turn now')}
     </>
   );
 }

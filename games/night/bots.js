@@ -5,7 +5,7 @@ import * as G from './game.js';
 import { hides } from './board.js';
 import { CELL, GH, GW } from './grid.js';
 import { shineAt } from './light.js';
-import { POND, RING, UNITS, inPond, mapFor, roomFor } from './place.js';
+import { POND, RING, UNITS, inPond, lit, mapFor, roomFor } from './place.js';
 
 const N = GW * GH;
 const X = Float32Array.from({ length: N }, (_, k) => ((k % GW) + 0.5) * CELL);
@@ -94,9 +94,6 @@ export function riskOf({ at, prev, settings: { light } }) {
   last = { key, risk };
   return risk;
 }
-// The raven's map: where the light could land. Two maps, as cells: at all likely, and very likely.
-export const ravenSees = (g) => [0.02, 0.6].map((least) => Uint8Array.from(riskOf(g), (r) => (r > least ? 1 : 0)));
-
 // ---------------------------------------------------------------- a computer child
 
 const ring = hides.map((h) => {
@@ -116,8 +113,8 @@ function plan(m, i) {
   const k0 = cellOf(me);
   const mine = reach(shine, wall, k0, { fly: who === 'bat' && !G.rest(g, i) });
   const risk = riskOf(g);
-  // Now and then they forget to look where the lantern could go. The raven never does.
-  const brave = who !== 'raven' && m.random() < 0.25;
+  // Now and then they forget to look where the lantern could go.
+  const brave = m.random() < 0.25;
   const others = kids.map((k, j) => (k && j !== i ? cellOf(k) : -1)).filter((k) => k >= 0);
   // The best spot to end up at: as close as possible to what I want, out of the lantern's way, and not on top of anybody.
   const stop = (from, most, want) => {
@@ -136,14 +133,14 @@ function plan(m, i) {
   const away = (k, x, y) => Math.hypot(X[k] - x, Y[k] - y) / CELL;
 
   // 1. A frozen friend in the dark, when nobody else who's still walking is closer
-  const arm = (j) => (g.is[j] === 'stone' ? config.stone.wake : config.wake) * METER - 1;
+  const arm = config.wake * METER - 1;
   let friend = null;
   G.kidsOf(g).forEach((j) => {
     if (!g.frozen[j]) return;
     const f = cellOf(kids[j]);
     if (shine[f]) return;
-    const d = Math.min(...near(f, arm(i)).map((k) => mine.dist[k]));
-    const closer = G.freeKids(g).some((o) => o !== i && !g.done[o] && g.budget[o] > kids[o].walked && !m.minds[o]?.busy && Math.hypot(kids[o].x - kids[j].x, kids[o].z - kids[j].z) * METER - arm(o) < d - arm(i) * 0.2 - 6);
+    const d = Math.min(...near(f, arm).map((k) => mine.dist[k]));
+    const closer = G.freeKids(g).some((o) => o !== i && !g.done[o] && g.budget[o] > kids[o].walked && !m.minds[o]?.busy && Math.hypot(kids[o].x - kids[j].x, kids[o].z - kids[j].z) * METER - arm < d - arm * 0.2 - 6);
     if (d < Infinity && !closer && (!friend || d < friend.d)) friend = { f, d };
   });
   if (friend) {
@@ -152,7 +149,7 @@ function plan(m, i) {
       const from = reach(shine, wall, friend.f);
       return mine.way(stop(mine, max, (k) => Math.min(1e4, from.dist[k])));
     }
-    const spots = near(friend.f, arm(i));
+    const spots = near(friend.f, arm);
     const end = stop(mine, max, (k) => (spots.includes(k) ? 0 : 1e5));
     return mine.way(end);
   }
@@ -213,6 +210,13 @@ export function walkOn(m, i, now, dt) {
     mind.way = plan(m, i);
     if (m.g !== g && m.g.phase !== 'sneak') return;
   }
+  // The raven brings a frozen friend that nobody can get to, because it's light there or far away.
+  if (g.is[i] === 'raven' && !m.g.carried?.[i]) {
+    const all = G.freeKids(m.g);
+    const j = G.kidsOf(m.g).find((o) => m.g.frozen[o] && (lit(m.grid, m.kids[o]) || all.every((f) => Math.hypot(m.kids[f].x - m.kids[o].x, m.kids[f].z - m.kids[o].z) > g.settings.steps)));
+    // (At the start of its turn, before it walks: then it can still get there itself.)
+    for (let k = 0; j != null && k < 8 && !m.g.carried?.[i]; k++) m.carry(i, j, { x: me.x + Math.cos(k) * 2.5, z: me.z + Math.sin(k) * 2.5 }, now);
+  }
   let go = config.speed * dt;
   while (go > 0 && mind.way.length && m.g.phase === 'sneak') {
     const to = mind.way[0];
@@ -230,12 +234,6 @@ export function walkOn(m, i, now, dt) {
   }
   if (mind.way.length || m.g.phase !== 'sneak') return;
   Object.assign(me, { mv: 0, over: false });
-  // The fox gives what it doesn't need to somebody who's running out.
-  if (g.is[i] === 'fox' && !mind.asked) {
-    mind.asked = true;
-    const short = G.freeKids(m.g).filter((j) => j !== i && m.g.budget[j] - m.kids[j].walked < 2.5 && !m.g.players[j].bot);
-    if (short.length) m.gift(i, short[0]);
-  }
   // Something may have changed in the meantime: a friend who froze can be woken, or that was the last firefly.
   const story = `${Object.keys(m.g.frozen)}|${G.fliesLeft(m.g).length > 0}|${m.g.meet?.tree}`;
   if (mind.story !== story && m.g.budget[i] - me.walked > 1) {

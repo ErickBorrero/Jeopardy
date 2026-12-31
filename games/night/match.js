@@ -9,7 +9,7 @@ import config from './config.json';
 import * as G from './game.js';
 import { START_STONES, hides, stones } from './board.js';
 import { lightAt } from './light.js';
-import { ME, POND, RING, SIZE, UNITS, barred, inPond, landing, lit, mapFor, nameOf, nearestTree, roomFor, toBoard, toWorld, treeAt } from './place.js';
+import { ME, POND, RING, SIZE, UNITS, barred, darkSpot, inPond, landing, lit, mapFor, nameOf, nearestTree, roomFor, toBoard, toWorld, treeAt } from './place.js';
 import * as Bots from './bots.js';
 import { r3 } from '../../shared/hideseek/moves.js';
 
@@ -93,7 +93,7 @@ export class Match {
       budget: {},
       fly: {},
       dive: {},
-      gave: {},
+      carried: {}, // the raven: who it carried
       meet: null,
       startAt: now,
       endsAt: now + config.hideSeconds * 1000,
@@ -166,26 +166,32 @@ export class Match {
     const frozen = { ...this.g.frozen };
     caught.forEach((i) => (frozen[i] = this.g.turn));
     this.set({ frozen, ...this.news(`${caught.map((i) => this.name(i)).join(' and ')} ${caught.length > 1 ? 'are' : 'is'} frozen!`, { kind: 'freeze' }) });
-    this.event('freeze', { who: caught });
-    if (!G.freeKids(this.g).length) this.finish('seeker', 'Every child is frozen in the light.', now);
+    // (The Seeker's win opens with the same sound, so the last one doesn't play it twice.)
+    if (G.freeKids(this.g).length) this.event('freeze', { who: caught });
+    else this.finish('seeker', 'Every child is frozen in the light.', now);
   }
 
   // ---------------------------------------------------------------- the children
   sneak(now) {
     const g = this.g;
     if (g.turn >= config.dawn) return this.finish('seeker', 'The sun is coming up, and the children are still out in the forest.', now);
+    // The fire in the stone child has melted the ice.
+    const melted = G.kidsOf(g).filter((i) => g.frozen[i] && g.is[i] === 'stone' && !G.thaw(g, i) && !lit(this.grid, this.kids[i]));
+    const frozen = { ...g.frozen };
+    melted.forEach((i) => delete frozen[i]);
     const budget = {};
     const done = {};
     this.kids.forEach((k, i) => {
       if (!k) return;
       Object.assign(k, { walked: 0, mv: 0, air: null, over: false });
-      budget[i] = g.frozen[i] ? 0 : g.settings.steps;
-      if (g.frozen[i]) done[i] = true;
+      budget[i] = frozen[i] ? 0 : g.settings.steps * (g.is[i] === 'fox' ? config.fox.steps : 1);
+      if (frozen[i]) done[i] = true;
     });
     this.minds = g.players.map(() => ({}));
     const left = G.fliesLeft(g).length;
-    this.set({ phase: 'sneak', roll: null, fork: null, budget, done, startAt: now, endsAt: now + g.settings.turn * 1000, ...this.news(left ? 'The children are sneaking through the dark…' : 'The children are trying to meet at one hiding place!') });
+    this.set({ phase: 'sneak', roll: null, fork: null, frozen, budget, done, startAt: now, endsAt: now + g.settings.turn * 1000, ...this.news(melted.length ? `${melted.map((i) => this.name(i)).join(' and ')} melted free!` : left ? 'The children are sneaking through the dark…' : 'The children are trying to meet at one hiding place!') });
     this.event('childrenTurn');
+    if (melted.length) this.event('thaw', { who: melted });
   }
   // Child i is over here now. Returns false when that can't be.
   place(i, to, now, trusted = false) {
@@ -224,8 +230,7 @@ export class Match {
       this.event(left ? 'catch' : 'allCaught', { by: i });
       g = this.g;
     }
-    const arm = g.is[i] === 'stone' ? config.stone.wake : config.wake;
-    const woke = G.kidsOf(g).filter((j) => g.frozen[j] && near(this.kids[j], arm) && !lit(this.grid, this.kids[j]));
+    const woke = G.kidsOf(g).filter((j) => g.frozen[j] && near(this.kids[j], config.wake) && !lit(this.grid, this.kids[j]));
     if (woke.length) {
       const frozen = { ...g.frozen };
       woke.forEach((j) => delete frozen[j]);
@@ -267,14 +272,19 @@ export class Match {
     this.event('fly');
     return to;
   }
-  gift(i, to) {
+  // The raven carries a frozen friend into the dark, once a game. They stay frozen until somebody walks up to them, so it can't
+  // be right next to somebody.
+  carry(i, to, spot, now) {
     const g = this.g;
-    const half = g.settings.steps / 2;
-    if (g.phase !== 'sneak' || g.is[i] !== 'fox' || g.frozen[i] || g.gave[i] === g.turn || !this.kids[to] || to === i || g.frozen[to]) return;
-    if (g.budget[i] - this.kids[i].walked < half - 0.05) return;
-    this.set({ budget: { ...g.budget, [i]: g.budget[i] - half, [to]: g.budget[to] + half }, gave: { ...g.gave, [i]: g.turn }, done: { ...g.done, [to]: false } });
-    this.minds[to] = {};
-    this.event('gift', { to });
+    if (g.phase !== 'sneak' || g.is[i] !== 'raven' || g.frozen[i] || g.carried?.[i] || !this.kids[to] || !g.frozen[to]) return false;
+    const p = darkSpot(mapFor('raven'), this.grid, spot, (o) => G.freeKids(g).every((j) => Math.hypot(this.kids[j].x - o.x, this.kids[j].z - o.z) >= config.raven.apart));
+    if (!p) return false;
+    const k = this.kids[to];
+    Object.assign(k, { x: r3(p.x), z: r3(p.z), at: now, fix: k.fix + 1 });
+    this.moved = true;
+    this.set({ carried: { ...g.carried, [i]: g.turn }, ...this.news(`${this.name(i)} carried ${this.name(to)} into the shadows!`, { kind: 'wake' }) });
+    this.event('carry', { who: to });
+    return true;
   }
   meet(i) {
     const id = nearestTree(this.kids[i]);
@@ -309,12 +319,13 @@ export class Match {
       const to = unpack(arg.p);
       // t: the turn it was sent in. A late one would be somebody walking in the light.
       if (to && to.fix === k.fix && arg.t === g.turn) this.place(i, to, now);
-    } else if (action === 'fly' && Number.isFinite(arg.yaw)) {
+    } else if (action === 'carry' && Number.isFinite(arg.x) && Number.isFinite(arg.z)) this.carry(i, arg.to, { x: arg.x, z: arg.z }, now);
+    else if (action === 'fly' && Number.isFinite(arg.yaw)) {
       if (!this.fly(i, arg.yaw, now)) {
         k.fix += 1;
         this.moved = true;
       }
-    } else if (action === 'gift') this.gift(i, arg.to);
+    }
   }
 
   // The host, or everybody's done
@@ -375,7 +386,7 @@ export class Match {
       }
     }
     const everybody = G.freeKids(g).every((i) => g.done[i]) && this.kids.every((k) => !k?.air);
-    // A moment to see how it ended, and for the fox to give its steps away
+    // A moment to see how it ended
     if (everybody && !g.closing) this.set({ closing: true, endsAt: Math.min(g.endsAt, now + 1500) });
     else if (!everybody && g.closing) this.set({ closing: false, endsAt: Math.max(g.endsAt, now + 15000) });
     if (now >= this.g.endsAt) {

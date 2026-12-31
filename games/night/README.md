@@ -36,12 +36,12 @@ Everybody picks one on their phone before the game. No two can be the same.
 
 | Child | What it can do |
 | --- | --- |
-| 🦌 Wooden mask | puts out fireflies from 3 meters away, even across a ray of light |
-| 🦇 Bat | flies over a wall of light and lands behind it, once every 3 rounds |
-| 🐸 Frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Nobody else can get into the pond |
-| 🐦‍⬛ Raven | the map on its phone shows where the light could land next |
-| 🦊 Fox | gives half a turn of steps to a friend, once a round |
-| 🪨 Stone child | wakes a friend from 3 meters away instead of 1 |
+| 🦌 Bramble, with the antlers (`wood`) | puts out fireflies from 3 meters away, even across a ray of light |
+| 🦇 Vesper the bat | flies over a wall of light and lands behind it, once every 3 rounds |
+| 🐸 Mire the frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Nobody else can get into the pond |
+| 🐦‍⬛ Marrow the raven | once a game, carries a frozen friend to any dark spot at least 2 meters from everybody who's awake. The friend stays frozen until somebody walks up to them |
+| 🦊 Pip the fox | walks twice as far as the others, every round (`fox.steps` in `config.json`) |
+| 🪨 Cinder the stone child | melts free by itself after 3 rounds, if it's dark there |
 
 ## On the phone
 
@@ -82,30 +82,37 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | --- | --- | --- |
 | `intro` | music: setup and How to play | crickets |
 | `forest` | music: during the game | our own song |
-| `winner` | music: at the end, once, with the shared crowd cheer and fireworks | crickets |
+| `winnerChildren` | music: when the children win, once, after `childrenWin` | "Enchanted Journey" by Kevin MacLeod |
+| `winnerSeeker` | music: when the Seeker wins, once. It comes in 3 seconds after `seekerWins` begins | "Magic Forest" by Kevin MacLeod |
 | `start` | the children go and hide | an owl |
 | `seekerTurn` | the lantern's turn begins | rustling leaves |
 | `childrenTurn` | the children's turn begins | built-in |
 | `roll` | the dice | dice on wood |
 | `step` | the lantern's every step | a step in leaves |
 | `fork` | the lantern gets to a crossing | a kalimba |
-| `freeze` | the light touches a child | a chime |
+| `freeze` | the light touches a child (not the last one: then `seekerWins` plays) | ice |
 | `wake` | a child wakes up | a kalimba |
+| `thaw` | the stone child melts free | built-in |
+| `carry` | the raven carries a frozen friend away | built-in |
 | `catch` | a firefly goes out | built-in |
 | `allCaught` | the last firefly goes out | built-in |
 | `fly` | the bat takes off | built-in |
 | `dive` | the frog goes under water | built-in |
-| `gift` | the fox gives steps away | built-in |
 | `meet` | somebody puts up the sign where to meet | built-in |
 | `pick` | the Seeker picks a way | built-in |
 | `hurry` | the last 10 seconds of a turn | built-in |
-| `childrenWin`, `seekerWins` | the end | a kalimba, and one with a chime |
+| `childrenWin`, `seekerWins` | the end | a kalimba, and ice that cracks |
 
-`musicVolume` sets how loud each song is, from 0 to 1, with `cheer` and `fireworks` for the shared ones.
+`musicVolume` sets how loud each song is, from 0 to 1. This game doesn't use the shared crowd cheer and fireworks.
 
-All the recordings are made from [The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
+The two songs at the end are "Enchanted Journey" and "Magic Forest" by Kevin MacLeod (incompetech.com),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from [archive.org](https://archive.org/details/abook-music-incompetech-cc-by-4.0),
+shortened and with their volume changed. The license asks for the credit in `musicCredit`, so change that too when a song changes.
+
+The ice is made from "Ice, Crackle, Creak" and "Wind Chimes, Small, Tinkling", and all the other recordings are made from
+[The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
 domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface", "Footsteps, Leaves",
-"Kalimba, Notes" and "Meditation Chime, Ring". **🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.
+and "Kalimba, Notes". **🎵 Music credits** on the start screen shows `musicCredit` from `config.json`.
 
 ## The light
 
@@ -135,5 +142,6 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `picture-figure.js`, `figures.js`, `sheets.json` | the other five children and the Seeker, built after pictures of their front, side and back. `figures.js` says where everything is in each picture. `python3 art/night-figures.py <folder with the pictures>` cuts them into `public/night/<name>-sheet.webp` and writes `sheets.json` |
 | `lantern.js` | the six-sided lantern, cut from its picture by the same script |
 | `look.js` | the look: big pixels, few colors, a hint of an old TV |
+| `Ending.jsx` | the winning screens: ice on the screen, or fireflies |
 | `sounds.js` | built-in sounds |
 | `config.json` | times, distances, sounds, music credits |

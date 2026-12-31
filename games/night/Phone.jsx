@@ -5,7 +5,7 @@ import config from './config.json';
 import * as G from './game.js';
 import { hides, stones, ways } from './board.js';
 import { unpackGrid } from './grid.js';
-import { SIZE, inPond, landing, mapFor, nameOf, nearestTree, sneak, toWorld } from './place.js';
+import { SIZE, darkSpot, inPond, landing, mapFor, nameOf, nearestTree, sneak, toWorld } from './place.js';
 import { pack, unpack } from './match.js';
 import { Forest } from './world.js';
 import FlatMap from './FlatMap.jsx';
@@ -18,7 +18,7 @@ import { wakeSound } from './sounds.js';
 import { useAwake } from '../../shared/awake.js';
 import { bringBack3D, start3D, watch3D } from '../../shared/start3d.js';
 import { secs, useNow } from '../../shared/time.js';
-import Celebration from '../../shared/components/Celebration.jsx';
+import Ending from './Ending.jsx';
 import './night.css';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33,7 +33,6 @@ export default function NightPhone({ game, send, live, onChangePlayer }) {
 
   const over = x.phase === 'over';
   const wasSeeker = over && x.seeker === me;
-  const won = over && (x.winner === 'seeker') === wasSeeker;
   return (
     <div className="phone nt-phone" style={{ '--me': mine?.color }}>
       <div className="phone-head">
@@ -46,7 +45,7 @@ export default function NightPhone({ game, send, live, onChangePlayer }) {
       </div>
       {over && (
         <>
-          {won && <Celebration duration={7000} fireworks={false} />}
+          <Ending winner={x.winner} />
           {!wasSeeker && x.winner === 'children' && x.is[me] ? <Face who={x.is[me]} color={mine?.color} /> : <img className="nt-ending" src={`/night/win-${x.winner}.webp`} alt="" />}
           <div className="nt-title big">{x.winner === 'children' ? 'The children win! 🌙' : 'The Seeker wins! 🏮'}</div>
           <p className="phone-msg">{x.why}</p>
@@ -74,7 +73,7 @@ function Pick({ x, me, again, onPick }) {
             return (
               <button key={id} type="button" className={wish === id ? 'on' : ''} disabled={taken} aria-pressed={wish === id} onClick={() => onPick(id)}>
                 <img src={`/night/${id}.webp`} alt="" width="200" height="240" />
-                <b>{c.name}</b>
+                <b>{G.fullName(id)}</b>
                 <span>{taken ? `${x.players[by].name} took this one` : c.can}</span>
               </button>
             );
@@ -94,13 +93,12 @@ function Play({ game, x, me, send, live }) {
   const mySecret = game.secret ?? {};
   const [no3d, setNo3d] = useState(null); // or why there's no 3D
   const [big, setBig] = useState(false); // the map
-  const [giving, setGiving] = useState(false); // the fox: to whom?
   const [note, setNote] = useState(null);
   const skew = (game.got ?? Date.now()) - (game.now ?? Date.now());
   const clock = useMemo(() => () => Date.now() - skew, [skew]);
   const now = useNow(150, true, clock);
   const grid = useMemo(() => (x.light ? unpackGrid(x.light) : null), [x.light]);
-  const risk = useMemo(() => mySecret.risk?.map(unpackGrid), [mySecret.risk?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [carrying, setCarrying] = useState(null); // the raven: true while picking who, then who it is
   const latest = useRef({});
   latest.current = { x, grid, secret: mySecret, send, seeker, who, flat: no3d != null };
   const ctl = useRef(null);
@@ -229,7 +227,7 @@ function Play({ game, x, me, send, live }) {
             p.mv = d > 0.001 ? 1 : 0;
           }
         }
-        // Out of steps: that's it for this turn (a friend's gift makes the budget another one).
+        // Out of steps: that's it for this turn.
         if (g.phase === 'sneak' && !c.air && mayWalk() && c.left() <= 0.03 && spent !== secret.budget) {
           spent = secret.budget;
           c.at();
@@ -364,36 +362,46 @@ function Play({ game, x, me, send, live }) {
     flies: x.flies,
     turn: x.turn,
     meet: mySecret.meet?.tree,
-    risk,
     kids: (ctl.current?.drawn ?? []).map((a, i) => a && x.is[i] && { ...a, yaw: i === me ? ctl.current.yaw : a.yaw, color: x.players[i].color, frozen: x.frozen[i], me: i === me }).filter(Boolean),
     ways: open ? ways(x.at, open) : [],
     pick: x.pick,
   });
   const open = seeker ? G.choices(x) : null;
   const meet = mySecret.meet;
-  const friends = x.players.map((_, i) => i).filter((i) => i !== me && i !== x.seeker && !x.frozen[i]);
   const far = meet && c?.p ? Math.max(0, Math.hypot(toWorld(hides[meet.tree].x, 0)[0] - c.p.x, toWorld(0, hides[meet.tree].y)[1] - c.p.z) - toWorld(hides[meet.tree].r, 0)[0]) : 0;
 
   let status;
   if (seeker) status = x.phase === 'hide' ? 'The children are hiding. Take a look around!' : x.phase === 'sneak' ? 'The children are sneaking around in the dark…' : x.fork ? 'Which way? Pick a number!' : x.roll ? (x.roll.left ? `${x.roll.left} steps to go` : 'The lantern stops here') : open ? 'Pick a way if you like, then roll' : 'Roll the dice!';
+  else if (frozen && who === 'stone') status = G.thaw(x, me) ? `You’re frozen! You melt free in ${G.thaw(x, me)} ${G.thaw(x, me) === 1 ? 'round' : 'rounds'}, or a friend wakes you.` : 'You’re frozen! You melt free as soon as it’s dark here.';
   else if (frozen) status = 'You’re frozen! A friend has to come and wake you.';
   else if (x.phase === 'hide') status = done ? 'Hidden! Waiting for the others…' : 'Find a dark spot behind something!';
-  else if (x.phase === 'seek') status = mySecret.under ? 'You’re under water. The light can’t get you!' : 'Hold still! The lantern is moving…';
+  else if (x.phase === 'seek') status = mySecret.under ? 'You’re under water. The light can’t get you!' : 'Hold still! The Seeker is moving…';
   else status = done ? 'Done! Waiting for the others…' : flies ? 'Catch the fireflies. Stay out of the light!' : 'Now meet at one hiding place, all of you!';
 
   const act = () => {
     if (who === 'bat') c?.fly();
-    if (who === 'fox') setGiving(!giving);
+    if (who === 'raven') setCarrying(carrying == null ? true : null);
   };
   const ability = G.CREATURES[who]?.button;
-  const cant = who === 'bat' ? mySecret.rest > 0 : who === 'fox' ? mySecret.gave || !friends.length || !(left >= x.steps / 2 - 0.05) : true;
+  const icy = x.players.map((_, i) => i).filter((i) => i !== x.seeker && x.frozen[i]);
+  const cant = who === 'bat' ? mySecret.rest > 0 : who === 'raven' ? mySecret.carried || !icy.length : true;
+  // The raven taps where the frozen friend should go
+  const drop = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = { x: ((e.clientX - box.left) / box.width) * SIZE[0], z: ((e.clientY - box.top) / box.height) * SIZE[1] };
+    const near = (o) => (ctl.current?.drawn ?? []).every((a, i) => !a || i === x.seeker || x.frozen[i] || Math.hypot(a.x - o.x, a.z - o.z) >= config.raven.apart);
+    if (!grid || !darkSpot(mapFor('raven'), grid, at, near)) return say(`Pick a dark spot with some room, at least ${config.raven.apart} meters from everybody who’s awake.`);
+    tell('carry', { r: x.rid, to: carrying, ...at });
+    setCarrying(null);
+  };
+  const dropping = typeof carrying === 'number' && !cant && walking && x.phase === 'sneak' && x.frozen[carrying];
   return (
     <div className={`nt-play ${frozen ? 'frozen' : ''} ${no3d != null ? 'flat' : ''}`} style={{ '--me': x.players[me].color }}>
       {no3d == null ? (
         <canvas ref={canvasRef} className="nt-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
       ) : (
         <div className="nt-flat">
-          <FlatMap get={map} label="The forest from above" />
+          <FlatMap get={map} onClick={dropping ? drop : undefined} label="The forest from above" />
           <p>This browser isn’t drawing 3D right now, so here’s the flat map. {bringBack3D(no3d)}</p>
         </div>
       )}
@@ -413,7 +421,7 @@ function Play({ game, x, me, send, live }) {
           <b>👣 {(left ?? 0).toFixed(1)} m left</b>
         </div>
       )}
-      {no3d == null && <FlatMap get={map} className={big ? 'big' : 'small'} onClick={() => setBig(!big)} label="Map. Tap to make it bigger or smaller" />}
+      {no3d == null && <FlatMap get={map} className={big || dropping ? 'big' : 'small'} onClick={dropping ? drop : () => setBig(!big)} label={dropping ? 'Map. Tap a dark spot' : 'Map. Tap to make it bigger or smaller'} />}
       {(note || inTheWay) && <div className="nt-note">{note?.text ?? 'The light is in the way'}</div>}
       {meet && walking && (
         <div className="nt-meet">
@@ -426,9 +434,9 @@ function Play({ game, x, me, send, live }) {
           {walking && !done && <Stick ctl={ctl} className="nt-stick" onTouch={wakeSound} />}
           <div className="nt-right">
             {ability && walking && x.phase === 'sneak' && (
-              <button type="button" className={`nt-round ${giving ? 'on' : ''}`} disabled={cant || done} onClick={act} aria-label={G.CREATURES[who].can}>
+              <button type="button" className={`nt-round ${carrying != null ? 'on' : ''}`} disabled={cant || (done && who !== 'raven')} onClick={act} aria-label={G.CREATURES[who].can}>
                 {G.CREATURES[who].icon}
-                <em>{who === 'bat' && mySecret.rest > 0 ? `in ${mySecret.rest}` : who === 'fox' && mySecret.gave ? 'Given' : ability}</em>
+                <em>{who === 'bat' && mySecret.rest > 0 ? `in ${mySecret.rest}` : who === 'raven' && mySecret.carried ? 'Used' : ability}</em>
               </button>
             )}
             {walking && c?.p && (
@@ -443,23 +451,18 @@ function Play({ game, x, me, send, live }) {
               </button>
             )}
           </div>
-          {giving && (
-            <div className="nt-give">
-              <b>Give {x.steps / 2} m of your steps to…</b>
-              {friends.map((i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="btn"
-                  style={{ '--me': x.players[i].color }}
-                  onClick={() => {
-                    tell('gift', { r: x.rid, to: i });
-                    setGiving(false);
-                  }}
-                >
-                  <i className="nt-dot" /> {x.players[i].name}
-                </button>
-              ))}
+          {carrying != null && !cant && walking && x.phase === 'sneak' && (
+            <div className="nt-carry">
+              <b>{dropping ? `Tap a dark spot on the map for ${x.players[carrying].name}` : 'Who do you want to carry?'}</b>
+              {!dropping &&
+                icy.map((i) => (
+                  <button key={i} type="button" className="btn" style={{ '--me': x.players[i].color }} onClick={() => setCarrying(i)}>
+                    <i className="nt-dot" /> {G.CREATURES[x.is[i]].icon} {x.players[i].name}
+                  </button>
+                ))}
+              <button type="button" className="btn small" onClick={() => setCarrying(null)}>
+                Not now
+              </button>
             </div>
           )}
         </>
@@ -491,7 +494,7 @@ function Play({ game, x, me, send, live }) {
       )}
       {x.phase === 'hide' && now - x.startAt < 4500 && (
         <div className="nt-big">
-          <b>{seeker ? 'You’re the Seeker' : `You’re the ${who === 'stone' || who === 'wood' ? G.CREATURES[who].name.toLowerCase() : G.CREATURES[who].name}`}</b>
+          <b>{seeker ? 'You’re the Seeker' : `You’re ${G.fullName(who)}`}</b>
           <span>{seeker ? 'Freeze every child in the light of your lantern' : G.CREATURES[who].can}</span>
         </div>
       )}
