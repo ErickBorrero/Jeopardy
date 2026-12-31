@@ -116,9 +116,12 @@ function sheetOf(who, grain, frozen) {
     m.map = paint(img.width, img.height, (g, w, h) => {
       g.drawImage(img, 0, 0);
       if (!frozen) return;
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = 'rgba(190,215,255,0.65)';
-      g.fillRect(0, 0, w, h);
+      // All of it icy blue, and pale like frost. Light and dark stay, so it's still clearly the same child.
+      for (const [how, color] of [['color', 'rgba(110,175,205,0.8)'], ['screen', 'rgba(96,124,142,0.75)'], ['destination-in', null]]) {
+        g.globalCompositeOperation = how;
+        if (!color) g.drawImage(img, 0, 0);
+        else (g.fillStyle = color), g.fillRect(0, 0, w, h);
+      }
     });
   };
   img.src = `/night/${who}-sheet.webp`;
@@ -200,15 +203,15 @@ export class Figure {
       b.arm.rotation.z = air ? (1.35 + Math.sin(t * 26) * 0.3) * b.s : 0.2 * b.s;
       b.fore.rotation.x = -0.18 - 0.3 * k - Math.max(0, -w) * 0.25 * k;
     }
-    this.gem.rotation.set(Math.sin(this.walk * 2) * 0.14 * k, 0, s * 0.1 * k);
-    this.halo.opacity = 0.75 + Math.sin(t * 2.3) * 0.12;
+    if (this.gem) this.gem.rotation.set(Math.sin(this.walk * 2) * 0.14 * k, 0, s * 0.1 * k);
+    if (this.halo) this.halo.opacity = 0.75 + Math.sin(t * 2.3) * 0.12;
     this.wing.rotation.set(0.05 + 0.2 * k + Math.sin(this.walk * 2 - 1) * 0.04 * k + Math.sin(t * 1.6) * 0.015 + (air ? 0.7 : 0), 0, Math.sin(this.walk - 1) * 0.05 * k);
     if (this.tail) this.tail.rotation.set(0, Math.sin(t * 1.3) * 0.25 + s * 0.2 * k, 0);
   }
   dispose() {
     this.group.removeFromParent();
     this.meshes.forEach((m) => m.geometry.dispose());
-    [this.stone, this.halo, this.aura].forEach((m) => m.dispose());
+    [this.stone, this.halo, this.aura].forEach((m) => m?.dispose());
   }
 }
 

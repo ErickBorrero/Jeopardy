@@ -10,6 +10,8 @@ import { OldTV, glowTexture, paint, seeded, speckle, wobbly } from './look.js';
 import config from './config.json';
 import { Creature, Wardrobe, tube } from './creature.js';
 import { SheetChild } from './sheet-child.js';
+import { PictureFigure } from './picture-figure.js';
+import { RING as GRIP, glassShape, lanternShape } from './lantern.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import painted from '../../shared/painted.js';
 import { stop3D } from '../../shared/start3d.js';
@@ -17,6 +19,9 @@ import { stop3D } from '../../shared/start3d.js';
 const NIGHT = '#12243c';
 const [WIDE, DEEP] = SIZE;
 const FLY = '#cbff6a';
+export const TALL = 0.66; // the Seeker's scale. It holds the lantern as high as the rules say the light is.
+// Built from pieces of the first pictures, or after a picture of all its sides
+const figure = (who, ...rest) => new (!config.fromPictures.includes(who) ? Creature : who === 'wood' ? SheetChild : PictureFigure)(who, ...rest);
 const sprite = (o) => new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false, ...o }));
 const glowing = (map, color, opacity = 1) => sprite({ map, color, opacity, blending: THREE.AdditiveBlending });
 
@@ -277,20 +282,22 @@ export class Forest {
     this.scene.add(this.water, new THREE.Mesh(rim, rock), new THREE.Mesh(pads, pad));
   }
 
-  // ---- the lantern, on a crooked staff that walks by itself
+  // ---- the lantern, and the Seeker who carries it
   lamp() {
     const g = (this.lantern = new THREE.Group());
-    const wood = this.look(['#4a3626', '#5c4531', '#3c2c1f'], {}, 70, 8);
-    const iron = this.look(['#3b3a3e', '#4a494e', '#2f2e33'], {}, 71, 8);
     const y = LANTERN_HEIGHT * BIG;
     const add = (geo, mat) => {
       const m = new THREE.Mesh(geo, mat);
       g.add(m);
       return m;
     };
-    add(tube([[-0.28, 0, 0], [-0.25, 0.7, 0.01], [-0.29, 1.35, 0], [-0.2, 1.68, 0], [-0.05, 1.74, 0], [0.02, 1.62, 0]], [0.045, 0.04, 0.038, 0.034, 0.028, 0.012], 6), wood);
-    add(mergeGeometries([new THREE.CylinderGeometry(0.03, 0.17, 0.1, 6).translate(0, y + 0.21, 0), new THREE.CylinderGeometry(0.15, 0.13, 0.05, 6).translate(0, y - 0.18, 0), new THREE.TorusGeometry(0.06, 0.013, 4, 8).translate(0, y + 0.3, 0), ...[0, 1, 2, 3, 4, 5].map((i) => new THREE.BoxGeometry(0.016, 0.36, 0.016).translate(Math.cos((i * Math.PI) / 3) * 0.13, y, Math.sin((i * Math.PI) / 3) * 0.13))]), iron);
-    this.flame = add(new THREE.OctahedronGeometry(0.075, 0).scale(1, 1.5, 1).translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#fff0c0' }));
+    add(lanternShape().translate(0, y, 0), this.wardrobe.sheet('lantern').sheet);
+    add(glassShape().translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#ffcf80', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    this.seeker = new PictureFigure('seeker', null, this.wardrobe);
+    this.seeker.group.scale.setScalar(TALL);
+    this.seeker.group.visible = false;
+    this.scene.add(this.seeker.group);
+    this.flame = add(new THREE.OctahedronGeometry(0.045, 0).scale(1, 1.6, 1).translate(0, y, 0), new THREE.MeshBasicMaterial({ color: '#fff0c0' }));
     const halo = glowing(this.glow, '#ffb04a', 0.9);
     halo.position.y = y;
     halo.scale.setScalar(1.5);
@@ -314,8 +321,11 @@ export class Forest {
     this.lit = key;
     const [x, z] = toWorld(stones[stone].x, stones[stone].y);
     this.goal = { x, z };
-    if (jump) this.lantern.position.set(x, 0, z);
-    this.lantern.visible = true;
+    if (jump) {
+      this.lantern.position.set(x, 0, z);
+      this.seeker.yaw = Math.atan2(WIDE / 2 - x, DEEP / 2 - z);
+    }
+    this.lantern.visible = this.seeker.group.visible = true;
     const { radius, rayLength } = lightFor(level);
     this.light.distance = (radius / UNITS) * 1.7;
     this.light.intensity = 7;
@@ -459,7 +469,7 @@ export class Forest {
         return;
       }
       if (!this.kids[i]) {
-        const c = (this.kids[i] = new (config.fromPictures.includes(k.who) ? SheetChild : Creature)(k.who, k.color, this.wardrobe));
+        const c = (this.kids[i] = figure(k.who, k.color, this.wardrobe));
         c.color = k.color;
         c.up = 0;
         this.scene.add(c.group);
@@ -491,6 +501,21 @@ export class Forest {
     this.kids.length = this.signsOf.length = list.length;
   }
 
+  // It walks behind the lantern, and turns to where that goes.
+  carry(dt, moving, dx, dz) {
+    const s = this.seeker;
+    if (moving) {
+      const to = Math.atan2(dx, dz);
+      s.yaw += Math.atan2(Math.sin(to - s.yaw), Math.cos(to - s.yaw)) * (1 - Math.exp(-5 * dt));
+    }
+    s.tick(dt, moving ? s.shape.waves : 0);
+    s.group.rotation.y = s.yaw;
+    const at = s.hold((LANTERN_HEIGHT * BIG + GRIP) / TALL);
+    const p = this.lantern.position;
+    const [sin, cos] = [Math.sin(s.yaw), Math.cos(s.yaw)];
+    s.group.position.set(p.x - (at.x * cos + at.z * sin) * TALL, 0, p.z - (at.z * cos - at.x * sin) * TALL);
+  }
+
   tick(dt) {
     this.t += dt;
     const { t } = this;
@@ -499,6 +524,7 @@ export class Forest {
       const p = this.lantern.position;
       const [dx, dz] = [this.goal.x - p.x, this.goal.z - p.z];
       const d = Math.hypot(dx, dz);
+      this.carry(dt, d > 0.02, dx, dz);
       if (d > 0.002) {
         const go = Math.min(d, Math.max(d > 3 ? d : 0, dt * 2.7));
         p.x += (dx / d) * go;
@@ -569,6 +595,7 @@ export class Forest {
   }
   dispose() {
     this.kids.forEach((k) => k?.dispose());
+    this.seeker.dispose();
     this.signsOf.forEach((s) => s && drop(s));
     [this.scene, this.signs].forEach((s) =>
       s.traverse((o) => {

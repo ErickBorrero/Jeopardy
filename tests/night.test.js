@@ -3,16 +3,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import config from '../games/night/config.json';
 import * as G from '../games/night/game.js';
-import { START_STONES, hides, stones } from '../games/night/board.js';
+import { LANTERN_HEIGHT, START_STONES, hides, stones } from '../games/night/board.js';
 import { packGrid, unpackGrid } from '../games/night/grid.js';
 import { edgesOf } from '../games/night/edge.js';
 import { lightAt } from '../games/night/light.js';
 import { Match, pack } from '../games/night/match.js';
-import { ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toWorld, treeAt } from '../games/night/place.js';
+import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toWorld, treeAt } from '../games/night/place.js';
 import { Creature, Wardrobe } from '../games/night/creature.js';
 import { SheetChild } from '../games/night/sheet-child.js';
+import { PictureFigure } from '../games/night/picture-figure.js';
+import { RING as GRIP } from '../games/night/lantern.js';
+import { TALL } from '../games/night/world.js';
 import { dice, freeze } from './play.jsx';
 import { existsSync } from 'node:fs';
+import * as THREE from 'three';
 
 const NOW = 1_000_000;
 // A game with these children (the first player is the Seeker), in the children's turn. Everybody's a person.
@@ -268,24 +272,29 @@ it('a child has room to stand between a tree and the ring around it', () => {
 describe('the figures', () => {
   // A pretend canvas can't draw, and what's drawn doesn't matter here.
   const wardrobe = { glow: null, get: (who, frozen) => new Proxy({}, { get: (_, m) => `${m}${frozen ? ' frozen' : ''}` }), sheet: (who, frozen) => ({ sheet: `sheet${frozen ? ' frozen' : ''}` }) };
-  it('that are made after a picture have the picture', () => {
-    for (const who of config.fromPictures) {
-      expect(G.IDS).toContain(who);
-      expect(existsSync(`public/night/${who}-sheet.webp`), who).toBe(true);
-    }
-  });
-  it.each([...G.IDS.map((who) => [who, Creature]), ...config.fromPictures.map((who) => [`${who}, from its picture`, SheetChild])])('%s stands on the ground, walks, freezes and thaws', (name, Kind) => {
-    const kid = new Kind(name.split(',')[0], '#fff', wardrobe);
-    kid.group.updateMatrixWorld(true);
+  // How low and how high a figure (or a part of it) reaches.
+  const reach = (meshes, name) => {
     let [low, high] = [9, -9];
-    for (const m of kid.meshes) {
+    const at = new THREE.Vector3();
+    for (const m of meshes) {
       const p = m.geometry.attributes.position;
-      const [, , , , , , , , , , , , , y] = m.matrixWorld.elements;
       for (let i = 0; i < p.count; i++) {
-        if (!Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))) throw new Error(`${name} has a corner that's nowhere`);
-        [low, high] = [Math.min(low, p.getY(i) + y), Math.max(high, p.getY(i) + y)];
+        at.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+        if (!Number.isFinite(at.x + at.y + at.z)) throw new Error(`${name} has a corner that's nowhere`);
+        [low, high] = [Math.min(low, at.y), Math.max(high, at.y)];
       }
     }
+    return [low, high];
+  };
+  const pictured = config.fromPictures.map((who) => [`${who}, from its picture`, who === 'wood' ? SheetChild : PictureFigure]);
+  it('that are made after a picture have the picture', () => {
+    for (const who of config.fromPictures) expect(G.IDS).toContain(who);
+    for (const who of [...config.fromPictures, 'seeker', 'lantern']) expect(existsSync(`public/night/${who}-sheet.webp`), who).toBe(true);
+  });
+  it.each([...G.IDS.map((who) => [who, Creature]), ...pictured])('%s stands on the ground, walks, freezes and thaws', (name, Kind) => {
+    const kid = new Kind(name.split(',')[0], '#fff', wardrobe);
+    kid.group.updateMatrixWorld(true);
+    const [low, high] = reach(kid.meshes, name);
     expect(Math.abs(low)).toBeLessThan(0.12);
     expect(high).toBeGreaterThan(1.6);
     expect(high).toBeLessThan(2.3);
@@ -301,5 +310,21 @@ describe('the figures', () => {
     expect(kid.meshes.every((m) => m.material.endsWith('frozen'))).toBe(true);
     kid.setFrozen(false);
     expect(kid.meshes.some((m) => m.material.endsWith('frozen'))).toBe(false);
+  });
+  it('the Seeker stands on the ground, taller than the children, and holds the lantern up by its ring', () => {
+    const seeker = new PictureFigure('seeker', null, wardrobe);
+    seeker.group.updateMatrixWorld(true);
+    const [low, high] = reach(seeker.meshes, 'seeker');
+    expect(Math.abs(low)).toBeLessThan(0.12);
+    expect(high).toBeGreaterThan(2.6);
+    const ring = (LANTERN_HEIGHT * BIG + GRIP) / TALL;
+    const hand = seeker.hold(ring);
+    expect(hand.y).toBeCloseTo(ring, 1);
+    expect(hand.z).toBeGreaterThan(0.3);
+  });
+  it('the bat opens its wings in the air, and folds them on the ground', () => {
+    const bat = new PictureFigure('bat', '#fff', wardrobe);
+    const wings = (air) => { bat.tick(0.05, 0, air); return bat.flaps.every((f) => f.visible); };
+    expect([wings(false), wings(true), wings(false)]).toEqual([false, true, false]);
   });
 });

@@ -128,8 +128,10 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `place.js` | walking: what's in the way, the pond, where the bat can land |
 | `bots.js` | computer children and a computer Seeker |
 | `world.js` | the 3D forest |
-| `creature.js` | the six children in 3D. Their masks and skins are cut from pictures, in `public/night/` |
-| `sheet-child.js`, `wood-sheet.json` | the wooden mask child, built after a picture of its front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp`. `fromPictures` in `config.json` lists the children that are built this way: take `"wood"` out, and the one from `creature.js` is back |
+| `creature.js` | how the children move and freeze, and the first version of all six, with masks and skins cut from pictures. `fromPictures` in `config.json` lists the children that are built after their own picture instead: take a name out, and the first version is back |
+| `sheet-child.js`, `wood-sheet.json` | the wooden mask child, built after a picture of its front, side and back. `art/night-sheet.py` cuts that picture into `public/night/wood-sheet.webp` |
+| `picture-figure.js`, `figures.js`, `sheets.json` | the other five children and the Seeker, built after pictures of their front, side and back. `figures.js` says where everything is in each picture. `python3 art/night-figures.py <folder with the pictures>` cuts them into `public/night/<name>-sheet.webp` and writes `sheets.json` |
+| `lantern.js` | the six-sided lantern, cut from its picture by the same script |
 | `look.js` | the look: big pixels, few colors, a hint of an old TV |
 | `sounds.js` | built-in sounds |
 | `config.json` | times, distances, sounds, music credits |
