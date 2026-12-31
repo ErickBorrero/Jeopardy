@@ -110,7 +110,7 @@ const PLACES = [
 ];
 const SONGS = PLACES.flatMap(([, , songs]) => songs);
 // These come with the end of a game, and end by themselves.
-const ENDINGS = ['ladder/winner-music', 'wallflowers/winner-music', 'prophunt/winner-music', 'pyramid/outro-music', 'millionaire/million-win', 'millionaire/walk-away'];
+const ENDINGS = ['ladder/winner-music', 'wallflowers/winner-music', 'prophunt/winner-music', 'pyramid/outro-music', 'millionaire/million-win', 'millionaire/walk-away', 'night/children-win-enchanted-journey', 'night/seeker-wins-magic-forest'];
 
 const playing = (name) => players.find((a) => a.on && a.name === name);
 
@@ -137,6 +137,16 @@ describe('Every song starts over when it ends', () => {
     expect(long.map((u) => u.replace('/sounds/', '').replace('.mp3', '')).filter((name) => ![...SONGS, ...ENDINGS].includes(name))).toEqual([]);
   });
 });
+
+it.each([['over', 'children-win-enchanted-journey', 'seeker-wins-magic-forest'], ['lost', 'seeker-wins-magic-forest', 'children-win-enchanted-journey']])('Children of the Night, demo=%s: that side’s own song, once', async (demo, song, other) => {
+  vi.resetModules();
+  await openPage(`/?game=night&demo=${demo}`);
+  await until(song, () => playing(`night/${song}`));
+  expect(playing(`night/${other}`)).toBeFalsy();
+  playing(`night/${song}`).finish();
+  await wait(300);
+  expect(playing(`night/${song}`)).toBeFalsy();
+}, 15000);
 
 // Chain Reaction isn't here: its theme song is a 13-second jingle, which plays once.
 describe('A new song on the start screens loops, also when it’s just a part of a file', () => {
