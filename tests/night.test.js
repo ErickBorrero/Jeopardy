@@ -439,3 +439,23 @@ it('a branch breaks under the Seeker’s foot after a few thuds, and not always 
   const thuds = Array.from({ length: 2000 }, next).join().split('branch').slice(0, -1).map((s) => s.split('step').length - 1);
   expect(new Set(thuds)).toEqual(new Set(Array.from({ length: most - least + 1 }, (_, i) => least + i)));
 });
+
+it('in the first round the lantern stops before the last child, and after that it doesn’t', () => {
+  const m = sneaking('bat', 'wood');
+  const to = stones[m.g.at].nb[0];
+  const at = m.g.at;
+  const bright = lightAt(to, m.g.settings.light);
+  const dark = lightAt(at, m.g.settings.light);
+  const spot = Array.from({ length: 6000 }, (_, k) => ({ x: ((k % 100) / 100) * SIZE[0], z: (Math.floor(k / 100) / 60) * SIZE[1] })).find((p) => lit(bright, p) && !lit(dark, p));
+  for (const turn of [1, 2]) {
+    put(m, 1, spot);
+    put(m, 2, spot);
+    m.g = { ...m.g, phase: 'seek', turn, at, prev: null, frozen: { 2: 1 }, winner: null, roll: { dice: [2, 1], left: 3, at: NOW } };
+    m.go(to, NOW);
+    if (turn === 1) {
+      expect(m.g).toMatchObject({ phase: 'seek', at, frozen: { 2: 1 }, roll: { left: 0 } });
+      m.step(NOW);
+      expect(m.g.phase).toBe('sneak');
+    } else expect(m.g).toMatchObject({ phase: 'over', winner: 'seeker', at: to });
+  }
+});

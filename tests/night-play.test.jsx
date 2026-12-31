@@ -51,7 +51,7 @@ const clearSpot = (match, ok) => {
 };
 
 it('a whole game with phones: hide, the lantern, sneaking, waking, fireflies and the tree', async () => {
-  localStorage.setItem('night-settings-v1', JSON.stringify({ flies: 1 }));
+  localStorage.setItem('night-settings-v2', JSON.stringify({ flies: 1 }));
   const tv = await open('/?game=night', () => t.phonesOn());
   const ana = await t.phone('Ana');
   const ben = await t.phone('Ben');
@@ -150,6 +150,7 @@ it('right on a phone: a child runs out of steps and is done, and the light is a 
   const match = window.__nightTv;
   const me = await t.until('me', () => window.__night?.p && window.__night);
   expect(match.g.seeker).toBe(1);
+  expect(match.g.settings.light).toBe(6); // the usual
   match.g = { ...match.g, turn: 1 };
   match.sneak(Date.now());
   await game.see('8.0 m left');
@@ -192,7 +193,7 @@ it('ice fogs up the screen when the Seeker wins, and its sound is only played on
   await t.until('everybody', () => match.kids.filter(Boolean).length === 3);
   // The light is on the last child who isn't frozen.
   const to = stones[match.g.at].nb[0];
-  match.g = { ...match.g, phase: 'seek', turn: 1, roll: { dice: [1, 1], left: 1 }, frozen: Object.fromEntries(match.g.players.map((_, i) => i).filter((i) => i > 0 && i !== match.g.seeker).map((i) => [i, 1])) };
+  match.g = { ...match.g, phase: 'seek', turn: 2, roll: { dice: [1, 1], left: 1 }, frozen: Object.fromEntries(match.g.players.map((_, i) => i).filter((i) => i > 0 && i !== match.g.seeker).map((i) => [i, 1])) };
   const [x, z] = toWorld(stones[to].x, stones[to].y);
   Object.assign(match.kids[0], { x, z });
   noises.length = 0;
@@ -201,3 +202,13 @@ it('ice fogs up the screen when the Seeker wins, and its sound is only played on
   expect(noises.filter((n) => ['freeze', 'seekerWins'].includes(n))).toEqual(['seekerWins']);
   expect([game.box.querySelectorAll('.nt-frost').length, game.box.querySelector('.nt-flies')]).toEqual([1, null]);
 });
+
+it('right on a phone: the lantern is as bright as you picked', async () => {
+  localStorage.setItem('night-rules-seen', '1');
+  localStorage.setItem('night-phone-choices', JSON.stringify({ role: 'seeker', bots: 3 }));
+  const game = await open('/?game=night&play=phone');
+  const row = [...game.box.querySelectorAll('*')].filter((e) => e.textContent.includes('How bright the lantern is') && e.querySelector('button')).at(-1);
+  [...row.querySelectorAll('button')].find((b) => b.textContent.trim() === '4').click();
+  await game.tap('.phone-start-go');
+  expect((await t.until('the game', () => window.__nightTv?.g)).settings.light).toBe(4);
+}, 30000);

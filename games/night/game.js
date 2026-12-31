@@ -23,7 +23,7 @@ export const CREATURES = {
 };
 export const IDS = Object.keys(CREATURES);
 export const fullName = (who) => (who === 'wood' ? `${CREATURES[who].name} with the antlers` : `${CREATURES[who].name} the ${CREATURES[who].kind}`);
-export const settings = { seekers: 1, light: 4, steps: config.steps, flies: config.flies, turn: config.turnSeconds, skill: 'normal' };
+export const settings = { seekers: 1, light: 6, steps: config.steps, flies: config.flies, turn: config.turnSeconds, skill: 'normal' };
 
 export function newGame(players, s = {}, before = null) {
   const colors = playerColors(players, COLORS);

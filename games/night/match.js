@@ -165,6 +165,11 @@ export class Match {
   }
   go(to, now) {
     const g = this.g;
+    // Nobody has had a turn yet in the first round, so it can't be over already: the lantern stops before the last child.
+    const there = g.turn === 1 && lightAt(to, g.settings.light);
+    if (there && G.freeKids(g).every((i) => !G.under(g, i) && lit(there, this.kids[i]))) {
+      return this.set({ pick: null, roll: { ...g.roll, left: 0 }, nextAt: now + config.lantern.rest, ...this.news('The lantern flickers and stops…') });
+    }
     const left = g.roll.left - 1;
     this.set({ prev: g.at, at: to, pick: null, roll: { ...g.roll, left }, nextAt: now + (left ? config.lantern.step : config.lantern.rest) });
     this.event('step');

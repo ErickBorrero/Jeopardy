@@ -35,7 +35,7 @@ import NightPhone from './Phone.jsx';
 import './night.css';
 
 const SAVE_KEY = saveKey('night-save-v1');
-const SETTINGS_KEY = 'night-settings-v1';
+const SETTINGS_KEY = 'night-settings-v2'; // v1 was from when light 4 was the usual
 const BRIGHT_KEY = 'night-bright-v1';
 const BOTS = ['🤖 Fern', '🤖 Moss', '🤖 Clover', '🤖 Basil', '🤖 Juniper', '🤖 Sage'];
 const SKILLS = { easy: 'Easy', normal: 'Normal', hard: 'Sharp' };
@@ -303,24 +303,27 @@ function Wishes({ game }) {
   );
 }
 
+const LIGHTS = { 2: 'very dim', 4: 'dim', 6: 'the usual', 10: 'very bright' };
+
 function NightPhoneStart({ onStart }) {
   return (
     <PhoneStart
       game="night"
       title="CHILDREN OF THE NIGHT"
       blurb="Sneak through a dark forest, catch the fireflies and stay out of the lantern’s light. Or carry the lantern yourself."
-      defaults={{ role: 'child', who: 'bat', bots: 4, skill: 'normal', flies: config.flies }}
+      defaults={{ role: 'child', who: 'bat', bots: 4, skill: 'normal', light: G.settings.light, flies: config.flies }}
       options={(c) => [
         { key: 'role', label: 'You', choices: [['child', '🌙 A child'], ['seeker', '🏮 The Seeker']] },
         ...(c.role === 'child' ? [{ key: 'who', label: 'Which child', choices: G.IDS.map((id) => [id, `${G.CREATURES[id].icon} ${G.fullName(id)}`]), note: G.CREATURES[c.who]?.can }] : []),
         { key: 'bots', label: c.role === 'child' ? 'Computer players (one is the Seeker)' : 'Computer children', choices: [3, 4, 5].map((n) => [n, n]) },
         ...(c.role === 'child' ? [{ key: 'skill', label: 'How good the Seeker is', choices: Object.entries(SKILLS) }] : []),
+        { key: 'light', label: 'How bright the lantern is', choices: config.lightOptions.map((n) => [n, n]), note: `The brighter it is, the harder it is to hide. ${G.settings.light} is the usual.` },
         { key: 'flies', label: 'Fireflies for each child', choices: config.flyOptions.map((n) => [n, n]) },
       ]}
       onStart={(c) => {
         const child = c.role === 'child';
         const players = [{ name: 'You' }, ...BOTS.slice(0, c.bots).map((name) => ({ name, bot: true }))];
-        onStart(players, { skill: c.skill, flies: c.flies, solo: c.role }, { wish: players.map((_, i) => (child && !i ? c.who : null)) });
+        onStart(players, { skill: c.skill, light: c.light, flies: c.flies, solo: c.role }, { wish: players.map((_, i) => (child && !i ? c.who : null)) });
       }}
     >
       <MusicCredit lines={config.musicCredit} />
@@ -500,7 +503,7 @@ function Setup({ onStart, onPhones }) {
   const everybody = [...phones.map((name) => ({ name, piece: pieceOf(name) })), ...computer.map((name) => ({ name, bot: true }))];
   const colors = playerColors(everybody, G.COLORS);
   const options = {
-    light: config.lightOptions.map((n) => [n, `${n}${{ 2: ' (very dim)', 4: ' (dim, the usual)', 6: ' (harder to hide)', 10: ' (very bright)' }[n] ?? ''}`]),
+    light: config.lightOptions.map((n) => [n, `${n}${LIGHTS[n] ? ` (${LIGHTS[n]})` : ''}`]),
     steps: config.stepOptions.map((n) => [n, `${n} meters`]),
     flies: config.flyOptions.map((n) => [n, `${n}`]),
     turn: config.turnOptions.map((n) => [n, `${secs(n * 1000)}${n < 60 ? ' seconds' : ' minutes'}`]),

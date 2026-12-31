@@ -17,6 +17,7 @@ Needs one phone per player: 3 to 7 players, a Seeker and two to six children. Co
 2. **The lantern.** The Seeker picks a way and rolls two dice, and the lantern walks that many stones along the trails. A 1 counts as one
    step and gives one more roll. At a crossing the Seeker picks the way (after 12 seconds the game does). It can't turn around on a
    trail, only on a crossing, on a red stone or at the end. **Whoever its light touches is frozen**, also on the way.
+   Only in the first round it stops before it would freeze the last child, so nobody has lost before their first turn.
    Every 3 rounds, before it rolls, the Seeker **hears the children**: the parts of the forest they're in glow red (the forest is cut into
    3 × 2 parts), on the TV and on every phone. Not how many or where exactly, and frozen children don't make a sound.
 3. **The children sneak**, all at the same time, up to 8 meters each. Light is a wall: nobody can walk into it.
@@ -65,7 +66,7 @@ Everybody picks one on their phone before the game. No two can be the same.
 | --- | --- |
 | `steps`, `stepOptions` | how many meters a child walks a turn, and what setup offers |
 | `flies`, `flyOptions` | fireflies for each child |
-| `lightOptions` | how bright the lantern can be in setup. 4 is the usual. With more, everybody is found in a few steps |
+| `lightOptions` | how bright the lantern can be in setup. 6 is the usual, on the TV and alone on a phone. With 4 the children win most games, with 10 hardly any |
 | `hideSeconds`, `turnSeconds`, `turnOptions` | seconds to hide, and for the children's turn |
 | `rollSeconds`, `forkSeconds` | after this long the game rolls or picks a way for a Seeker who doesn't |
 | `lantern` | milliseconds the `dice` are up, for every `step`, and to `rest` at the end. `branch`: after how many steps a branch breaks, at least and at most |
@@ -75,7 +76,7 @@ Everybody picks one on their phone before the game. No two can be the same.
 | `wood`, `bat`, `stone` | the children's abilities |
 
 Between computer players the children win about 8 games in 10 with light 4, 7 with light 5 and 5 with light 6. Hearing the children hardly
-changes that: even a computer Seeker that knows where everybody is loses 7 in 10 with light 4, because its light is so small.
+changes that: even a computer Seeker that knows where everybody is loses 7 in 10 with light 4, because its light is so small. That's why 6 is the usual.
 
 ## Your own sounds
 
@@ -106,7 +107,7 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | `meet` | somebody puts up the sign where to meet | built-in |
 | `pick` | the Seeker picks a way | built-in |
 | `hurry` | the last 10 seconds of a turn | built-in |
-| `childrenWin`, `seekerWins` | the end, right before its song | a fairy twinkle, and the same ice as `freeze` |
+| `childrenWin`, `seekerWins` | the end, right before its song | a faint wind chime, and the same ice as `freeze` |
 
 `musicVolume` sets how loud each song is, from 0 to 1. This game doesn't use the shared crowd cheer and fireworks.
 
@@ -117,8 +118,8 @@ shortened and with their volume changed. The license asks for the credit in `mus
 The ice is made from "Ice, Crackle, Creak" and "Wind Chimes, Small, Tinkling", and all the other recordings are made from
 [The Designer's Choice](https://archive.org/details/designers-choice-complete) by Nicholas A. Judy, public
 domain (CC0): "Crickets, Evening", "Owl, Whistle, Tawny", "Bush, Rustle", "Dice Rolls On Wooden Surface",
-and "Kalimba, Notes". The twinkle is
-["Magic Wand Glitter"](https://freesound.org/s/211624/) by qubodup (CC0). The Seeker's steps are
+and "Kalimba, Notes". The wind chime is
+["Windchime soft"](https://freesound.org/s/399538/) by Vendarro (CC0). The Seeker's steps are
 ["Muffled thud"](https://freesound.org/s/512241/) by NeoSpica (CC0), and the branches are
 ["Monster footsteps on wood"](https://freesound.org/s/413504/) by DylanTheFish, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
 cut into single steps. That license asks for the credit in `musicCredit` too.
