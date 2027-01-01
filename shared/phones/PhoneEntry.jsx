@@ -342,7 +342,7 @@ function BuzzerPhone({ code, Line }) {
   // Family Feud says whose turn it is on every phone, and shakes the one that's up.
   const feud = game?.kind === 'feud';
   const turn = feud && game.you != null && game.teams.length ? feudPhone(game, t) : null;
-  useAwake(feud);
+  useAwake(feud || Boolean(game?.extra?.onePhone)); // a team's only buzzer can't go dark
   const moment = turn?.mine ? turn.label + turn.sub : null;
   useEffect(() => {
     if (moment) navigator.vibrate?.(250);
