@@ -28,6 +28,7 @@ beforeEach(() => {
     constructor(url) {
       super();
       this.url = url;
+      this.since = Date.now();
       players.push(this);
     }
     async play() {
@@ -98,26 +99,32 @@ it('every round starts with the intro song, from the top and good and loud, unti
   }
 });
 
-it('a win: the song from the top with one cheer, from Fast Money through to the next game', async () => {
+it('a win: the song from the top with one cheer, from Fast Money’s last points through to the next game', async () => {
   const tv = await open();
   await tv.tap('Start the game');
   await keys(' ');
   await tv.tap('Go to Fast Money');
   await tv.see('FAST MONEY');
   expect(await music()).toEqual([]);
-  // Both players have had their turn. 250 points, and the last one has just been counted.
+  // Both players have had their turn. 198 points, and the last answer is still covered. It's the survey's best one.
   const g = JSON.parse(localStorage.getItem('feud-save-v1'));
   g.teams[0].score = 310;
   g.fast.player = 1;
   g.fast.step = 'reveal';
-  g.fast.answers = g.fast.answers.map((list) => list.map((a) => ({ ...a, text: 'x', done: true, shown: true, points: 25 })));
+  g.fast.answers = g.fast.answers.map((list) => list.map((a) => ({ ...a, text: 'x', done: true, shown: true, points: 22 })));
+  g.fast.answers[1][4] = { text: g.fast.questions[4].answers[0].text, points: null, shown: false, done: true };
   tv.close();
   localStorage.setItem('feud-save-v1', JSON.stringify(g));
   const again = await open();
-  await again.see('250');
+  await again.see('198');
   expect([await music(), cheers()]).toEqual([[], 0]);
-  await again.tap('Did they make it?');
+  const before = players.length;
+  await keys(' ', ' ');
   await again.see('WIN FAST MONEY');
+  const [youSaid, ding, ...win] = players.slice(before);
+  expect([youSaid.url, ding.url], 'what they said and its points each have their own sound').toEqual([config.sounds.youSaid, config.sounds.ding]);
+  expect(win.map((a) => a.url).sort(), 'and then it’s won').toEqual([SONG, CHEER].sort());
+  for (const a of win) expect(a.since - ding.since, 'the points get a moment first').toBeGreaterThanOrEqual(1000);
   expect([await music(), cheers()]).toEqual([[[SONG, 1, 0]], 1]);
   players.find((a) => a.on && a.loop).currentTime = 9;
   await again.tap('Final scores');

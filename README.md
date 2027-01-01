@@ -59,7 +59,7 @@ What they check (`tests/`):
 | --- | --- |
 | `feud-fast-money.test.jsx` | Going to Fast Money from any point of a round works (it crashed the TV during a face-off) |
 | `feud-turns.test.jsx` | In Family Feud the two players facing off stay the same when a phone goes to sleep, their buzz counts the moment the question appears, and turns go down each team's list |
-| `feud-answers.test.jsx` | Fast Money's answers can be typed on the host's phone, or heard by its microphone, each with its own question, and nothing is revealed before the host has checked them |
+| `feud-answers.test.jsx` | Fast Money's answers are typed in on the host's phone once the clock has stopped, and nothing is revealed before that. Then every answer comes up first, and its points after it. At 200 points it's won, also when the first player gets there alone |
 | `feud-music.test.jsx` | Whole games of Family Feud, listening: every round starts with the intro song while the two players come up, it gets quiet when the question is up, and the sound button stops it on every screen |
 | `sheet.test.js`, `live/sheet.test.js`, `sheet-rules.js` | The games use every row of the sheet (Google left out number answers and Fastest Finger rows, and the game skipped them silently) |
 | `spanish-phones.test.jsx` | A Spanish phone is all in Spanish, answers in the same order as in English, and no phone is sent an answer before the TV shows it |
@@ -114,7 +114,7 @@ After that, every push to `main` redeploys the site, and each deploy uses 15 Net
 
 **The test version** is at `https://pending-changes--family-game-night-863.netlify.app`. Every push to the `pending-changes` branch updates it in about seven minutes, after the same checks and with the same settings (the relay too). That doesn't use any credits, and the live site stays as it is.
 
-- Its QR codes open the test version on the phones too, so a whole game can be tried with the real TV and real phones, microphone included.
+- Its QR codes open the test version on the phones too, so a whole game can be tried with the real TV and real phones.
 - Browsers see it as another site. It doesn't know the names and best scores that the live site has saved, and playing there doesn't change them.
 - Visits count like on the live site, at 20 credits per GB. All the games with all their music are about 0.1 GB.
 - It's a switch in Netlify: **Project configuration → Developer settings → Branches and deploy contexts → Configure → Let me add individual branches**, with `pending-changes` in the list.
@@ -236,7 +236,7 @@ shared/                 what the games have in common
     smooth.js           other people's moves look smooth on the TV when messages come in unevenly
     PhoneEntry.jsx      what a player's phone opens: joining, the Jeopardy / Feud buzzer, or the game's own phone screen
     spanish.jsx         Spanish for the phones
-    useHostRemote.js    the host remote's side, and its microphone
+    useHostRemote.js    the host remote's side
 public/sounds/<game>/   sound files
 public/home/            the home screen's pictures: one for every game, the wooden closet and the wheel
 public/night/           the six children of Children of the Night: their portraits, masks and skins

@@ -715,8 +715,9 @@ function BuzzerPhone({ code, Line }) {
   // Game over: celebrate on the winners' phones.
   if (game.phase === 'over') {
     const top = Math.max(...game.teams.map((x) => x.score));
-    const won = me.score === top;
-    const place = game.teams.filter((x) => x.score > me.score).length + 1;
+    const wonBy = game.extra?.wonBy; // the team that won, when it isn't only the score that says so (Family Feud)
+    const won = wonBy == null ? me.score === top : wonBy === game.you;
+    const place = Math.max(2, game.teams.filter((x) => x.score > me.score).length + 1);
     return (
       <div className="phone">
         {won && <Celebration duration={10000} />}

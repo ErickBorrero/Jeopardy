@@ -1,10 +1,9 @@
-// Fast Money on the TV: two players, five questions each against the clock. While the clock runs the host only
-// reads and presses Next. What was said can be heard by a microphone (ears.js), typed along on this computer, or
-// filled in on the host's phone (FastRemote.jsx) before anything is revealed.
+// Fast Money on the TV: two players, five questions each against the clock. While the clock runs the host only reads
+// and presses Next. What was said can be typed along on this computer, or filled in once the clock has stopped, here or
+// on the host's phone (FastRemote.jsx). Then it's revealed answer by answer: what they said, and then the points.
 import { useEffect, useRef, useState } from 'react';
-import { config } from './content.js';
-import { FAST_COUNT, fastSeconds, fastTotal, lineup } from './game.js';
-import { surveyMatch } from './heard.js';
+import { FAST_COUNT, fastSeconds, fastTarget, fastTotal, fastWon, lineup, revealNext } from './game.js';
+import { enterGoesOn, revealAt, surveyMatch } from './fast.js';
 import { playFeud } from './sounds.js';
 import Celebration from '../../shared/components/Celebration.jsx';
 import { useTooSoon } from '../../shared/time.js';
@@ -34,12 +33,12 @@ function useCountdown(endsAt, onDone) {
 
 export const playerName = (players, p) => players?.[p] ?? `Player ${p + 1}`;
 
-// remote: a host's phone is connected, so the answers can be checked there, out of sight.
-export default function FastMoney({ game, dispatch, ears, remote }) {
+// remote: a host's phone is connected, so the answers can be checked and revealed there. result: it's over, and the last
+// points have been up for a moment.
+export default function FastMoney({ game, dispatch, remote, result }) {
   const f = game.fast;
   const team = game.teams[f.team];
-  const target = config.fastMoneyTarget ?? 200;
-  const won = fastTotal(f) >= target;
+  const target = fastTarget();
   const who = playerName(f.players, f.player);
 
   return (
@@ -50,15 +49,15 @@ export default function FastMoney({ game, dispatch, ears, remote }) {
         {f.step === 'ready' ? '' : ` · ${who}`} · {target} points to win
       </div>
 
-      {f.step === 'ready' && <Ready f={f} team={team} dispatch={dispatch} ears={ears} remote={remote} />}
-      {f.step === 'answering' && <Answering f={f} dispatch={dispatch} ears={ears} />}
+      {f.step === 'ready' && <Ready f={f} team={team} dispatch={dispatch} />}
+      {f.step === 'answering' && <Answering f={f} dispatch={dispatch} />}
       {f.step === 'check' && <Check key={f.player} f={f} who={who} dispatch={dispatch} remote={remote} />}
-      {(f.step === 'reveal' || f.step === 'done' || (f.step === 'ready' && f.player === 1)) && <Board f={f} dispatch={dispatch} />}
+      {(f.step === 'reveal' || f.step === 'done' || (f.step === 'ready' && f.player === 1)) && <Board f={f} who={who} dispatch={dispatch} remote={remote} />}
 
-      {f.step === 'done' && (
+      {result && (
         <div className="fm-result">
-          {won && <Celebration sound />}
-          <div className="final-title">{won ? `${team.name} WIN FAST MONEY!` : `So close! ${target - fastTotal(f)} points short`}</div>
+          {fastWon(f) && <Celebration sound />}
+          <div className="final-title">{fastWon(f) ? `${team.name} WIN FAST MONEY!` : `So close! ${target - fastTotal(f)} points short`}</div>
           <button className="btn primary" onClick={() => dispatch({ type: 'endGame' })}>
             Final scores
           </button>
@@ -68,7 +67,7 @@ export default function FastMoney({ game, dispatch, ears, remote }) {
   );
 }
 
-function Ready({ f, team, dispatch, ears, remote }) {
+function Ready({ f, team, dispatch }) {
   const [one, two] = [0, 1].map((p) => playerName(f.players, p));
   const options = lineup(team);
   return (
@@ -93,9 +92,8 @@ function Ready({ f, team, dispatch, ears, remote }) {
       <p className="fm-big">{f.player === 0 ? `${one} goes first. ${two}, leave the room!` : `Bring ${two} back in. ${one}’s answers are hidden.`}</p>
       <p className="muted">
         {fastSeconds(f.player)} seconds for {FAST_COUNT} questions. Read each one out loud and press Next as soon as they answer. Nobody
-        has to type: you can fill in or fix the answers before they’re revealed.
+        has to type: you fill in the answers afterwards, before they’re revealed.
       </p>
-      <Ears ears={ears} remote={remote} />
       <button className="btn primary splash-btn" onClick={() => dispatch({ type: 'fastStart' })} autoFocus>
         Start the clock <kbd>Space</kbd>
       </button>
@@ -103,38 +101,11 @@ function Ready({ f, team, dispatch, ears, remote }) {
   );
 }
 
-// Listening for the answers: whether it's on, and what it hears.
-function Ears({ ears, remote }) {
-  if (!ears.able) return <p className="muted fm-ears">🎤 To have the answers written down as they’re said, open the game in Chrome on this computer.</p>;
-  if (!ears.source)
-    return (
-      <div className="fm-ears">
-        <span>🎤 Have the answers written down as they’re said:</span>
-        <span>{remote ? 'turn on the microphone on the host’s phone, or' : ''}</span>
-        <button className="btn small" onClick={() => ears.listenHere(true)}>
-          Use this computer’s microphone
-        </button>
-        {ears.problem && <span className="fm-ears-problem">{ears.problem}</span>}
-      </div>
-    );
-  return (
-    <div className="fm-ears on">
-      <span>🎤 {ears.source === 'phone' ? 'Listening through the host’s phone' : 'Listening through this computer'}</span>
-      <span className={ears.problem ? 'fm-ears-problem' : 'fm-ears-heard'}>{ears.problem ?? (ears.heard ? `I hear: “${ears.heard}”` : 'Say something to test it…')}</span>
-      {ears.source === 'here' && (
-        <button className="btn small" onClick={() => ears.listenHere(false)}>
-          Turn off
-        </button>
-      )}
-    </div>
-  );
-}
-
-function Answering({ f, dispatch, ears }) {
+function Answering({ f, dispatch }) {
   const left = useCountdown(f.endsAt, () => dispatch({ type: 'fastTimeUp' }));
   const mine = f.answers[f.player];
   const box = useRef(null);
-  useEffect(() => box.current?.focus(), [f.idx, mine[f.idx].tries]);
+  useEffect(() => box.current?.focus(), [f.idx]);
   const tooSoon = useTooSoon(f.idx);
   return (
     <form
@@ -154,7 +125,7 @@ function Answering({ f, dispatch, ears }) {
         className="fm-input"
         value={mine[f.idx].text}
         onChange={(e) => dispatch({ type: 'fastType', i: f.idx, text: e.target.value })}
-        placeholder={ears.source ? '🎤 Listening…' : 'Type it, or just press Next'}
+        placeholder="Type it, or just press Next"
         aria-label="Their answer"
       />
       <div className="row">
@@ -165,7 +136,14 @@ function Answering({ f, dispatch, ears }) {
           Pass (come back later)
         </button>
         {f.player === 1 && (
-          <button className="btn bad" type="button" onClick={() => dispatch({ type: 'fastDuplicate', i: f.idx })}>
+          <button
+            className="btn bad"
+            type="button"
+            onClick={() => {
+              dispatch({ type: 'fastDuplicate', i: f.idx });
+              box.current.focus();
+            }}
+          >
             ✗ Duplicate! Try again
           </button>
         )}
@@ -196,6 +174,7 @@ function Check({ f, who, dispatch, remote }) {
   return (
     <form
       className="fm-check"
+      onKeyDown={enterGoesOn}
       onSubmit={(e) => {
         e.preventDefault();
         if (!tooSoon()) dispatch({ type: 'fastReveal' });
@@ -215,31 +194,30 @@ function Check({ f, who, dispatch, remote }) {
   );
 }
 
-function Board({ f, dispatch }) {
-  const [picking, setPicking] = useState(null); // row being matched to a survey answer
-  useEffect(() => setPicking(null), [f.player, f.step]);
-  const mine = f.answers[f.player];
+// The answers, one at a time and in two steps like on the show: what they said, then what the survey says. Without a
+// host's phone the button for that is here (or the space bar, or a click on the answer itself, in any order).
+function Board({ f, who, dispatch, remote }) {
   const reveal = f.step === 'reveal';
-  const scored = mine.every((a) => a.points != null);
-  const row = reveal && picking != null && mine[picking].points == null ? f.questions[picking] : null;
-  const match = row && surveyMatch(mine[picking].text, row.answers);
+  const at = reveal ? revealAt(f.answers[f.player]) : -1;
+  const now = f.answers[f.player][at];
+  const up = Boolean(now?.shown); // it's on the board, and the points are next
+  const tooSoon = useTooSoon(`${at}${up}`); // a double click isn't both steps
+  const next = (i) => !tooSoon() && dispatch(revealNext(f, i));
 
   const cell = (p, i) => {
     const a = f.answers[p][i];
     // Player 1's answers stay covered until player 2 is done.
     if (p === 0 && f.player === 1 && !reveal && f.step !== 'done') return <div className="fm-cell covered" key={p} />;
+    const mine = reveal && p === f.player;
     return (
       <button
         key={p}
-        className={`fm-cell ${a.shown ? 'shown' : ''} ${row && picking === i && p === f.player ? 'picking' : ''}`}
-        disabled={!(p === f.player && reveal && a.points == null)}
-        onClick={() => {
-          dispatch({ type: 'fastShow', i });
-          setPicking(i);
-        }}
+        className={`fm-cell ${a.shown ? 'shown' : ''} ${mine && i === at ? 'now' : ''}`}
+        disabled={!mine || (up ? i !== at : a.points != null)}
+        onClick={() => next(i)}
       >
         <span className="fm-text">{a.shown ? a.text || '—' : ''}</span>
-        <span className="fm-pts">{a.shown && a.points != null ? a.points : ''}</span>
+        <span className="fm-pts">{a.points != null && <b>{a.points}</b>}</span>
       </button>
     );
   };
@@ -264,39 +242,49 @@ function Board({ f, dispatch }) {
         TOTAL <span>{fastTotal(f)}</span>
       </div>
 
-      {row && (
-        <div className="fm-picker">
-          <div className="muted">
-            {row.question}: they said <b>“{mine[picking].text || 'nothing'}”</b>. Survey says…
-          </div>
-          <div className="row">
-            {row.answers.map((a, k) => (
-              <button key={k} className={`btn ${k === match ? 'match' : ''}`} onClick={() => dispatch({ type: 'fastScore', i: picking, points: a.points })}>
-                {a.text} <b>{a.points}</b>
-              </button>
-            ))}
-            <button className={`btn bad ${match < 0 ? 'match' : ''}`} onClick={() => dispatch({ type: 'fastScore', i: picking, points: 0 })}>
-              Not on the board (0)
+      {now && (
+        <div className="fm-now">
+          <div className="fm-now-q">{f.questions[at].question}</div>
+          {remote ? (
+            <div className="fm-now-says">{up ? 'Survey says…' : `${who} said…`}</div>
+          ) : (
+            <button className="btn primary" onClick={() => next(at)}>
+              {up ? 'Survey says…' : `${who} said…`} <kbd>Space</kbd>
             </button>
-          </div>
+          )}
+          {up && !remote && <ByHand said={now.text} answers={f.questions[at].answers} score={(points) => dispatch({ type: 'fastScore', i: at, points })} />}
         </div>
       )}
-
-      {reveal && (
-        <div className="row">
-          {!scored && !row && <span className="muted">Click each answer to reveal it.</span>}
-          {scored && f.player === 0 && (
-            <button className="btn primary" onClick={() => dispatch({ type: 'fastNextPlayer' })}>
-              {playerName(f.players, 1)}’s turn ▶
-            </button>
-          )}
-          {scored && f.player === 1 && (
-            <button className="btn primary" onClick={() => dispatch({ type: 'fastDone' })}>
-              Did they make it?
-            </button>
-          )}
-        </div>
+      {reveal && !now && (
+        <button className="btn primary" onClick={() => dispatch({ type: 'fastNextPlayer' })}>
+          {playerName(f.players, 1)}’s turn ▶
+        </button>
       )}
     </>
+  );
+}
+
+// The game finds the survey answer by itself. When it can't, or it has the wrong one, the host picks it. That puts the
+// survey on the TV, so it's only there when they ask for it. (On the host's phone it's always there.)
+function ByHand({ said, answers, score }) {
+  const [open, setOpen] = useState(false);
+  const match = surveyMatch(said, answers);
+  if (!open)
+    return (
+      <button className="btn small" onClick={() => setOpen(true)}>
+        Pick it from the survey myself
+      </button>
+    );
+  return (
+    <div className="row fm-picker">
+      {answers.map((a, k) => (
+        <button key={k} className={`btn ${k === match ? 'match' : ''}`} onClick={() => score(a.points)}>
+          {a.text} <b>{a.points}</b>
+        </button>
+      ))}
+      <button className={`btn bad ${match < 0 ? 'match' : ''}`} onClick={() => score(0)}>
+        Not on the board (0)
+      </button>
+    </div>
   );
 }

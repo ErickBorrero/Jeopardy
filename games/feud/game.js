@@ -1,6 +1,7 @@
 // Family Feud rules, as plain functions: reduce(state, action) -> new state.
 // Kept separate from the screens so the rules are easy to read and change.
 import { config } from './content.js';
+import { revealAt, surveyMatch, waiting } from './fast.js';
 import { samePlayer } from '../../shared/match.js';
 
 export const FAST_COUNT = 5;
@@ -119,6 +120,11 @@ function award(state, team) {
 export function leader(teams) {
   return teams[0].score >= teams[1].score ? 0 : 1;
 }
+// Who won the game: the team with the most points. With the same score it's the one that won Fast Money, or a tie: null.
+export function winner({ teams, fast }) {
+  if (teams[0].score !== teams[1].score) return leader(teams);
+  return fast?.step === 'done' && fastWon(fast) ? fast.team : null;
+}
 
 // members: the players the host put on each team, e.g. [['Mom', 'Sam'], ['Dad']].
 export function startGame({ names, members = null, target, fastMoney, rounds, fast }) {
@@ -170,15 +176,14 @@ function next(state) {
 }
 
 // ---- Fast Money ----
-// Nobody has to type while the clock runs. What a player says can be heard by a microphone (ears.js), typed on the
-// TV as they go, or filled in afterwards: the "check" step comes before anything is revealed.
+// Nobody has to type while the clock runs: the answers are filled in afterwards, in the "check" step. Then they're
+// revealed one at a time, in two steps like on the show: first what the player said, then what the survey says.
 
 export const fastSeconds = (player) => config.fastMoneySeconds?.[player] ?? (player ? 25 : 20);
+export const fastTarget = () => config.fastMoneyTarget ?? 200;
 
-// by: 'hand' (typed, which always wins) or 'mic'. tries: goes up when they have to say something else, so words
-// that were heard for an earlier try, and arrive late, don't count.
-const emptyAnswers = () => Array.from({ length: FAST_COUNT }, () => ({ text: '', by: null, tries: 0, points: null, shown: false, done: false }));
-const again = (a) => ({ ...a, text: '', by: null, tries: (a.tries ?? 0) + 1 });
+const emptyAnswers = () => Array.from({ length: FAST_COUNT }, () => ({ text: '', points: null, shown: false, done: false }));
+const again = (a) => ({ ...a, text: '' });
 
 function startFast(state, team) {
   const teams = facedOff(state);
@@ -212,6 +217,15 @@ function nextOpen(list, from, includeFrom = false) {
 
 export const fastTotal = (fast) =>
   fast.answers.flat().reduce((n, a) => n + (a.shown && a.points != null ? a.points : 0), 0);
+export const fastWon = (fast) => fastTotal(fast) >= fastTarget();
+
+// The next step of the reveal for answer i, as an action. The points are those of the survey answer it matches.
+export function revealNext({ answers, player, questions }, i) {
+  const { text, shown } = answers[player][i];
+  if (text && !shown) return { type: 'fastShow', i };
+  const survey = questions[i].answers;
+  return { type: 'fastScore', i, points: survey[surveyMatch(text, survey)]?.points ?? 0 };
+}
 
 function fast(state, action) {
   const f = state.fast;
@@ -222,8 +236,6 @@ function fast(state, action) {
     fast: { ...f, ...extra, answers: f.answers.map((a, p) => (p === f.player ? list : a)) },
   });
   const edit = (i, change, extra) => setMine(mine.map((a, k) => (k === i ? change(a) : a)), extra);
-  // Words can come in while the clock runs and until the answers are checked.
-  const open = ['answering', 'check'].includes(f.step);
   // action.i: the question a button was pressed on, so pressing it twice doesn't skip one.
   const asking = f.step === 'answering' && (action.i == null || action.i === f.idx);
 
@@ -243,16 +255,10 @@ function fast(state, action) {
     case 'fastStart':
       if (f.step !== 'ready') return state;
       return { ...state, fast: { ...f, step: 'answering', idx: 0, endsAt: Date.now() + fastSeconds(f.player) * 1000 } };
-    case 'fastType': {
-      if (!open || !mine[action.i]) return state;
-      const text = String(action.text ?? '').trimStart().slice(0, 60);
-      return edit(action.i, (a) => ({ ...a, text, by: text || f.step === 'check' ? 'hand' : null }));
-    }
-    case 'fastHeard': {
-      const a = mine[action.i];
-      if (!open || !a || action.player !== f.player || a.by === 'hand' || (a.tries ?? 0) !== action.tries || a.text === action.text) return state;
-      return edit(action.i, (x) => ({ ...x, text: action.text, by: 'mic' }));
-    }
+    // What they said: typed as they go, or once the clock has stopped.
+    case 'fastType':
+      if (!['answering', 'check'].includes(f.step) || !mine[action.i]) return state;
+      return edit(action.i, (a) => ({ ...a, text: String(action.text ?? '').trimStart().slice(0, 60) }));
     // They've answered (whether or not anybody got it down): on to the next question.
     case 'fastAnswer': {
       if (!asking) return state;
@@ -274,17 +280,25 @@ function fast(state, action) {
     // The answers are right: start revealing them.
     case 'fastReveal':
       return f.step === 'check' ? setMine(mine.map((a) => ({ ...a, text: a.text.trim() })), { step: 'reveal' }) : state;
-    case 'fastShow':
-      if (f.step !== 'reveal') return state;
-      return setMine(mine.map((a, i) => (i === action.i ? { ...a, shown: true } : a)));
-    case 'fastScore':
-      if (f.step !== 'reveal') return state;
-      return setMine(mine.map((a, i) => (i === action.i ? { ...a, shown: true, points: Math.max(0, action.points) } : a)));
+    // Step one: what they said. The next answer has to wait until this one has its points.
+    case 'fastShow': {
+      const a = mine[action.i];
+      if (f.step !== 'reveal' || !a || a.shown || waiting(mine) >= 0) return state;
+      return edit(action.i, (x) => ({ ...x, shown: true }));
+    }
+    // Step two: what the survey says, for the answer that's up. (If they said nothing, there was nothing to show first.)
+    case 'fastScore': {
+      const a = mine[action.i];
+      const up = waiting(mine);
+      if (f.step !== 'reveal' || !a || a.points != null || (up < 0 ? a.text : up !== action.i)) return state;
+      const s = edit(action.i, (x) => ({ ...x, shown: true, points: Math.max(0, action.points) }));
+      // With enough points it's won on the spot: the rest stays covered, and Player 2 doesn't have to play anymore.
+      const over = fastWon(s.fast) || (f.player === 1 && revealAt(s.fast.answers[1]) < 0);
+      return over ? { ...s, fast: { ...s.fast, step: 'done' } } : s;
+    }
     case 'fastNextPlayer':
-      if (f.step !== 'reveal' || f.player !== 0) return state;
+      if (f.step !== 'reveal' || f.player !== 0 || revealAt(mine) >= 0) return state;
       return { ...state, fast: { ...f, player: 1, step: 'ready', idx: 0 } };
-    case 'fastDone':
-      return f.step === 'reveal' ? { ...state, fast: { ...f, step: 'done' } } : state;
     default:
       return state;
   }

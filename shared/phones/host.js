@@ -21,7 +21,6 @@ let state = {
   code: null,
   error: null,
   phones: [], // [{ id, team, name }]
-  sound: null, // what the host remote's microphone hears (a MediaStream), while it's on
   removed: [], // lowercased names the host took off the setup screen with ✕
   buzz: idleBuzz,
   wager: null, // Daily Double wager asked of a team's phones: { team, min, max, amount }
@@ -80,7 +79,6 @@ function emit(patch = {}) {
     ...patch,
     phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name, lang: langFor(c), color: pawnOf(c) })),
     remotes: [...conns.values()].filter((c) => c.role === 'host').length,
-    sound: [...conns.values()].findLast((c) => c.role === 'host' && c.sound)?.sound ?? null,
   };
   listeners.forEach((l) => l());
 }
@@ -386,21 +384,6 @@ function connect(code, attempt) {
     conn.on('data', (msg) => handle(id, msg));
     conn.on('close', gone);
     conn.on('error', gone);
-  });
-  // A host remote can be the TV's microphone (Family Feud's Fast Money). Nobody else's call is answered.
-  p.on('call', (call) => {
-    const entry = [...conns.values()].find((c) => c.role === 'host' && c.conn.peer === call.peer);
-    if (!entry) return call.close();
-    call.on('stream', (sound) => {
-      Object.assign(entry, { sound, call });
-      emit();
-    });
-    call.on('close', () => {
-      if (entry.call !== call) return; // it called again in the meantime
-      entry.sound = null;
-      emit();
-    });
-    call.answer();
   });
   clearInterval(sweepTimer);
   sweepTimer = setInterval(sweep, 3000);
