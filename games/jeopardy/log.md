@@ -6,7 +6,7 @@ The repo is public, so keep anything personal about the family out of this file.
 
 ## Still open
 
-- **Kids mode, with Family Feud** (asked 2027-01-01): easier questions, and kids can make their own teams and host themselves. 48 Jeopardy categories with 16 Finals are written, and so is a Regular / Kids switch on the start screen. It wasn't on `pending-changes` yet when the log moved here.
+- **The kids' version, with Family Feud:** on the test version since 2027-01-01. Still to hear how the kids like it, and how it goes on the TV with real phones. Choices Claude made that aren't confirmed: every game is a new mix of six categories, kids get 30 seconds for a clue and 60 for the Final (20 and 30 in the regular version), the dollar values and the rules are the same, and kids start with one phone per team.
 
 ## Roadmap
 
@@ -14,6 +14,15 @@ Nothing that is only about this game.
 
 ## Work log
 
+- **2027-01-01** (12:26 PM ET, by voice) On New Year's Eve the kids liked playing these games by themselves, and even hosting. Erick wants a kids' version of Jeopardy and Family Feud with "easier questions or categories". Kids "can form their own teams", with "one buzzer per team", and nothing changes for the host. Built for both games (fa6853b to d0ff86e). What's only about Family Feud is in [its log](../feud/log.md).
+  - For kids there were only seven Disney and movie boards, in one list with the regular ones.
+  - Now the setup screen starts with a switch, Regular or Kids. Kids get six easy categories out of 48, other ones every game, with 16 Finals. "Different categories" swaps them before the game starts. The seven boards are in the kids' version too.
+  - The kids have more time: 30 seconds for a clue and 60 for the Final. The rest is the same game, for the host too. For kids who can't read yet, "Not reading clues" at the top makes the TV read them out loud. That was there already.
+  - Kids start with one phone per team, on the same screens as in Family Feud. The regular version has that under "Teams", and it's off there until somebody picks it. New for both: the next game starts with the same teams and phones.
+  - The kids' questions are in the Google Sheet, in a new tab called "Kids Mix", so they can be changed there. The "Boards" tab has a new "Set" column, with "Kids" for the seven boards. The live site uses neither yet.
+  - It's also on a phone without a TV, with a best score of its own.
+  - Fixed on the way: when people had typed in their team's name as their own, the phones said "Ninjas (Ninjas) buzzed in".
+  - 34 new checks for both games, 1,420 in all, and they pass. 37 mistakes were put in on purpose, and all were caught. The Google Sheet can't be reached from the cloud computer, so Netlify checks it when it builds the test version. Both games were played in a real browser with the TV, a phone for each team and the host's phone, and alone on a small phone. The 12 other games opened without errors. Not tried on real phones.
 - **2026-12-24** Added two boards to the Sheet for that night's game, because the family had already played a good number of the boards, mostly the Disney ones: "Disney Favorites 1" (Frozen, Toy Story, Moana, Ratatouille, Tangled, Encanto) and "Disney Favorites 2" (Inside Out, Coco, Zootopia, Ice Age, Disney Villains, Name That Movie). No answers repeat from the older Disney boards. The Spanish hasn't been looked over by a Spanish speaker. For later boards: they're a big Disney family and like the modern animated movies, but didn't care much for Monsters, Inc., so leave it out. No code changed. The live Sheet check couldn't run from the cloud.
 - **2026-12-23** On Spanish phones, the answer shows only after the TV shows it, and a Daily Double clue only after the wager.
 - **2026-12-13** Added a button that turns off the lock for buzzing too early. The clue timer now starts when buzzing opens, not when the clue appears. Added four boards: "Noche en Español", "Disney+ Frozen & Friends", "Disney+ Pixar Party" and "Disney+ Shows & Heroes".

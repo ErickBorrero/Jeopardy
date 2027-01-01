@@ -7,7 +7,8 @@ The repo is public, so keep anything personal about the family out of this file.
 ## Still open
 
 - **One phone per team:** on the test version since 2027-01-01. Erick to try it with two real phones. Choices Claude made that aren't confirmed: "Everyone's own phone" stays the default, a team's phone asks for its team and never for a name, and the players' names are optional.
-- **Kids mode, with Jeopardy** (asked 2027-01-01): easier questions, and kids can make their own teams and host themselves. 50 Family Feud rounds with 30 Fast Money questions are written, and so is a Regular / Kids switch on the start screen. It wasn't on `pending-changes` yet when the log moved here. Left then: trying it in a browser, adding the questions to the Google Sheet, joining it with the one-phone setting, and all the checks. It also fixes Family Feud's part of the questions that come right back (Roadmap in `docs/log.md`).
+- **The kids' version, with Jeopardy:** on the test version since 2027-01-01. Still to hear how the kids like it. Choices Claude made that aren't confirmed: 40 and 45 seconds for Fast Money (20 and 25 in the regular version), 200 points still wins it, and kids start with one phone per team.
+- **Once the kids' version is live, its questions go into the Google Sheet:** the `Set` column and the 80 rows with `Kids` in it, from `games/feud/sheet-starter.csv` to the "Feud" tab. Not before: the live site doesn't know that column yet, so it would mix them in with the regular ones. Until then the kids have the built-in ones, which are the same.
 - **Family Feud:** Erick to try Fast Money's two-step reveal on the test version, with the TV and the host phone. He wasn't sure that it should end at 200 points ("I think"). Is it right that the second player doesn't play when the first one gets there alone?
 - **Family Feud:** Erick to listen on the TV if the intro song at the start of every round is too loud to call the names over. It's as loud as on the setup screen (`faceoffMusicVolume` in the game's config, now 1).
 - **Family Feud:** choices Claude made that aren't confirmed: when neither face-off player is on the board, the next in line on each team get a try; a player's name can be skipped or set to sit out; the clock is still 20 and 25 seconds (`fastMoneySeconds` in the game's config).
@@ -18,6 +19,12 @@ Nothing that is only about this game.
 
 ## Work log
 
+- **2027-01-01** (12:26 PM ET, by voice) A kids' version, like the one for Jeopardy (fa6853b to d0ff86e). What Erick asked for, and what was checked, is in [Jeopardy's log](../jeopardy/log.md).
+  - Family Feud had nothing for kids. Now the setup screen starts with a switch, Regular or Kids. Kids have their own questions: 50 rounds and 30 for Fast Money, in Spanish too. None of them are in the regular version, and the two never mix.
+  - Kids have more time for Fast Money: 40 and 45 seconds. 200 points still wins it.
+  - Kids start with one phone per team. Each version remembers its own choice.
+  - It's also on a phone without a TV, with 90 seconds for Fast Money and best scores of its own.
+  - Fixed on the way, for both versions: once every question had been played, the ones from the last game could come right back. Now it's the ones from longest ago.
 - **2027-01-01** (12:25 PM ET, by voice) Erick wants two teams that can "just play off of one phone apiece", like a team buzzer, and if that doesn't work already, a setting so "everyone definitively knows, okay, everyone's scanning one phone per team". Built as a setting (c111e64 to 7d4a7b5).
   - What worked already, played in a real browser: with one phone on each team, buzzing, steals and Fast Money all work. But the game took the phone's owner for the whole team: "Mom vs Dad" in every face-off, and "Mom, your turn!" for every answer. And nothing on the screens said that two phones are enough.
   - Now the setup screen has "Everyone's own phone" and "One phone per team". With one per team, the QR code screen says so, shows which team still needs a phone, and says when no more are needed. The phone doesn't ask for a name, only which team it's for.
