@@ -84,8 +84,7 @@ export default function Setup({ onStart, onPhones }) {
   return (
     <form className="setup" onSubmit={start}>
       <h1 className="logo">{config.title}</h1>
-      <SetSwitch set={currentSet} onChange={(set) => load(loadSet(set))} disabled={loading} />
-      {kids && <p className="muted">Easier questions, and more time to answer.</p>}
+      <SetSwitch set={currentSet} onChange={(set) => load(loadSet(set))} about="Easier questions, and more time to answer." disabled={loading} />
       {boards.length > (kids ? 0 : 1) && (
         <label className="board-picker">
           <span>Choose a game</span>
@@ -109,19 +108,21 @@ export default function Setup({ onStart, onPhones }) {
               <li key={c.id}>{c.name}</li>
             ))}
           </ul>
-          <button
-            type="button"
-            className="btn small"
-            onClick={() => {
-              newMix();
-              look();
-            }}
-          >
-            🔀 Different categories
-          </button>
-          <p className="muted">
-            {categories.length} of {poolSize()} categories. Every game gets new ones.
-          </p>
+          <div className="row">
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                newMix();
+                look();
+              }}
+            >
+              🔀 Different categories
+            </button>
+            <span className="muted">
+              {categories.length} of {poolSize()} categories. Every game gets new ones.
+            </span>
+          </div>
         </div>
       ) : (
         <p className="muted">

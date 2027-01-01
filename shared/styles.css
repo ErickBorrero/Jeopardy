@@ -182,6 +182,7 @@ a.btn { text-decoration: none; display: inline-block; }
 
 /* Teams on the setup screens (all games): team cards with their phones, phones not on a team yet */
 .mode-switch { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+.set-switch p { margin: 0.5rem 0 0; }
 .team-picker { display: flex; flex-direction: column; gap: 0.6rem; }
 .team-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.6rem; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.25); }
 .team-members { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; min-height: 1.8rem; }

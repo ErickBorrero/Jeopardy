@@ -485,12 +485,12 @@ function FeudSetup({ onStart, onPhones }) {
       <h1 className="logo feud-logo">{config.title}</h1>
       <SetSwitch
         set={set}
+        about="Easier questions, and more time for Fast Money."
         onChange={(next) => {
           localStorage.setItem(SET_KEY, next);
           setSet(next);
         }}
       />
-      {set === 'kids' && <p className="muted">Easier questions, and more time for Fast Money.</p>}
       <p className="muted">
         {source.kind === 'sheet'
           ? `${rounds.length} rounds and ${fastQuestions.length} Fast Money questions from your Google Sheet`
