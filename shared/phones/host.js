@@ -45,6 +45,10 @@ try {
   /* storage unavailable */
 }
 const langFor = (entry) => langs[nameKey(entry.name)] ?? entry.lang ?? 'en';
+// extra.onePhone: this time every team plays on one phone, its buzzer. It joins without a name, and goes by its team's.
+// Such a game gives syncGame its teams on the setup screen already (phase 'setup'): that's when the phones pick theirs.
+export const onePhonePerTeam = () => Boolean(game.extra?.onePhone);
+const goesBy = (entry) => (onePhonePerTeam() ? game.teams[entry.team]?.name ?? '' : entry.name);
 function saveLang(name, lang) {
   langs = { ...langs, [nameKey(name)]: lang };
   try {
@@ -77,7 +81,7 @@ function emit(patch = {}) {
   state = {
     ...state,
     ...patch,
-    phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: c.name, lang: langFor(c), color: pawnOf(c) })),
+    phones: [...conns.entries()].filter(([, c]) => c.role !== 'host').map(([id, c]) => ({ id, team: c.team, name: goesBy(c), lang: langFor(c), color: pawnOf(c) })),
     remotes: [...conns.values()].filter((c) => c.role === 'host').length,
   };
   listeners.forEach((l) => l());
@@ -128,6 +132,7 @@ function firstColor(key, wanted) {
   return open.reduce((best, c) => (count(c) < count(best) ? c : best));
 }
 function pawnOf(entry) {
+  if (onePhonePerTeam()) return entry.team != null ? teamPieces()[entry.team] : null;
   const key = nameKey(entry.name);
   if (!key) return null;
   if (onTeams() && entry.team != null) return teamPieces()[entry.team];
@@ -155,6 +160,9 @@ function isShared(entry) {
   if (mine == null || mine === '') return false;
   return [...conns.values()].some((c) => c !== entry && c.role !== 'host' && c.conn.open && (game.teams.length ? c.team : nameKey(c.name)) === mine);
 }
+
+// One phone per team: the color of each team's piece, and whether the team has a phone already (not counting this one).
+const spotsFor = (entry) => teamPieces().map((color, i) => ({ color, taken: [...conns.values()].some((c) => c !== entry && c.role !== 'host' && c.conn.open && c.team === i) }));
 
 function secretOf(entry) {
   const secret = entry.team != null ? game.secrets?.[entry.team] : null;
@@ -205,6 +213,7 @@ const snapshotFor = (entry) => entry.role === 'host' ? { type: 'host', info: hos
   arrows: arrowsFor(entry),
   lang: langFor(entry),
   shared: isShared(entry),
+  ...(onePhonePerTeam() && { spots: spotsFor(entry) }),
   buzzers: buzzerNames,
 });
 
@@ -466,11 +475,14 @@ export const speaksSpanish = () => SPANISH_KINDS.includes(game.kind);
 // Called by App whenever the game changes, so phones see the teams and scores.
 export function syncGame(phase, teams, kind = 'jeopardy', extra = null, secrets = null) {
   const names = teams.map((t) => ({ name: t.name, score: t.score }));
+  const before = { one: onePhonePerTeam(), count: game.teams.length };
   const changedTeams = JSON.stringify(names.map((t) => t.name)) !== JSON.stringify(game.teams.map((t) => t.name));
   game = { phase, teams: names, kind, extra, secrets };
-  if (changedTeams) {
-    // A new game: forget which phone was on which team (phones re-join by name).
-    conns.forEach((c) => (c.team = c.role === 'host' ? null : c.here ? 0 : assignedTeam(c.name)));
+  const one = onePhonePerTeam();
+  if (changedTeams || one !== before.one) {
+    // A new game: forget which phone was on which team (phones re-join by name). A team's own phone stays its phone,
+    // also when the team gets another name on the setup screen.
+    if (!(one && before.one && names.length === before.count)) conns.forEach((c) => (c.team = c.role === 'host' ? null : c.here ? 0 : assignedTeam(c.name)));
     state = { ...state, buzz: idleBuzz, wager: null, final: null, poll: null };
     emit();
   }

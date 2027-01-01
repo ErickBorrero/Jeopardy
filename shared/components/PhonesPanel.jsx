@@ -10,7 +10,7 @@ import { DOT } from '../phones/pawns.js';
 import Pawn from '../phones/Pawn.jsx';
 import Connections from './Connections.jsx';
 import { playSound } from '../sounds.js';
-import { langOfPhone, onTeams, setPhoneLang, speaksSpanish, startHost, stopHost, teamPieces, useBuzzHost } from '../phones/host.js';
+import { langOfPhone, onePhonePerTeam, onTeams, setPhoneLang, speaksSpanish, startHost, stopHost, teamPieces, useBuzzHost } from '../phones/host.js';
 import './join.css';
 
 const at = (left, top, width, height, more) => ({ left: u(left), top: u(top), width: width && u(width), height: height && u(height), ...more });
@@ -41,6 +41,7 @@ export default function PhonesPanel({ game, teams, onClose }) {
   const [trouble, setTrouble] = useState(false);
   const on = host.status !== 'off';
   const ready = host.status === 'ready';
+  const one = onePhonePerTeam();
 
   const ink = back ? '#ffcc33' : g.ink;
   const name = back ? 'HOST ONLY' : g.name;
@@ -59,7 +60,7 @@ export default function PhonesPanel({ game, teams, onClose }) {
             {ready && (back ? remoteQr : qr) && <img src={back ? remoteQr : qr} alt={back ? 'QR code for the host’s remote' : 'QR code to join'} />}
             {!on && (
               <div className="join-off">
-                <p>Let everyone join from their phone. They just scan a QR code, no app needed.</p>
+                <p>{one ? 'Each team joins with one phone. It just scans a QR code, no app needed.' : 'Let everyone join from their phone. They just scan a QR code, no app needed.'}</p>
                 <button type="button" className="join-yellow" onClick={startHost}>Turn on phone buzzers</button>
               </div>
             )}
@@ -101,7 +102,7 @@ export default function PhonesPanel({ game, teams, onClose }) {
         <Players teams={teams} />
 
         <div className="join-buttons" style={at(1236, 900, 640, 93)}>
-          <button type="button" className="join-yellow" onClick={onClose}>✓ Everyone’s in</button>
+          <button type="button" className="join-yellow" onClick={onClose}>{one ? '✓ Done' : '✓ Everyone’s in'}</button>
           {on && <button type="button" className="join-ghost" onClick={() => setTrouble(true)}>Phone trouble?</button>}
         </div>
 
@@ -121,9 +122,11 @@ export default function PhonesPanel({ game, teams, onClose }) {
   );
 }
 
-// Everybody who's in, as pieces on two shelves. With two teams, each has a shelf and its color.
+// Everybody who's in, as pieces on two shelves. With two teams, each has a shelf and its color. With one phone per team, it's
+// one piece for each team, and it's plain wood until the team's phone is in.
 function Players({ teams }) {
   const host = useBuzzHost();
+  const one = onePhonePerTeam();
   const team = onTeams() && teams.length > 0;
   const shelfPerTeam = team && teams.length <= 2;
   // Once each, even with two phones on one name.
@@ -131,7 +134,12 @@ function Players({ teams }) {
   const typing = host.phones.filter((p) => !p.name).length;
   const picking = team ? named.filter((p) => p.team == null).length : 0;
   const all = [...(shelfPerTeam ? named.filter((p) => p.team != null) : named), ...Array.from({ length: shelfPerTeam ? 0 : typing }, () => ({ name: '…', color: 'plain', typing: true }))];
-  const rows = shelfPerTeam ? teams.map((_, i) => all.filter((p) => p.team === i)) : all.length <= 4 ? [all] : [all.slice(0, Math.ceil(all.length / 2)), all.slice(Math.ceil(all.length / 2))];
+  const spots = teams.map(({ name }, i) => {
+    const phone = host.phones.find((p) => p.team === i);
+    return { name, team: i, color: phone?.color ?? 'plain', waiting: !phone, plate: !shelfPerTeam ? name : phone ? 'Phone is in' : 'Needs a phone' };
+  });
+  const pieces = one ? spots : all;
+  const rows = shelfPerTeam ? teams.map((_, i) => pieces.filter((p) => p.team === i)) : pieces.length <= 4 ? [pieces] : [pieces.slice(0, Math.ceil(pieces.length / 2)), pieces.slice(Math.ceil(pieces.length / 2))];
 
   // A piece that lands makes its sound.
   const before = useRef(named.length);
@@ -150,16 +158,17 @@ function Players({ teams }) {
     playSound('pickColor');
   });
 
-  const spanish = speaksSpanish();
+  // One phone per team: nobody has a name to tap, and the phone itself has a button for Spanish.
+  const spanish = speaksSpanish() && !one;
   const n = named.length;
-  const say = n || typing ? `${n} ${n === 1 ? 'is' : 'are'} in${typing ? `, ${typing} ${typing === 1 ? 'is typing a name' : 'are typing their names'}` : ''}${picking ? `, ${picking} still picking a team` : ''}` : 'Nobody yet. Scan to put your piece here.';
+  const say = one ? whoIsMissing(spots, typing) : n || typing ? `${n} ${n === 1 ? 'is' : 'are'} in${typing ? `, ${typing} ${typing === 1 ? 'is typing a name' : 'are typing their names'}` : ''}${picking ? `, ${picking} still picking a team` : ''}` : 'Nobody yet. Scan to put your piece here.';
   const shelves = [455, 775];
   const [top, size, line] = shelfPerTeam ? [48, 76, 134] : [56, 88, 154];
   return (
     <>
-      <h3 className="join-title" style={at(1236, top, 640, 88, { fontSize: u(size) })}>WHO’S PLAYING?</h3>
-      <p className="join-say" style={at(1236, line, 640, 42, { fontSize: u(shelfPerTeam ? 27 : 29) })}>{say}{spanish && shelfPerTeam && n ? '. Tap a name for Spanish.' : ''}</p>
-      {team && !shelfPerTeam && named.some((p) => p.team != null && teams[p.team]?.name !== p.name) && (
+      <h3 className="join-title" style={at(1236, top, 640, 88, { fontSize: u(one ? 62 : size) })}>{one ? 'ONE PHONE PER TEAM' : 'WHO’S PLAYING?'}</h3>
+      <p className="join-say" style={at(1236, line, 640, 42, { fontSize: u(Math.min(shelfPerTeam ? 27 : 29, one ? 600 / wide(say.toUpperCase()) : 99)) })}>{say}{spanish && shelfPerTeam && n ? '. Tap a name for Spanish.' : ''}</p>
+      {team && !one && !shelfPerTeam && named.some((p) => p.team != null && teams[p.team]?.name !== p.name) && (
         <p className="join-say join-legend" style={at(1236, line + 40, 640, 34, { fontSize: u(Math.min(24, 640 / teams.reduce((w, t) => w + wide(t.name) + 2.1, 0))), gap: u(teams.length > 4 ? 14 : 22) })}>
           {teams.map((t, i) => (
             <span key={i}><i style={{ background: DOT[teamPieces()[i]] }} />{t.name}</span>
@@ -170,7 +179,7 @@ function Players({ teams }) {
         <h4 className="join-team" key={i} style={at(1236, shelves[i] - 243, 640, 44, { fontSize: u(Math.min(38, 600 / wide(t.name.toUpperCase()))) })}>{t.name}</h4>
       ))}
       {rows.map((row, r) => {
-        const cell = Math.min(168, 640 / Math.max(1, row.length));
+        const cell = Math.min(one && shelfPerTeam ? 250 : 168, 640 / Math.max(1, row.length));
         const from = 1236 + (640 - cell * row.length) / 2;
         const high = Math.min(shelfPerTeam ? 188 : 226, (cell / 1.36) * 2.2);
         const h = high / 0.917;
@@ -179,10 +188,10 @@ function Players({ teams }) {
           const x = from + cell * (i + 0.5);
           const es = spanish && !p.typing && langOfPhone(p.name) === 'es';
           const pw = cell - (cell < 120 ? 6 : 12);
-          const text = p.name.toUpperCase();
+          const text = (p.plate ?? p.name).toUpperCase();
           const Plate = spanish && !p.typing ? 'button' : 'div';
           return (
-            <div key={p.typing ? `typing-${r}-${i}` : p.name.toLowerCase()}>
+            <div key={p.typing ? `typing-${r}-${i}` : one ? `${i} ${p.waiting}` : p.name.toLowerCase()}>
               <Pawn className="join-piece" color={p.color} style={at(x - w / 2, shelves[r] - h * 0.976, w, h)} />
               <Plate
                 className="join-plate"
@@ -198,4 +207,14 @@ function Players({ teams }) {
       })}
     </>
   );
+}
+
+// One phone per team: does somebody still have to scan in? picking: phones that are in, but still have to say for which team.
+function whoIsMissing(spots, picking) {
+  const waiting = spots.filter((s) => s.waiting).map((s) => s.name);
+  if (!waiting.length) return `${spots.length === 2 ? 'Both teams are' : 'Every team is'} in. No more phones needed!`;
+  if (picking > waiting.length) return `${picking} phones scanned in, but one for each team is enough.`;
+  if (picking) return picking === 1 ? 'A phone is picking its team…' : `${picking} phones are picking their teams…`;
+  if (waiting.length === spots.length) return 'Scan with just one phone for each team.';
+  return waiting.length === 1 ? `${waiting[0]} still needs a phone.` : `${waiting.slice(0, -1).join(', ')} and ${waiting.at(-1)} still need a phone.`;
 }

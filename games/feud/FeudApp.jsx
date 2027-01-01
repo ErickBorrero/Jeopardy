@@ -26,12 +26,13 @@ import {
   useBuzzHost,
 } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
-import TeamPicker, { membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
+import TeamPicker, { OnePhoneSwitch, membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import FastMoney, { playerName } from './FastMoney.jsx';
 import './feud.css';
 
 const SAVE_KEY = 'feud-save-v1';
+const SETTINGS_KEY = 'feud-settings-v1';
 const later = (fn, ms) => setTimeout(fn, ms);
 
 // Who's playing, and what was said, isn't something to undo: it stays when the host takes a step back.
@@ -54,6 +55,19 @@ function loadSaved() {
   }
 }
 
+// The setup screen's teams: their names, who's on them (assign: { lowercased player name: team index }), the players
+// without a phone, and whether each team plays on one phone (remembered on this computer). The next game starts with the same ones.
+function firstSetup() {
+  const names = config.defaultTeams?.length >= 2 ? config.defaultTeams.slice(0, 2) : ['Team 1', 'Team 2'];
+  const teams = { names, assign: {}, noPhone: [], onePhone: false };
+  try {
+    return { ...teams, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
+  } catch {
+    return teams;
+  }
+}
+const teamNames = ({ names }) => names.map((n, i) => n.trim() || `Team ${i + 1}`);
+
 // What the phones see: getting ready for the face-off, then buzzing during it.
 const phonePhase = (g) =>
   !g ? null : g.phase === 'round' ? (g.stage === 'ready' ? 'faceoffReady' : g.stage === 'faceoff' ? 'faceoff' : 'feud') : g.phase;
@@ -72,11 +86,13 @@ function spanishFor(g) {
 // The face-off players, for the screens. For each team: who's up (null: anyone on it), who else could be, and
 // their phone: 'here' (they tapped it, so it works), 'on' (connected), 'team' (it isn't, or they have none, so
 // anyone on the team can buzz for them) or null (nobody on the team has a phone).
+// here: who tapped. With one phone per team that's the team's index, whoever is up.
 export function faceoffPlayers(g, phones, here = []) {
   if (g?.phase !== 'round') return null;
   return g.teams.map((t, i) => {
     const up = g.facers?.[i] && g.facers[i] !== '*' ? g.facers[i] : null;
     const team = phones.filter((p) => p.team === i);
+    if (g.onePhone) return { up, options: lineup(t), phone: !team.length ? null : here.includes(i) ? 'here' : 'on' };
     const mine = up && team.some((p) => samePlayer(p.name, up));
     return { up, options: lineup(t), phone: mine ? (here.some((n) => samePlayer(n, up)) ? 'here' : 'on') : team.length ? 'team' : null };
   });
@@ -92,7 +108,10 @@ function nextUp(g) {
 export function upNow(g, facing) {
   const { teams, stage, control, first, said = [] } = g;
   const vs = facing.map((f, i) => f.up ?? teams[i].name).join(' vs ');
-  if (stage === 'ready') return { main: vs, sub: 'Bring them up front. The question is still hidden.' };
+  if (stage === 'ready') {
+    const bring = !g.onePhone ? 'Bring them up front.' : facing.every((f) => f.up) ? 'Bring them up front, with their team’s phone.' : 'Each team sends somebody up front with its phone.';
+    return { main: vs, sub: `${bring} The question is still hidden.` };
+  }
   if (stage === 'faceoff') {
     const now = faceoffNow(g);
     if (!now) return { main: vs, sub: 'First to buzz answers!' };
@@ -120,7 +139,8 @@ function turnsFor(g, facing) {
   const now = g.stage === 'play' ? { team: g.control, name: g.turn, next: nextUp(g) } : faceoffNow(g);
   return {
     facing: ['ready', 'faceoff'].includes(g.stage) ? facing.map(({ up, phone }) => ({ up, phone })) : null,
-    turn: now?.name ? now : null, // the one who has to say something, and who's after them
+    // The one who has to say something, and who's after them. A team's only phone also has to know without a name.
+    turn: now?.name || (g.onePhone && now?.team != null) ? now : null,
     won: now?.won ?? null, // the team that won the face-off
     steal: g.stage === 'steal' ? 1 - g.control : null, // the team that can
   };
@@ -173,6 +193,7 @@ export default function FeudApp() {
   const [muted, setMutedState] = useState(isMuted());
   const [showPhones, setShowPhones] = useState(false);
   const [here, setHere] = useState({ round: 0, names: [] }); // who tapped their phone to say they're up front
+  const [setup, setSetup] = useState(firstSetup);
   const buzz = useBuzzHost();
 
   const dispatch = useCallback((action) => {
@@ -251,10 +272,24 @@ export default function FeudApp() {
     if (music === 'win') playFeud('fanfare');
   }, [music]);
 
-  const phase = phonePhase(game);
-  // Phones that pick their team once the game is on get a place in its line.
+  // One phone per team: the phones pick their team on the setup screen already, so they have to know the teams by then.
+  const onePhone = game ? Boolean(game.onePhone) : setup.onePhone;
+  const phase = phonePhase(game) ?? (onePhone ? 'setup' : null);
+  const teams = game?.teams ?? (onePhone ? teamNames(setup).map((name) => ({ name, score: 0 })) : []);
+  const changeSetup = (patch) =>
+    setSetup((old) => {
+      const next = { ...old, ...patch };
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ onePhone: next.onePhone })); // not the teams: who's there changes
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+
+  // Phones that pick their team once the game is on get a place in its line. (Not a team's only phone: that's no player.)
   useEffect(() => {
-    if (!game || game.phase === 'over') return;
+    if (!game || game.onePhone || game.phase === 'over') return;
     buzz.phones.forEach((p) => p.team != null && p.name && dispatch({ type: 'join', team: p.team, name: p.name }));
   }, [buzz.phones, game?.teams, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -262,7 +297,7 @@ export default function FeudApp() {
   // connected, or they have none, anyone on the team can buzz for them.
   const facing = faceoffPlayers(game, buzz.phones, here.round === game?.roundNum ? here.names : []);
   const facingKey = JSON.stringify(facing);
-  const buzzersKey = ['ready', 'faceoff'].includes(game?.stage) ? JSON.stringify(facing?.map((f) => (['here', 'on'].includes(f.phone) ? f.up : null)) ?? null) : 'null';
+  const buzzersKey = !game?.onePhone && ['ready', 'faceoff'].includes(game?.stage) ? JSON.stringify(facing?.map((f) => (['here', 'on'].includes(f.phone) ? f.up : null)) ?? null) : 'null';
   useEffect(() => {
     const ups = JSON.parse(buzzersKey);
     const map = {};
@@ -270,11 +305,11 @@ export default function FeudApp() {
     setBuzzers(ups ? map : null);
   }, [buzzersKey]);
   useEffect(() => {
-    // Phones the host put on a team land there (even after a refresh).
-    setPhoneTeams(phoneTeamsOf(game?.teams));
+    // Phones the host put on a team land there (even after a refresh). With one phone per team, whose phone it is doesn't matter.
+    setPhoneTeams(onePhone ? null : phoneTeamsOf(game?.teams));
     // Buzzing opens together with the question, so there's no tapping too early.
-    syncGame(phase, game?.teams ?? [], 'feud', { ...spanishFor(game), turns: turnsFor(game, facing), wonBy: game?.phase === 'over' ? winner(game) : null, earlyLock: false });
-  }, [phase, game, facingKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    syncGame(phase, teams, 'feud', { ...spanishFor(game), onePhone, turns: turnsFor(game, facing), wonBy: game?.phase === 'over' ? winner(game) : null, earlyLock: false });
+  }, [phase, game, facingKey, onePhone, setup.names]); // eslint-disable-line react-hooks/exhaustive-deps
   // Buzzing opens at the same moment the question goes up, and it's closed outside the face-off.
   useEffect(() => {
     if (phase !== 'faceoff') resetBuzz();
@@ -289,8 +324,8 @@ export default function FeudApp() {
     () =>
       onPlayer((team, action, _arg, name) => {
         const g = gameRef.current;
-        if (action !== 'here' || g?.stage !== 'ready' || !samePlayer(g.facers?.[team], name)) return;
-        setHere((h) => ({ round: g.roundNum, names: [...(h.round === g.roundNum ? h.names : []), name] }));
+        if (action !== 'here' || g?.stage !== 'ready' || !(g.onePhone || samePlayer(g.facers?.[team], name))) return;
+        setHere((h) => ({ round: g.roundNum, names: [...(h.round === g.roundNum ? h.names : []), g.onePhone ? team : name] }));
       }),
     []
   );
@@ -385,13 +420,13 @@ export default function FeudApp() {
         </div>
       </header>
 
-      {!game && <FeudSetup onStart={start} onPhones={() => setShowPhones(true)} />}
+      {!game && <FeudSetup setup={setup} onSetup={changeSetup} onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'round' && <Round game={game} dispatch={dispatch} facing={facing} />}
       {game?.phase === 'fast' && <FastMoney game={game} dispatch={dispatch} remote={buzz.remotes > 0} result={fastResult} />}
       {game?.phase === 'over' && <FeudResults game={game} onNewGame={newGame} />}
 
       {showPhones && (
-        <PhonesPanel game="feud" teams={game?.teams ?? []} onClose={() => setShowPhones(false)} />
+        <PhonesPanel game="feud" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );
@@ -450,15 +485,12 @@ function hostInfo(g, facing) {
 
 // ---------------------------------------------------------------- setup
 
-function FeudSetup({ onStart, onPhones }) {
-  const defaults = config.defaultTeams?.length >= 2 ? config.defaultTeams : ['Team 1', 'Team 2'];
-  const [names, setNames] = useState(defaults.slice(0, 2));
+function FeudSetup({ setup, onSetup, onStart, onPhones }) {
+  const { names, assign, noPhone, onePhone } = setup;
   const [target, setTarget] = useState(config.targetScore ?? 300);
   const [fastMoney, setFastMoney] = useState(config.fastMoney !== false);
   const host = useBuzzHost();
-  const [assign, setAssign] = useState({}); // { lowercased player name: team index }
-  const [noPhone, setNoPhone] = useState([]); // players who take turns, but don't have a phone
-  const phones = phoneNames(host);
+  const phones = onePhone ? [] : phoneNames(host);
   // Their phone joined after all.
   const extras = noPhone.filter((n) => !phones.some((p) => samePlayer(p, n)));
   const players = [...phones, ...extras];
@@ -466,10 +498,11 @@ function FeudSetup({ onStart, onPhones }) {
   const submit = (e) => {
     e.preventDefault();
     onStart({
-      names: names.map((n, i) => n.trim() || `Team ${i + 1}`),
+      names: teamNames(setup),
       members: membersOf(assign, players, 2),
       target: Number(target) || 300,
       fastMoney,
+      onePhone,
     });
   };
 
@@ -481,8 +514,23 @@ function FeudSetup({ onStart, onPhones }) {
           ? `${rounds.length} rounds and ${fastQuestions.length} Fast Money questions from your Google Sheet`
           : `${rounds.length} built-in rounds. Add a "Feud" tab to your Google Sheet to use your own.`}
       </p>
-      <TeamPicker teamNames={names} onTeamNames={setNames} phones={players} assign={assign} onAssign={setAssign} noPhone={extras} onNoPhone={setNoPhone} fixed />
-      <p className="muted">Everybody takes turns in the order they’re listed: in the face-offs, and while their team is playing.</p>
+      <OnePhoneSwitch on={onePhone} onChange={(on) => onSetup({ onePhone: on })} />
+      <TeamPicker
+        teamNames={names}
+        onTeamNames={(list) => onSetup({ names: list })}
+        phones={players}
+        assign={assign}
+        onAssign={(map) => onSetup({ assign: map })}
+        noPhone={extras}
+        onNoPhone={(list) => onSetup({ noPhone: list })}
+        onePhone={onePhone}
+        fixed
+      />
+      <p className="muted">
+        {onePhone
+          ? 'With names, the TV calls everybody up in the order they’re listed. Without them, each team decides who goes.'
+          : 'Everybody takes turns in the order they’re listed: in the face-offs, and while their team is playing.'}
+      </p>
       <label className="feud-option">
         <span>Points to win</span>
         <select value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -498,7 +546,8 @@ function FeudSetup({ onStart, onPhones }) {
         <span>Fast Money round for the winning team</span>
       </label>
       <button type="button" className="btn" onClick={onPhones}>
-        📱 Phones: buzzers and host remote{host.status === 'ready' ? ` (${host.phones.filter((p) => p.name).length} joined)` : ''}
+        📱 Phones: {onePhone ? 'one per team + host remote' : 'buzzers and host remote'}
+        {host.status === 'ready' ? ` (${host.phones.filter((p) => p.name).length} joined)` : ''}
       </button>
       <button type="submit" className="btn primary">
         Start the game
@@ -553,9 +602,9 @@ function Round({ game, dispatch, facing }) {
 
         {stage === 'ready' ? (
           <div className="feud-center feud-faces">
-            <FaceCard i={0} team={teams[0]} facing={facing} dispatch={dispatch} />
+            <FaceCard i={0} game={game} facing={facing} dispatch={dispatch} />
             <span className="feud-vs">VS</span>
-            <FaceCard i={1} team={teams[1]} facing={facing} dispatch={dispatch} />
+            <FaceCard i={1} game={game} facing={facing} dispatch={dispatch} />
           </div>
         ) : (
           <div className="feud-center">
@@ -664,19 +713,21 @@ function Round({ game, dispatch, facing }) {
 }
 
 // One of the two players coming up for the face-off, big enough to read across the room.
-function FaceCard({ i, team, facing, dispatch }) {
+function FaceCard({ i, game, facing, dispatch }) {
+  const team = game.teams[i];
   const f = facing[i];
+  const one = game.onePhone;
   const phones = facing.some((x) => x.phone);
   const status = {
     here: '✓ Ready to buzz',
-    on: '📱 Up front? Tap your phone',
+    on: one ? '📱 Up front? Tap the team’s phone' : '📱 Up front? Tap your phone',
     team: f.up ? `📱 ${f.up}’s phone isn’t connected. Anyone on ${team.name} can buzz` : `📱 Anyone on ${team.name} can buzz`,
   }[f.phone];
   return (
     <div className={`feud-face ${f.phone === 'here' ? 'here' : ''}`}>
       <div className="feud-face-team">{team.name}</div>
-      <div className="feud-face-name">{f.up ?? 'Anyone'}</div>
-      {phones && <div className="feud-face-phone">{status ?? '📵 No phones on this team'}</div>}
+      <div className="feud-face-name">{f.up ?? (one && !f.options.length ? 'Who’s up?' : 'Anyone')}</div>
+      {phones && <div className="feud-face-phone">{status ?? (one ? '📵 This team’s phone isn’t in' : '📵 No phones on this team')}</div>}
       {f.options.length > 0 && (
         <label className="feud-face-pick">
           Change player:

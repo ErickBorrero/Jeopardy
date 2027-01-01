@@ -14,7 +14,8 @@ Every team has its players in a fixed order: the order they're listed in on the 
 and says on the TV, on the host remote and on every phone whose turn it is.
 
 - **Setup:** once phones have joined, put each one on a team (or 🔀 Shuffle). Phones left off pick their team on the phone and go to the
-  end of its list. Somebody without a phone gets a turn too: type their name under the team.
+  end of its list. Somebody without a phone gets a turn too: type their name under the team. Don't want everybody to scan in? See
+  [One phone per team](#one-phone-per-team).
 - **Face-off:** the next player of each team comes up, with their names big on the TV and the question still hidden. Their two phones say
   "Tap when you're up front", and the TV shows **✓ Ready to buzz** once they have, so you know both buttons work before you start. Then press
   **Space** (or ▶ on the host remote): the question appears and buzzing opens at that same moment. Only those two phones can buzz.
@@ -24,6 +25,22 @@ and says on the TV, on the host remote and on every phone whose turn it is.
 - **While a team plays:** the player after the one who faced off starts, and every answer or strike moves on to the next one. **S** (or
   ⏭ Skip) passes somebody by once. Click a name under the team (or "Players" on the host remote) when somebody has to leave the room, and again when
   they're back.
+
+## One phone per team
+
+On the setup screen, choose **🔔 One phone per team** instead of "📱 Everyone's own phone". Then only two phones scan the QR code, one for each team, and
+each one is its whole team's buzzer. (The host remote is still one more.)
+
+- **Scanning in:** the phone doesn't ask for a name, only which team it's for. The QR code screen says that one phone per team is all it takes, shows which
+  team still needs one, and says when both are in. If more phones scan anyway, a phone that's second on a team says so, and "Change team" is on every phone.
+- **The players' names** can be left out. With them (type them under each team), the game still says whose turn it is, on the TV, on the host remote and on the
+  team's phone ("Ana, it's your turn! Tell the host your answer"). Without them, every team takes turns itself.
+- **Face-off:** whoever is up front brings their team's phone. **Steals** and the turns work as always, and in **Fast Money** the host picks nobody: it's
+  Player 1 and Player 2, unless there are names.
+- The choice, the teams' names and the players stay for the next game, and the choice also when the page is opened again. A phone that went to sleep comes back
+  to its own team by itself. When another phone takes over, it picks the same team.
+
+Two phones are enough with "Everyone's own phone" too, but then the game only knows those two players, and calls them up for everything.
 
 ## How a game plays
 
@@ -75,7 +92,7 @@ Leave **Round** blank for a normal round, or write `Fast Money` for a Fast Money
 
 For players whose phone is in Spanish (🌐), add **Question (Spanish)** and **Answer 1 (Spanish)** to **Answer 8 (Spanish)**. The TV doesn't use them; an empty cell shows the English.
 The phone shows the question once it's on the TV, and only the answers that are up. In Fast Money it isn't on the phone of the player who's waiting in the other room.
-When the TV hasn't been told who's playing ("Somebody else"), the question is behind a button instead.
+When the TV hasn't been told who's playing ("Somebody else"), or the team has one phone together, the question is behind a button instead.
 
 **Sounds:** each one has a built-in version. To use your own files, put them in `public/sounds/feud/` and list them in `config.json`, for example
 `"sounds": { "ding": "/sounds/feud/feud-ding.mp3", "strike": "/sounds/feud/feud-strike.mp3" }`.
@@ -88,7 +105,7 @@ The players' phone screens are in `shared/phones/PhoneEntry.jsx` (the same buzze
 
 | File | What it is |
 | --- | --- |
-| `FeudApp.jsx` | the TV screens |
+| `FeudApp.jsx` | the TV screens, and what the setup screen remembers |
 | `FastMoney.jsx` | Fast Money on the TV |
 | `Remote.jsx` | the host remote (the host's phone) |
 | `FastRemote.jsx` | Fast Money on the host remote |

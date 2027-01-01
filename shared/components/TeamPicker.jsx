@@ -1,6 +1,9 @@
 // Put the phones that joined onto teams: each team's name box with its phones under it,
 // the phones that aren't on a team yet, and a shuffle. Used by Jeopardy, Family Feud and
 // Millionaire. Phones left off a team pick one on their phone when the game starts.
+//
+// One phone per team (OnePhoneSwitch): then a team has one phone, its buzzer, and its players are only names. The game tells
+// the phones with syncGame(phase, teams, kind, { onePhone: true }), on the setup screen too (phase 'setup').
 
 import { useEffect, useState } from 'react';
 import LangToggle from './LangToggle.jsx';
@@ -60,7 +63,8 @@ export function RemovedPhones() {
 // fixed: the number of teams can't change (Family Feud's two teams).
 // noPhone, onNoPhone: players who take turns without a phone, when the game has a use for them. Their names are in
 // phones too, like everybody's.
-export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onAssign, onRemovePhone, noPhone, onNoPhone, fixed = false, max = 12 }) {
+// onePhone: each team plays on one phone. phones are then only the names in noPhone.
+export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onAssign, onRemovePhone, noPhone, onNoPhone, onePhone = false, fixed = false, max = 12 }) {
   const count = teamNames.length;
   const label = (i) => teamNames[i]?.trim() || `Team ${i + 1}`;
   const putOn = (n, t) => onAssign({ ...assign, [normName(n)]: t });
@@ -103,20 +107,23 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
               </button>
             )}
           </div>
-          <div className="team-members">
-            {phones
-              .filter((m) => teamOf(assign, m, count) === i)
-              .map((m) => (
-                <span key={m} className="team-chip-row">
-                  <button type="button" className="team-chip" title="Take off this team" onClick={() => (hasPhone(m) ? putOn(m, null) : onNoPhone(noPhone.filter((n) => n !== m)))}>
-                    {hasPhone(m) ? '📱' : '🙂'} {m} ✕
-                  </button>
-                  {hasPhone(m) && <LangToggle name={m} />}
-                </span>
-              ))}
-            {!phones.some((m) => teamOf(assign, m, count) === i) && <span className="muted">{noPhone ? 'Nobody on this team yet' : 'No phones on this team yet'}</span>}
-          </div>
-          {noPhone && <AddPlayer taken={phones} onAdd={(name) => add(name, i)} label={`Add a player without a phone to ${label(i)}`} />}
+          {onePhone && <TheirPhone team={i} />}
+          {(!onePhone || phones.some((m) => teamOf(assign, m, count) === i)) && (
+            <div className="team-members">
+              {phones
+                .filter((m) => teamOf(assign, m, count) === i)
+                .map((m) => (
+                  <span key={m} className="team-chip-row">
+                    <button type="button" className="team-chip" title="Take off this team" onClick={() => (hasPhone(m) ? putOn(m, null) : onNoPhone(noPhone.filter((n) => n !== m)))}>
+                      {hasPhone(m) ? '📱' : '🙂'} {m} ✕
+                    </button>
+                    {hasPhone(m) && <LangToggle name={m} />}
+                  </span>
+                ))}
+              {!phones.some((m) => teamOf(assign, m, count) === i) && <span className="muted">{noPhone ? 'Nobody on this team yet' : 'No phones on this team yet'}</span>}
+            </div>
+          )}
+          {noPhone && <AddPlayer taken={phones} onAdd={(name) => add(name, i)} label={`Add a player ${onePhone ? '' : 'without a phone '}to ${label(i)}`} hint={onePhone ? 'Add a player’s name, if you want' : undefined} />}
         </div>
       ))}
       <div className="row">
@@ -159,7 +166,14 @@ export default function TeamPicker({ teamNames, onTeamNames, phones, assign, onA
   );
 }
 
-function AddPlayer({ taken, onAdd, label }) {
+// One phone per team: has this team's phone scanned in?
+function TheirPhone({ team }) {
+  const host = useBuzzHost();
+  const on = host.phones.some((p) => p.team === team);
+  return <div className={`team-phone ${on ? 'on' : ''}`}>{on ? '📱 Their phone is in ✓' : '📵 Their phone hasn’t scanned in yet'}</div>;
+}
+
+function AddPlayer({ taken, onAdd, label, hint = 'Add a player without a phone' }) {
   const [name, setName] = useState('');
   const n = name.trim();
   const ok = n && !taken.some((x) => normName(x) === normName(n));
@@ -173,7 +187,7 @@ function AddPlayer({ taken, onAdd, label }) {
       <input
         value={name}
         maxLength={20}
-        placeholder="Add a player without a phone"
+        placeholder={hint}
         aria-label={label}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
@@ -199,6 +213,23 @@ export function ModeSwitch({ teams, onChange }) {
       <button type="button" className={`btn ${teams ? 'primary' : ''}`} aria-pressed={teams} onClick={() => onChange(true)}>
         👥 Teams
       </button>
+    </div>
+  );
+}
+
+// Does everybody scan in with their own phone, or just one phone for each team?
+export function OnePhoneSwitch({ on, onChange }) {
+  return (
+    <div className="one-phone">
+      <div className="mode-switch" role="group" aria-label="Phones">
+        <button type="button" className={`btn ${!on ? 'primary' : ''}`} aria-pressed={!on} onClick={() => onChange(false)}>
+          📱 Everyone’s own phone
+        </button>
+        <button type="button" className={`btn ${on ? 'primary' : ''}`} aria-pressed={on} onClick={() => onChange(true)}>
+          🔔 One phone per team
+        </button>
+      </div>
+      <p className="muted">{on ? 'Only one phone per team scans in. It’s the whole team’s buzzer.' : 'Everybody scans in with their own phone.'}</p>
     </div>
   );
 }
