@@ -5,7 +5,7 @@ import BattleshipApp from '../games/battleship/BattleshipApp.jsx';
 import BattleshipRemote from '../games/battleship/Remote.jsx';
 import { botOrder } from '../games/battleship/bots.js';
 import config from '../games/battleship/config.json';
-import { SPECIALS, canRefill, leadMs, mayFire, ordersOf, pairName, pairsOf, playAgain, publicView, reduce, salvoFor, scorcherOf, secretFor, shares, shipCells, showMs, shuffleSeats, startGame, startPowers, swapSeats, takeSeats, waitingFor } from '../games/battleship/game.js';
+import { SPECIALS, canRefill, leadMs, mayFire, ordersOf, pairName, pairsOf, playAgain, publicView, reduce, salvoFor, secretFor, shares, shipCells, showMs, shuffleSeats, startGame, startPowers, swapSeats, takeSeats, waitingFor } from '../games/battleship/game.js';
 import { News, howTo, nameList, oceanNews, outcome, pairNews, sidesSoFar } from '../games/battleship/parts.jsx';
 import { lines } from './fake-peer.js';
 import { closeAll, dice, freeze, hostPhone, openPage, phone, phonesOn, show, until, wait } from './play.jsx';
@@ -180,26 +180,32 @@ describe('Battleship, teams of two: specials, Scorched Earth and the last shot',
     expect(SPECIALS.filter((k) => canRefill(full, k, START))).toEqual(['radar', 'torpedo']);
   });
   const top = { kind: 'scorched', cell: 0, dir: 'row' };
-  it('Scorched Earth: one of the two has to fire it, and the other one fires as usual', () => {
-    let g = has(battle(4, { scorched: true }, { 1: [0] }), 1);
-    const holder = scorcherOf(g, 1);
-    const other = PAIRS[1].find((n) => n !== holder);
-    expect([mayFire(g, 1, holder, 'shot'), mayFire(g, 1, holder, 'scorched'), mayFire(g, 1, other, 'shot'), mayFire(g, 1, other, 'scorched')]).toEqual([false, true, true, false]);
-    g = fire(fire(g, other, 0, { cell: 100 }), holder, 2, top);
-    expect(waitingFor(g)).toEqual([0, 2, 3]);
-    expect(land(splash(g)).sides[1].powers.scorched).toBe(0);
-    expect(new Set([0, 1].map((k) => scorcherOf({ ...has(battle(4, { scorched: true }, { 1: [0] }), 1), round: k }, 1))).size, 'not always the same one').toBe(2);
+  it('Scorched Earth: whoever of the two fires first fires it, and then the other one fires as usual', () => {
+    const earned = has(battle(4, { scorched: true }, { 1: [0] }), 1);
+    for (const [first, second] of [PAIRS[1], [...PAIRS[1]].reverse()]) {
+      let g = earned;
+      expect([mayFire(g, 1, first, 'shot'), mayFire(g, 1, first, 'scorched'), mayFire(g, 1, second, 'shot'), mayFire(g, 1, second, 'scorched')]).toEqual([false, true, false, true]);
+      g = fire(g, first, 2, top);
+      expect([mayFire(g, 1, first, 'shot'), mayFire(g, 1, second, 'shot')], `${first} has fired it`).toEqual([false, true]);
+      expect(fire(g, second, 0, top), 'there’s only one').toBe(g);
+      g = fire(g, second, 0, { cell: 100 });
+      expect(waitingFor(g)).toEqual([0, 2, 3]);
+      expect(land(splash(g)).sides[1].powers.scorched).toBe(0);
+    }
   });
-  it('a pair that’s sunk gets one last shot, and everybody waits for it', () => {
+  it('a pair that’s sunk gets one last shot, from either of them, and everybody waits for it', () => {
     let g = battle(4, { scorched: true }, { 1: [0], 2: [0] });
     g = next(splash(fire(fire(g, 'Mom', 1, { cell: 0 }), 'Dad', 2, { cell: 0 })));
     expect(g).toMatchObject({ phase: 'aim', parting: [1, 2] });
     expect(waitingFor(g)).toEqual([1, 2]);
     expect(shares(g, 0)).toEqual({});
     for (const i of [1, 2]) {
-      const { shooter } = publicView(g).sides[i];
-      expect(mayFire(g, i, PAIRS[i].find((n) => n !== shooter)), 'one shot for both').toBe(false);
-      g = fire(g, shooter, 0, { ...top, cell: i * 40 });
+      expect(publicView(g).sides[i]).toMatchObject({ due: true, shooter: null });
+      for (const m of PAIRS[i]) expect([mayFire(g, i, m, 'scorched'), mayFire(g, i, m, 'shot')], m).toEqual([true, false]);
+      // The second of the two. (It was always up to the first one.)
+      const after = fire(g, PAIRS[i][1], 0, { ...top, cell: i * 40 });
+      expect(fire(after, PAIRS[i][0], 0, { ...top, cell: 99 }), 'one shot for both').toBe(after);
+      g = after;
     }
     expect(g.phase).toBe('fly');
     expect(next(g)).toMatchObject({ phase: 'aim', parting: [] });
@@ -207,7 +213,7 @@ describe('Battleship, teams of two: specials, Scorched Earth and the last shot',
   it('and when that sinks the last fleet too, it’s a draw', () => {
     let g = battle(2, { scorched: true }, { 0: [0, 1], 1: [0] });
     g = next(splash(fire(g, 'Mom', 1, { cell: 0 })));
-    g = fire(g, publicView(g).sides[1].shooter, 0, top);
+    g = fire(g, 'Zoe', 0, top);
     expect(next(g)).toMatchObject({ phase: 'over', winners: [0, 1], series: { 'Mom & Dad': 1, 'Leo & Zoe': 1 } });
   });
   it('goes off by itself when the time runs out, with everybody else’s shots', () => {
@@ -386,7 +392,7 @@ describe('Battleship, teams of two: what everybody gets to see', () => {
     expect(now).toContain('The last fleet afloat wins!');
     expect(now).toContain('in anyone’s ocean');
     expect(now).toContain('The two of you share 3 📡, 2 💣, 2 🐟');
-    expect(now).toContain('One of you gets to fire it');
+    expect(now).toContain('Either of you can fire it: whoever presses FIRE first.');
     expect(now, 'the partner’s phone shows the radar too').toContain('Only the two of you get the result');
     expect(now).not.toMatch(/both teams|Your team|fire twice/i);
     expect(says(battle([['Mom', 'Dad'], ['Leo']]))).toContain('No partner? Then you fire twice.');

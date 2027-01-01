@@ -4,7 +4,7 @@
 // Host keys:  Enter: next step · F: fire for whoever everyone is waiting for · C: action camera on / off · ?: how to play
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import config from './config.json';
-import { COLORS, MAX_SIDES, PAIR, POWERS, SPECIALS, alive, allAtOnce, area, fleetFor, flyMs, isKids, lastChance, leadMs, mayFire, oceanFor, pairName, pairsOf, playAgain, publicView, reduce, salvoFor, same, scorchedAt, scorcherOf, secretFor, shares, shipCells, shotsLeft, showMs, sizesFor, startGame, waitingFor } from './game.js';
+import { COLORS, MAX_SIDES, PAIR, POWERS, SPECIALS, alive, allAtOnce, area, fleetFor, flyMs, isKids, lastChance, leadMs, mayFire, oceanFor, pairName, pairsOf, playAgain, publicView, reduce, salvoFor, same, scorchedAt, scorchedNow, secretFor, shares, shipCells, shotsLeft, showMs, sizesFor, startGame, waitingFor } from './game.js';
 import { botOrder } from './bots.js';
 import useStage from './useStage.js';
 import PairPicker, { useSeats } from './PairPicker.jsx';
@@ -32,6 +32,7 @@ const BOTS = ['🤖 Admiral Byte', '🤖 Captain Chip', '🤖 Commander Bolt', '
 
 // Test shortcuts: /?game=battleship&demo=place | battle | ffa | teams | pairs | scorched | last | gang | over (computer captains only).
 // demo=scorched: two fleets are left, and one has its Scorched Earth. demo=last: that one is sunk before it could fire it.
+// Both with &who=pairs or &who=teams as well: then it's the first pair's or the first team's, and the others have more ships left.
 // demo=gang: three captains have just fired at the same fleet, which gets a free special for it. With &play=phone, that one is
 // you in all three.
 // demo=teams: two teams of three, everybody at once. demo=pairs: twelve people in teams of two. With &play=phone, you're one of
@@ -60,18 +61,22 @@ function demoGame() {
   return g;
 }
 
-// Two teams of three, or twelve people in pairs, a few rounds into the battle.
-const DEMO_TEAMS = ['teams', 'pairs'].includes(DEMO);
+// Two teams of three, or twelve people in pairs.
+const LAST_DEMO = ['scorched', 'last'].includes(DEMO);
+const DEMO_TEAMS = ['teams', 'pairs'].find((who) => who === (LAST_DEMO ? PARAMS.get('who') : DEMO));
 const PRETEND = DEMO_TEAMS && HERE ? ['Dad', 'Ana'] : []; // your teammates, played by the computer
-function teamsDemo() {
-  const level = PARAMS.get('level') === 'kids' ? 'kids' : 'regular';
+function teamsOfDemo() {
   const me = HERE ? 'You' : 'Mom';
   const pairs = [[me, 'Dad'], ['Leo', 'Zoe'], ['Sam', 'Kim'], ['Grandma', 'Grandpa'], ['Tom', 'Amy'], ['Eva', 'Ben']];
-  const sides = DEMO === 'pairs' ? pairs.map((members, i) => ({ name: pairName(members), members, bot: i > 0 || !HERE })) : [{ name: 'Blue Fleet', members: [me, 'Dad', 'Ana'], bot: !HERE }, { name: 'Red Fleet', members: ['Leo', 'Zoe', 'Sam'], bot: true }];
-  let g = startGame({ sides, settings: rulesOf({ ...baseSettings, who: DEMO, level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
+  return DEMO_TEAMS === 'pairs' ? pairs.map((members, i) => ({ name: pairName(members), members, bot: i > 0 || !HERE })) : [{ name: 'Blue Fleet', members: [me, 'Dad', 'Ana'], bot: !HERE }, { name: 'Red Fleet', members: ['Leo', 'Zoe', 'Sam'], bot: true }];
+}
+// A few rounds into the battle.
+function teamsDemo() {
+  const level = PARAMS.get('level') === 'kids' ? 'kids' : 'regular';
+  let g = startGame({ sides: teamsOfDemo(), settings: rulesOf({ ...baseSettings, who: DEMO_TEAMS, level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
   g = { ...g, sides: g.sides.map((s) => ({ ...s, ready: true })) };
   g = reduce({ ...g, phase: 'land', volley: { lost: [], shots: [] } }, { type: 'next' });
-  for (let k = 0; k < (DEMO === 'pairs' ? 12 : 6) && g.phase !== 'over'; k++) {
+  for (let k = 0; k < (DEMO_TEAMS === 'pairs' ? 12 : 6) && g.phase !== 'over'; k++) {
     while (g.phase === 'aim') {
       const i = waitingFor(g)[0];
       g = reduce(g, { type: 'order', side: i, ...botOrder(g, i), by: Object.keys(shares(g, i))[0] });
@@ -83,17 +88,21 @@ function teamsDemo() {
 
 // The last two fleets: the first one has one square left and its Scorched Earth, and all that's left of the other one is half
 // a patrol boat. sunk: a missile is on its way to that last square. Otherwise it's the first one's turn.
+// With teams, the others have two ships left. They fire all at once, so nothing can be on its way yet: sunk is sunk already.
 function scorchedDemo(sunk) {
   const level = PARAMS.get('level') === 'kids' ? 'kids' : 'regular';
-  const names = HERE ? [{ name: 'You' }, { name: BOTS[0], bot: true }] : BOTS.slice(0, 2).map((name) => ({ name, bot: true }));
-  const g = startGame({ sides: names, settings: rulesOf({ ...baseSettings, level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
-  const last = g.sides.map((s) => shipCells(s.ships[s.ships.length - 1], g.n)[0]);
+  const names = DEMO_TEAMS ? teamsOfDemo() : HERE ? [{ name: 'You' }, { name: BOTS[0], bot: true }] : BOTS.slice(0, 2).map((name) => ({ name, bot: true }));
+  const g = startGame({ sides: names, settings: rulesOf({ ...baseSettings, who: DEMO_TEAMS ?? 'duel', level, scorched: true }), sea: Number(PARAMS.get('sea') ?? 0) });
+  const cellsOf = (ships) => ships.flatMap((x) => shipCells(x, g.n));
+  const last = g.sides.map((s) => cellsOf(s.ships.slice(-1))[0]);
   const sides = g.sides.map((s, i) => {
-    const hits = s.ships.flatMap((x) => shipCells(x, g.n)).filter((c) => c !== last[i]);
-    return { ...s, ready: true, shots: [...s.shots].map((x, c) => (hits.includes(c) ? 'h' : x)).join(''), ...(i === 0 ? { scorched: true, powers: { ...s.powers, scorched: 1 } } : {}) };
+    const left = !DEMO_TEAMS ? [last[i]] : i ? cellsOf(s.ships.slice(-2)) : sunk ? [] : [last[i]];
+    const hits = cellsOf(s.ships).filter((c) => !left.includes(c));
+    return { ...s, ready: true, shots: [...s.shots].map((x, c) => (hits.includes(c) ? 'h' : x)).join(''), ...(i === 0 ? { scorched: true, powers: { ...s.powers, scorched: 1 } } : {}), ...(left.length ? {} : { out: 19 }) };
   });
   const ready = { ...g, sides, phase: 'aim', round: 20, turn: sunk ? 1 : 0 };
-  return sunk ? reduce(ready, { type: 'order', side: 1, to: 0, cell: last[0] }) : ready;
+  if (!sunk) return ready;
+  return DEMO_TEAMS ? { ...ready, parting: [0] } : reduce(ready, { type: 'order', side: 1, to: 0, cell: last[0] });
 }
 
 // Four fleets, early on, and three of them have just fired at the first one.
@@ -107,8 +116,9 @@ function gangDemo() {
 function loadSaved() {
   if (DEMO === 'setup') return null;
   if (DEMO === 'gang') return gangDemo();
+  if (LAST_DEMO) return scorchedDemo(DEMO === 'last');
   if (DEMO_TEAMS) return teamsDemo();
-  if (DEMO) return ['scorched', 'last'].includes(DEMO) ? scorchedDemo(DEMO === 'last') : demoGame();
+  if (DEMO) return demoGame();
   try {
     const g = JSON.parse(localStorage.getItem(SAVE_KEY));
     return g?.v === 1 && g.sides?.length ? g : null;
@@ -199,9 +209,8 @@ export default function BattleshipApp() {
         else if (g.phase === 'over') again();
       } else if (name === 'auto' && g.sides[arg?.side] && typeof arg.by === 'string') {
         // Whole teams at once: only for this one player.
-        const phones = HERE ? null : onlineRef.current;
-        const [by, shots] = Object.entries(shares(g, arg.side, phones)).find(([m]) => same(m, arg.by)) ?? [];
-        if (by) dispatch({ type: 'auto', side: arg.side, by, shots, scorched: same(scorcherOf(g, arg.side, phones), by) });
+        const [by, shots] = Object.entries(shares(g, arg.side, HERE ? null : onlineRef.current)).find(([m]) => same(m, arg.by)) ?? [];
+        if (by) dispatch({ type: 'auto', side: arg.side, by, shots });
       } else if (name === 'auto') dispatch({ type: 'auto', side: Number.isInteger(arg) ? arg : null });
       else if (name === 'end') dispatch({ type: 'end' });
     },
@@ -252,8 +261,11 @@ export default function BattleshipApp() {
         setTimeout(() => {
           const g = gameRef.current;
           if (g?.phase !== 'aim' || g.id !== game.id || !waitingFor(g).includes(i)) return;
-          const by = Object.keys(shares(g, i)).find((m) => g.sides[i].bot || PRETEND.includes(m)) ?? null;
-          if (by || g.sides[i].bot) dispatch({ type: 'order', side: i, ...botOrder(g, i, g.settings.skill), by });
+          const { bot } = g.sides[i];
+          const by = Object.keys(shares(g, i)).find((m) => bot || PRETEND.includes(m)) ?? null;
+          // Your pretend teammates leave Scorched Earth to you.
+          const yours = !bot && scorchedNow(g, i) && { ...g, sides: g.sides.map((s, k) => (k === i ? { ...s, powers: { ...s.powers, scorched: 0 } } : s)) };
+          if (by || bot) dispatch({ type: 'order', side: i, ...botOrder(yours || g, i, g.settings.skill), by });
         }, 900 + Math.random() * 1300)
       );
     return () => timers.forEach(clearTimeout);
@@ -326,7 +338,7 @@ export default function BattleshipApp() {
         } else if (name === 'refill') dispatch({ type: 'refill', side, kind: arg.kind });
         else if (name === 'point') dispatch({ type: 'point', side, name: arg.by, to: arg.to, cell: arg.cell });
         else if (name === 'order') {
-          // On a team, only the one whose turn it is can fire, or everybody who still has a shot.
+          // On a team, only the one whose turn it is can fire, or everybody who still has a shot. Scorched Earth: whoever is first.
           if (!mayFire(g, side, arg.by, arg.kind, HERE ? null : onlineRef.current)) return;
           dispatch({ type: 'order', side, to: arg.to, kind: arg.kind, cell: arg.cell, dir: arg.dir, by: typeof arg.by === 'string' ? arg.by.slice(0, 20) : null });
         }

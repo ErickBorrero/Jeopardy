@@ -77,7 +77,7 @@ async function join(name, side) {
 }
 // A finger on this square of the ocean that's on the phone, and then the button. (no-3d.test.jsx checks that a tap lands on
 // the square that's under it. Here it always does, also when this computer is busy and the view is still moving.)
-async function fireAt(p, cell, button = 'FIRE') {
+async function aimAt(p, cell) {
   const { n } = saved();
   const at = { cell, x: cell % n, y: Math.floor(cell / n) };
   await until(`the button to say ${'ABCDEFGHIJKLM'[at.x]}${at.y + 1}`, () => {
@@ -88,6 +88,11 @@ async function fireAt(p, cell, button = 'FIRE') {
     canvas.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, buttons: 1 }));
     return false;
   });
+  // The finger goes up again, and the rest of the team sees where.
+  p.box.querySelector('.bs-canvas').dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+}
+async function fireAt(p, cell, button = 'FIRE') {
+  await aimAt(p, cell);
   await p.tap(button);
 }
 
@@ -203,22 +208,43 @@ describe('Battleship on the TV: the last two', () => {
   });
 });
 
-describe('Battleship in teams: the last shot', () => {
-  it('one of the team fires it, and the others can point at a square', async () => {
+describe('Battleship in teams that take turns', () => {
+  it('the last shot: whoever presses FIRE first fires it, and they see where the others are aiming', async () => {
     const teams = [{ name: 'Blue Fleet', members: ['Mom'] }, { name: 'Red Fleet', members: ['Dad', 'Ana'] }];
     const tv = await tvWith(goesDown(endgame(teams, [[0, 1], [0]], { who: 'teams' })));
     const dad = await join('Dad', 'Red Fleet');
     const ana = await join('Ana', 'Red Fleet');
     await tv.see('Red Fleet: one last shot!');
-    await dad.see('One last shot!');
-    await ana.see('Dad has one last shot!');
-    await fireAt(ana, 1, 'Point at');
-    await dad.see('Your team says: Ana B1');
-    await dad.tap('Column');
-    await fireAt(dad, 1);
+    for (const p of [dad, ana]) {
+      await p.see('One last shot!');
+      await p.see('Whoever presses FIRE first fires it.');
+    }
+    await aimAt(dad, 1);
+    await ana.see('Your team says: Dad B1');
+    // It would have been Dad's turn. His phone can be asleep, and it's Ana's shot just as much.
+    await ana.tap('Column');
+    await fireAt(ana, 1);
     await tv.see('It’s a draw: Blue Fleet & Red Fleet');
     await dad.see('It’s a draw!');
     await ana.see('It’s a draw!');
+  });
+
+  it('a normal shot is for one of them. The others can point at a square, and hear that it was seen', async () => {
+    const teams = [{ name: 'Red Fleet', members: ['Dad', 'Ana'] }, { name: 'Blue Fleet', members: ['Mom'] }];
+    await tvWith(endgame(teams, [[0, 1], [0, 1, 2, 3]], { who: 'teams' }, []));
+    const dad = await join('Dad', 'Red Fleet');
+    const ana = await join('Ana', 'Red Fleet');
+    await dad.see('Your turn!');
+    await ana.see('Dad is aiming.');
+    await fireAt(ana, 1, 'Point at');
+    await dad.see('Your team says: Ana B1');
+    await ana.see('✅ Dad sees B1');
+    await fireAt(ana, 2, 'Point at');
+    await dad.see('Your team says: Ana C1');
+    await ana.see('✅ Dad sees C1');
+    await fireAt(dad, 2);
+    await until('the other team’s turn', () => saved().turn === 1 && saved().phase === 'aim');
+    expect(saved().sides[1].shots[2]).toBe('h');
   });
 });
 
@@ -251,14 +277,19 @@ describe('Battleship: whoever has Scorched Earth can’t fire anything else', ()
     expect(tv.text()).not.toContain('last shot');
   });
 
-  it('in a team, the others hear who has it', async () => {
+  it('in a team everybody has it, also when it isn’t their turn', async () => {
     const teams = [{ name: 'Red Fleet', members: ['Dad', 'Ana'] }, { name: 'Blue Fleet', members: ['Mom'] }];
     await tvWith(endgame(teams, [[0], [0, 1]], { who: 'teams' }, [0]));
     const dad = await join('Dad', 'Red Fleet');
     const ana = await join('Ana', 'Red Fleet');
-    await dad.see('You’ve got Scorched Earth!');
-    await ana.see('Dad has Scorched Earth!');
-    await ana.see('Tap a square to show them where!');
+    for (const p of [dad, ana]) {
+      await p.see('You’ve got Scorched Earth!');
+      await p.see('Whoever presses FIRE first fires it.');
+      expect(locked(p)).toEqual(['🔒Missile', '🔒Radar ×3', '🔒Big bomb ×2', '🔒Torpedo ×2']);
+    }
+    await fireAt(ana, 99);
+    await until('the other team’s turn', () => saved().turn === 1 && saved().phase === 'aim');
+    expect(saved().sides[0].powers.scorched).toBe(0);
   });
 
   it('solo on a phone', async () => {

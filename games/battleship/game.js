@@ -279,20 +279,18 @@ export function shares(g, i, online = null) {
   }
   return Object.fromEntries(line.map((m, j) => [m, left[j]]).filter(([, k]) => k > 0));
 }
-// …and which one of them has to fire Scorched Earth. null: nobody, or it's on its way.
-const scorchedNow = (g, i) => mustScorch(g.sides[i]) && powerLeft(g, i, 'scorched') > 0;
-export const scorcherOf = (g, i, online = null) => (allAtOnce(g) && scorchedNow(g, i) ? Object.keys(shares(g, i, online))[0] ?? null : null);
+// Does this side have Scorched Earth to fire, and nobody has yet? On a team it's everybody's, and whoever fires first fires it,
+// also when it's their last shot. It isn't handed to one of them: that one's phone can be asleep, and when it wakes up, it would
+// take it away from a teammate who's aiming already.
+export const scorchedNow = (g, i) => mustScorch(g.sides[i]) && powerLeft(g, i, 'scorched') > 0;
 
 // May this player fire this now? The rest of the order is up to validOrder().
 export function mayFire(g, i, by, kind = 'shot', online = null) {
   if (!inTeams(g.settings)) return true;
-  if (!allAtOnce(g)) {
-    const shooter = shooterOf(g.sides[i], online);
-    return !shooter || same(shooter, by);
-  }
-  if (!Object.keys(shares(g, i, online)).some((m) => same(m, by))) return false;
-  const holder = scorcherOf(g, i, online);
-  return holder == null || same(holder, by) === (kind === 'scorched');
+  if (scorchedNow(g, i)) return kind === 'scorched';
+  if (allAtOnce(g)) return Object.keys(shares(g, i, online)).some((m) => same(m, by));
+  const shooter = shooterOf(g.sides[i], online);
+  return !shooter || same(shooter, by);
 }
 
 // On a team, everyone fires in turn. online: the names of the phones that are connected (someone
@@ -519,12 +517,13 @@ export function reduce(g, a) {
     case 'auto': {
       // Fire a random shot for everyone who hasn't (time's up, or the host is done waiting): Scorched Earth for whoever has it.
       if (g.phase === 'place') return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => reduce(s, { type: 'ready', side, now }), g);
-      // by: only for this one of a team, who has this many shots.
+      // by: only for this one of a team, who has this many shots. A teammate may be aiming their Scorched Earth, so it's left alone
+      // for as long as there's another shot to fire it with.
       const auto = (s, side) => {
         const to = pick(alive(s).filter((i) => i !== side));
         const ours = taken(s, side, to);
         const cells = [...s.sides[to].shots].map((x, c) => (x === '.' && !ours.has(c) ? c : -1)).filter((c) => c >= 0);
-        const kind = scorchedNow(s, side) && (a.by == null || a.scorched || shotsLeft(s, side) === 1) ? 'scorched' : 'shot';
+        const kind = scorchedNow(s, side) && (a.by == null || shotsLeft(s, side) === 1) ? 'scorched' : 'shot';
         return reduce(s, { type: 'order', side, to, kind, cell: pick(cells), dir: pick(['row', 'col']), by: a.by, now });
       };
       return waitingFor(g).filter((i) => a.side == null || i === a.side).reduce((s, side) => {
@@ -619,8 +618,9 @@ export function publicView(g, online = null) {
       fired: s.fired,
       hits: s.hits,
       out: s.out,
-      shooter: shooterOf(s, online),
-      ...(g.salvo ? { left: shares(g, i, online), scorcher: scorcherOf(g, i, online), locked: ordersOf(g, i).length } : {}),
+      due: scorchedNow(g, i), // Scorched Earth has to be fired
+      shooter: scorchedNow(g, i) ? null : shooterOf(s, online), // null: anybody on this side
+      ...(g.salvo ? { left: shares(g, i, online), locked: ordersOf(g, i).length } : {}),
       // Ships still hiding are only given by type; where they are shows once they're sunk (or it's over).
       ships: s.ships.map((x) => ({ type: x.type, sunk: isSunk(s, x, g.n), ...(over || isSunk(s, x, g.n) ? { x: x.x, y: x.y, v: x.v } : {}) })),
     })),

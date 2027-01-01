@@ -68,11 +68,13 @@ export default function BattleshipRemote({ code }) {
         </button>
       </>
     );
+  // One of a team who's fired for leaves Scorched Earth to a teammate who still has a shot.
+  const scorches = x.waiting.some((i) => x.sides[i].due && Object.keys(x.sides[i].left ?? {}).length < 2);
   return wrap(
     <>
       <p className="phone-msg">{x.phase === 'place' ? 'Everyone is hiding their ships.' : x.parting.length && x.phase === 'aim' ? `☄️ ${nameList(x.parting.map((i) => x.sides[i].name))}: one last shot! ${atStake(x) ?? ''}` : x.phase === 'aim' ? `Waiting for ${x.salvo ? waitingLine(x) : x.waiting.map((i) => (x.teams && x.sides[i].shooter) || x.sides[i].name).join(', ')}` : 'Shots in the air…'}</p>
       {fleets}
-      <p className="muted">{x.salvo && !x.parting.length ? 'Firing for somebody' : '“Fire for them”'} {x.waiting.some((i) => (x.salvo && !x.parting.length ? x.sides[i].scorcher : mustScorch(x.sides[i]))) ? 'fires Scorched Earth (☄️) somewhere at random.' : 'shoots at a random square.'}</p>
+      <p className="muted">{x.salvo && !x.parting.length ? 'Firing for somebody' : '“Fire for them”'} {scorches ? 'fires Scorched Earth (☄️) somewhere at random.' : 'shoots at a random square.'}</p>
       <button className="btn small" onClick={() => window.confirm('End the battle now?') && press('end')}>
         🏁 End the battle
       </button>

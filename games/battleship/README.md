@@ -25,8 +25,8 @@ least one phone; the computer can take the other side.
     the three of them share the 2 shots.
   - A pair shares its specials: 3 radars, 2 big bombs and 2 torpedoes (`teamPowers`). When a fleet goes down, each pair gets 2 used
     ones back, and either of the two can pick.
-  - Scorched Earth goes to one of the two, who has to fire it in that round, and the other one fires as usual. A sunk pair's last
-    shot is one shot, by one of them.
+  - Scorched Earth is for both of them: they can both aim it, whoever presses FIRE first fires it, and then the other one fires as
+    usual. The same goes for a sunk pair's last shot.
   - Ganged up on (see below) takes every shot of every other pair.
   - On the phones, a partner's aim is blue, and when it's in another ocean a line says whose. The TV shows one ocean's shots landing,
     then the next one's (`pairTurnMs`), with a box of news for every ocean.
@@ -49,13 +49,14 @@ least one phone; the computer can take the other side.
     a big ocean there are arrows that move the aim by one square.
   - The team shares its specials: 3 radars, 2 big bombs and 2 torpedoes (`teamPowers`), one more of each than anybody else
     gets. Whoever fires one first has it.
-  - Scorched Earth goes to one of the team, who has to fire it in that round. The others fire as usual. A sunk team's last
-    shot is one shot, by one of them.
+  - Scorched Earth is for the whole team: everybody can aim it, and whoever presses FIRE first fires it. Then the others fire as
+    usual. The same goes for a sunk team's last shot. (It used to go to one of them. Then nobody else could fire it while that
+    one's phone was asleep, and it jumped to somebody else in the middle of aiming when a phone dropped off or came back.)
   - If somebody's phone is gone, a teammate gets their shot. Somebody who joins a team in the middle of a battle fires too.
   - On the TV, one team's shots land and then the other's, with the news of each ocean right under it.
 - **Teams that take turns** (Firing in setup): one shot per team, on the smaller ocean with 5 ships. Teammates take turns
   firing, and the others can tap a square to show the shooter where they'd aim. If the shooter's phone is gone, the next
-  teammate fires.
+  teammate fires. Scorched Earth and a sunk team's last shot are for whoever presses FIRE first here too.
 - **Ocean size**: 10 × 10 for two people. It grows by itself with more: 12 × 12 for 3–4 fleets or teams that take turns,
   13 × 13 for 5–6, and the table above for teams that fire all at once. You can also pick it in setup.
 - **Firing**: take turns, or everybody at once (the default in teams and in a free-for-all, so nobody waits long).
@@ -98,6 +99,8 @@ least one phone; the computer can take the other side.
   (its setup screen, with eleven people in), `&demo=scorched` (one of the last two has
   its Scorched Earth), `&demo=last` (that one is sunk before it could fire it), `&demo=gang` (three captains have just fired at the
   same fleet; with `&play=phone` it's you in all three), `&demo=over` (add `&sea=0`, `1` or `2`, or `&level=kids`).
+  Scorched Earth in teams, on your own: `/?game=battleship&play=phone&demo=scorched&who=pairs` (or `&who=teams`, or `&demo=last` for
+  the last shot of a fleet that was sunk). Your teammates are the computer's, and they leave it to you.
 - **No 3D?** A browser can refuse to draw it, or its graphics can crash in the middle of a battle (Chrome then leaves
   3D off until it's restarted: `chrome://restart`). The same battle then goes on on a flat board, seen from above, and a
   note says how to get 3D back. To see that board in any browser, add `&flat=1`.

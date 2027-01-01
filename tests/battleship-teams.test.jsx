@@ -1,11 +1,12 @@
 // Battleship in teams, all at once (2026-12-27): everybody on both teams fires in every round, on bigger oceans with more ships.
 // First the rules, then the same on the screens: the TV, the phones and the host's phone.
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BattleshipApp from '../games/battleship/BattleshipApp.jsx';
 import BattleshipRemote from '../games/battleship/Remote.jsx';
 import { botOrder } from '../games/battleship/bots.js';
 import config from '../games/battleship/config.json';
-import { KID_COLS, KID_ROWS, colName, leadMs, mayFire, ordersOf, publicView, randomFleet, reduce, rowName, scorcherOf, secretFor, shares, shipCells, shipNames, showMs, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
+import { KID_COLS, KID_ROWS, colName, leadMs, mayFire, ordersOf, publicView, randomFleet, reduce, rowName, scorchedNow, secretFor, shares, shipCells, shipNames, showMs, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
 import { howTo, sidesSoFar, teamNews } from '../games/battleship/parts.jsx';
 import { closeAll, dice, freeze, hostPhone, openPage, phone, phonesOn, show, until } from './play.jsx';
 
@@ -170,30 +171,32 @@ describe('Battleship teams, all at once: Scorched Earth', () => {
   // Red has one square left, and it's their Scorched Earth.
   const earned = () => has(battle(3, 3, { scorched: true }, { 1: [0] }), 1);
 
-  it('one of the team has it and has to fire it now, the others fire as usual', () => {
+  it('everybody on the team can fire it, it goes first, and then the others fire as usual', () => {
     let g = earned();
-    const holder = scorcherOf(g, 1);
-    const other = NAMES[1].slice(0, 3).find((n) => n !== holder);
-    expect(mayFire(g, 1, holder, 'shot')).toBe(false);
-    expect(mayFire(g, 1, holder, 'scorched')).toBe(true);
-    expect(mayFire(g, 1, other, 'shot')).toBe(true);
-    expect(mayFire(g, 1, other, 'scorched')).toBe(false);
-    // The others go first, and there's always a shot left for it.
-    g = fire(fire(g, 1, other, { cell: 200 }), 1, NAMES[1].slice(0, 3).find((n) => ![holder, other].includes(n)), { cell: 201 });
-    expect(scorcherOf(g, 1)).toBe(holder);
-    expect(fire(g, 1, holder, { cell: 202 }), 'a missile instead').toBe(g);
-    g = fire(g, 1, holder, top);
-    expect(scorcherOf(g, 1)).toBe(null);
-    g = splash(g, 0);
-    expect(g.volley.shots.filter((s) => s.from === 1).map((s) => s.kind), 'the biggest lands last').toEqual(['shot', 'shot', 'scorched']);
+    expect(publicView(g).sides.map((s) => [s.due, s.shooter])).toEqual([[false, 'Mom'], [true, null]]);
+    for (const by of NAMES[1].slice(0, 3)) expect([mayFire(g, 1, by, 'scorched'), mayFire(g, 1, by, 'shot'), mayFire(g, 1, by, 'bomb')], by).toEqual([true, false, false]);
+    expect(mayFire(g, 0, 'Mom', 'shot'), 'the other team isn’t held up').toBe(true);
+    g = fire(g, 1, 'Zoe', top);
+    expect(publicView(g).sides[1].due).toBe(false);
+    expect(['Leo', 'Zoe', 'Sam'].map((by) => mayFire(g, 1, by, 'shot')), 'Zoe has fired').toEqual([true, false, true]);
+    expect(fire(g, 1, 'Sam', top), 'there’s only one').toBe(g);
+    g = splash(splash(g, 1), 0);
+    expect(g.volley.shots.filter((s) => s.from === 1).map((s) => [s.by, s.kind]), 'the biggest lands last').toEqual([['Leo', 'shot'], ['Sam', 'shot'], ['Zoe', 'scorched']]);
     expect(reduce(g, { type: 'land' }).sides[1].powers.scorched).toBe(0);
   });
-  it('a different one of them every time, and somebody else when their phone is gone', () => {
+  it('there’s always a shot left for it', () => {
+    const g = fire(fire(earned(), 1, 'Leo', { cell: 200 }), 1, 'Zoe', { cell: 201 });
+    expect(scorchedNow(g, 1)).toBe(true);
+    expect(fire(g, 1, 'Sam', { cell: 202 }), 'a missile instead').toBe(g);
+    expect(ordersOf(fire(g, 1, 'Sam', top), 1)).toHaveLength(3);
+  });
+  it('belongs to all of them, whoever’s phone drops off or comes back', () => {
     const g = earned();
-    expect(new Set([0, 1, 2].map((k) => scorcherOf({ ...g, round: k }, 1))).size).toBe(3);
-    const holder = scorcherOf(g, 1);
-    const rest = NAMES[1].slice(0, 3).filter((n) => n !== holder);
-    expect(rest).toContain(scorcherOf(g, 1, rest));
+    const team = ['leo', 'zoe', 'sam'];
+    for (const online of [null, team, team.slice(1), team.slice(0, 1), ['mom'], []]) {
+      expect(['Leo', 'Zoe', 'Sam'].map((by) => mayFire(g, 1, by, 'scorched', online)), `phones: ${online}`).toEqual([true, true, true]);
+      expect(publicView(g, online).sides[1], `phones: ${online}`).toMatchObject({ due: true, shooter: null });
+    }
   });
   it('a team that’s sunk first gets one last shot, and everybody waits for it', () => {
     let g = battle(2, 2, { scorched: true }, { 0: [0, 1], 1: [0] });
@@ -201,12 +204,12 @@ describe('Battleship teams, all at once: Scorched Earth', () => {
     expect(g).toMatchObject({ phase: 'aim', parting: [1] });
     expect(waitingFor(g)).toEqual([1]);
     expect(shares(g, 0)).toEqual({});
-    const { shooter } = publicView(g).sides[1];
-    expect(mayFire(g, 1, shooter)).toBe(true);
-    expect(mayFire(g, 1, NAMES[1].slice(0, 2).find((n) => n !== shooter))).toBe(false);
-    g = fire(g, 1, shooter, top);
-    expect(g.phase, 'one shot is all of it').toBe('fly');
-    expect(next(g)).toMatchObject({ phase: 'over', winners: [0, 1] });
+    for (const by of NAMES[1].slice(0, 2)) {
+      expect([mayFire(g, 1, by, 'scorched'), mayFire(g, 1, by, 'shot')], by).toEqual([true, false]);
+      const after = fire(g, 1, by, top);
+      expect(after.phase, 'one shot is all of it').toBe('fly');
+      expect(next(after)).toMatchObject({ phase: 'over', winners: [0, 1] });
+    }
   });
   it('both sunk in the same round is a draw right away', () => {
     let g = battle(2, 2, { scorched: true }, { 0: [0], 1: [0] });
@@ -222,14 +225,14 @@ describe('Battleship teams, all at once: Scorched Earth', () => {
       expect(new Set(cells).size, 'never twice at the same square').toBe(3);
     }
   });
-  it('the host can fire for one of them, and only for that one', () => {
-    const g = earned();
-    const holder = scorcherOf(g, 1);
-    const other = Object.keys(shares(g, 1)).find((n) => n !== holder);
-    const a = reduce(g, { type: 'auto', side: 1, by: other, shots: 1, scorched: false });
-    expect(ordersOf(a, 1)).toMatchObject([{ by: other, kind: 'shot' }]);
-    expect(ordersOf(reduce(a, { type: 'auto', side: 1, by: holder, shots: 1, scorched: true }), 1)).toMatchObject([{ by: other }, { by: holder, kind: 'scorched' }]);
+  it('the host can fire for one of them, and leaves it to the others for as long as they have a shot', () => {
+    const auto = (g, by) => reduce(g, { type: 'auto', side: 1, by, shots: 1 });
+    const a = auto(earned(), 'Leo');
+    expect(ordersOf(a, 1)).toMatchObject([{ by: 'Leo', kind: 'shot' }]);
     expect(ordersOf(a, 0)).toEqual([]);
+    expect(ordersOf(auto(auto(a, 'Zoe'), 'Sam'), 1)).toMatchObject([{ by: 'Leo', kind: 'shot' }, { by: 'Zoe', kind: 'shot' }, { by: 'Sam', kind: 'scorched' }]);
+    // Somebody has fired it already: then it's a normal shot.
+    expect(ordersOf(auto(auto(fire(earned(), 1, 'Zoe', top), 'Leo'), 'Sam'), 1).map((o) => o.kind)).toEqual(['scorched', 'shot', 'shot']);
   });
 });
 
@@ -328,9 +331,10 @@ describe('Battleship teams, all at once: what everybody gets to see', () => {
     expect(now).toContain('Everybody on both teams aims at the same time');
     expect(now).toContain('Both teams get 3 shots a round');
     expect(now).toContain('Your team shares 3 📡, 2 💣, 2 🐟');
+    expect(now).toContain('Anybody on your team can fire it: whoever presses FIRE first.');
     expect(now).not.toMatch(/take turns|other side’s turn/);
     expect(says(battle(3, 3))).not.toContain('fire twice');
-    expect(says(battle(3, 2, { turns: 'one' }))).toContain('Teammates take turns firing');
+    expect(says(battle(3, 2, { turns: 'one', scorched: true }))).toMatch(/Teammates take turns firing.*whoever presses FIRE first/);
   });
 });
 
@@ -474,17 +478,29 @@ describe('Battleship teams, all at once: on the screens', () => {
     await mom.see('Take aim!');
   });
 
-  it('Scorched Earth: one has it, the rest of the team knows, and it’s fired in the same round', async () => {
+  it('Scorched Earth: both of them can aim it, and when one has fired it, the other one fires as usual', async () => {
     await tvWith(has(battle(1, 2, { scorched: true }, { 0: [0, 1, 2], 1: [0] }), 1));
-    const phones = { Leo: await join('Leo', 'Red Fleet'), Zoe: await join('Zoe', 'Red Fleet') };
+    const leo = await join('Leo', 'Red Fleet');
+    const zoe = await join('Zoe', 'Red Fleet');
     const mom = await join('Mom', 'Blue Fleet');
-    const holder = await until('somebody to have it', () => Object.keys(phones).find((n) => phones[n].text().includes('You’ve got Scorched Earth!')));
-    const other = holder === 'Leo' ? 'Zoe' : 'Leo';
-    await phones[other].see(`${holder} has Scorched Earth!`);
-    expect(phones[holder].box.querySelector('.bs-powers button').disabled, 'the missile is locked').toBe(true);
-    expect(phones[other].text()).not.toContain('🔒');
-    await fireAt(phones[other], 100);
-    await fireAt(phones[holder], 150);
+    const missile = (p) => p.box.querySelector('.bs-powers button');
+    for (const p of [leo, zoe]) {
+      await p.see('You’ve got Scorched Earth!');
+      await p.see('Whoever presses FIRE first fires it.');
+      expect(missile(p).disabled, 'the missile is locked').toBe(true);
+    }
+    expect(mom.text()).not.toMatch(/Scorched Earth|🔒/);
+    await aimAt(leo, 150);
+    await fireAt(zoe, 140);
+    await leo.see('Zoe fired Scorched Earth!');
+    await zoe.see('Locked on!');
+    // The square Leo picked was for Scorched Earth. He's not one tap away from a missile there.
+    expect(missile(leo).disabled).toBe(false);
+    expect(leo.box.querySelector('.bs-fire').textContent.trim()).toBe('FIRE');
+    expect(leo.box.querySelector('.bs-fire').disabled).toBe(true);
+    await fireAt(leo, 100);
+    await until('both shots to be in', () => saved().orders[1]?.length === 2);
+    expect(saved().orders[1]).toMatchObject([{ by: 'Zoe', kind: 'scorched', cell: 140 }, { by: 'Leo', kind: 'shot', cell: 100 }]);
     await fireAt(mom, 100);
     await until('Mom’s first shot to be in', () => saved().orders[0]?.length === 1);
     await fireAt(mom, 101);
@@ -519,6 +535,13 @@ describe('Battleship teams, all at once: on the screens', () => {
     expect(firing(tv).value).toBe('one');
     await tv.tap('One on one');
     expect(firing(tv).value, 'one on one is as it was').toBe('all');
+  });
+
+  // Nothing has a size in here. Eight ships were wider than half a phone, so they ran into the other team's tab.
+  it('a team’s ships shrink to stay inside their own tab', () => {
+    const css = readFileSync('games/battleship/battleship.css', 'utf8');
+    expect(css).toMatch(/\.bs-tabs \.bs-fleet \{[^}]*max-width: 100%/);
+    expect(css).toMatch(/\.bs-tabs \.bs-ship \{ flex: 0 1 auto; min-width: 0; \}/);
   });
 
   it('to look at it without phones: &demo=teams', async () => {
