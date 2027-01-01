@@ -8,7 +8,7 @@ import config from '../games/battleship/config.json';
 import { SPECIALS, canRefill, leadMs, mayFire, ordersOf, pairName, pairsOf, playAgain, publicView, reduce, salvoFor, secretFor, shares, shipCells, showMs, shuffleSeats, startGame, startPowers, swapSeats, takeSeats, waitingFor } from '../games/battleship/game.js';
 import { News, howTo, nameList, oceanNews, outcome, pairNews, sidesSoFar } from '../games/battleship/parts.jsx';
 import { lines } from './fake-peer.js';
-import { closeAll, dice, freeze, hostPhone, openPage, phone, phonesOn, show, until, wait } from './play.jsx';
+import { closeAll, dice, freeze, hostPhone, openPage, paper, phone, phonesOn, show, until, wait } from './play.jsx';
 
 const PAIRS = [['Mom', 'Dad'], ['Leo', 'Zoe'], ['Sam', 'Kim'], ['Tom', 'Amy'], ['Eva', 'Ben'], ['Joe', 'Ana']];
 const EVERYBODY = PAIRS.flat();
@@ -412,11 +412,6 @@ describe('Battleship, teams of two: what everybody gets to see', () => {
 const SAVE = 'battleship-save-v1';
 const SETTINGS = 'battleship-settings-v1';
 const saved = () => JSON.parse(localStorage.getItem(SAVE));
-const paper = (canvas) => {
-  const own = { canvas, createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), measureText: () => ({ width: 10 }), createPattern: () => ({}) };
-  own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
-  return new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) });
-};
 const words = (screen) => {
   screen.text = () => screen.box.textContent.replace(/\s+/g, ' ');
   screen.see = (t, ms) => until(`"${t}"`, () => screen.text().includes(t), ms);
