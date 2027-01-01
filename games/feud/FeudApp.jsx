@@ -33,8 +33,8 @@ import FastMoney, { playerName } from './FastMoney.jsx';
 import './feud.css';
 
 const SAVE_KEY = 'feud-save-v1';
-const SET_KEY = 'feud-set'; // the version they played last, regular or kids
 const SETTINGS_KEY = 'feud-settings-v1';
+const ONE_PHONE = { standard: 'onePhone', kids: 'kidsOnePhone' }; // each version has its own setting for one phone per team
 const ENOUGH = 20; // rounds for one game: nobody gets this far
 const later = (fn, ms) => setTimeout(fn, ms);
 
@@ -58,15 +58,16 @@ function loadSaved() {
   }
 }
 
-// The setup screen's teams: their names, who's on them (assign: { lowercased player name: team index }), the players
-// without a phone, and whether each team plays on one phone (remembered on this computer). The next game starts with the same ones.
+// The setup screen's teams: their names, who's on them (assign: { lowercased player name: team index }) and the players
+// without a phone. The next game starts with the same ones. This computer also remembers the version they played last (set:
+// 'standard' or 'kids'), and for each whether every team plays on one phone. Kids do, unless they turn it off.
 function firstSetup() {
   const names = config.defaultTeams?.length >= 2 ? config.defaultTeams.slice(0, 2) : ['Team 1', 'Team 2'];
-  const teams = { names, assign: {}, noPhone: [], onePhone: false };
+  const setup = { names, assign: {}, noPhone: [], set: 'standard', onePhone: false, kidsOnePhone: true };
   try {
-    return { ...teams, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
+    return { ...setup, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
   } catch {
-    return teams;
+    return setup;
   }
 }
 const teamNames = ({ names }) => names.map((n, i) => n.trim() || `Team ${i + 1}`);
@@ -277,14 +278,15 @@ export default function FeudApp() {
   }, [music]);
 
   // One phone per team: the phones pick their team on the setup screen already, so they have to know the teams by then.
-  const onePhone = game ? Boolean(game.onePhone) : setup.onePhone;
+  const onePhone = game ? Boolean(game.onePhone) : setup[ONE_PHONE[setup.set]];
   const phase = phonePhase(game) ?? (onePhone ? 'setup' : null);
   const teams = game?.teams ?? (onePhone ? teamNames(setup).map((name) => ({ name, score: 0 })) : []);
   const changeSetup = (patch) =>
     setSetup((old) => {
       const next = { ...old, ...patch };
+      const { set, onePhone, kidsOnePhone } = next;
       try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ onePhone: next.onePhone })); // not the teams: who's there changes
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ set, onePhone, kidsOnePhone })); // not the teams: who's there changes
       } catch {
         /* storage unavailable */
       }
@@ -424,7 +426,7 @@ export default function FeudApp() {
         </div>
       </header>
 
-      {!game && <FeudSetup setup={setup} onSetup={changeSetup} onStart={start} onPhones={() => setShowPhones(true)} />}
+      {!game && <FeudSetup setup={setup} onSetup={changeSetup} onePhone={onePhone} onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'round' && <Round game={game} dispatch={dispatch} facing={facing} />}
       {game?.phase === 'fast' && <FastMoney game={game} dispatch={dispatch} remote={buzz.remotes > 0} result={fastResult} />}
       {game?.phase === 'over' && <FeudResults game={game} onNewGame={newGame} />}
@@ -489,9 +491,8 @@ function hostInfo(g, facing) {
 
 // ---------------------------------------------------------------- setup
 
-function FeudSetup({ setup, onSetup, onStart, onPhones }) {
-  const { names, assign, noPhone, onePhone } = setup;
-  const [set, setSet] = useState(() => (localStorage.getItem(SET_KEY) === 'kids' ? 'kids' : 'standard'));
+function FeudSetup({ setup, onSetup, onePhone, onStart, onPhones }) {
+  const { names, assign, noPhone, set } = setup;
   const { rounds, fastMoney: fastQuestions } = questions[set];
   const [target, setTarget] = useState(config.targetScore ?? 300);
   const [fastMoney, setFastMoney] = useState(config.fastMoney !== false);
@@ -516,20 +517,13 @@ function FeudSetup({ setup, onSetup, onStart, onPhones }) {
   return (
     <form className="setup feud-setup" onSubmit={submit}>
       <h1 className="logo feud-logo">{config.title}</h1>
-      <SetSwitch
-        set={set}
-        about="Easier questions, and more time for Fast Money."
-        onChange={(next) => {
-          localStorage.setItem(SET_KEY, next);
-          setSet(next);
-        }}
-      />
+      <SetSwitch set={set} onChange={(next) => onSetup({ set: next })} about="Easier questions, and more time for Fast Money." />
       <p className="muted">
         {source.kind === 'sheet'
           ? `${rounds.length} rounds and ${fastQuestions.length} Fast Money questions from your Google Sheet`
           : `${rounds.length} built-in rounds. Add a "Feud" tab to your Google Sheet to use your own.`}
       </p>
-      <OnePhoneSwitch on={onePhone} onChange={(on) => onSetup({ onePhone: on })} />
+      <OnePhoneSwitch on={onePhone} onChange={(on) => onSetup({ [ONE_PHONE[set]]: on })} />
       <TeamPicker
         teamNames={names}
         onTeamNames={(list) => onSetup({ names: list })}

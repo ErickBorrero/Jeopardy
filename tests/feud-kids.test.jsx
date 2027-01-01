@@ -21,11 +21,13 @@ async function load() {
   feud = await import('../games/feud/content.js');
   await feud.loadFeud();
 }
-async function openTv() {
+async function openTv({ phones = false } = {}) {
   await load();
+  if (phones) await t.phonesOn();
   const { default: FeudApp } = await import('../games/feud/FeudApp.jsx');
   return t.show(<FeudApp />);
 }
+const switchTo = (version) => localStorage.setItem('feud-settings-v1', JSON.stringify({ set: version }));
 beforeEach(() => {
   t = null;
 });
@@ -41,10 +43,10 @@ it('no question is in both versions', () => {
   expect(new Set(KIDS).size).toBe(KIDS.length);
 });
 
-describe('on the TV', () => {
-  // All the questions of the game that's on: the ones for the rounds, and for Fast Money.
-  const questions = () => text([saved().q, ...saved().queue, ...saved().fastPool]);
+// All the questions of the game that's on: the ones for the rounds, and for Fast Money.
+const questions = () => text([saved().q, ...saved().queue, ...saved().fastPool]);
 
+describe('on the TV', () => {
   it('the switch brings the kids’ questions, and back again the regular ones', async () => {
     const tv = await openTv();
     await tv.see(`${regular.rounds.length} built-in rounds`);
@@ -83,7 +85,7 @@ describe('on the TV', () => {
     const seconds = {};
     for (const version of ['standard', 'kids']) {
       localStorage.clear();
-      localStorage.setItem('feud-set', version);
+      switchTo(version);
       const tv = await openTv();
       await tv.tap('Start the game');
       await tv.tap('Go to Fast Money');
@@ -98,6 +100,110 @@ describe('on the TV', () => {
     for (const player of [0, 1]) expect(fastSeconds(player, 'kids')).toBeGreaterThan(fastSeconds(player, 'standard'));
     // A game from before there was a kids' version goes on like it was.
     expect(fastSeconds(0, undefined)).toBe(config.fastMoneySeconds[0]);
+  });
+});
+
+// "They can form their own teams. And that's why I want to have one buzzer per team."
+it('kids start with one phone per team, and each version remembers its own', async () => {
+  const onePhone = (tv) => tv.box.querySelector('.one-phone [aria-pressed="true"]').textContent.includes('One phone per team');
+  let tv = await openTv();
+  expect(onePhone(tv)).toBe(false);
+  await tv.tap('Kids');
+  expect(onePhone(tv)).toBe(true);
+  await tv.tap('Everyone’s own phone');
+  await tv.tap('Regular');
+  expect(onePhone(tv)).toBe(false);
+  await tv.tap('One phone per team');
+  tv.close();
+  tv = await openTv();
+  expect(onePhone(tv)).toBe(true);
+  await tv.tap('Kids');
+  expect(onePhone(tv)).toBe(false);
+});
+
+describe('two teams of kids, with one phone each, and a kid who hosts', () => {
+  it('a whole game', async () => {
+    switchTo('kids');
+    const tv = await openTv({ phones: true });
+    vi.useFakeTimers({ toFake: t.CLOCK, shouldAdvanceTime: true });
+    await tv.type('[aria-label="Team 1 name"]', 'Dragons');
+    await tv.type('[aria-label="Team 2 name"]', 'Ninjas');
+    await tv.type('.feud-option select', '200');
+    const dragons = await t.teamPhone(0);
+    const ninjas = await t.teamPhone(1);
+    const bothIn = () => t.until('both phones to be in', () => tv.text().split('Their phone is in').length === 3);
+    await bothIn();
+    const { default: Remote } = await import('../games/feud/Remote.jsx');
+    const host = await t.hostPhone(Remote);
+    await tv.tap('Start the game');
+    only(questions(), KIDS);
+
+    // A button on the host's phone, once it has been there for a moment.
+    const press = async (button) => {
+      await t.until(`"${button}" on the host’s phone`, () => [...host.box.querySelectorAll('button')].some((b) => b.textContent.includes(button)));
+      await t.pass(520);
+      await host.tap(button);
+    };
+    const tapBuzzer = async (p, label) => {
+      const buzzer = await t.until(label, () => [p.box.querySelector('.buzzer')].find((b) => b?.textContent === label));
+      buzzer.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    };
+    // The Ninjas are first in every face-off, and know everything.
+    for (let round = 1; saved().phase === 'round'; round++) {
+      await tv.see(`ROUND ${round}`);
+      const { question, answers } = saved().q;
+      for (const p of [dragons, ninjas]) await tapBuzzer(p, "Tap when you're up front");
+      await press('Reveal question');
+      await tv.see(question);
+      await tapBuzzer(ninjas, 'BUZZ!');
+      await dragons.see('Too slow');
+      for (const { text: a } of answers) {
+        await host.tap(a);
+        await tv.see(a);
+        if (saved().stage === 'faceoff') await press('Ninjas plays');
+      }
+      await t.until('the points', () => saved().stage === 'done');
+      await press('Next');
+      await t.until('what comes next', () => saved().stage !== 'done' || saved().phase !== 'round');
+    }
+    expect(saved().teams[1].score).toBeGreaterThanOrEqual(200);
+
+    // Fast Money, with the kids' time. Nobody has typed in any names, so they're player 1 and player 2.
+    await dragons.see('no buzzing');
+    const five = text(saved().fast.questions);
+    only(five, KIDS);
+    for (const player of [0, 1]) {
+      await press(`Start the clock (${config.kids.fastMoneySeconds[player]} seconds)`);
+      await ninjas.see('the first thing you think of');
+      for (const q of five) {
+        await host.see(q);
+        await press('NEXT');
+      }
+      const boxes = await t.until('five boxes', () => host.box.querySelectorAll('.remote-check input').length === 5 && host.box.querySelectorAll('.remote-check input'));
+      for (let i = 0; i < 5; i++) {
+        boxes[i].id = `said${i}`;
+        // The last answers of the survey first, so it takes both players.
+        await host.type(`#said${i}`, saved().fast.questions[i].answers.at(player ? 0 : -1).text);
+      }
+      await press('Reveal the answers');
+      for (let i = 0; i < 5 && saved().fast.step !== 'done'; i++) {
+        await press('Show the answer');
+        await press('Survey says');
+        await t.until('its points', () => saved().fast.answers[player][i].points != null);
+      }
+      if (!player) await press('turn ▶');
+    }
+    await press('Final scores');
+    await tv.see('WE HAVE A WINNER!');
+    await t.until('the end of the game', () => saved().phase === 'over');
+
+    // Another game: the same teams, with the same phones.
+    await tv.tap('New game');
+    await bothIn();
+    await ninjas.see("whole team's buzzer");
+    await tv.tap('Start the game');
+    await ninjas.see('Ninjas ·');
+    only(questions(), KIDS);
   });
 });
 

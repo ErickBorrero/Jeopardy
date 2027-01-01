@@ -12,7 +12,7 @@
 }
 .feud-app .topbar-title, .feud-logo { color: var(--feud-gold); }
 .feud-logo { font-family: Impact, 'Arial Narrow Bold', sans-serif; letter-spacing: 0.06em; text-shadow: 4px 4px 0 #000, 0 0 30px rgba(255, 160, 0, 0.6); }
-.feud-setup .logo { font-size: clamp(2.6rem, 10vw, 5rem); }
+.feud-setup .logo { font-size: clamp(2.6rem, 10vw, 5rem); align-self: center; white-space: nowrap; }
 .feud-option { display: flex; align-items: center; justify-content: center; gap: 0.6rem; font-weight: 600; }
 .feud-option select { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; }
 .feud-option input[type='checkbox'] { width: 1.2rem; height: 1.2rem; }

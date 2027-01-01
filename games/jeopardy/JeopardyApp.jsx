@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { categories, config, finalClue, hasFinal, isMix, markPlayed, newMix, pickDailyDoubles } from './content.js';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { categories, config, currentSet, finalClue, hasFinal, isMix, markPlayed, newMix, pickDailyDoubles } from './content.js';
 import { isMuted, isSpeaking, playSound, setMuted, setSpeaking } from './sounds.js';
 import Splash from './Splash.jsx';
-import Setup from './Setup.jsx';
+import Setup, { firstSetup, namesOf } from './Setup.jsx';
 import Board from './Board.jsx';
 import Scoreboard from './Scoreboard.jsx';
 import ClueModal from './ClueModal.jsx';
@@ -42,6 +42,8 @@ function spanishFor(game, clue) {
 export default function JeopardyApp() {
   const [game, setGame] = useState(loadSaved);
   const [entered, setEntered] = useState(Boolean(game)); // splash is skipped when resuming a saved game
+  const [setup, setSetup] = useState(firstSetup);
+  const [, look] = useReducer((n) => n + 1, 0); // the setup screen put something else on the board (content.js)
   const [selected, setSelected] = useState(null); // { c, r }
   const [muted, setMutedState] = useState(isMuted());
   const [speak, setSpeakState] = useState(isSpeaking());
@@ -57,23 +59,28 @@ export default function JeopardyApp() {
     if (buzzersWanted()) startHost();
   }, []);
 
+  // One phone per team: the phones pick their team on the setup screen already, so they have to know the teams by then.
+  const onePhone = game ? Boolean(game.onePhone) : setup[currentSet].teams && setup[currentSet].onePhone;
+  const phase = game?.phase ?? (onePhone ? 'setup' : null);
+  const teams = game?.teams ?? (onePhone ? namesOf(setup).map((name) => ({ name, score: 0 })) : []);
   // Keep phones up to date with the teams, scores and game phase.
   useEffect(() => {
     // Teams: phones the host put on a team land there (even after a refresh).
     setPhoneTeams(game?.teamMode ? phoneTeamsOf(game.teams) : null);
-    syncGame(game?.phase ?? null, game?.teams ?? [], 'jeopardy', { earlyLock, ...(game?.phase === 'board' ? spanishFor(game, remoteClue) : {}) });
-  }, [game?.phase, game?.teams, game?.used, earlyLock, remoteClue]);
+    syncGame(phase, teams, 'jeopardy', { earlyLock, onePhone, ...(phase === 'board' ? spanishFor(game, remoteClue) : {}) });
+  }, [phase, game?.teams, game?.used, earlyLock, remoteClue, onePhone, setup.teamNames]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (game) localStorage.setItem(SAVE_KEY, JSON.stringify(game));
     else localStorage.removeItem(SAVE_KEY);
   }, [game]);
 
-  // members (Teams only): the phones on each team.
-  const startGame = (names, members = null) =>
+  // Teams only. members: the phones on each team. onePhone: each team has one, its buzzer.
+  const startGame = (names, { members = null, onePhone = false } = {}) =>
     setGame({
       phase: 'board',
       teamMode: Boolean(members),
+      onePhone,
       teams: names.map((name, i) => ({ name, score: 0, ...(members ? { members: members[i] ?? [] } : {}) })),
       active: 0,
       used: {},
@@ -210,7 +217,9 @@ export default function JeopardyApp() {
 
       {!game && !entered && <Splash onEnter={() => setEntered(true)} />}
 
-      {!game && entered && <Setup onStart={startGame} onPhones={() => setShowPhones(true)} />}
+      {!game && entered && (
+        <Setup setup={setup} onSetup={(patch) => setSetup((old) => ({ ...old, ...patch }))} onBoard={look} onStart={startGame} onPhones={() => setShowPhones(true)} />
+      )}
 
       {game?.phase === 'board' && (
         <main>
@@ -249,7 +258,7 @@ export default function JeopardyApp() {
       )}
 
       {showPhones && (
-        <PhonesPanel game="jeopardy" teams={game?.teams ?? []} onClose={() => setShowPhones(false)} />
+        <PhonesPanel game="jeopardy" teams={teams} onClose={() => setShowPhones(false)} />
       )}
     </div>
   );

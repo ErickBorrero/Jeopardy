@@ -19,10 +19,22 @@ async function load() {
   game = await import('../games/jeopardy/content.js');
   await game.loadContent();
 }
-async function openTv() {
+async function openTv({ phones = false } = {}) {
   await load();
+  if (phones) await t.phonesOn();
   const { default: JeopardyApp } = await import('../games/jeopardy/JeopardyApp.jsx');
   return t.show(<JeopardyApp />);
+}
+async function hostsPhone() {
+  const { default: Remote } = await import('../games/jeopardy/Remote.jsx');
+  for (const s of [localStorage, sessionStorage]) s.removeItem('buzz-device'); // another device
+  return t.show(<Remote code="TEST" />);
+}
+// This phone taps its buzzer as soon as it's open, which is up to a second and a half after the host says so. (Time is put forward.)
+async function buzz(p) {
+  await t.pass(1500);
+  const open = await t.until('the buzzer', () => p.box.querySelector('.buzzer.open'));
+  open.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
 }
 beforeEach(() => {
   t = null;
@@ -159,22 +171,84 @@ describe('on the TV', () => {
   });
 });
 
+// "They can form their own teams. And that's why I want to have one buzzer per team."
+describe('one phone per team', () => {
+  const pressed = (tv) => [...tv.box.querySelectorAll('.mode-switch [aria-pressed="true"]')].map((b) => b.textContent.replace(/^\W+/, ''));
+
+  it('is what kids start with, and each version remembers its own', async () => {
+    let tv = await openTv();
+    await tv.tap('Click to start');
+    expect(pressed(tv)).toEqual(['Regular', 'Everyone for themselves']);
+    await tv.tap('Kids');
+    expect(pressed(tv)).toEqual(['Kids', 'Teams', 'One phone per team']);
+    await tv.tap('Everyone’s own phone');
+    await tv.tap('Regular');
+    await tv.tap('Teams');
+    expect(pressed(tv)).toEqual(['Regular', 'Teams', 'Everyone’s own phone']);
+    await tv.tap('One phone per team');
+    tv.close();
+    tv = await openTv();
+    await tv.tap('Click to start');
+    await tv.tap('Teams');
+    expect(pressed(tv)).toEqual(['Regular', 'Teams', 'One phone per team']);
+    await tv.tap('Kids');
+    expect(pressed(tv)).toEqual(['Kids', 'Teams', 'Everyone’s own phone']);
+  });
+
+  it('the phones follow: a name of their own in the regular version, and a team in the kids’ one', async () => {
+    const tv = await openTv({ phones: true });
+    await tv.tap('Click to start');
+    const mom = await t.phone('Mom');
+    await tv.see('Mom');
+    await tv.tap('Kids');
+    await mom.see('Which team is this phone for?');
+    expect(tv.text()).not.toContain('Mom');
+    await tv.tap('Add a team');
+    await tv.type('[aria-label="Team 3 name"]', 'Ninjas');
+    await mom.tap('Ninjas');
+    await mom.see("whole team's buzzer");
+    await tv.see('Their phone is in');
+    await tv.tap('Show QR code');
+    await tv.see('ONE PHONE PER TEAM');
+    await tv.see('Team 1 and Team 2 still need a phone.');
+    await tv.tap('Done');
+    await tv.tap('Regular');
+    await mom.see("You're in, Mom!");
+    await tv.see('📱 Mom');
+  });
+});
+
+// 2027-01-01: everybody's phone said "Ninjas (Ninjas) buzzed in".
+it('somebody who typed their team’s name on their phone: nobody says it twice', async () => {
+  const tv = await openTv({ phones: true });
+  vi.useFakeTimers({ toFake: t.CLOCK, shouldAdvanceTime: true });
+  await tv.tap('Click to start');
+  const ninjas = await t.phone('Ninjas');
+  const mom = await t.phone('Mom');
+  await tv.see('Mom');
+  await tv.tap('Start game');
+  const host = await hostsPhone();
+  await tv.tap('.cell.value');
+  await host.tap('Open buzzing');
+  await buzz(ninjas);
+  await mom.see('Ninjas buzzed in');
+  await host.see('🔔 Ninjas buzzed in');
+});
+
 describe('two teams of kids, with one phone each, and a kid who hosts', () => {
   it('a whole game', async () => {
     switchTo('kids');
-    await load();
+    const tv = await openTv({ phones: true });
     vi.useFakeTimers({ toFake: t.CLOCK, shouldAdvanceTime: true });
-    await t.phonesOn();
-    const { default: JeopardyApp } = await import('../games/jeopardy/JeopardyApp.jsx');
-    const { default: Remote } = await import('../games/jeopardy/Remote.jsx');
-    const tv = t.show(<JeopardyApp />);
     await tv.tap('Click to start');
-    const dragons = await t.phone('Dragons');
-    const ninjas = await t.phone('Ninjas');
-    await tv.see('Ninjas');
+    await tv.type('[aria-label="Team 1 name"]', 'Dragons');
+    await tv.type('[aria-label="Team 2 name"]', 'Ninjas');
+    const dragons = await t.teamPhone(0);
+    const ninjas = await t.teamPhone(1);
+    const bothIn = () => t.until('both phones to be in', () => tv.text().split('Their phone is in').length === 3);
+    await bothIn();
     await tv.tap('Start game');
-    for (const s of [localStorage, sessionStorage]) s.removeItem('buzz-device'); // another device
-    const host = t.show(<Remote code="TEST" />);
+    const host = await hostsPhone();
     await host.see('Tap a clue to open it on the TV');
     expect(saved().teams).toEqual([{ name: 'Dragons', score: 0 }, { name: 'Ninjas', score: 0 }]);
 
@@ -192,11 +266,6 @@ describe('two teams of kids, with one phone each, and a kid who hosts', () => {
       await tv.see(clue.clue);
       await host.see(clue.answer);
     }
-    async function buzz(team) {
-      await t.pass(1500);
-      const open = await t.until('the buzzer', () => team.box.querySelector('.buzzer.open'));
-      open.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
-    }
     const buzzedIn = (team) => t.until(`${team} on the TV`, () => tv.box.querySelector('.buzzed-in')?.textContent === `🔔 ${team}!`);
     const judge = async (i, how) => {
       await t.until('the buttons', () => host.box.querySelectorAll('.rj-judge')[i]);
@@ -210,7 +279,6 @@ describe('two teams of kids, with one phone each, and a kid who hosts', () => {
     await host.tap('Open buzzing');
     await buzz(ninjas);
     await buzzedIn('Ninjas');
-    // 2027-01-01: the phones said "Ninjas (Ninjas) buzzed in", when a phone has its team's name.
     await dragons.see('Ninjas buzzed in');
     await host.see('🔔 Ninjas buzzed in');
     await judge(1, true);
@@ -275,12 +343,15 @@ describe('two teams of kids, with one phone each, and a kid who hosts', () => {
     expect(saved().teams.map((x) => x.score)).toEqual([1600, 600]);
     await dragons.see('You won');
 
-    // Another game: the same teams, and other categories.
+    // Another game: the same teams with the same phones, and other categories.
     const was = names();
     await tv.tap('New game');
-    await tv.see('Ninjas');
-    await tv.see('Dragons');
+    await bothIn();
+    await ninjas.see("whole team's buzzer");
     expect(both(names(), was)).toEqual([]);
+    await tv.tap('Start game');
+    await ninjas.see('Ninjas · $0');
+    expect(saved().teams.map((x) => x.name)).toEqual(['Dragons', 'Ninjas']);
   });
 });
 

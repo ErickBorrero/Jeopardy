@@ -1,41 +1,55 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useState } from 'react';
 import LangToggle from '../../shared/components/LangToggle.jsx';
 import SetSwitch from '../../shared/components/SetSwitch.jsx';
 import { boardsFor, categories, config, currentBoard, currentSet, isMix, loadBoard, loadSet, newMix, poolSize, source } from './content.js';
 import { playIntro } from './sounds.js';
 import { removePhone, startHost, useBuzzHost } from '../../shared/phones/host.js';
-import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneNames } from '../../shared/components/TeamPicker.jsx';
+import TeamPicker, { ModeSwitch, OnePhoneSwitch, RemovedPhones, membersOf, phoneNames } from '../../shared/components/TeamPicker.jsx';
 
 const norm = (s) => s.trim().toLowerCase();
+const ONE_PHONE_KEYS = { standard: 'jeopardy-one-phone', kids: 'jeopardy-kids-one-phone' };
 
-export default function Setup({ onStart, onPhones }) {
+// The teams on this screen: their names, and who's on them (assign: { lowercased phone name: team index }). The next game starts
+// with the same ones. And for each version: is it teams, or everyone for themselves (each player or phone is a team)? Does
+// a team have one phone, or everyone their own (remembered on this computer)? Kids start with teams that have one phone each.
+export function firstSetup() {
+  const onePhone = (set, usually) => (localStorage.getItem(ONE_PHONE_KEYS[set]) ?? usually) === '1';
+  return {
+    teamNames: ['Team 1', 'Team 2'],
+    assign: {},
+    standard: { teams: false, onePhone: onePhone('standard', '0') },
+    kids: { teams: true, onePhone: onePhone('kids', '1') },
+  };
+}
+export const namesOf = ({ teamNames }) => teamNames.map((n, i) => n.trim() || `Team ${i + 1}`);
+
+// onSetup changes setup. onBoard: something else is on the board now (content.js), so look at it again.
+export default function Setup({ setup, onSetup, onBoard, onStart, onPhones }) {
   const max = config.maxTeams ?? 12;
-  // Everyone for themselves (each player or phone is a team), or real teams with phones on them.
-  const [teamMode, setTeamMode] = useState(false);
-  const [teamNames, setTeamNames] = useState(['Team 1', 'Team 2']);
-  const [assign, setAssign] = useState({});
+  const { teamNames, assign } = setup;
+  const { teams: teamMode, onePhone } = setup[currentSet];
+  const play = (patch) => onSetup({ [currentSet]: { ...setup[currentSet], ...patch } });
   const [names, setNames] = useState(() =>
     (config.defaultTeams?.length ? config.defaultTeams : ['Team 1', 'Team 2']).slice(0, max)
   );
 
-  // What's on the board is in content.js. This screen only has to look again when it changes.
-  const [, look] = useReducer((n) => n + 1, 0);
   const [loading, setLoading] = useState(false);
   const load = async (what) => {
     setLoading(true);
     await what;
     setLoading(false);
+    onBoard();
   };
   const kids = currentSet === 'kids';
   const boards = boardsFor(currentSet);
   const boardInfo = boards.find((b) => b.name === currentBoard);
 
-  // Everyone who joins from a phone (with their name) becomes their own team.
+  // Everyone for themselves: whoever joins from a phone (with their name) becomes their own team.
   const host = useBuzzHost();
   const [touched, setTouched] = useState(false); // has the host edited the typed-in teams?
   const typed = new Set(names.map(norm).filter(Boolean));
   const phoneTeams = [];
-  for (const p of host.status === 'ready' ? host.phones : []) {
+  for (const p of host.status === 'ready' && !teamMode ? host.phones : []) {
     const n = (p.name || '').trim();
     const key = norm(n);
     if (!n || typed.has(key) || host.removed.includes(key) || phoneTeams.some((t) => norm(t) === key)) continue;
@@ -72,9 +86,8 @@ export default function Setup({ onStart, onPhones }) {
   const start = (e) => {
     e.preventDefault();
     if (teamMode) {
-      const phones = phoneNames(host);
-      const tnames = teamNames.map((n, i) => n.trim() || `Team ${i + 1}`);
-      if (tnames.length) onStart(tnames, membersOf(assign, phones, tnames.length));
+      const teams = namesOf(setup);
+      if (teams.length) onStart(teams, onePhone ? { onePhone } : { members: membersOf(assign, phoneNames(host), teams.length) });
       return;
     }
     const teams = [...shownPhones, ...names.map((n, i) => n.trim() || `Team ${shownPhones.length + i + 1}`)];
@@ -114,7 +127,7 @@ export default function Setup({ onStart, onPhones }) {
               className="btn small"
               onClick={() => {
                 newMix();
-                look();
+                onBoard();
               }}
             >
               🔀 Different categories
@@ -136,7 +149,16 @@ export default function Setup({ onStart, onPhones }) {
         </p>
       )}
       <h2>Who is playing?</h2>
-      <ModeSwitch teams={teamMode} onChange={setTeamMode} />
+      <ModeSwitch teams={teamMode} onChange={(teams) => play({ teams })} />
+      {teamMode && (
+        <OnePhoneSwitch
+          on={onePhone}
+          onChange={(on) => {
+            localStorage.setItem(ONE_PHONE_KEYS[currentSet], on ? '1' : '0');
+            play({ onePhone: on });
+          }}
+        />
+      )}
       {host.status === 'off' ? (
         <button
           type="button"
@@ -146,11 +168,11 @@ export default function Setup({ onStart, onPhones }) {
             onPhones();
           }}
         >
-          📱 Let players join from their phones
+          📱 {teamMode && onePhone ? 'Scan in one phone for each team' : 'Let players join from their phones'}
         </button>
       ) : (
         <p className="muted">
-          📱 Players join by scanning the QR code
+          📱 {teamMode && onePhone ? 'One phone from each team scans the QR code' : 'Players join by scanning the QR code'}
           {host.code && host.status === 'ready' && <> (game code {host.code})</>}.{' '}
           <button type="button" className="link-btn" onClick={onPhones}>
             Show QR code
@@ -162,14 +184,15 @@ export default function Setup({ onStart, onPhones }) {
         <>
           <TeamPicker
             teamNames={teamNames}
-            onTeamNames={setTeamNames}
-            phones={phoneNames(host)}
+            onTeamNames={(list) => onSetup({ teamNames: list })}
+            phones={onePhone ? [] : phoneNames(host)}
             assign={assign}
-            onAssign={setAssign}
+            onAssign={(map) => onSetup({ assign: map })}
             onRemovePhone={removePhone}
+            onePhone={onePhone}
             max={max}
           />
-          <p className="muted">Anyone on a team's phones can buzz in, wager and answer for the team.</p>
+          {!onePhone && <p className="muted">Anyone on a team's phones can buzz in, wager and answer for the team.</p>}
           <div className="row">
             <button type="submit" className="btn primary" disabled={loading || !teamNames.length}>
               Start game
