@@ -218,6 +218,32 @@ describe('one phone per team', () => {
   });
 });
 
+it('teams where everybody has their own phone: who buzzed in, and the next game keeps who’s on which team', async () => {
+  const tv = await openTv({ phones: true });
+  vi.useFakeTimers({ toFake: t.CLOCK, shouldAdvanceTime: true });
+  await tv.tap('Click to start');
+  await tv.tap('Teams');
+  await tv.type('[aria-label="Team 2 name"]', 'Ninjas');
+  const mom = await t.phone('Mom');
+  await tv.tap('→ Ninjas');
+  const dad = await t.phone('Dad');
+  await tv.tap('→ Team 1');
+  await tv.tap('Start game');
+  await mom.see('Ninjas · $0');
+  await dad.see('Team 1 · $0');
+  const host = await hostsPhone();
+  await tv.tap('.cell.value');
+  await host.tap('Open buzzing');
+  await buzz(mom);
+  await dad.see('Mom (Ninjas) buzzed in');
+  expect(tv.box.querySelector('.buzzed-name').textContent).toBe('Mom');
+  await tv.tap('Skip');
+  await tv.tap('New game');
+  await tv.see('📱 Mom ✕');
+  await tv.tap('Start game');
+  expect(saved().teams.map((x) => [x.name, x.members])).toEqual([['Team 1', ['Dad']], ['Ninjas', ['Mom']]]);
+});
+
 // 2027-01-01: everybody's phone said "Ninjas (Ninjas) buzzed in".
 it('somebody who typed their team’s name on their phone: nobody says it twice', async () => {
   const tv = await openTv({ phones: true });

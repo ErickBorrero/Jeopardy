@@ -19,16 +19,20 @@ Shared setup (running the site, Netlify, the Google Sheet, phones) is in the [ma
 The game state is saved in the browser, so a refresh resumes where you left off. Click a team name to give it control, and use the ±100 buttons to fix scores.
 
 **Players or teams:** on the setup screen, **👤 Everyone for themselves** makes each phone (or typed name) its own team, up to
-`maxTeams` (12) in `config.json`. **👥 Teams**: name the teams and put each phone on one (tap → Team, or 🔀 Shuffle);
-phones left off a team pick one on their phone. Anyone on a team's phones can buzz in, wager and answer for it.
+`maxTeams` (12) in `config.json`. **👥 Teams**: name the teams, and choose how they play. The next game starts with the same teams.
+
+- **📱 Everyone's own phone:** put each phone on a team (tap → Team, or 🔀 Shuffle); phones left off a team pick one on their phone. Anyone on a
+  team's phones can buzz in, wager and answer for it.
+- **🔔 One phone per team:** only one phone for each team scans the QR code, and it's the whole team's buzzer, also for wagers and the Final's answer.
+  It doesn't ask for a name, only which team it's for. The QR code screen shows which team still needs a phone, and says when they're all in. The
+  browser remembers this choice, for the regular and the kids' version apart.
 
 **The kids' version:** the **🧒 Kids** button at the top of the setup screen. Everything works the same, for the host too, but the questions are easy
 ones about animals, superheroes, school and so on, and there's more time: 30 seconds for a clue and 60 for the Final (`kids` in `config.json`).
 
 - There are 48 categories, and every game gets six of them. Once they've all been played, the ones from longest ago come back first.
   **🔀 Different categories** swaps them for six others before the game starts.
-- One phone for each team: type the team's name on it instead of your own, and it's that team's buzzer. Kids who'd rather read along on phones of
-  their own can use 👥 Teams.
+- Kids make up their own teams, and start with **🔔 One phone per team**. The other ways to play are still there.
 - For kids who can't read yet, **🤐 Not reading clues** at the top makes the TV read the clues out loud.
 - It's on a phone without a TV as well (**Questions: Kids**), with a best score of its own.
 - The browser remembers which version was played last.

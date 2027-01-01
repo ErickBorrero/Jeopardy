@@ -39,6 +39,7 @@ each one is its whole team's buzzer. (The host remote is still one more.)
   Player 1 and Player 2, unless there are names.
 - The choice, the teams' names and the players stay for the next game, and the choice also when the page is opened again. A phone that went to sleep comes back
   to its own team by itself. When another phone takes over, it picks the same team.
+- The regular and the [kids' version](#the-kids-version) each remember their own choice. Kids start with one phone per team.
 
 Two phones are enough with "Everyone's own phone" too, but then the game only knows those two players, and calls them up for everything.
 
@@ -65,6 +66,7 @@ points, and has buttons for everything, so you can run the whole game from the c
 The **🧒 Kids** button at the top of the setup screen. Everything works the same, for the host too, but the questions are ones kids can answer
 (recess, pets, birthday parties), and there's more time for Fast Money: 40 and 45 seconds (`kids` in `config.json`). 200 points still wins it.
 
+- Kids make up their own teams, and start with [one phone per team](#one-phone-per-team). You can change that.
 - 50 rounds and 30 Fast Money questions are built in (`kids.json`). None of them are in the regular version, and the two don't mix.
 - It's on a phone without a TV as well (**Questions: Kids**), with 90 seconds for Fast Money and best scores of its own.
 - The browser remembers which version was played last.

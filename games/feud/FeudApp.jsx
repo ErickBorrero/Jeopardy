@@ -493,7 +493,7 @@ function hostInfo(g, facing) {
 
 function FeudSetup({ setup, onSetup, onePhone, onStart, onPhones }) {
   const { names, assign, noPhone, set } = setup;
-  const { rounds, fastMoney: fastQuestions } = questions[set];
+  const { rounds, fastMoney: fastQuestions, builtIn } = questions[set];
   const [target, setTarget] = useState(config.targetScore ?? 300);
   const [fastMoney, setFastMoney] = useState(config.fastMoney !== false);
   const host = useBuzzHost();
@@ -519,9 +519,8 @@ function FeudSetup({ setup, onSetup, onePhone, onStart, onPhones }) {
       <h1 className="logo feud-logo">{config.title}</h1>
       <SetSwitch set={set} onChange={(next) => onSetup({ set: next })} about="Easier questions, and more time for Fast Money." />
       <p className="muted">
-        {source.kind === 'sheet'
-          ? `${rounds.length} rounds and ${fastQuestions.length} Fast Money questions from your Google Sheet`
-          : `${rounds.length} built-in rounds. Add a "Feud" tab to your Google Sheet to use your own.`}
+        {rounds.length} {builtIn && 'built-in '}rounds and {fastQuestions.length} Fast Money questions{!builtIn && ' from your Google Sheet'}
+        {source.kind !== 'sheet' && '. Add a "Feud" tab to your Google Sheet to use your own.'}
       </p>
       <OnePhoneSwitch on={onePhone} onChange={(on) => onSetup({ [ONE_PHONE[set]]: on })} />
       <TeamPicker

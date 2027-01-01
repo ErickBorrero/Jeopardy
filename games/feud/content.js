@@ -21,7 +21,7 @@ export const setting = (name, set) => (set === 'kids' ? config.kids?.[name] : nu
 const bundled = { standard: regular, kids };
 const NONE = { rounds: [], fastMoney: [] };
 
-// Live binding, filled in by loadFeud(): the questions of the regular version and of the kids' version.
+// Live binding, filled in by loadFeud(): the questions of the regular version and of the kids' version. builtIn: they're not from the sheet.
 export let questions = { standard: NONE, kids: NONE };
 export let source = { kind: 'files' }; // { kind: 'sheet' | 'files', error?: string }
 
@@ -67,8 +67,12 @@ function withIds(data, prefix = '') {
   const ids = (list, kind) => list.map((q, i) => ({ ...q, id: `${prefix}${kind}${i}:${q.question}` }));
   const rounds = ids(data.rounds, 'r');
   const fastMoney = ids(data.fastMoney, 'f');
-  // Not enough Fast Money questions? Borrow from the rounds.
-  return { rounds, fastMoney: fastMoney.length < 5 ? [...fastMoney, ...rounds.slice(-(5 - fastMoney.length))] : fastMoney };
+  return {
+    rounds,
+    // Not enough Fast Money questions? Borrow from the rounds.
+    fastMoney: fastMoney.length < 5 ? [...fastMoney, ...rounds.slice(-(5 - fastMoney.length))] : fastMoney,
+    builtIn: Object.values(bundled).includes(data),
+  };
 }
 // A version with no rounds in the sheet keeps its built-in questions.
 function apply(data) {

@@ -227,9 +227,19 @@ describe('with the Google Sheet', () => {
     expect(all('standard').rounds).toEqual(['R1']);
     expect(all('kids')).toEqual({ rounds: text(kids.rounds), fastMoney: text(kids.fastMoney) });
   });
+
+  // The setup screen said that the built-in ones for kids were in the sheet, so that's where somebody would look for them.
+  it('the setup screen says where each version’s questions are from', async () => {
+    sheet(row('R1', '', ''), ...[1, 2, 3, 4, 5].map((n) => row(`RF${n}`, 'Fast Money', '')));
+    const tv = await openTv();
+    await tv.see('1 rounds and 5 Fast Money questions from your Google Sheet');
+    await tv.tap('Kids');
+    await tv.see(`${kids.rounds.length} built-in rounds and ${kids.fastMoney.length} Fast Money questions`);
+    expect(tv.text()).not.toContain('Google Sheet');
+  });
 });
 
-// The bug from the roadmap (2025-12-25): once every question had been played, the last game's came right back.
+// The bug from the roadmap (2026-12-25): once every question had been played, the last game's came right back.
 describe('the questions of the last game don’t come right back', () => {
   for (const version of ['standard', 'kids']) {
     it(version, async () => {
