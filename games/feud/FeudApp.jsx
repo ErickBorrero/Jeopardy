@@ -2,9 +2,11 @@
 //
 // Host keys: 1–8 reveal an answer · X strike · Space reveal the question / open buzzing again (face-off)
 //            ← / → choose which team plays · S skip the player who's up · Enter next round · U undo
+//            In Fast Money: Space starts the clock, and reveals the answers step by step · Enter next question
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { config, fastQuestions, markUsed, pickQuestions, rounds, source } from './content.js';
-import { FAST_COUNT, faceoffNow, fastSeconds, fastTotal, isOut, leader, lineup, multiplier, playerAfter, reduce, startGame } from './game.js';
+import { FAST_COUNT, faceoffNow, fastSeconds, fastTarget, fastTotal, fastWon, isOut, lineup, multiplier, playerAfter, reduce, revealNext, startGame, winner } from './game.js';
+import { revealAt } from './fast.js';
 import { samePlayer } from '../../shared/match.js';
 import { feudMusic, playFeud } from './sounds.js';
 import { isMuted, setMuted } from '../../shared/sounds.js';
@@ -27,21 +29,20 @@ import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
 import TeamPicker, { membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import FastMoney, { playerName } from './FastMoney.jsx';
-import { useEars } from './ears.js';
 import './feud.css';
 
 const SAVE_KEY = 'feud-save-v1';
 const later = (fn, ms) => setTimeout(fn, ms);
 
 // Who's playing, and what was said, isn't something to undo: it stays when the host takes a step back.
-const LASTING = ['join', 'sit', 'fastType', 'fastHeard'];
+const LASTING = ['join', 'sit', 'fastType'];
 // Fast Money's clock ran out on this one, so there's no going back to it.
 const ranOut = (g) => g.phase === 'fast' && g.fast.step === 'answering' && g.fast.endsAt <= Date.now();
 
 // The host's phone sends the same actions the TV's own buttons do (game.js). These are the ones it may send.
 const FROM_REMOTE = [
   ...['startFaceoff', 'reopen', 'facer', 'swapQuestion', 'reveal', 'revealRest', 'strike', 'play', 'skip', 'sit', 'next', 'endGame'],
-  ...['fastPlayer', 'fastStart', 'fastAnswer', 'fastPass', 'fastDuplicate', 'fastType', 'fastReveal', 'fastShow', 'fastScore', 'fastNextPlayer', 'fastDone'],
+  ...['fastPlayer', 'fastStart', 'fastAnswer', 'fastPass', 'fastDuplicate', 'fastType', 'fastReveal', 'fastShow', 'fastScore', 'fastNextPlayer'],
 ];
 
 function loadSaved() {
@@ -125,12 +126,25 @@ function turnsFor(g, facing) {
   };
 }
 
+// Fast Money is over with its last points. They get a moment on the board before the screen says so, with the song and the
+// cheering: true from then on.
+const MOMENT = 1500;
+function useFastResult(g) {
+  const over = g?.phase === 'fast' && g.fast.step === 'done';
+  const [told, setTold] = useState(over); // after a refresh there's no need to wait
+  useEffect(() => {
+    if (!over) return setTold(false);
+    const t = setTimeout(() => setTold(true), MOMENT);
+    return () => clearTimeout(t);
+  }, [over]);
+  return over && told;
+}
+
 // The music that goes with a screen (sounds.js). Every round starts with the intro song, while the players come up.
-function musicFor(g) {
+function musicFor(g, fastResult) {
   if (!g) return 'intro';
   if (g.phase === 'round') return g.stage === 'ready' ? 'faceoff' : g.stage === 'done' ? null : 'round';
-  const wonFast = g.phase === 'fast' && g.fast.step === 'done' && fastTotal(g.fast) >= (config.fastMoneyTarget ?? 200);
-  return g.phase === 'over' || wonFast ? 'win' : null;
+  return g.phase === 'over' || (fastResult && fastWon(g.fast)) ? 'win' : null;
 }
 
 // Sounds that go with a change in the game.
@@ -227,7 +241,8 @@ export default function FeudApp() {
     setBuzzSound(() => playFeud('buzz'));
   }, []);
   // Music. A win comes with a cheer.
-  const music = musicFor(game);
+  const fastResult = useFastResult(game);
+  const music = musicFor(game, fastResult);
   useEffect(() => {
     feudMusic(music);
   }, [music, muted]);
@@ -258,7 +273,7 @@ export default function FeudApp() {
     // Phones the host put on a team land there (even after a refresh).
     setPhoneTeams(phoneTeamsOf(game?.teams));
     // Buzzing opens together with the question, so there's no tapping too early.
-    syncGame(phase, game?.teams ?? [], 'feud', { ...spanishFor(game), turns: turnsFor(game, facing), earlyLock: false });
+    syncGame(phase, game?.teams ?? [], 'feud', { ...spanishFor(game), turns: turnsFor(game, facing), wonBy: game?.phase === 'over' ? winner(game) : null, earlyLock: false });
   }, [phase, game, facingKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Buzzing opens at the same moment the question goes up, and it's closed outside the face-off.
   useEffect(() => {
@@ -280,22 +295,14 @@ export default function FeudApp() {
     []
   );
 
-  // Fast Money: a microphone that writes down what they say.
-  const ears = useEars(game, dispatch, buzz.sound);
-  const { able, source: hearing, lang, heard, testing, problem } = ears;
-  const earsRef = useRef(ears);
-  earsRef.current = ears;
-
   // Host remote: keep it up to date, and act on its buttons.
   useEffect(() => {
-    setHostInfo(game ? { ...hostInfo(game, facing), ears: { able, source: hearing, lang, heard, testing, problem } } : { phase: 'setup' });
-  }, [game, facingKey, able, hearing, lang, heard, testing, problem]); // eslint-disable-line react-hooks/exhaustive-deps
+    setHostInfo(game ? hostInfo(game, facing) : { phase: 'setup' });
+  }, [game, facingKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () =>
       onRemote((action, arg) => {
         if (action === 'undo') undo();
-        else if (action === 'earsTest') earsRef.current.test();
-        else if (action === 'earsLang') earsRef.current.setLang(arg?.lang);
         else if (FROM_REMOTE.includes(action)) dispatch({ ...arg, type: action });
       }),
     [dispatch, undo]
@@ -323,6 +330,9 @@ export default function FeudApp() {
         else return;
       } else if (g.phase === 'fast' && k === ' ' && g.fast.step === 'ready') {
         dispatch({ type: 'fastStart' });
+      } else if (g.phase === 'fast' && k === ' ' && g.fast.step === 'reveal') {
+        const i = revealAt(g.fast.answers[g.fast.player]);
+        if (i >= 0 && !e.repeat) dispatch(revealNext(g.fast, i)); // holding it down doesn't rush through them all
       } else if (g.phase === 'fast' && k === 'enter' && g.fast.step === 'answering') {
         dispatch({ type: 'fastAnswer' });
       } else return;
@@ -377,7 +387,7 @@ export default function FeudApp() {
 
       {!game && <FeudSetup onStart={start} onPhones={() => setShowPhones(true)} />}
       {game?.phase === 'round' && <Round game={game} dispatch={dispatch} facing={facing} />}
-      {game?.phase === 'fast' && <FastMoney game={game} dispatch={dispatch} ears={ears} remote={buzz.remotes > 0} />}
+      {game?.phase === 'fast' && <FastMoney game={game} dispatch={dispatch} remote={buzz.remotes > 0} result={fastResult} />}
       {game?.phase === 'over' && <FeudResults game={game} onNewGame={newGame} />}
 
       {showPhones && (
@@ -427,7 +437,7 @@ function hostInfo(g, facing) {
       idx: f.idx,
       endsAt: f.endsAt,
       total: fastTotal(f),
-      target: config.fastMoneyTarget ?? 200,
+      target: fastTarget(),
       // All 5 questions, with what this player said. before: what player 1 said, to catch a repeat.
       questions: f.questions.map((x, i) => {
         const a = f.answers[f.player][i];
@@ -736,21 +746,20 @@ function TeamPanel({ team, i, game, dispatch, facing }) {
 // ---------------------------------------------------------------- results
 
 function FeudResults({ game, onNewGame }) {
-  const top = leader(game.teams);
-  const tie = game.teams[0].score === game.teams[1].score;
+  const won = winner(game); // null: it's a tie
   const f = game.fast;
   const fastPts = f && f.step === 'done' ? fastTotal(f) : null;
 
   return (
     <div className="final">
       <Celebration sound />
-      <h2 className="final-title">{tie ? "IT'S A TIE!" : 'WE HAVE A WINNER!'}</h2>
-      {!tie && <div className="final-category">{game.teams[top].name}</div>}
+      <h2 className="final-title">{won == null ? "IT'S A TIE!" : 'WE HAVE A WINNER!'}</h2>
+      {won != null && <div className="final-category">{game.teams[won].name}</div>}
       <ol className="podium">
         {[...game.teams]
           .sort((a, b) => b.score - a.score)
           .map((t, i) => (
-            <li key={i} className={t.score === game.teams[top].score ? 'winner' : ''}>
+            <li key={i} className={won == null || t === game.teams[won] ? 'winner' : ''}>
               <span>{t.name}</span>
               <span>{t.score}</span>
             </li>
@@ -758,7 +767,7 @@ function FeudResults({ game, onNewGame }) {
       </ol>
       {fastPts != null && (
         <p className="fm-big">
-          Fast Money: {fastPts} points {fastPts >= (config.fastMoneyTarget ?? 200) ? '🏆' : ''}
+          Fast Money: {fastPts} points {fastWon(f) ? '🏆' : ''}
         </p>
       )}
       <div className="row">

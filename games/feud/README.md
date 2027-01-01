@@ -34,10 +34,10 @@ and says on the TV, on the host remote and on every phone whose turn it is.
 3. **Steal:** after 3 strikes the other team gets one guess. Click their answer to steal everything, or X to give the points to the playing team.
 4. Rounds 4 and 5 are double and triple points (`multipliers` in `config.json`). First team to the target score (300 by default) wins.
 5. **Fast Money (optional):** two players from the winning team, 5 questions each against the clock (20 and 25 seconds, `fastMoneySeconds` in
-   `config.json`). 200 points between them wins.
+   `config.json`). 200 points between them wins, and the moment they have them it's over (`fastMoneyTarget`).
 
 Host keys: `1–8` reveal · `X` strike · `Space` show the question, or open buzzing again · `←` `→` pick the team that plays · `S` skip a player ·
-`Enter` next round · `U` undo.
+`Enter` next round · `U` undo. In Fast Money: `Space` starts the clock, and later reveals the answers step by step · `Enter` next question.
 Mistakes are fine: ↩ Undo steps back one action at a time, and the −10 / +10 buttons fix scores.
 
 **Host remote:** in the 📱 Phones panel, open "Host remote" and scan it with the host's phone. It shows who's up, and every answer with its
@@ -47,21 +47,22 @@ points, and has buttons for everything, so you can run the whole game from the c
 
 Nobody has to type while the clock runs. The host reads the question, and presses **NEXT** on their phone (or Enter on the TV's computer) as soon as the player
 has said something. "Pass" comes back to a question later, and "Same answer!" is for Player 2 repeating Player 1. When all five are done, or the
-time is up, the host sees the five questions with what was said, fixes or fills in what's missing, and only then presses **Reveal the answers**. That
-happens on the host's phone, or on the TV when there's no host remote. For every answer the likely match on the survey has a gold border.
+time is up, the host types in what the player said to each of the five questions (Enter goes to the next one), and only then presses **Reveal the
+answers**. That happens on the host's phone, or on the TV when there's no host remote.
+
+**The reveal** goes one answer at a time, in two steps like on the show. The big button on the host's phone always does the next one:
+
+1. **Show the answer:** the TV shows what the player said, without its points.
+2. **Survey says…:** the points come up, and count for the total.
+
+The game finds the match on the survey by itself, in English and in Spanish. It has a gold border on the host's phone, and the points are on the button
+before you press it. Not the right one? Tap the right one first. When the player said nothing, there's only the second step, for 0 points.
+Without a host remote it's the same two steps on the TV: the button there, `Space`, or a click on an answer.
+
+**At 200 points they've won** and the reveal stops: answers that weren't shown yet stay covered. If Player 1 gets there alone, Player 2 doesn't have to play
+anymore (that's in `fastScore` in `game.js`).
 
 The next two players in line play, unless you pick others before the clock starts.
-
-**By voice:** the answers can write themselves down. Before the clock starts, press **🎤 Listen with this phone** on the host remote, say something, and it shows
-what it heard. Then hold the phone between you and the player. ("Use this computer's microphone" on the TV does the same with the computer's own.)
-
-- It needs an up-to-date **Chrome on the computer that runs the TV** (version 139 or newer). The phone can be any kind. Chrome doesn't write down the words by
-  itself: it sends the sound to Google, only while it's listening. The microphone goes off when Fast Money is over.
-- Phones only allow their microphone on an `https` address: the real site, not a copy that runs on your computer.
-- You can read the questions out loud as always: the question itself is left out of the answer. Every question listens on its own, so words that come
-  back a second late still land in the right box.
-- It mishears now and then, which is what the check before the reveal is for. What you type always wins over what it heard.
-- For a player who answers in Spanish, switch the language next to the microphone. It starts in the language of their phone.
 
 **Questions:** 45 rounds and 25 Fast Money questions are built in (`questions.json`). The point values are made-up estimates, not real survey results.
 Played questions are remembered on that computer, so the next game picks new ones first.
@@ -93,8 +94,7 @@ The players' phone screens are in `shared/phones/PhoneEntry.jsx` (the same buzze
 | `FastRemote.jsx` | Fast Money on the host remote |
 | `phone.js` | what a player's phone says: whose turn it is |
 | `game.js` | the rules (no screens), whose turn it is included |
-| `ears.js` | Fast Money by voice: from the microphone to words |
-| `heard.js` | from those words to the answer, and which survey answer it is |
+| `fast.js` | what Fast Money on the TV and on the host remote both need: which survey answer somebody gave, and where the reveal is |
 | `Solo.jsx` | playing alone on a phone |
 | `content.js` | loads the questions |
 | `sounds.js` | built-in sounds and playing your own files |

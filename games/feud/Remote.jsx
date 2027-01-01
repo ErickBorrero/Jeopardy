@@ -1,6 +1,5 @@
 // The host's phone: sees every answer and runs the Family Feud board.
 // Opened from the "Host remote" QR code (/?room=CODE&host=1).
-import { useEffect } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
 import { useAwake } from '../../shared/awake.js';
@@ -8,13 +7,8 @@ import FastRemote from './FastRemote.jsx';
 import './feud.css';
 
 export default function HostRemote({ code }) {
-  const { status, info, buzz, press, send, mic, setMic, reclaim } = useHostRemote(code);
+  const { status, info, buzz, press, send, reclaim } = useHostRemote(code);
   useAwake();
-  // The microphone is only for Fast Money.
-  const listening = mic !== 'off' && info != null && (info.phase !== 'fast' || info.step === 'done');
-  useEffect(() => {
-    if (listening) setMic(false);
-  }, [listening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status !== 'connected' || !info) return <RemoteWaiting className="phone remote" code={code} status={status} reclaim={reclaim} />;
 
@@ -34,7 +28,7 @@ export default function HostRemote({ code }) {
       </div>
     );
   }
-  if (info.phase === 'fast') return <FastRemote info={info} press={press} send={send} mic={mic} setMic={setMic} head={head} />;
+  if (info.phase === 'fast') return <FastRemote info={info} press={press} send={send} head={head} />;
 
   const { stage, control, up, facing } = info;
   return (

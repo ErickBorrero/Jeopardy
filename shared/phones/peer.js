@@ -82,10 +82,6 @@ export class Peer extends BasePeer {
 
 export const peerIdFor = (code) => PREFIX + code.toLowerCase();
 
-// A phone as the TV's microphone: people standing around it have to come through as clearly as the one holding it, so
-// none of the clean-up that's meant for phone calls.
-export const MIC_SOUND = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
-
 // ---- keeping the phone count honest ----
 // A phone whose tab was closed, whose screen locked or whose Wi-Fi dropped often never tells
 // the TV it left. So phones check in every few seconds, and the TV forgets any phone it hasn't

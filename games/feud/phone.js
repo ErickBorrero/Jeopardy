@@ -31,6 +31,8 @@ export function feudPhone(game, t) {
     return watch(turn && turn.team !== winner ? t.answering(turn.name) : t.buzzedIn(winnerName ? `${winnerName} (${game.teams[winner].name})` : game.teams[winner].name));
   }
   if (game.phase === 'fast') {
+    // The first player got enough points alone, and the second one is still in the other room.
+    if (player === 0 && step === 'done' && isMe(game.extra.turns.team, players?.[1])) return { look: 'won', label: t.comeBack, sub: t.fastWon, mine: true };
     if (isMe(game.extra.turns.team, players?.[player]) && step !== 'done') return step === 'ready' ? { look: 'up', label: t.yourTurn, sub: t.fastUp, mine: true } : step === 'answering' ? go(t.sayFast) : watch('');
     if (player === 0 && isMe(game.extra.turns.team, players?.[1])) return { look: 'up', label: t.youreNext, sub: t.fastNext, mine: true };
     return watch(t.fastNoBuzz);
