@@ -24,7 +24,7 @@ Nothing that is only about this game.
   - Kids have more time for Fast Money: 40 and 45 seconds. 200 points still wins it.
   - Kids start with one phone per team. Each version remembers its own choice.
   - It's also on a phone without a TV, with 90 seconds for Fast Money and best scores of its own.
-  - Fixed on the way, for both versions: once every question had been played, the ones from the last game could come right back. Now it's the ones from longest ago.
+  - Fixed on the way, for both versions: once every question had been played, the ones from the last game could come right back. Now it's the ones from longest ago. Measured before the fix, with the built-in questions: Fast Money's came back from about the 6th game on, then in 7 of 10 games, and the rounds' from the 11th to 13th game on, then in a third to half of the games.
 - **2027-01-01** (12:25 PM ET, by voice) Erick wants two teams that can "just play off of one phone apiece", like a team buzzer, and if that doesn't work already, a setting so "everyone definitively knows, okay, everyone's scanning one phone per team". Built as a setting (c111e64 to 7d4a7b5).
   - What worked already, played in a real browser: with one phone on each team, buzzing, steals and Fast Money all work. But the game took the phone's owner for the whole team: "Mom vs Dad" in every face-off, and "Mom, your turn!" for every answer. And nothing on the screens said that two phones are enough.
   - Now the setup screen has "Everyone's own phone" and "One phone per team". With one per team, the QR code screen says so, shows which team still needs a phone, and says when no more are needed. The phone doesn't ask for a name, only which team it's for.

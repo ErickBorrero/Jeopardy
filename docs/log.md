@@ -33,8 +33,6 @@ In entries from before the move, "this project's files" and `/mnt/project-files`
 
 **Whole repo**
 
-- **The old copy of this log**, `family-game-night-log.md` in the Project's files, was copied as it stood on 2027-01-01, 3:40 PM ET. Two threads in that Project were in the middle of work (one phone per team, and kids mode). Anything they add to the old file after that still has to come over. The one for one phone per team added nothing there and writes here now. It also compared the two at 4:05 PM ET: the old file hadn't changed since 12:43 PM, and everything in it is here. The kids' version's thread never wrote anything there either, and its entries are in the two games' logs since 2027-01-01. So the old copy can be deleted.
-
 - **The new join screen**: live since 2026-12-26. Still to hear after a game night: how it works on the TV and real phones.
 - **The new home screen** (the game closet, with the prize wheel behind its drawer) is live since 2026-12-26. Erick tried the test version and said everything seems good, but not on which screens. Still to hear from Erick: how the wheel sounds. The tick and the sound when it stops are built-in ones (`wheelTick` and `wheelStop` in `shared/config.json`).
 - Erick's Windows PC copy (`Documents\Local Code\Jeopardy`) was switched to `pending-changes` (0d1a5fd) on 2026-12-24, so Erick could try the new sounds there. Claude asked to bring it up to date, and Erick declined on 2026-12-25, so leave that copy as it is and don't bring it up again until Erick does. If it's ever used again, it needs a `git pull`, and `npm install` once: the test packages are missing, so the checks don't run before a push from there. The original Pyramid mp3s are still in its `public/sounds/pyramid/`, outside git. Keep them out of commits.
@@ -75,6 +73,7 @@ Each game's own ideas are in its log.
 
 ## Work log
 
+- **2027-01-01** (4:30 PM ET) Compared the Project's old `family-game-night-log.md` with these logs one last time, line by line, after the last two threads had written their entries here. Everything in it is here, apart from two small personal details that were left out on purpose. So the old file goes, and these logs are the only copy. The skill changes that were waiting in Children of the Night's log are saved, so that note is gone too. Only notes changed, no game code.
 - **2027-01-01** Moved the log and roadmap into the repo, at Erick's request: one log for each game, and this one for the rest. They were in Claude's memory and in the Project's `family-game-night-log.md`. Only notes changed, no game code. `npm test` wasn't run on the cloud computer for it; Netlify runs every check when it builds the test version.
 
 - **2026-12-31** (1:45 AM ET) Netlify's build of 0a1ae62 failed, and Erick read the reason in its log: "Ava played undefined". It was Word Ladder's check, not the game: it picks a random ladder and plays a word that gets no closer, and on some ladders (CLIMB to SLIDE) there is none. Now it only picks ladders that have one (0a19550). The two failed builds of 2026-12-30 may have been the same, not known. Also, the Google Sheet check waits longer for a slow Google (e4ead69). That was a guess at the cause and wasn't it. All 1,337 checks pass here, and Netlify's build passed, the Google Sheet included. Next: Erick tries it on the TV and real phones.
