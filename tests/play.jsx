@@ -151,6 +151,35 @@ export async function phone(name, { es = false, late = false, color = null } = {
   return p;
 }
 
+// A team's phone, when each team plays on one: it scans in and picks its team (0, 1…), without a name. null: it hasn't picked yet.
+// owner: the name somebody typed on it in an earlier game. again: this phone, that went to sleep, is picked up again.
+export async function teamPhone(team, { es = false, owner = null, again = null } = {}) {
+  ['buzz-device', 'phone-lang', 'phone-color', 'jeopardy-phone-name', 'jeopardy-phone-team', 'phone-for-team'].forEach((k) => {
+    localStorage.removeItem(k);
+    sessionStorage.removeItem(k);
+  });
+  if (owner) localStorage.setItem('jeopardy-phone-name', owner);
+  if (again) sessionStorage.setItem('phone-for-team', again.tab);
+  const p = show(<PhoneEntry code={localStorage.getItem('jeopardy-room')} />);
+  await until('the phone to get through', () => p.box.querySelector('.join-phone, .phone-teams, .buzzer'));
+  const line = lines.findLast((l) => l.open);
+  // Its screen goes dark, with the page still open: that tab knows which team it's for. (All the phones in a test share one storage.)
+  p.sleep = () => {
+    const last = line.log.findLast((m) => m.type === 'state' && m.you != null);
+    p.tab = JSON.stringify(last ? { i: last.you, name: last.teams[last.you].name } : null);
+    p.close();
+    line.close();
+  };
+  if (again) return p;
+  if (es) await p.tap('Español');
+  await p.see(es ? '¿Para qué equipo es este teléfono?' : 'Which team is this phone for?');
+  if (team == null) return p;
+  await wait(20); // nobody taps the moment it's there
+  p.box.querySelectorAll('.join-pteams button, .phone-teams button')[team].click();
+  await until('the phone to be in', () => !p.box.querySelector('.join-pteams, .phone-teams'));
+  return p;
+}
+
 // The host's phone, running the game. Remote: the game's Remote.jsx.
 export async function hostPhone(Remote) {
   localStorage.removeItem('buzz-device');

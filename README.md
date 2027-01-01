@@ -59,6 +59,7 @@ What they check (`tests/`):
 | --- | --- |
 | `feud-fast-money.test.jsx` | Going to Fast Money from any point of a round works (it crashed the TV during a face-off) |
 | `feud-turns.test.jsx` | In Family Feud the two players facing off stay the same when a phone goes to sleep, their buzz counts the moment the question appears, and turns go down each team's list |
+| `feud-one-phone.test.jsx` | Family Feud with one phone per team: the setup screen, the QR code screen and the phones all say so, each phone is its team's buzzer and never its owner's, and the players' names can be left out. Whole games in both languages, also when a phone goes to sleep, is replaced, or too many scan in. The choice stays for the next game |
 | `feud-answers.test.jsx` | Fast Money's answers are typed in on the host's phone once the clock has stopped, and nothing is revealed before that. Then every answer comes up first, and its points after it. At 200 points it's won, also when the first player gets there alone |
 | `feud-kids.test.jsx` | Family Feud's kids' version has its own questions, which never mix with the regular ones, and more time for Fast Money. In both versions the questions of the last game don't come right back |
 | `jeopardy-kids.test.jsx` | Jeopardy's kids' version has six new categories for every game, until they have all been played, and keeps them through a refresh. A whole game for teams with one phone each: buzzing in, a Daily Double, the Final |
@@ -154,6 +155,7 @@ In **Jeopardy, Family Feud, Millionaire and Codenames**, any player's phone can 
 
 - **Players** scan the QR code in the 📱 panel on the TV (or open `/?room=CODE`) and type their name. There's no app to install.
 - **Everybody has a game piece**, and picks its color with the two arrows on their phone until the game starts. The arrows have the color that comes next, and skip the ones other people have. A phone remembers its color for the next game. In Labyrinth, Wallflowers, Prop Hunt and Battleship (not in teams) people play in the color of their piece. Teams have their own colors. To look at the TV's join screen without phones: `/?game=<name>&demo=join`, and with `&phone` behind it, what a phone shows.
+- **One phone per team** is a setting in Family Feud: only one phone for each team scans in, without a name, and it's the whole team's buzzer. Another game that wants it gives `syncGame` in `shared/phones/host.js` its teams on the setup screen already, with `onePhone: true`. The switch and the team list are in `shared/components/TeamPicker.jsx`.
 - **The host** scans the "Host remote" code in the same panel. It shows the answers, so only the host should scan it.
 - Phones talk straight to the TV over WebRTC, using [PeerJS](https://peerjs.com). Its free cloud server only introduces them to each other.
 
@@ -238,6 +240,7 @@ shared/                 what the games have in common
     pawns.js, Pawn.jsx  the game pieces and their colors, on the join screen and in games with a color for every player
     smooth.js           other people's moves look smooth on the TV when messages come in unevenly
     PhoneEntry.jsx      what a player's phone opens: joining, the Jeopardy / Feud buzzer, or the game's own phone screen
+    TeamPhone.jsx       with one phone per team: "Which team is this phone for?"
     spanish.jsx         Spanish for the phones
     useHostRemote.js    the host remote's side
 public/sounds/<game>/   sound files

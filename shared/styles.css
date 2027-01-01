@@ -125,7 +125,7 @@ body:has(> iframe) #root > :is(.here, .phone) { padding-bottom: var(--badge); }
 .cant-reach ol { margin: 0.5rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.6rem; }
 .phone-teams { display: flex; flex-direction: column; gap: 0.75rem; width: min(360px, 100%); }
 .phone-team { font-size: 1.4rem; padding: 1rem; }
-.phone-head { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.9rem; background: rgba(0, 0, 0, 0.35); }
+.phone-head { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.6rem 0.9rem; background: rgba(0, 0, 0, 0.35); }
 .code-input { font-size: 2.2rem; width: 9rem; text-align: center; letter-spacing: 0.25em; text-transform: uppercase; }
 .buzzer {
   width: min(78vw, 60vh); aspect-ratio: 1; border-radius: 50%; border: 8px solid rgba(0, 0, 0, 0.4);
@@ -190,6 +190,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .team-chip:hover { border-color: #ff9a1f; }
 .team-add { display: flex; gap: 0.35rem; }
 .team-add input { flex: 1; min-width: 0; font: inherit; font-size: 0.9rem; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.25); color: #fff; }
+.one-phone p { margin: 0.4rem 0 0; }
+.team-phone { text-align: left; font-size: 0.95rem; font-weight: 600; opacity: 0.85; }
+.team-phone.on { color: #7dffa0; opacity: 1; }
 .team-unassigned { display: flex; flex-direction: column; gap: 0.4rem; }
 .team-unassigned h3 { margin: 0.4rem 0 0; font-size: 1rem; }
 .team-put { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-left: auto; }

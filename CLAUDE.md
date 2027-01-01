@@ -2,6 +2,8 @@
 
 How the repo works is in README.md; each game has its own README in `games/<game>/`.
 
+Before starting work, read the log on the `pending-changes` branch: `games/<game>/log.md` for one game, `docs/log.md` for shared code, what's live and new game ideas. Each has the work log, the roadmap and what's still undecided. Add a dated entry there after each work session. The repo is public, so keep anything personal about the family out of them: ages, grades, email addresses, logins.
+
 Rules for any change:
 
 1. Run `npm test` and `npm run check:sheet` before saying something is done and before every push. Say plainly whether they passed. A red FAIL means it doesn't go out: never skip, weaken or delete a check to get past it, and never push with `--no-verify`.

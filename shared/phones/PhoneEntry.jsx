@@ -10,6 +10,7 @@ import { GAMES, picture } from '../home/games.js';
 import { wide } from '../home/letters.js';
 import { DOT, PAWNS } from './pawns.js';
 import Pawn from './Pawn.jsx';
+import TeamPhone, { size } from './TeamPhone.jsx';
 import './join-phone.css';
 import CantReach from '../components/CantReach.jsx';
 import Celebration from '../components/Celebration.jsx';
@@ -40,7 +41,16 @@ const TEAM_KEY = 'jeopardy-phone-team';
 const NAME_KEY = 'jeopardy-phone-name';
 const LANG_KEY = 'phone-lang'; // this phone's own choice, for the next TV it joins
 const COLOR_KEY = 'phone-color'; // and the color of its game piece
+const FOR_TEAM_KEY = 'phone-for-team'; // one phone per team: whose it is. Only in this tab, so a new scan asks again
 const PENALTY_MS = 750;
+
+function readForTeam() {
+  try {
+    return JSON.parse(sessionStorage.getItem(FOR_TEAM_KEY));
+  } catch {
+    return null;
+  }
+}
 
 // Opened without a code (e.g. from the "join from a phone" link): ask for it.
 // Line: how it gets to the TV, when that's not over the network (the join screen's demo in main.jsx).
@@ -111,6 +121,18 @@ function BuzzerPhone({ code, Line }) {
     if (!conn?.open) return;
     conn.send({ type: 'join', ...msg, back: backRef.current, lang: localStorage.getItem(LANG_KEY), color: localStorage.getItem(COLOR_KEY) });
     backRef.current = false;
+  };
+
+  // One phone per team: this phone is that team's from now on, { i, name }. null: it asks which team it's for.
+  const forTeam = useRef(readForTeam());
+  const keepFor = (team) => {
+    forTeam.current = team;
+    if (team) sessionStorage.setItem(FOR_TEAM_KEY, JSON.stringify(team));
+    else sessionStorage.removeItem(FOR_TEAM_KEY);
+  };
+  const takeTeam = (i) => {
+    keepFor(i == null ? null : { i, name: game.teams[i].name });
+    sendJoin(connRef.current, { team: i, name: '' });
   };
 
   const joinTeam = (index, teamName) => {
@@ -246,7 +268,17 @@ function BuzzerPhone({ code, Line }) {
         // got: when it arrived, to line the phone's clock up with the TV's (msg.now).
         setGame({ ...msg, got: Date.now() });
         const name = playerRef.current;
-        if (msg.you == null && registeredRef.current && name) {
+        if (msg.extra?.onePhone) {
+          const mine = forTeam.current;
+          // The team can get another name on the setup screen. After a refresh or a nap, this phone goes back to its team by itself.
+          if (mine && msg.you != null) {
+            const { name: now } = msg.teams[msg.you];
+            if (mine.i !== msg.you || mine.name !== now) keepFor({ i: msg.you, name: now });
+          } else if (mine) {
+            const i = msg.teams[mine.i]?.name === mine.name ? mine.i : msg.teams.findIndex((t) => t.name === mine.name);
+            if (i >= 0) sendJoin(conn, { team: i, name: '' });
+          }
+        } else if (msg.you == null && registeredRef.current && name) {
           if (!msg.teams.length) {
             // Game not started yet: make sure the TV has our name.
             if (msg.me !== name) sendJoin(conn, { team: null, name });
@@ -370,6 +402,10 @@ function BuzzerPhone({ code, Line }) {
     );
   }
 
+  // One phone per team: no names, only which team this phone is for.
+  const onePhone = Boolean(game.extra?.onePhone && game.teams.length);
+  if (onePhone && (game.you == null || game.phase === 'setup')) return <TeamPhone game={game} t={t} langButton={langButton} onPick={takeTeam} />;
+
   if (!game.teams.length) {
     const g = GAMES.find((x) => x.id === game.kind) ?? GAMES[0];
     if (!registered) {
@@ -470,12 +506,12 @@ function BuzzerPhone({ code, Line }) {
   const head = (
     <div className="phone-head">
       <span>
-        {player.trim() && player.trim().toLowerCase() !== me.name.trim().toLowerCase() && <>{player.trim()} · </>}
+        {!onePhone && player.trim() && player.trim().toLowerCase() !== me.name.trim().toLowerCase() && <>{player.trim()} · </>}
         {me.name} · <strong>{money(me.score)}</strong>
       </span>
       <span className="phone-head-buttons">
         {langButton}
-        <button className="btn small" onClick={() => joinTeam(null, '')}>
+        <button className="btn small" onClick={() => (onePhone ? takeTeam(null) : joinTeam(null, ''))}>
           {isSolo(game) ? 'Change player' : es ? t.changeTeam : 'Change team'}
         </button>
       </span>
@@ -796,9 +832,6 @@ function Arrow({ color, left, label, onClick }) {
     </button>
   );
 }
-
-// One dot of the 390 x 844 drawing behind the name screen (join-phone.css).
-const size = (n) => `calc(${Math.round(n * 100) / 100} * var(--u))`;
 
 // Fast Money: Player 2 waits in another room with their phone, so it doesn't show the questions. When the TV doesn't
 // know who's playing, the player who's answering has to ask for them.

@@ -26,3 +26,12 @@
 .join-pstage .lang-btn { left: 50%; top: calc(776 * var(--u)); transform: translateX(-50%); }
 @keyframes join-drop { from { opacity: 0; transform: translateY(calc(-120 * var(--u))); } 60% { opacity: 1; transform: translateY(0) scale(1.04, 0.94); } 80% { transform: translateY(calc(-8 * var(--u))); } }
 @media (prefers-reduced-motion: reduce) { .join-phone * { animation: none !important; } }
+/* One phone per team (TeamPhone.jsx): every team's piece stands on the shelf, and a tap says which one this phone is for. */
+.join-pstage p.join-pask { top: calc(172 * var(--u)); font-size: calc(21 * var(--u)); font-weight: 700; }
+.join-pstage p.join-pafter { top: calc(606 * var(--u)); }
+.join-pteams { left: calc(20 * var(--u)); top: calc(234 * var(--u)); width: calc(350 * var(--u)); height: calc(300 * var(--u)); display: flex; align-items: flex-end; justify-content: center; gap: calc(14 * var(--u)); }
+.join-pteams button { position: relative; flex: 0 1 calc(168 * var(--u)); min-width: 0; display: flex; flex-direction: column; align-items: center; border: 0; padding: 0; background: none; color: #fff; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.join-pteams img { width: 94%; aspect-ratio: 2 / 3; filter: drop-shadow(8px 8px 7px rgba(0, 0, 20, 0.42)); }
+.join-pteams button:active img { transform: translateY(calc(5 * var(--u))); }
+.join-pteams b { box-sizing: border-box; width: 100%; height: calc(50 * var(--u)); display: flex; align-items: center; justify-content: center; border: solid transparent; border-width: calc(9 * var(--u)); border-image: url('/join/plate.webp') 56 fill / 1 stretch; color: #33180a; font-family: Anton, Impact, 'Arial Narrow Bold', sans-serif; font-weight: 400; letter-spacing: 0.03em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.join-pteams small { position: absolute; top: calc(100% + 25 * var(--u)); font: 700 calc(15 * var(--u))/1.2 system-ui, sans-serif; color: #ffcc33; }

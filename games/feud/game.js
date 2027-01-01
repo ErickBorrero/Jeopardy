@@ -127,13 +127,15 @@ export function winner({ teams, fast }) {
 }
 
 // set: 'kids' for the kids' version. members: the players the host put on each team, e.g. [['Mom', 'Sam'], ['Dad']].
-export function startGame({ set = 'standard', names, members = null, target, fastMoney, rounds, fast }) {
+// onePhone: each team plays on one phone, its buzzer.
+export function startGame({ set = 'standard', names, members = null, target, fastMoney, onePhone = false, rounds, fast }) {
   return newRound(
     {
       set,
       teams: names.map((name, i) => ({ name, score: 0, ...(members?.[i]?.length ? { members: members[i] } : {}) })),
       target,
       fastMoney,
+      onePhone,
       queue: rounds,
       fastPool: fast,
       fast: null,

@@ -5,6 +5,7 @@ import { samePlayer } from '../../shared/match.js';
 // Returns { look, label, sub } for the buzzer, plus here: tapping says "I'm up front", and mine: they have to do
 // something now (the phone buzzes in their hand). null: the usual buzzer.
 export function feudPhone(game, t) {
+  if (game.extra?.onePhone) return teamsPhone(game, t);
   const { facing, turn, won, steal, players, player, step } = game.extra?.turns ?? {};
   const my = game.you;
   const isMe = (team, name) => team === my && samePlayer(name, game.me);
@@ -47,10 +48,46 @@ export function feudPhone(game, t) {
   return watch(t.buzzOpens);
 }
 
+// One phone per team: it talks to the whole team, and says who's up when the TV knows their names.
+function teamsPhone(game, t) {
+  const { facing, turn, won, steal, players, player, step, team } = game.extra.turns ?? {};
+  const my = game.you;
+  const nameOf = (i) => game.teams[i].name;
+  const watch = (sub) => ({ look: 'wait', label: t.watchTv, sub });
+  const go = (sub) => ({ look: 'won', label: t.yourTurn, sub, mine: true });
+  const say = (name) => (name ? t.sayItFor(name) : t.sayIt);
+
+  if (game.phase === 'faceoffReady' && facing) {
+    const { up, phone } = facing[my];
+    return phone === 'here' ? { look: 'won', label: t.youreReady, sub: t.opensWith } : { look: 'up', label: t.tapFront, sub: t.bringPhone(up), here: true, mine: true };
+  }
+  if (game.phase === 'faceoff') {
+    const { winner } = game.buzz;
+    if (won != null) return watch(t.wonFaceoff(nameOf(won)));
+    // The buzzer itself says "buzz" and "too slow".
+    if (winner == null || !turn) return null;
+    if (turn.team === my) return winner === my ? { ...go(say(turn.name)), label: t.in } : go(say(turn.name));
+    return winner === my ? watch(t.answering(turn.name ?? nameOf(turn.team))) : null;
+  }
+  if (game.phase === 'fast') {
+    if (team !== my) return watch(t.fastNoBuzz);
+    const [first, second] = [0, 1].map((p) => players?.[p] ?? t.player(p + 1));
+    if (step === 'ready') return { look: 'up', label: t.yourTurn, sub: player === 0 ? t.fastFirst(first, second) : t.fastSecond(second), mine: true };
+    if (step === 'answering') return go(t.fastSay(player === 0 ? first : second));
+    // The first player got enough points alone, and the second one is still in the other room.
+    return step === 'done' && player === 0 ? { look: 'won', label: t.comeBack, sub: t.fastWonFor(second), mine: true } : watch('');
+  }
+  if (game.phase !== 'feud') return null;
+  if (turn) return turn.team === my ? go([turn.name ? say(turn.name) : t.takeTurns, turn.next && t.nextIs(turn.next)].filter(Boolean).join(' ')) : watch(t.answering(turn.name ?? nameOf(turn.team)));
+  if (steal != null) return steal === my ? { look: 'open', label: t.steal, sub: t.stealTalk, mine: true } : watch(t.theySteal(nameOf(steal)));
+  return watch(t.buzzOpens);
+}
+
 // Fast Money on a phone in Spanish: can its player read the question? 'no' for the one waiting for their turn in the
-// other room, and 'ask' when the TV hasn't been told who's playing, so it could be them.
+// other room, and 'ask' when it could be them: the TV hasn't been told who's playing, or it's the team's only phone.
 export function mayRead(game) {
   const { players, player, team } = game.extra?.turns ?? {};
+  if (game.extra?.onePhone) return team === game.you ? 'ask' : 'yes';
   const isMe = (p) => team === game.you && samePlayer(players?.[p], game.me);
   if (isMe(player)) return 'yes';
   if (isMe(1 - player)) return 'no';
