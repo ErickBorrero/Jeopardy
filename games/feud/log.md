@@ -6,7 +6,7 @@ The repo is public, so keep anything personal about the family out of this file.
 
 ## Still open
 
-- **One phone per team** (asked 2027-01-01 by voice): a setting for each team to play off one phone as its buzzer. Its code is on `pending-changes` since 2027-01-01 (7d4a7b5), with 14 new checks. Added from the Project's chat when the log moved here, so the thread that built it should write the full entry.
+- **One phone per team:** on the test version since 2027-01-01. Erick to try it with two real phones. Choices Claude made that aren't confirmed: "Everyone's own phone" stays the default, a team's phone asks for its team and never for a name, and the players' names are optional.
 - **Kids mode, with Jeopardy** (asked 2027-01-01): easier questions, and kids can make their own teams and host themselves. 50 Family Feud rounds with 30 Fast Money questions are written, and so is a Regular / Kids switch on the start screen. It wasn't on `pending-changes` yet when the log moved here. Left then: trying it in a browser, adding the questions to the Google Sheet, joining it with the one-phone setting, and all the checks. It also fixes Family Feud's part of the questions that come right back (Roadmap in `docs/log.md`).
 - **Family Feud:** Erick to try Fast Money's two-step reveal on the test version, with the TV and the host phone. He wasn't sure that it should end at 200 points ("I think"). Is it right that the second player doesn't play when the first one gets there alone?
 - **Family Feud:** Erick to listen on the TV if the intro song at the start of every round is too loud to call the names over. It's as loud as on the setup screen (`faceoffMusicVolume` in the game's config, now 1).
@@ -18,6 +18,14 @@ Nothing that is only about this game.
 
 ## Work log
 
+- **2027-01-01** (12:25 PM ET, by voice) Erick wants two teams that can "just play off of one phone apiece", like a team buzzer, and if that doesn't work already, a setting so "everyone definitively knows, okay, everyone's scanning one phone per team". Built as a setting (c111e64 to 7d4a7b5).
+  - What worked already, played in a real browser: with one phone on each team, buzzing, steals and Fast Money all work. But the game took the phone's owner for the whole team: "Mom vs Dad" in every face-off, and "Mom, your turn!" for every answer. And nothing on the screens said that two phones are enough.
+  - Now the setup screen has "Everyone's own phone" and "One phone per team". With one per team, the QR code screen says so, shows which team still needs a phone, and says when no more are needed. The phone doesn't ask for a name, only which team it's for.
+  - The players' names can be left out. Then the TV says "Who's up?" and the team decides. With names, the TV and the team's phone call everybody up in order, and in Fast Money the phone sends the second player out of the room and calls them back.
+  - A phone that went to sleep comes back to its team by itself, and another phone can take over. When more phones scan in, the TV and those phones say that one is enough. All of it is in Spanish on the phones too.
+  - New for both settings: the next game starts with the same team names and typed players. The TV computer also remembers which setting was picked, after the page is closed too.
+  - The phones' part is shared code, so Jeopardy can have it too (the kids mode is meant to). How: "Phones and the host remote" in the main README.
+  - 14 new checks, 1,386 in all, and they pass. 32 mistakes were put in on purpose, and all were caught. The Google Sheet can't be reached from the cloud computer, but Netlify's build passed with it. Whole games were played in a real browser, with and without names: the TV, a phone for each team (one of them small and in Spanish) and the host phone. The 13 other games opened without errors. Not tried on real phones. Picture: `feud/one-phone-per-team.png` in the Project's files.
 - **2027-01-01** (11:04 AM ET, by voice) Erick played Fast Money. The voice listening doesn't work, because it hears the host reading the question. Typing in all the answers at the end of a round "worked great" and stays. He wants the reveal in two steps like on the show, first what the contestant said and then the points, and "if they reach 200 points, the game should just end. I think." Built in 2c98fdc.
   - Why the points came up together with the answer: on the host phone, tapping the matching survey answer put both on the TV at once.
   - Now the host phone shows one answer at a time with one big button: "Show the answer", then "Survey says… 38". The game finds the match by itself, in English and Spanish, and the host can tap another one first. Without a host phone it's the same on the TV: a button, Space, or a click on the answer.

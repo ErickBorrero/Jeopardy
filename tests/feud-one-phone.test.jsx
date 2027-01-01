@@ -1,7 +1,7 @@
 // Family Feud with one phone per team (2027-01-01). Erick: "each team could just play off of one phone apieceâ€¦ we could just have like a team
 // buzzer". The buzzers worked like that already, but the TV took the phone's owner for the whole team: "Mom vs Dad" in every round, and "Mom, your
 // turn!" for every answer. And nobody could see that one phone per team was enough.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import FeudApp from '../games/feud/FeudApp.jsx';
 import FeudRemote from '../games/feud/Remote.jsx';
 import { loadFeud } from '../games/feud/content.js';
@@ -414,9 +414,14 @@ it('in another game with more teams: a list of them, and the buzzer is the teamâ
   const Buzz = () => <p>{JSON.stringify(useBuzzHost().buzz)}</p>;
   const tv = show(<Buzz />);
   const teams = (...names) => names.map((name) => ({ name, score: 0 }));
+  const stayOn = vi.fn(async () => ({ release: async () => {} }));
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: stayOn } });
+  onTestFinished(() => delete navigator.wakeLock);
   syncGame('setup', teams('Ants', 'Bees', 'Cats', 'Dogs', 'Emus'), 'jeopardy', { onePhone: true });
   const dogs = await teamPhone(3, { owner: 'Mom' });
   await dogs.see('Dogs');
+  // The team has no other buzzer, so its screen can't go dark.
+  expect(stayOn).toHaveBeenCalledWith('screen');
   const bees = await teamPhone(1);
   // A team is taken off the list: everybody else keeps theirs.
   syncGame('setup', teams('Bees', 'Cats', 'Dogs', 'Emus'), 'jeopardy', { onePhone: true });
