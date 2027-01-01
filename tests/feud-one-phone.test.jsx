@@ -51,7 +51,7 @@ describe('the setting', () => {
     let tv = show(<FeudApp />);
     await tv.see('Everybody scans in with their own phone');
     await tv.tap('One phone per team');
-    await tv.see('Only one phone for each team scans in');
+    await tv.see('Only one phone per team scans in');
     expect(count(tv, 'Their phone hasn’t scanned in yet')).toBe(2);
     await tv.tap('Phones: one per team');
     const pieces = () => [...tv.box.querySelectorAll('.join-piece')].map((i) => i.getAttribute('src').match(/(\w+)\.webp/)[1]);
