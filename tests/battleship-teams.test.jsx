@@ -8,7 +8,7 @@ import { botOrder } from '../games/battleship/bots.js';
 import config from '../games/battleship/config.json';
 import { KID_COLS, KID_ROWS, colName, leadMs, mayFire, ordersOf, publicView, randomFleet, reduce, rowName, scorchedNow, secretFor, shares, shipCells, shipNames, showMs, startGame, validFleet, waitingFor } from '../games/battleship/game.js';
 import { howTo, sidesSoFar, teamNews } from '../games/battleship/parts.jsx';
-import { closeAll, dice, freeze, hostPhone, openPage, phone, phonesOn, show, until } from './play.jsx';
+import { closeAll, dice, freeze, hostPhone, openPage, paper, phone, phonesOn, show, until } from './play.jsx';
 
 const settings = { who: 'teams', level: 'regular', turns: 'all', powers: true, scorched: false, time: 0, size: 'auto', skill: 'normal', seaChoice: 0 };
 const NAMES = [['Mom', 'Dad', 'Ana', 'Eva', 'Ben', 'Joe'], ['Leo', 'Zoe', 'Sam', 'Kim', 'Tom', 'Amy']];
@@ -343,12 +343,6 @@ describe('Battleship teams, all at once: what everybody gets to see', () => {
 const SAVE = 'battleship-save-v1';
 const SETTINGS = 'battleship-settings-v1';
 const saved = () => JSON.parse(localStorage.getItem(SAVE));
-// A canvas that can be painted on (the flat board), so a tap on a phone lands somewhere.
-const paper = (canvas) => {
-  const own = { canvas, createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), measureText: () => ({ width: 10 }), createPattern: () => ({}) };
-  own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
-  return new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) });
-};
 const words = (screen) => {
   screen.text = () => screen.box.textContent.replace(/\s+/g, ' ');
   screen.see = (t) => until(`"${t}"`, () => screen.text().includes(t));
@@ -473,7 +467,7 @@ describe('Battleship teams, all at once: on the screens', () => {
     await host.tap('Fire for Dad');
     await until('Dad’s shot to be in', () => saved().orders[0]?.length === 1);
     expect(saved().orders[0][0].by).toBe('Dad');
-    expect(host.text()).not.toContain('Fire for Dad');
+    await until('the button for Dad to go away', () => !host.text().includes('Fire for Dad'));
     await host.see('Fire for Mom');
     await mom.see('Take aim!');
   });
@@ -491,12 +485,17 @@ describe('Battleship teams, all at once: on the screens', () => {
     }
     expect(mom.text()).not.toMatch(/Scorched Earth|🔒/);
     await aimAt(leo, 150);
+    // The square Leo picks is for Scorched Earth. When Zoe is first, Leo is never one tap away from a missile there, not even for the
+    // blink of an eye: that's exactly when Leo is about to press FIRE too.
+    const fireFor = [];
+    const watch = new MutationObserver(() => !missile(leo).disabled && fireFor.push(leo.box.querySelector('.bs-fire').textContent.trim()));
+    watch.observe(leo.box, { subtree: true, childList: true, characterData: true, attributes: true });
     await fireAt(zoe, 140);
     await leo.see('Zoe fired Scorched Earth!');
     await zoe.see('Locked on!');
-    // The square Leo picked was for Scorched Earth. He's not one tap away from a missile there.
-    expect(missile(leo).disabled).toBe(false);
-    expect(leo.box.querySelector('.bs-fire').textContent.trim()).toBe('FIRE');
+    await until('Leo’s missile', () => !missile(leo).disabled && fireFor.length);
+    watch.disconnect();
+    expect([...new Set(fireFor)]).toEqual(['FIRE']);
     expect(leo.box.querySelector('.bs-fire').disabled).toBe(true);
     await fireAt(leo, 100);
     await until('both shots to be in', () => saved().orders[1]?.length === 2);

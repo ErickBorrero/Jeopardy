@@ -7,13 +7,16 @@ import { lines } from './fake-peer.js';
 import { broken, closePage } from './setup.js';
 
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Looks every 10 ms, for 8 seconds. On a computer that's very busy, those can be over after a handful of looks, before the phones
+// have even connected. Then it gets to look for up to twice as long.
 export async function until(what, fn, ms = 8000) {
   const end = Date.now() + ms;
-  for (;;) {
+  for (let looks = 1; ; looks++) {
     const v = fn();
     if (v) return v;
     if (broken.length) throw new Error(`crashed while waiting for ${what}:\n${broken[0]}`);
-    if (Date.now() > end) throw new Error(`never happened: ${what}\nOn the screen: ${document.body.textContent.slice(0, 1500)}`);
+    const late = Date.now() - end;
+    if (late > 0 && (looks > ms / 80 || late > ms)) throw new Error(`never happened: ${what}\nOn the screen: ${document.body.textContent.slice(0, 1500)}`);
     await wait(10);
   }
 }
@@ -45,6 +48,14 @@ export function freeze(x) {
   if (x && typeof x === 'object' && !Object.isFrozen(x)) Object.values(Object.freeze(x)).forEach(freeze);
   return x;
 }
+
+// A canvas that can be painted on (Battleship's flat board), so a tap on a phone lands somewhere. What's painted goes nowhere:
+// nobody looks at it, and keeping every dot made a busy computer stand still for seconds.
+export const paper = (canvas) => {
+  const own = { canvas, createImageData: (w, h) => ({ width: w, height: h, data: { set() {} } }), getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), measureText: () => ({ width: 10 }), createPattern: () => ({}) };
+  own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
+  return new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) });
+};
 
 const screens = [];
 export function show(element) {

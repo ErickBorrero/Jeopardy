@@ -10,7 +10,7 @@ import BattleshipRemote from '../games/battleship/Remote.jsx';
 import { botOrder } from '../games/battleship/bots.js';
 import config from '../games/battleship/config.json';
 import { mayFire, pairName, publicView, reduce, shares, shipCells, startGame, waitingFor } from '../games/battleship/game.js';
-import { closeAll, dice, hostPhone, openPage, phone, phonesOn, show, until } from './play.jsx';
+import { closeAll, dice, hostPhone, openPage, paper, phone, phonesOn, show, until } from './play.jsx';
 
 const PAIRS = [['Mom', 'Dad'], ['Leo', 'Zoe'], ['Sam', 'Kim'], ['Tom', 'Amy']];
 const pairs = PAIRS.map((members) => ({ name: pairName(members), members }));
@@ -88,12 +88,6 @@ describe('Scorched Earth in teams: whole battles with phones that come and go', 
 
 const SAVE = 'battleship-save-v1';
 const saved = () => JSON.parse(localStorage.getItem(SAVE));
-// A canvas that can be painted on (the flat board), so a tap on a phone lands somewhere.
-const paper = (canvas) => {
-  const own = { canvas, createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), measureText: () => ({ width: 10 }), createPattern: () => ({}) };
-  own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
-  return new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) });
-};
 const words = (screen) => {
   screen.text = () => screen.box.textContent.replace(/\s+/g, ' ');
   screen.see = (t) => until(`"${t}"`, () => screen.text().includes(t));

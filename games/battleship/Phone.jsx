@@ -1,7 +1,7 @@
 // A player's phone: hide your ships, aim, fire, and watch what comes back, all in 3D (or on a flat
 // board, when the phone won't do 3D).
 // The TV only sends a phone its own side's ships (game.secret), and what exactly a radar found only if its kids' help is on.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { POWERS, SHIPS, SPECIALS, area, canRefill, cellName, covered, goodGuesses, isKids, lastChance, leadMs, randomFleet, repeats, same, shipCells, shipNames, startPowers, validFleet } from './game.js';
 import useStage from './useStage.js';
 import { Clock, FlatNote, FleetIcons, News, accuracy, atStake, nameList, outcome, sidesSoFar, useLanded, waitingLine } from './parts.jsx';
@@ -113,8 +113,9 @@ function Captain({ x, mine, me, name, help, skew, send, onChangePlayer, onAgain,
   useEffect(() => {
     if (x.sides[target]?.out != null && standing.length) setTarget(standing[0]);
   }, [x.round]); // eslint-disable-line react-hooks/exhaustive-deps
-  // (A square that was picked for Scorched Earth isn't one for a missile, once a teammate has fired it.)
-  useEffect(() => {
+  // (A square that was picked for Scorched Earth isn't one for a missile, once a teammate has fired it. It's gone before the new
+  // buttons are on the screen: whoever was about to press FIRE too would still send a missile there.)
+  useLayoutEffect(() => {
     setAim(null);
     setWeapon('shot');
   }, [shot, must, phase === 'aim']); // eslint-disable-line react-hooks/exhaustive-deps

@@ -64,4 +64,25 @@ describe('phones', () => {
       Date.now = real;
     }
   });
+  // Found on 2027-01-01, in these checks and not in the games: with ten runs at once, 8 seconds were over after ten looks or so, and
+  // a phone that was still connecting made the check fail.
+  it('a computer that’s very busy gets to look a bit longer, and not forever', async () => {
+    const real = Date.now;
+    let busy = 0;
+    Date.now = () => real() + busy;
+    let looks = 0;
+    const slowly = (fn) => () => {
+      busy += 1000;
+      looks++;
+      return fn();
+    };
+    try {
+      await until('the twelfth look', slowly(() => looks === 12));
+      looks = 0;
+      await expect(until('pigs to fly', slowly(() => false))).rejects.toThrow('never happened: pigs to fly');
+      expect(looks).toBeLessThan(20);
+    } finally {
+      Date.now = real;
+    }
+  });
 });

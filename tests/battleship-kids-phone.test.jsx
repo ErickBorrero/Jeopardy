@@ -6,7 +6,7 @@ import BattleshipRemote from '../games/battleship/Remote.jsx';
 import config from '../games/battleship/config.json';
 import { publicView, reduce, secretFor, shipCells, startGame } from '../games/battleship/game.js';
 import { lines } from './fake-peer.js';
-import { closeAll, hostPhone, openPage, phone, phonesOn, show, until, wait } from './play.jsx';
+import { closeAll, hostPhone, openPage, paper, phone, phonesOn, show, until, wait } from './play.jsx';
 
 const base = { level: 'regular', powers: true, scorched: false, time: 0, size: 'auto', skill: 'normal', seaChoice: 0 };
 const KINDS = {
@@ -79,12 +79,6 @@ describe('Battleship, kids’ help on one phone: who gets what', () => {
 
 const SAVE = 'battleship-save-v1';
 const HELP = 'battleship-kids-phone';
-// A canvas that can be painted on (the flat board).
-const paper = (canvas) => {
-  const own = { canvas, createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), measureText: () => ({ width: 10 }), createPattern: () => ({}) };
-  own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
-  return new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) });
-};
 async function tvWith(g) {
   localStorage.setItem(SAVE, JSON.stringify(g));
   await phonesOn();

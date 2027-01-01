@@ -6,17 +6,11 @@ import BattleshipApp from '../games/battleship/BattleshipApp.jsx';
 import BattleshipRemote from '../games/battleship/Remote.jsx';
 import config from '../games/battleship/config.json';
 import { reduce, shipCells, startGame } from '../games/battleship/game.js';
-import { closeAll, hostPhone, key, openPage, phone, phonesOn, show, until } from './play.jsx';
+import { closeAll, hostPhone, key, openPage, paper, phone, phonesOn, show, until } from './play.jsx';
 
 const SAVE = 'battleship-save-v1';
 const saved = () => JSON.parse(localStorage.getItem(SAVE));
 
-// A canvas that can be painted on (the flat board), so a tap on a phone lands somewhere.
-const paper = (canvas) => {
-  const own = { canvas, createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), measureText: () => ({ width: 10 }), createPattern: () => ({}) };
-  own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
-  return new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) });
-};
 const before = HTMLCanvasElement.prototype.getContext;
 const seconds = { ...config.showSeconds, fly: config.flySeconds, scorched: config.scorchedSeconds, parting: config.partingSeconds };
 beforeEach(() => {

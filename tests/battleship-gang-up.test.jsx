@@ -7,7 +7,7 @@ import { botOrder } from '../games/battleship/bots.js';
 import config from '../games/battleship/config.json';
 import { SPECIALS, canRefill, publicView, reduce, secretFor, shipCells, startGame, waitingFor } from '../games/battleship/game.js';
 import { howTo } from '../games/battleship/parts.jsx';
-import { closeAll, dice, hostPhone, openPage, phone, phonesOn, show, until } from './play.jsx';
+import { closeAll, dice, hostPhone, openPage, paper, phone, phonesOn, show, until } from './play.jsx';
 
 const START = { radar: 2, bomb: 1, torpedo: 1 };
 const names = ['Mom', 'Dad', 'Ana', 'Leo', 'Eva', 'Tom'];
@@ -223,12 +223,6 @@ describe('Battleship: a free special and everything else', () => {
 
 // ---------------------------------------------------------------- on the screens
 
-// A canvas that can be painted on (the flat board).
-const paper = (canvas) => {
-  const own = { canvas, createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), measureText: () => ({ width: 10 }), createPattern: () => ({}) };
-  own.createRadialGradient = own.createLinearGradient = own.createConicGradient = () => ({ addColorStop() {} });
-  return new Proxy(own, { get: (t, k) => t[k] ?? (() => {}) });
-};
 describe('Battleship: a free special stays a secret', () => {
   const before = HTMLCanvasElement.prototype.getContext;
   const { flySeconds, showSeconds } = config;
