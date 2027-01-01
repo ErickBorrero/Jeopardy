@@ -49,7 +49,7 @@ export default function FastMoney({ game, dispatch, remote, result }) {
         {f.step === 'ready' ? '' : ` · ${who}`} · {target} points to win
       </div>
 
-      {f.step === 'ready' && <Ready f={f} team={team} dispatch={dispatch} />}
+      {f.step === 'ready' && <Ready f={f} team={team} seconds={fastSeconds(f.player, game.set)} dispatch={dispatch} />}
       {f.step === 'answering' && <Answering f={f} dispatch={dispatch} />}
       {f.step === 'check' && <Check key={f.player} f={f} who={who} dispatch={dispatch} remote={remote} />}
       {(f.step === 'reveal' || f.step === 'done' || (f.step === 'ready' && f.player === 1)) && <Board f={f} who={who} dispatch={dispatch} remote={remote} />}
@@ -67,7 +67,7 @@ export default function FastMoney({ game, dispatch, remote, result }) {
   );
 }
 
-function Ready({ f, team, dispatch }) {
+function Ready({ f, team, seconds, dispatch }) {
   const [one, two] = [0, 1].map((p) => playerName(f.players, p));
   const options = lineup(team);
   return (
@@ -91,7 +91,7 @@ function Ready({ f, team, dispatch }) {
       </div>
       <p className="fm-big">{f.player === 0 ? `${one} goes first. ${two}, leave the room!` : `Bring ${two} back in. ${one}’s answers are hidden.`}</p>
       <p className="muted">
-        {fastSeconds(f.player)} seconds for {FAST_COUNT} questions. Read each one out loud and press Next as soon as they answer. Nobody
+        {seconds} seconds for {FAST_COUNT} questions. Read each one out loud and press Next as soon as they answer. Nobody
         has to type: you fill in the answers afterwards, before they’re revealed.
       </p>
       <button className="btn primary splash-btn" onClick={() => dispatch({ type: 'fastStart' })} autoFocus>

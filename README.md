@@ -6,7 +6,7 @@ This page covers the whole repo: running it, hosting, the Google Sheet and how t
 
 | Game | Address | Google Sheet tab |
 | --- | --- | --- |
-| [Jeopardy!](games/jeopardy/README.md) | `/?game=jeopardy` | one tab per board, listed in **Boards** |
+| [Jeopardy!](games/jeopardy/README.md) | `/?game=jeopardy` | one tab per board, listed in **Boards**, and **Kids Mix** |
 | [Family Feud](games/feud/README.md) | `/?game=feud` | **Feud** |
 | [Who Wants to Be a Millionaire](games/millionaire/README.md) | `/?game=millionaire` | **Millionaire** |
 | [Chain Reaction](games/chain/README.md) | `/?game=chain` | **Chain Reaction** |
@@ -60,6 +60,8 @@ What they check (`tests/`):
 | `feud-fast-money.test.jsx` | Going to Fast Money from any point of a round works (it crashed the TV during a face-off) |
 | `feud-turns.test.jsx` | In Family Feud the two players facing off stay the same when a phone goes to sleep, their buzz counts the moment the question appears, and turns go down each team's list |
 | `feud-answers.test.jsx` | Fast Money's answers are typed in on the host's phone once the clock has stopped, and nothing is revealed before that. Then every answer comes up first, and its points after it. At 200 points it's won, also when the first player gets there alone |
+| `feud-kids.test.jsx` | Family Feud's kids' version has its own questions, which never mix with the regular ones, and more time for Fast Money. In both versions the questions of the last game don't come right back |
+| `jeopardy-kids.test.jsx` | Jeopardy's kids' version has six new categories for every game, until they have all been played, and keeps them through a refresh. A whole game for teams with one phone each: buzzing in, a Daily Double, the Final |
 | `feud-music.test.jsx` | Whole games of Family Feud, listening: every round starts with the intro song while the two players come up, it gets quiet when the question is up, and the sound button stops it on every screen |
 | `sheet.test.js`, `live/sheet.test.js`, `sheet-rules.js` | The games use every row of the sheet (Google left out number answers and Fastest Finger rows, and the game skipped them silently) |
 | `spanish-phones.test.jsx` | A Spanish phone is all in Spanish, answers in the same order as in English, and no phone is sent an answer before the TV shows it |
@@ -208,7 +210,7 @@ shared/                 what the games have in common
   sounds.js             mute, built-in tones, shared sounds
   soundbox.js           a game's own sounds and music, from the slots in its config (Wallflowers, Prop Hunt and Children of the Night)
   time.js, format.js    clocks and money
-  cards.js              the next cards: new ones first, and later the ones from longest ago (Codenames and Wavelength)
+  cards.js              the next cards: new ones first, and later the ones from longest ago (Codenames, Wavelength, Family Feud and Jeopardy for kids)
   match.js              is a typed answer right? (solo Jeopardy and Family Feud), and is it the same player?
   play.js               playing right on a phone (`&play=phone`)
   awake.js              keeps a phone's screen on, so it doesn't drop off the TV
@@ -230,7 +232,7 @@ shared/                 what the games have in common
     MapVote.jsx           the vote on the map before every round, on the TV and all the phones
     camera.js             the camera behind somebody who walks, for Children of the Night
     moves.js, Stick.jsx, whistle.js   smooth moves, the thumb stick, and the built-in whistle
-  components/           phones panel, team picker, How to play, winner celebration, the phone start screen
+  components/           phones panel, team picker, the Regular / Kids switch, How to play, winner celebration, the phone start screen
   phones/               connecting phones to the TV
     host.js             the TV's side
     pawns.js, Pawn.jsx  the game pieces and their colors, on the join screen and in games with a color for every player

@@ -1,7 +1,7 @@
 // Bug of 2026-12-23: "Go to Fast Money" during a face-off crashed the TV.
 import { afterEach, describe, expect, it } from 'vitest';
 import FeudApp from '../games/feud/FeudApp.jsx';
-import { fastQuestions, loadFeud, pickQuestions, rounds } from '../games/feud/content.js';
+import { loadFeud, pickQuestions, questions } from '../games/feud/content.js';
 import { FAST_COUNT, reduce, startGame } from '../games/feud/game.js';
 import { closeAll, show } from './play.jsx';
 
@@ -19,7 +19,7 @@ describe('Family Feud: going to Fast Money early', () => {
   for (const [when, actions] of Object.entries(at)) {
     it(`${when} opens Fast Money`, async () => {
       await loadFeud();
-      let g = startGame({ names: ['Reds', 'Blues'], target: 300, fastMoney: true, rounds: pickQuestions(rounds), fast: pickQuestions(fastQuestions, FAST_COUNT) });
+      let g = startGame({ names: ['Reds', 'Blues'], target: 300, fastMoney: true, rounds: pickQuestions(questions.standard.rounds, 20), fast: pickQuestions(questions.standard.fastMoney, FAST_COUNT) });
       for (const a of actions) g = reduce(g, a);
       expect(g.phase).toBe('round');
       localStorage.setItem('feud-save-v1', JSON.stringify(g));

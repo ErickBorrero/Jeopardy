@@ -67,7 +67,7 @@ export const RULES = {
       ...needs(tab, head, ['Question', 'Round', 'Answer 1', 'Points 1']),
       ...filled(tab, rows, ['Question', ...slots.map((i) => `Answer ${i}`)], () => ['Question', 'Answer 1']),
       ...half,
-      ...load(tab, feud.fromRows, table, (d) => count(tab, used.length, d.rounds.length + d.fastMoney.length)),
+      ...load(tab, feud.fromRows, table, (d) => count(tab, used.length, Object.values(d).reduce((n, s) => n + s.rounds.length + s.fastMoney.length, 0))),
     ];
   },
   Codenames(table, tab = 'Codenames') {
@@ -112,10 +112,23 @@ export const RULES = {
   'Word Ladder'(table, tab = 'Word Ladder') {
     return load(tab, ladder.fromRows, table, (d) => d.skipped.map((s) => `${tab}: the game skips ${s}.`));
   },
+  // All the categories of Jeopardy's kids' version, and its Finals. The game takes six of them for a mix, and one Final.
+  'Kids Mix'(table, tab = 'Kids Mix') {
+    return [
+      ...clueRules(table, tab, (d) => d.finals.length),
+      ...load(tab, jeopardy.fromRows, table, (d) => [
+        ...(d.categories.length > 6 ? [] : [`${tab}: ${d.categories.length} categories is too few. With six or less the game takes it for a board.`]),
+        ...(d.finals.length ? [] : [`${tab}: there's no Final.`]),
+      ]),
+    ];
+  },
 };
 
-// A Jeopardy board. Every category needs the same number of clues.
-export function boardRules(table, tab) {
+// A Jeopardy board, with one Final at the most.
+export const boardRules = (table, tab) => clueRules(table, tab, (d) => (d.final ? 1 : 0));
+
+// Jeopardy's clues. Every category needs the same number of them. finals: how many Finals the game can use.
+function clueRules(table, tab, finals) {
   const { head, rows } = read(table);
   const cols = ['Category', 'Clue', 'Answer'];
   const used = rows.filter((r) => cols.some(r.get));
@@ -125,7 +138,7 @@ export function boardRules(table, tab) {
     ...load(tab, jeopardy.fromRows, table, (d) => {
       const sizes = d.categories.map((c) => c.clues.length);
       const uneven = d.categories.filter((c) => c.clues.length !== Math.max(...sizes)).map((c) => `${tab}: "${c.name}" has ${c.clues.length} clues, the others have ${Math.max(...sizes)}.`);
-      return [...uneven, ...count(tab, used.length, sizes.reduce((a, b) => a + b, 0) + (d.final ? 1 : 0))];
+      return [...uneven, ...count(tab, used.length, sizes.reduce((a, b) => a + b, 0) + finals(d))];
     }),
   ];
 }

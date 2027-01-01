@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import useHostRemote from '../../shared/phones/useHostRemote.js';
 import RemoteWaiting from '../../shared/components/RemoteWaiting.jsx';
+import { samePlayer } from '../../shared/match.js';
 import './jeopardy.css';
 
 const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString()}`;
@@ -90,10 +91,11 @@ function BoardView({ info, teams, press }) {
 function ClueView({ clue, teams, buzz, press }) {
   const [wager, setWager] = useState('');
   const buzzed = clue.buzzOn && buzz?.winner != null;
+  const buzzer = buzzed ? teams[buzz.winner]?.name : null;
   const buzzLine = !clue.buzzOn
     ? null
     : buzzed
-      ? `🔔 ${buzz.winnerName ? `${buzz.winnerName} (${teams[buzz.winner]?.name})` : teams[buzz.winner]?.name} buzzed in`
+      ? `🔔 ${buzz.winnerName && !samePlayer(buzz.winnerName, buzzer) ? `${buzz.winnerName} (${buzzer})` : buzzer} buzzed in`
       : buzz?.open
         ? 'Buzzing is open…'
         : buzz?.opening

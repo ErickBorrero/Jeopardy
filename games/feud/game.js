@@ -1,6 +1,6 @@
 // Family Feud rules, as plain functions: reduce(state, action) -> new state.
 // Kept separate from the screens so the rules are easy to read and change.
-import { config } from './content.js';
+import { config, setting } from './content.js';
 import { revealAt, surveyMatch, waiting } from './fast.js';
 import { samePlayer } from '../../shared/match.js';
 
@@ -126,10 +126,11 @@ export function winner({ teams, fast }) {
   return fast?.step === 'done' && fastWon(fast) ? fast.team : null;
 }
 
-// members: the players the host put on each team, e.g. [['Mom', 'Sam'], ['Dad']].
-export function startGame({ names, members = null, target, fastMoney, rounds, fast }) {
+// set: 'kids' for the kids' version. members: the players the host put on each team, e.g. [['Mom', 'Sam'], ['Dad']].
+export function startGame({ set = 'standard', names, members = null, target, fastMoney, rounds, fast }) {
   return newRound(
     {
+      set,
       teams: names.map((name, i) => ({ name, score: 0, ...(members?.[i]?.length ? { members: members[i] } : {}) })),
       target,
       fastMoney,
@@ -179,7 +180,7 @@ function next(state) {
 // Nobody has to type while the clock runs: the answers are filled in afterwards, in the "check" step. Then they're
 // revealed one at a time, in two steps like on the show: first what the player said, then what the survey says.
 
-export const fastSeconds = (player) => config.fastMoneySeconds?.[player] ?? (player ? 25 : 20);
+export const fastSeconds = (player, set) => setting('fastMoneySeconds', set)?.[player] ?? (player ? 25 : 20);
 export const fastTarget = () => config.fastMoneyTarget ?? 200;
 
 const emptyAnswers = () => Array.from({ length: FAST_COUNT }, () => ({ text: '', points: null, shown: false, done: false }));
@@ -254,7 +255,7 @@ function fast(state, action) {
     }
     case 'fastStart':
       if (f.step !== 'ready') return state;
-      return { ...state, fast: { ...f, step: 'answering', idx: 0, endsAt: Date.now() + fastSeconds(f.player) * 1000 } };
+      return { ...state, fast: { ...f, step: 'answering', idx: 0, endsAt: Date.now() + fastSeconds(f.player, state.set) * 1000 } };
     // What they said: typed as they go, or once the clock has stopped.
     case 'fastType':
       if (!['answering', 'check'].includes(f.step) || !mine[action.i]) return state;

@@ -8,6 +8,7 @@
 	"fastMoney": true,
 	"fastMoneySeconds": [20, 25],
 	"fastMoneyTarget": 200,
+	"kids": { "fastMoneySeconds": [40, 45] },
 	"faceoffMusicVolume": 1,
 	"roundMusicVolume": 0.2,
 	"sounds": {

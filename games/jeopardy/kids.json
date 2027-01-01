@@ -1,0 +1,550 @@
+{
+  "categories": [
+    {
+      "name": "Animal Babies",
+      "nameEs": "Bebés animales",
+      "clues": [
+        { "clue": "A baby dog is called this.", "answer": "What is a puppy?", "es": { "clue": "Así se le dice al bebé de un perro.", "answer": "¿Qué es un cachorro? (perrito)" } },
+        { "clue": "This fluffy yellow baby hatches from a chicken's egg.", "answer": "What is a chick?", "es": { "clue": "Este bebé amarillo y esponjoso sale del huevo de una gallina.", "answer": "¿Qué es un pollito?" } },
+        { "clue": "It's a baby sheep. Mary had a little one.", "answer": "What is a lamb?", "es": { "clue": "Es el bebé de la oveja. En la canción, María tenía uno.", "answer": "¿Qué es un cordero? (corderito)" } },
+        { "clue": "It's a baby frog. It has a tail, but no legs yet.", "answer": "What is a tadpole?", "es": { "clue": "Es el bebé de la rana. Tiene cola, pero todavía no tiene patas.", "answer": "¿Qué es un renacuajo?" } },
+        { "clue": "It's a baby kangaroo. It rides in its mom's pouch.", "answer": "What is a joey?", "es": { "clue": "Así se llama en inglés el bebé del canguro, que viaja en la bolsa de su mamá.", "answer": "¿Qué es un joey?" } }
+      ]
+    },
+    {
+      "name": "At the Zoo",
+      "nameEs": "En el zoológico",
+      "clues": [
+        { "clue": "This animal has the longest neck in the world.", "answer": "What is a giraffe?", "es": { "clue": "Este animal tiene el cuello más largo del mundo.", "answer": "¿Qué es una jirafa?" } },
+        { "clue": "This huge gray animal picks things up with its trunk.", "answer": "What is an elephant?", "es": { "clue": "Este enorme animal gris agarra las cosas con la trompa.", "answer": "¿Qué es un elefante?" } },
+        { "clue": "This black and white bear eats bamboo all day long.", "answer": "What is a panda?", "es": { "clue": "Este oso blanco y negro come bambú todo el día.", "answer": "¿Qué es un panda? (oso panda)" } },
+        { "clue": "This sleepy animal from Australia hugs trees and eats their leaves.", "answer": "What is a koala?", "es": { "clue": "Este animal dormilón de Australia abraza los árboles y se come sus hojas.", "answer": "¿Qué es un koala?" } },
+        { "clue": "This big, heavy animal has a horn on its nose.", "answer": "What is a rhinoceros? (rhino)", "es": { "clue": "Este animal grande y pesado tiene un cuerno en la nariz.", "answer": "¿Qué es un rinoceronte?" } }
+      ]
+    },
+    {
+      "name": "On the Farm",
+      "nameEs": "En la granja",
+      "clues": [
+        { "clue": "This animal says \"moo\" and gives us milk.", "answer": "What is a cow?", "es": { "clue": "Este animal dice «mu» y nos da leche.", "answer": "¿Qué es una vaca?" } },
+        { "clue": "This pink animal says \"oink\" and loves mud.", "answer": "What is a pig?", "es": { "clue": "Este animal rosado dice «oinc» y le encanta el lodo.", "answer": "¿Qué es un cerdo? (cochino o puerco)" } },
+        { "clue": "This bird wakes everybody up with \"cock-a-doodle-doo!\"", "answer": "What is a rooster?", "es": { "clue": "Esta ave despierta a todos con un «¡quiquiriquí!».", "answer": "¿Qué es un gallo?" } },
+        { "clue": "Farmers drive this machine with giant wheels.", "answer": "What is a tractor?", "es": { "clue": "Los granjeros manejan esta máquina de ruedas gigantes.", "answer": "¿Qué es un tractor?" } },
+        { "clue": "It looks like a person made of straw, and it scares the birds away.", "answer": "What is a scarecrow?", "es": { "clue": "Parece una persona de paja y espanta a los pájaros.", "answer": "¿Qué es un espantapájaros?" } }
+      ]
+    },
+    {
+      "name": "Under the Sea",
+      "nameEs": "Bajo el mar",
+      "clues": [
+        { "clue": "This fish has sharp teeth and a fin that pokes out of the water.", "answer": "What is a shark?", "es": { "clue": "Este pez tiene dientes afilados y una aleta que se asoma fuera del agua.", "answer": "¿Qué es un tiburón?" } },
+        { "clue": "This sea animal has eight arms.", "answer": "What is an octopus?", "es": { "clue": "Este animal del mar tiene ocho brazos.", "answer": "¿Qué es un pulpo?" } },
+        { "clue": "This sea animal is shaped like something that twinkles in the night sky.", "answer": "What is a starfish? (sea star)", "es": { "clue": "Este animal del mar tiene la forma de algo que brilla de noche en el cielo.", "answer": "¿Qué es una estrella de mar?" } },
+        { "clue": "This little sea animal has a head like a tiny horse.", "answer": "What is a seahorse?", "es": { "clue": "Este animalito del mar tiene la cabeza como un caballo chiquito.", "answer": "¿Qué es un caballito de mar? (caballo de mar)" } },
+        { "clue": "It's the biggest animal in the whole world.", "answer": "What is a blue whale? (whale)", "es": { "clue": "Es el animal más grande de todo el mundo.", "answer": "¿Qué es la ballena azul? (ballena)" } }
+      ]
+    },
+    {
+      "name": "Bugs!",
+      "nameEs": "¡Bichos!",
+      "clues": [
+        { "clue": "This buzzing bug makes honey.", "answer": "What is a bee? (honeybee)", "es": { "clue": "Este bicho zumba y hace miel.", "answer": "¿Qué es una abeja?" } },
+        { "clue": "It has eight legs, and it spins a web.", "answer": "What is a spider?", "es": { "clue": "Tiene ocho patas y teje una telaraña.", "answer": "¿Qué es una araña?" } },
+        { "clue": "A caterpillar grows up to be one of these.", "answer": "What is a butterfly? (moth)", "es": { "clue": "Cuando crece, la oruga se convierte en esto.", "answer": "¿Qué es una mariposa?" } },
+        { "clue": "This bug glows in the dark on summer nights.", "answer": "What is a firefly? (lightning bug)", "es": { "clue": "Este bicho brilla en la oscuridad en las noches de verano.", "answer": "¿Qué es una luciérnaga?" } },
+        { "clue": "These tiny bugs walk in a long line, right to your picnic.", "answer": "What are ants?", "es": { "clue": "Estos bichitos caminan en una fila larga, directo a tu comida.", "answer": "¿Qué son las hormigas?" } }
+      ]
+    },
+    {
+      "name": "Dinosaurs",
+      "nameEs": "Dinosaurios",
+      "clues": [
+        { "clue": "This scary dinosaur had a huge head and tiny arms.", "answer": "What is a T. rex? (Tyrannosaurus rex)", "es": { "clue": "Este dinosaurio temible tenía una cabeza enorme y unos brazos chiquitos.", "answer": "¿Qué es un T. rex? (tiranosaurio)" } },
+        { "clue": "Baby dinosaurs hatched out of these.", "answer": "What are eggs?", "es": { "clue": "Los dinosaurios bebés salían de estos.", "answer": "¿Qué son los huevos?" } },
+        { "clue": "This dinosaur had three horns on its face.", "answer": "What is a Triceratops?", "es": { "clue": "Este dinosaurio tenía tres cuernos en la cara.", "answer": "¿Qué es un triceratops?" } },
+        { "clue": "These old dinosaur bones turned into stone.", "answer": "What are fossils?", "es": { "clue": "Estos huesos viejos de dinosaurio se hicieron piedra.", "answer": "¿Qué son los fósiles?" } },
+        { "clue": "This dinosaur had big plates on its back and spikes on its tail.", "answer": "What is a Stegosaurus?", "es": { "clue": "Este dinosaurio tenía placas grandes en la espalda y púas en la cola.", "answer": "¿Qué es un estegosaurio?" } }
+      ]
+    },
+    {
+      "name": "Yummy Food",
+      "nameEs": "¡Qué rico!",
+      "clues": [
+        { "clue": "It's round, and you eat it in slices. Pepperoni goes on top.", "answer": "What is pizza?", "es": { "clue": "Es redonda y se come en rebanadas. Lleva pepperoni encima.", "answer": "¿Qué es la pizza?" } },
+        { "clue": "This snack goes \"pop, pop, pop\" in the microwave.", "answer": "What is popcorn?", "es": { "clue": "Este bocadillo hace «pop, pop, pop» en el microondas.", "answer": "¿Qué son las palomitas? (palomitas de maíz)" } },
+        { "clue": "It goes in a sandwich with peanut butter.", "answer": "What is jelly? (jam)", "es": { "clue": "Va en un sándwich con la crema de cacahuate.", "answer": "¿Qué es la mermelada? (jalea)" } },
+        { "clue": "French fries are made from these.", "answer": "What are potatoes?", "es": { "clue": "De estas se hacen las fritas que vienen con la hamburguesa.", "answer": "¿Qué son las papas?" } },
+        { "clue": "In cartoons, mice love this yellow food full of holes.", "answer": "What is cheese? (Swiss cheese)", "es": { "clue": "En las caricaturas, a los ratones les encanta esta comida amarilla llena de hoyos.", "answer": "¿Qué es el queso?" } }
+      ]
+    },
+    {
+      "name": "Fruits",
+      "nameEs": "Frutas",
+      "clues": [
+        { "clue": "Monkeys love this long yellow fruit.", "answer": "What is a banana?", "es": { "clue": "A los monos les encanta esta fruta larga y amarilla.", "answer": "¿Qué es un plátano? (banana)" } },
+        { "clue": "It's green on the outside and red on the inside, and it's very juicy.", "answer": "What is a watermelon?", "es": { "clue": "Es verde por fuera y roja por dentro, y es muy jugosa.", "answer": "¿Qué es la sandía?" } },
+        { "clue": "Raisins are these, all dried up.", "answer": "What are grapes?", "es": { "clue": "Las pasas son estas frutas, ya secas.", "answer": "¿Qué son las uvas?" } },
+        { "clue": "This fruit wears a crown of spiky green leaves.", "answer": "What is a pineapple?", "es": { "clue": "Esta fruta lleva una corona de hojas verdes con picos.", "answer": "¿Qué es una piña?" } },
+        { "clue": "Guacamole is made from this green fruit.", "answer": "What is an avocado?", "es": { "clue": "El guacamole se hace con esta fruta verde.", "answer": "¿Qué es el aguacate?" } }
+      ]
+    },
+    {
+      "name": "Mix the Colors",
+      "nameEs": "Mezcla los colores",
+      "clues": [
+        { "clue": "Mix yellow and blue, and you get this color.", "answer": "What is green?", "es": { "clue": "Si mezclas amarillo y azul, te sale este color.", "answer": "¿Qué es el verde?" } },
+        { "clue": "Mix red and white, and you get this color.", "answer": "What is pink?", "es": { "clue": "Si mezclas rojo y blanco, te sale este color.", "answer": "¿Qué es el rosado? (rosa)" } },
+        { "clue": "Mix red and yellow, and you get this color.", "answer": "What is orange?", "es": { "clue": "Si mezclas rojo y amarillo, te sale este color.", "answer": "¿Qué es el anaranjado? (naranja)" } },
+        { "clue": "Mix red and blue, and you get this color.", "answer": "What is purple? (violet)", "es": { "clue": "Si mezclas rojo y azul, te sale este color.", "answer": "¿Qué es el morado? (violeta)" } },
+        { "clue": "Mix black and white, and you get this color.", "answer": "What is gray? (grey)", "es": { "clue": "Si mezclas negro y blanco, te sale este color.", "answer": "¿Qué es el gris?" } }
+      ]
+    },
+    {
+      "name": "Shapes",
+      "nameEs": "Figuras",
+      "clues": [
+        { "clue": "This shape is round, like a coin.", "answer": "What is a circle?", "es": { "clue": "Esta figura es redonda, como una moneda.", "answer": "¿Qué es un círculo?" } },
+        { "clue": "This shape has three sides.", "answer": "What is a triangle?", "es": { "clue": "Esta figura tiene tres lados.", "answer": "¿Qué es un triángulo?" } },
+        { "clue": "This shape has four corners, and all its sides are the same.", "answer": "What is a square?", "es": { "clue": "Esta figura tiene cuatro esquinas, y todos sus lados son iguales.", "answer": "¿Qué es un cuadrado?" } },
+        { "clue": "It looks like a squished circle. An egg has this shape.", "answer": "What is an oval?", "es": { "clue": "Parece un círculo aplastado. Un huevo tiene esta forma.", "answer": "¿Qué es un óvalo?" } },
+        { "clue": "A stop sign has this shape, with eight sides.", "answer": "What is an octagon?", "es": { "clue": "La señal de alto tiene esta figura de ocho lados.", "answer": "¿Qué es un octágono?" } }
+      ]
+    },
+    {
+      "name": "Count It!",
+      "nameEs": "¡A contar!",
+      "clues": [
+        { "clue": "It's how many legs a dog has.", "answer": "What is 4? (four)", "es": { "clue": "Es el número de patas que tiene un perro.", "answer": "¿Qué es 4? (cuatro)" } },
+        { "clue": "It's how many days there are in a week.", "answer": "What is 7? (seven)", "es": { "clue": "Es el número de días que tiene una semana.", "answer": "¿Qué es 7? (siete)" } },
+        { "clue": "It's how many eggs there are in a dozen.", "answer": "What is 12? (twelve)", "es": { "clue": "Es el número de huevos que hay en una docena.", "answer": "¿Qué es 12? (doce)" } },
+        { "clue": "It's how many hours there are in one day.", "answer": "What is 24? (twenty-four)", "es": { "clue": "Es el número de horas que tiene un día.", "answer": "¿Qué es 24? (veinticuatro)" } },
+        { "clue": "It's how many pennies make one dollar.", "answer": "What is 100? (a hundred or one hundred)", "es": { "clue": "Es el número de centavos que hacen un dólar.", "answer": "¿Qué es 100? (cien)" } }
+      ]
+    },
+    {
+      "name": "Do the Math",
+      "nameEs": "Saca la cuenta",
+      "clues": [
+        { "clue": "1 plus 1", "answer": "What is 2? (two)", "es": { "clue": "1 más 1", "answer": "¿Qué es 2? (dos)" } },
+        { "clue": "5 plus 5", "answer": "What is 10? (ten)", "es": { "clue": "5 más 5", "answer": "¿Qué es 10? (diez)" } },
+        { "clue": "10 take away 4", "answer": "What is 6? (six)", "es": { "clue": "10 menos 4", "answer": "¿Qué es 6? (seis)" } },
+        { "clue": "Half of 18", "answer": "What is 9? (nine)", "es": { "clue": "La mitad de 18", "answer": "¿Qué es 9? (nueve)" } },
+        { "clue": "5 times 5", "answer": "What is 25? (twenty-five)", "es": { "clue": "5 por 5", "answer": "¿Qué es 25? (veinticinco)" } }
+      ]
+    },
+    {
+      "name": "Space",
+      "nameEs": "El espacio",
+      "clues": [
+        { "clue": "We live on this planet.", "answer": "What is Earth?", "es": { "clue": "Vivimos en este planeta.", "answer": "¿Qué es la Tierra?" } },
+        { "clue": "It shines at night, and sometimes it looks like a banana.", "answer": "What is the Moon?", "es": { "clue": "Brilla de noche, y a veces parece un plátano.", "answer": "¿Qué es la Luna?" } },
+        { "clue": "This planet is famous for its rings.", "answer": "What is Saturn?", "es": { "clue": "Este planeta es famoso por sus anillos.", "answer": "¿Qué es Saturno?" } },
+        { "clue": "This is what we call a person who travels to space.", "answer": "What is an astronaut?", "es": { "clue": "Así se le dice a una persona que viaja al espacio.", "answer": "¿Qué es un astronauta?" } },
+        { "clue": "It's the biggest planet that goes around our Sun.", "answer": "What is Jupiter?", "es": { "clue": "Es el planeta más grande de los que giran alrededor del Sol.", "answer": "¿Qué es Júpiter?" } }
+      ]
+    },
+    {
+      "name": "Rain or Shine",
+      "nameEs": "Llueva o truene",
+      "clues": [
+        { "clue": "These white, puffy things float in the sky.", "answer": "What are clouds?", "es": { "clue": "Estas cosas blancas y esponjosas flotan en el cielo.", "answer": "¿Qué son las nubes?" } },
+        { "clue": "You hold this over your head when it rains.", "answer": "What is an umbrella?", "es": { "clue": "Lo pones sobre tu cabeza cuando llueve.", "answer": "¿Qué es un paraguas? (sombrilla)" } },
+        { "clue": "It's the loud boom you hear after lightning.", "answer": "What is thunder?", "es": { "clue": "Es el ruido fuerte que se oye después del relámpago.", "answer": "¿Qué es un trueno?" } },
+        { "clue": "They're white, they fall in winter, and no two look the same.", "answer": "What are snowflakes? (snow)", "es": { "clue": "Son blancos, caen en invierno y no hay dos iguales.", "answer": "¿Qué son los copos de nieve? (nieve)" } },
+        { "clue": "This spinning wind looks like a giant funnel.", "answer": "What is a tornado? (twister)", "es": { "clue": "Este viento que da vueltas parece un embudo gigante.", "answer": "¿Qué es un tornado?" } }
+      ]
+    },
+    {
+      "name": "My Body",
+      "nameEs": "Mi cuerpo",
+      "clues": [
+        { "clue": "You smell with this.", "answer": "What is your nose?", "es": { "clue": "Con esta hueles.", "answer": "¿Qué es la nariz?" } },
+        { "clue": "You have ten of these on your feet.", "answer": "What are toes?", "es": { "clue": "Tienes diez de estos en los pies.", "answer": "¿Qué son los dedos?" } },
+        { "clue": "It goes \"thump, thump\" in your chest.", "answer": "What is your heart?", "es": { "clue": "Hace «pum, pum» en tu pecho.", "answer": "¿Qué es el corazón?" } },
+        { "clue": "It's inside your head, and it does all your thinking.", "answer": "What is your brain?", "es": { "clue": "Está dentro de tu cabeza y se encarga de pensar.", "answer": "¿Qué es el cerebro?" } },
+        { "clue": "It's the name for all of your bones together.", "answer": "What is your skeleton?", "es": { "clue": "Así se llaman todos tus huesos juntos.", "answer": "¿Qué es el esqueleto?" } }
+      ]
+    },
+    {
+      "name": "Who Does That?",
+      "nameEs": "¿Quién hace eso?",
+      "clues": [
+        { "clue": "This person puts out fires.", "answer": "Who is a firefighter? (fireman)", "es": { "clue": "Esta persona apaga incendios.", "answer": "¿Quién es el bombero?" } },
+        { "clue": "This person checks your teeth.", "answer": "Who is a dentist?", "es": { "clue": "Esta persona te revisa los dientes.", "answer": "¿Quién es el dentista?" } },
+        { "clue": "This person flies the airplane.", "answer": "Who is a pilot?", "es": { "clue": "Esta persona maneja el avión.", "answer": "¿Quién es el piloto?" } },
+        { "clue": "This doctor takes care of animals.", "answer": "Who is a vet? (veterinarian)", "es": { "clue": "Este doctor cuida a los animales.", "answer": "¿Quién es el veterinario?" } },
+        { "clue": "This person fixes leaky pipes, just like Mario.", "answer": "Who is a plumber?", "es": { "clue": "Esta persona arregla las tuberías que gotean, igual que Mario.", "answer": "¿Quién es el plomero? (fontanero)" } }
+      ]
+    },
+    {
+      "name": "Fairy Tales",
+      "nameEs": "Cuentos de hadas",
+      "clues": [
+        { "clue": "The Big Bad Wolf huffed and puffed at their houses.", "answer": "Who are the three little pigs? (pigs)", "es": { "clue": "El lobo feroz sopló y sopló en sus casas.", "answer": "¿Quiénes son los tres cochinitos?" } },
+        { "clue": "She tasted the three bears' porridge and slept in their beds.", "answer": "Who is Goldilocks?", "es": { "clue": "Probó la sopa de los tres osos y durmió en sus camas.", "answer": "¿Quién es Ricitos de Oro?" } },
+        { "clue": "She met a wolf on the way to her grandma's house.", "answer": "Who is Little Red Riding Hood? (Red Riding Hood)", "es": { "clue": "Se encontró con un lobo camino a la casa de su abuelita.", "answer": "¿Quién es Caperucita Roja? (Caperucita)" } },
+        { "clue": "Hansel and Gretel found a house made of this.", "answer": "What is candy? (gingerbread or sweets)", "es": { "clue": "Hansel y Gretel encontraron una casa hecha de esto.", "answer": "¿Qué son los dulces? (pan de jengibre)" } },
+        { "clue": "Jack climbed this all the way up to the giant's castle.", "answer": "What is the beanstalk? (bean plant)", "es": { "clue": "Jack subió por esta hasta el castillo del gigante.", "answer": "¿Qué es la planta de frijoles? (habichuelas mágicas)" } }
+      ]
+    },
+    {
+      "name": "Sing It!",
+      "nameEs": "¡A cantar!",
+      "clues": [
+        { "clue": "Finish the song: \"Twinkle, twinkle, little …\"", "answer": "What is \"star\"?", "es": { "clue": "Termina la canción en inglés: «Twinkle, twinkle, little…»", "answer": "¿Qué es «star»? (estrella)" } },
+        { "clue": "Finish the song: \"The wheels on the … go round and round.\"", "answer": "What is \"bus\"?", "es": { "clue": "Termina la canción en inglés: «The wheels on the … go round and round».", "answer": "¿Qué es «bus»? (autobús)" } },
+        { "clue": "Finish the song: \"Old MacDonald had a …\"", "answer": "What is \"farm\"?", "es": { "clue": "Termina la canción en inglés: «Old MacDonald had a…»", "answer": "¿Qué es «farm»? (granja)" } },
+        { "clue": "Finish the song: \"Row, row, row your …\"", "answer": "What is \"boat\"?", "es": { "clue": "Termina la canción en inglés: «Row, row, row your…»", "answer": "¿Qué es «boat»? (bote)" } },
+        { "clue": "Finish the song: \"If you're happy and you know it …\"", "answer": "What is \"clap your hands\"? (stomp your feet)", "es": { "clue": "Termina la canción en inglés: «If you're happy and you know it…»", "answer": "¿Qué es «clap your hands»? (aplaude)" } }
+      ]
+    },
+    {
+      "name": "Opposites",
+      "nameEs": "Lo contrario",
+      "clues": [
+        { "clue": "It's the opposite of hot.", "answer": "What is cold?", "es": { "clue": "Es lo contrario de caliente.", "answer": "¿Qué es frío?" } },
+        { "clue": "It's the opposite of up.", "answer": "What is down?", "es": { "clue": "Es lo contrario de arriba.", "answer": "¿Qué es abajo?" } },
+        { "clue": "It's the opposite of full.", "answer": "What is empty?", "es": { "clue": "Es lo contrario de lleno.", "answer": "¿Qué es vacío?" } },
+        { "clue": "It's the opposite of push. You see both words on doors.", "answer": "What is pull?", "es": { "clue": "Es lo contrario de empujar. Las dos palabras se ven en las puertas.", "answer": "¿Qué es jalar? (tirar o halar)" } },
+        { "clue": "It's the opposite of north.", "answer": "What is south?", "es": { "clue": "Es lo contrario del norte.", "answer": "¿Qué es el sur?" } }
+      ]
+    },
+    {
+      "name": "What Am I?",
+      "nameEs": "¿Qué soy?",
+      "clues": [
+        { "clue": "I have two hands, but I can't clap. I tell you the time.", "answer": "What is a clock? (watch)", "es": { "clue": "Tengo dos manecillas y te digo la hora.", "answer": "¿Qué es un reloj?" } },
+        { "clue": "I have teeth, but I can't bite. You use me on your hair.", "answer": "What is a comb?", "es": { "clue": "Tengo dientes, pero no muerdo. Me usas en el pelo.", "answer": "¿Qué es un peine?" } },
+        { "clue": "I have a neck, but no head. You drink from me.", "answer": "What is a bottle?", "es": { "clue": "Tengo cuello, pero no tengo cabeza. Bebes de mí.", "answer": "¿Qué es una botella?" } },
+        { "clue": "I have lots of keys, but I can't open a door. I make music.", "answer": "What is a piano? (keyboard)", "es": { "clue": "Tengo muchas teclas y hago música.", "answer": "¿Qué es un piano?" } },
+        { "clue": "The more I dry you, the wetter I get.", "answer": "What is a towel?", "es": { "clue": "Mientras más te seco, más me mojo.", "answer": "¿Qué es una toalla?" } }
+      ]
+    },
+    {
+      "name": "Sports",
+      "nameEs": "Deportes",
+      "clues": [
+        { "clue": "You kick a ball into a goal, and only the goalie can use their hands.", "answer": "What is soccer?", "es": { "clue": "Pateas una pelota a la portería, y solo el portero puede usar las manos.", "answer": "¿Qué es el fútbol?" } },
+        { "clue": "You bounce a ball and throw it through a hoop.", "answer": "What is basketball?", "es": { "clue": "Rebotas una pelota y la metes en el aro.", "answer": "¿Qué es el básquetbol? (baloncesto)" } },
+        { "clue": "In this sport, it's three strikes and you're out!", "answer": "What is baseball? (softball)", "es": { "clue": "En este deporte, con tres strikes estás fuera.", "answer": "¿Qué es el béisbol?" } },
+        { "clue": "You roll a heavy ball to knock down ten pins.", "answer": "What is bowling?", "es": { "clue": "Ruedas una bola pesada para tumbar diez pinos.", "answer": "¿Qué es el boliche? (bolos)" } },
+        { "clue": "Players on ice skates chase a puck.", "answer": "What is hockey? (ice hockey)", "es": { "clue": "Jugadores con patines de hielo persiguen un disco.", "answer": "¿Qué es el hockey? (hockey sobre hielo)" } }
+      ]
+    },
+    {
+      "name": "Let's Play!",
+      "nameEs": "¡A jugar!",
+      "clues": [
+        { "clue": "One person counts, and everybody else hides.", "answer": "What is hide-and-seek?", "es": { "clue": "Uno cuenta, y los demás se esconden.", "answer": "¿Qué son las escondidas? (el escondite)" } },
+        { "clue": "Run! If somebody touches you, \"you're it!\"", "answer": "What is tag?", "es": { "clue": "¡Corre! Si alguien te toca, ahora te toca a ti perseguir.", "answer": "¿Qué es «tag»? (las traes o la roña)" } },
+        { "clue": "In this hand game, scissors cut paper.", "answer": "What is Rock, Paper, Scissors?", "es": { "clue": "En este juego de manos, las tijeras cortan el papel.", "answer": "¿Qué es piedra, papel o tijera?" } },
+        { "clue": "He tells everybody what to do: \"… says, touch your nose!\"", "answer": "Who is Simon? (Simon Says)", "es": { "clue": "Él dice lo que hay que hacer: «… dice: ¡tócate la nariz!»", "answer": "¿Quién es Simón? (Simón dice)" } },
+        { "clue": "You hop on numbers drawn on the ground with chalk.", "answer": "What is hopscotch?", "es": { "clue": "Brincas en los números que pintaste en el suelo con gis.", "answer": "¿Qué es la rayuela? (el avioncito)" } }
+      ]
+    },
+    {
+      "name": "Video Games",
+      "nameEs": "Videojuegos",
+      "clues": [
+        { "clue": "You throw this red and white ball to catch a Pokémon.", "answer": "What is a Poké Ball?", "es": { "clue": "Lanzas esta bola roja y blanca para atrapar a un Pokémon.", "answer": "¿Qué es una Poké Ball? (pokébola)" } },
+        { "clue": "In Minecraft, this green monster hisses and then explodes.", "answer": "What is a Creeper?", "es": { "clue": "En Minecraft, este monstruo verde hace «ssss» y luego explota.", "answer": "¿Qué es un Creeper?" } },
+        { "clue": "He's round and yellow, and he eats dots in a maze.", "answer": "Who is Pac-Man?", "es": { "clue": "Es redondo y amarillo, y come puntos en un laberinto.", "answer": "¿Quién es Pac-Man?" } },
+        { "clue": "In Mario Kart, this blue thing chases whoever is in first place.", "answer": "What is the blue shell? (shell)", "es": { "clue": "En Mario Kart, esta cosa azul persigue al que va en primer lugar.", "answer": "¿Qué es el caparazón azul? (caparazón)" } },
+        { "clue": "Here you play games that other people made, and you pay with Robux.", "answer": "What is Roblox?", "es": { "clue": "Aquí juegas juegos que otros hicieron, y pagas con Robux.", "answer": "¿Qué es Roblox?" } }
+      ]
+    },
+    {
+      "name": "At School",
+      "nameEs": "En la escuela",
+      "clues": [
+        { "clue": "You carry your books to school on your back in this.", "answer": "What is a backpack? (book bag)", "es": { "clue": "En ella llevas los libros a la escuela, en la espalda.", "answer": "¿Qué es una mochila?" } },
+        { "clue": "It's on the end of your pencil, and it fixes mistakes.", "answer": "What is an eraser?", "es": { "clue": "Está en la punta del lápiz y arregla los errores.", "answer": "¿Qué es un borrador? (goma)" } },
+        { "clue": "It's the time when everybody goes outside to play.", "answer": "What is recess?", "es": { "clue": "Es la hora en que todos salen a jugar.", "answer": "¿Qué es el recreo?" } },
+        { "clue": "You can borrow books here, but shhh!", "answer": "What is the library?", "es": { "clue": "Aquí te prestan libros, pero ¡shhh!", "answer": "¿Qué es la biblioteca?" } },
+        { "clue": "This person is in charge of the whole school.", "answer": "Who is the principal?", "es": { "clue": "Esta persona está a cargo de toda la escuela.", "answer": "¿Quién es el director? (la directora)" } }
+      ]
+    },
+    {
+      "name": "Holidays",
+      "nameEs": "Días especiales",
+      "clues": [
+        { "clue": "You carve a spooky face into one for Halloween.", "answer": "What is a pumpkin?", "es": { "clue": "En Halloween le haces una cara de miedo.", "answer": "¿Qué es una calabaza?" } },
+        { "clue": "This animal hides eggs for you to find in the spring.", "answer": "Who is the Easter Bunny? (bunny or rabbit)", "es": { "clue": "Este animal esconde huevos en la primavera para que los encuentres.", "answer": "¿Quién es el conejo de Pascua? (conejo)" } },
+        { "clue": "On this day in February, people give cards with hearts on them.", "answer": "What is Valentine's Day? (Valentines)", "es": { "clue": "Ese día de febrero se regalan tarjetas con corazones.", "answer": "¿Qué es el Día de San Valentín? (San Valentín)" } },
+        { "clue": "On this day in November, families eat turkey together.", "answer": "What is Thanksgiving?", "es": { "clue": "Ese día de noviembre, las familias comen pavo.", "answer": "¿Qué es el Día de Acción de Gracias? (Acción de Gracias)" } },
+        { "clue": "On this day in March, you get pinched if you don't wear green.", "answer": "What is St. Patrick's Day? (Saint Patrick's Day)", "es": { "clue": "Ese día de marzo te pellizcan si no llevas algo verde.", "answer": "¿Qué es el Día de San Patricio? (San Patricio)" } }
+      ]
+    },
+    {
+      "name": "Around the House",
+      "nameEs": "Por la casa",
+      "clues": [
+        { "clue": "You sleep in this every night.", "answer": "What is your bed?", "es": { "clue": "Duermes en ella todas las noches.", "answer": "¿Qué es la cama?" } },
+        { "clue": "It keeps your milk nice and cold.", "answer": "What is the refrigerator? (fridge)", "es": { "clue": "Mantiene la leche bien fría.", "answer": "¿Qué es el refrigerador? (refri o nevera)" } },
+        { "clue": "When you look into this, you see yourself.", "answer": "What is a mirror?", "es": { "clue": "Cuando te asomas a este, te ves a ti mismo.", "answer": "¿Qué es un espejo?" } },
+        { "clue": "This loud machine sucks up the dirt on the floor.", "answer": "What is a vacuum cleaner? (vacuum)", "es": { "clue": "Esta máquina ruidosa se traga la tierra del piso.", "answer": "¿Qué es la aspiradora?" } },
+        { "clue": "It's the room at the very top of the house, under the roof.", "answer": "What is the attic?", "es": { "clue": "Es el cuarto de hasta arriba de la casa, debajo del techo.", "answer": "¿Qué es el ático? (desván)" } }
+      ]
+    },
+    {
+      "name": "Things That Go",
+      "nameEs": "Para viajar",
+      "clues": [
+        { "clue": "It has two wheels, and you push the pedals.", "answer": "What is a bicycle? (bike)", "es": { "clue": "Tiene dos ruedas, y le das a los pedales.", "answer": "¿Qué es una bicicleta? (bici)" } },
+        { "clue": "It runs on tracks and says \"choo choo!\"", "answer": "What is a train?", "es": { "clue": "Va sobre rieles y dice «¡chu chu!».", "answer": "¿Qué es un tren?" } },
+        { "clue": "It goes straight up in the air, with big blades spinning on top.", "answer": "What is a helicopter?", "es": { "clue": "Sube derecho por el aire, con unas aspas grandes que giran arriba.", "answer": "¿Qué es un helicóptero?" } },
+        { "clue": "This boat goes under the water.", "answer": "What is a submarine?", "es": { "clue": "Este barco va por debajo del agua.", "answer": "¿Qué es un submarino?" } },
+        { "clue": "Hot air makes it float up, and people ride in the basket.", "answer": "What is a hot air balloon? (balloon)", "es": { "clue": "El aire caliente lo hace subir, y la gente va en la canasta.", "answer": "¿Qué es un globo aerostático? (globo)" } }
+      ]
+    },
+    {
+      "name": "Music Makers",
+      "nameEs": "Instrumentos",
+      "clues": [
+        { "clue": "You hit this with two sticks.", "answer": "What is a drum? (drums or drum set)", "es": { "clue": "A este le pegas con dos palitos.", "answer": "¿Qué es el tambor? (batería)" } },
+        { "clue": "It has six strings, and rock stars love it.", "answer": "What is a guitar?", "es": { "clue": "Tiene seis cuerdas, y a las estrellas de rock les encanta.", "answer": "¿Qué es la guitarra?" } },
+        { "clue": "You shake one in each hand, and they rattle.", "answer": "What are maracas?", "es": { "clue": "Agitas una en cada mano y suenan.", "answer": "¿Qué son las maracas?" } },
+        { "clue": "You hold it under your chin and play it with a bow.", "answer": "What is a violin? (fiddle)", "es": { "clue": "Lo sostienes bajo la barbilla y lo tocas con un arco.", "answer": "¿Qué es el violín?" } },
+        { "clue": "You blow into this shiny gold horn and press its three buttons.", "answer": "What is a trumpet?", "es": { "clue": "Soplas en este instrumento dorado y aprietas sus tres botones.", "answer": "¿Qué es la trompeta?" } }
+      ]
+    },
+    {
+      "name": "Rhyme Time",
+      "nameEs": "Rimas en inglés",
+      "clues": [
+        { "clue": "It rhymes with \"cat,\" and you wear it on your head.", "answer": "What is a hat?", "es": { "clue": "En inglés rima con «cat», y se pone en la cabeza.", "answer": "¿Qué es «hat»? (sombrero)" } },
+        { "clue": "It rhymes with \"house,\" and it's scared of cats.", "answer": "What is a mouse?", "es": { "clue": "En inglés rima con «house», y les tiene miedo a los gatos.", "answer": "¿Qué es «mouse»? (ratón)" } },
+        { "clue": "It rhymes with \"moon,\" and you eat soup with it.", "answer": "What is a spoon?", "es": { "clue": "En inglés rima con «moon», y con ella comes sopa.", "answer": "¿Qué es «spoon»? (cuchara)" } },
+        { "clue": "It rhymes with \"ring,\" and he wears a crown.", "answer": "Who is a king?", "es": { "clue": "En inglés rima con «ring», y lleva una corona.", "answer": "¿Quién es «king»? (rey)" } },
+        { "clue": "It rhymes with \"dragon,\" and you pull your toys in it.", "answer": "What is a wagon?", "es": { "clue": "En inglés rima con «dragon», y en él jalas tus juguetes.", "answer": "¿Qué es «wagon»? (carrito)" } }
+      ]
+    },
+    {
+      "name": "Starts With B",
+      "nameEs": "Empieza con B",
+      "clues": [
+        { "clue": "You can bounce it, throw it or kick it.", "answer": "What is a ball?", "es": { "clue": "En inglés empieza con B. Lo puedes botar, lanzar o patear.", "answer": "¿Qué es «ball»? (pelota)" } },
+        { "clue": "You blow these with soapy water, and then they pop.", "answer": "What are bubbles?", "es": { "clue": "En inglés empieza con B. Las haces con agua y jabón, y luego se revientan.", "answer": "¿Qué es «bubbles»? (burbujas)" } },
+        { "clue": "Witches fly on this.", "answer": "What is a broom? (broomstick)", "es": { "clue": "En inglés empieza con B. Las brujas vuelan en ella.", "answer": "¿Qué es «broom»? (escoba)" } },
+        { "clue": "It flies at night, and it sleeps upside down.", "answer": "What is a bat?", "es": { "clue": "En inglés empieza con B. Vuela de noche y duerme de cabeza.", "answer": "¿Qué es «bat»? (murciélago)" } },
+        { "clue": "Cars use this to get across a river.", "answer": "What is a bridge?", "es": { "clue": "En inglés empieza con B. Los carros lo usan para cruzar un río.", "answer": "¿Qué es «bridge»? (puente)" } }
+      ]
+    },
+    {
+      "name": "Pirates!",
+      "nameEs": "¡Piratas!",
+      "clues": [
+        { "clue": "Pirates look for a chest full of this.", "answer": "What is treasure? (gold)", "es": { "clue": "Los piratas buscan un cofre lleno de esto.", "answer": "¿Qué es un tesoro? (oro)" } },
+        { "clue": "This bird sits on the pirate's shoulder.", "answer": "What is a parrot?", "es": { "clue": "Esta ave se para en el hombro del pirata.", "answer": "¿Qué es un loro? (perico)" } },
+        { "clue": "X marks the spot on this.", "answer": "What is a map? (treasure map)", "es": { "clue": "Aquí, una X marca el lugar.", "answer": "¿Qué es un mapa? (mapa del tesoro)" } },
+        { "clue": "A pirate wears this over one eye.", "answer": "What is an eye patch? (patch)", "es": { "clue": "El pirata lo lleva en un ojo.", "answer": "¿Qué es un parche?" } },
+        { "clue": "It's on the pirate flag, with two bones under it.", "answer": "What is a skull?", "es": { "clue": "Está en la bandera pirata, con dos huesos debajo.", "answer": "¿Qué es una calavera?" } }
+      ]
+    },
+    {
+      "name": "Superheroes",
+      "nameEs": "Superhéroes",
+      "clues": [
+        { "clue": "He can fly, and he has a big S on his chest.", "answer": "Who is Superman?", "es": { "clue": "Puede volar y tiene una S grande en el pecho.", "answer": "¿Quién es Superman?" } },
+        { "clue": "He fights bad guys at night, and Robin helps him.", "answer": "Who is Batman?", "es": { "clue": "Lucha contra los malos de noche, y Robin lo ayuda.", "answer": "¿Quién es Batman?" } },
+        { "clue": "This hero in red runs faster than anybody.", "answer": "Who is the Flash?", "es": { "clue": "Este héroe de rojo corre más rápido que nadie.", "answer": "¿Quién es Flash?" } },
+        { "clue": "He can talk to fish, and he's the king of the ocean.", "answer": "Who is Aquaman?", "es": { "clue": "Puede hablar con los peces y es el rey del océano.", "answer": "¿Quién es Aquaman?" } },
+        { "clue": "Her golden rope makes people tell the truth.", "answer": "Who is Wonder Woman?", "es": { "clue": "Su lazo dorado hace que la gente diga la verdad.", "answer": "¿Quién es la Mujer Maravilla?" } }
+      ]
+    },
+    {
+      "name": "Let's Go Camping",
+      "nameEs": "¡A acampar!",
+      "clues": [
+        { "clue": "You sleep in this when you're out in the woods.", "answer": "What is a tent?", "es": { "clue": "En ella duermes cuando estás en el bosque.", "answer": "¿Qué es una tienda de campaña? (carpa)" } },
+        { "clue": "You turn this on to see in the dark.", "answer": "What is a flashlight? (lantern)", "es": { "clue": "La prendes para ver en la oscuridad.", "answer": "¿Qué es una linterna?" } },
+        { "clue": "It's chocolate and a hot marshmallow between two crackers.", "answer": "What is a s'more?", "es": { "clue": "Es chocolate con un malvavisco caliente entre dos galletas.", "answer": "¿Qué es un s'more?" } },
+        { "clue": "You zip yourself up in this to stay warm at night.", "answer": "What is a sleeping bag?", "es": { "clue": "Te encierras en ella con un cierre para no tener frío de noche.", "answer": "¿Qué es una bolsa de dormir? (saco de dormir)" } },
+        { "clue": "Its needle always points north.", "answer": "What is a compass?", "es": { "clue": "Su aguja siempre apunta al norte.", "answer": "¿Qué es una brújula?" } }
+      ]
+    },
+    {
+      "name": "At the Beach",
+      "nameEs": "En la playa",
+      "clues": [
+        { "clue": "You build a castle out of this.", "answer": "What is sand?", "es": { "clue": "Con ella haces un castillo.", "answer": "¿Qué es la arena?" } },
+        { "clue": "You rub this on so you don't get a sunburn.", "answer": "What is sunscreen? (sunblock)", "es": { "clue": "Te lo untas para no quemarte con el sol.", "answer": "¿Qué es el protector solar? (bloqueador)" } },
+        { "clue": "Hold one up to your ear, and it sounds like the ocean.", "answer": "What is a seashell? (shell)", "es": { "clue": "Te la pones en la oreja y suena como el mar.", "answer": "¿Qué es una concha? (caracol)" } },
+        { "clue": "You stand on this to ride a wave.", "answer": "What is a surfboard?", "es": { "clue": "Te paras en ella para montar una ola.", "answer": "¿Qué es una tabla de surf?" } },
+        { "clue": "This person sits in a tall chair and keeps the swimmers safe.", "answer": "Who is the lifeguard?", "es": { "clue": "Esta persona se sienta en una silla alta y cuida a los que nadan.", "answer": "¿Quién es el salvavidas?" } }
+      ]
+    },
+    {
+      "name": "Birds",
+      "nameEs": "Aves",
+      "clues": [
+        { "clue": "This bird says \"quack.\"", "answer": "What is a duck?", "es": { "clue": "Esta ave dice «cuac».", "answer": "¿Qué es un pato?" } },
+        { "clue": "This black and white bird can't fly, but it sure can swim.", "answer": "What is a penguin?", "es": { "clue": "Esta ave blanca y negra no puede volar, pero nada muy bien.", "answer": "¿Qué es un pingüino?" } },
+        { "clue": "This bird stays up all night and says \"hoo, hoo.\"", "answer": "What is an owl?", "es": { "clue": "Esta ave no duerme de noche y dice «uuu, uuu».", "answer": "¿Qué es un búho? (lechuza o tecolote)" } },
+        { "clue": "This pink bird likes to stand on one leg.", "answer": "What is a flamingo?", "es": { "clue": "A esta ave rosada le gusta pararse en una pata.", "answer": "¿Qué es un flamenco?" } },
+        { "clue": "It's the biggest bird in the world. It can't fly, but it runs fast.", "answer": "What is an ostrich?", "es": { "clue": "Es el ave más grande del mundo. No vuela, pero corre rápido.", "answer": "¿Qué es un avestruz?" } }
+      ]
+    },
+    {
+      "name": "Our World",
+      "nameEs": "Nuestro mundo",
+      "clues": [
+        { "clue": "It's a place with lots and lots of trees.", "answer": "What is a forest? (woods or jungle)", "es": { "clue": "Es un lugar con muchísimos árboles.", "answer": "¿Qué es un bosque? (selva)" } },
+        { "clue": "It's a mountain that shoots out hot lava.", "answer": "What is a volcano?", "es": { "clue": "Es una montaña que echa lava caliente.", "answer": "¿Qué es un volcán?" } },
+        { "clue": "It's hot and dry, and it's covered in sand.", "answer": "What is a desert?", "es": { "clue": "Es un lugar caliente y seco, cubierto de arena.", "answer": "¿Qué es un desierto?" } },
+        { "clue": "It's land with water all around it.", "answer": "What is an island?", "es": { "clue": "Es tierra con agua por todos lados.", "answer": "¿Qué es una isla?" } },
+        { "clue": "It's where a river falls off a cliff.", "answer": "What is a waterfall?", "es": { "clue": "Es donde un río cae desde lo alto.", "answer": "¿Qué es una cascada? (catarata)" } }
+      ]
+    },
+    {
+      "name": "The Right Tool",
+      "nameEs": "La herramienta correcta",
+      "clues": [
+        { "clue": "You hit nails with this.", "answer": "What is a hammer?", "es": { "clue": "Con este golpeas los clavos.", "answer": "¿Qué es un martillo?" } },
+        { "clue": "You cut paper with these.", "answer": "What are scissors?", "es": { "clue": "Con estas cortas papel.", "answer": "¿Qué son las tijeras?" } },
+        { "clue": "You climb up this to get onto the roof.", "answer": "What is a ladder?", "es": { "clue": "Por esta te subes al techo.", "answer": "¿Qué es una escalera?" } },
+        { "clue": "It shows you how many inches long something is.", "answer": "What is a ruler? (tape measure)", "es": { "clue": "Te dice cuántas pulgadas mide una cosa.", "answer": "¿Qué es una regla? (cinta métrica)" } },
+        { "clue": "You look through this to see the planets up close.", "answer": "What is a telescope?", "es": { "clue": "Miras por este para ver los planetas de cerca.", "answer": "¿Qué es un telescopio?" } }
+      ]
+    },
+    {
+      "name": "Animal Superpowers",
+      "nameEs": "Superpoderes animales",
+      "clues": [
+        { "clue": "It has four legs, and it carries its house on its back.", "answer": "What is a turtle? (tortoise)", "es": { "clue": "Tiene cuatro patas y lleva su casa en la espalda.", "answer": "¿Qué es una tortuga?" } },
+        { "clue": "Watch out! It sprays something very stinky.", "answer": "What is a skunk?", "es": { "clue": "¡Cuidado! Echa un chorro muy apestoso.", "answer": "¿Qué es un zorrillo? (mofeta)" } },
+        { "clue": "No other animal on land runs faster.", "answer": "What is a cheetah?", "es": { "clue": "Ningún otro animal corre más rápido.", "answer": "¿Qué es un guepardo? (chita)" } },
+        { "clue": "This lizard can change its color.", "answer": "What is a chameleon?", "es": { "clue": "Este reptil puede cambiar de color.", "answer": "¿Qué es un camaleón?" } },
+        { "clue": "It cuts down trees with its teeth and builds a dam.", "answer": "What is a beaver?", "es": { "clue": "Corta árboles con los dientes y construye presas.", "answer": "¿Qué es un castor?" } }
+      ]
+    },
+    {
+      "name": "Cartoon Pets",
+      "nameEs": "Mascotas famosas",
+      "clues": [
+        { "clue": "He's a dog, he's red, and he's as big as a house.", "answer": "Who is Clifford? (the Big Red Dog)", "es": { "clue": "Es un perro, es rojo y es tan grande como una casa.", "answer": "¿Quién es Clifford?" } },
+        { "clue": "This dog is scared of ghosts, but he'll do anything for a snack.", "answer": "Who is Scooby-Doo? (Scooby)", "es": { "clue": "Este perro les tiene miedo a los fantasmas, pero hace lo que sea por una galleta.", "answer": "¿Quién es Scooby-Doo? (Scooby)" } },
+        { "clue": "This orange cat loves lasagna and hates Mondays.", "answer": "Who is Garfield?", "es": { "clue": "A este gato anaranjado le encanta la lasaña y odia los lunes.", "answer": "¿Quién es Garfield?" } },
+        { "clue": "He's Charlie Brown's dog.", "answer": "Who is Snoopy?", "es": { "clue": "Es el perro de Charlie Brown.", "answer": "¿Quién es Snoopy?" } },
+        { "clue": "This cat never stops chasing a mouse named Jerry.", "answer": "Who is Tom?", "es": { "clue": "Este gato nunca deja de perseguir a un ratón que se llama Jerry.", "answer": "¿Quién es Tom?" } }
+      ]
+    },
+    {
+      "name": "Story Time",
+      "nameEs": "La hora del cuento",
+      "clues": [
+        { "clue": "This cat wears a tall red and white hat.", "answer": "Who is the Cat in the Hat?", "es": { "clue": "Este gato lleva un sombrero alto, rojo y blanco.", "answer": "¿Quién es el Gato en el Sombrero? (el Gato Ensombrerado)" } },
+        { "clue": "This boy wizard has a scar shaped like lightning.", "answer": "Who is Harry Potter?", "es": { "clue": "Este niño mago tiene una cicatriz en forma de rayo.", "answer": "¿Quién es Harry Potter?" } },
+        { "clue": "Sam-I-Am wants you to try this green breakfast.", "answer": "What are green eggs and ham?", "es": { "clue": "Juan Ramón quiere que pruebes este desayuno verde.", "answer": "¿Qué son los huevos verdes con jamón?" } },
+        { "clue": "This very hungry bug eats and eats, and then it turns into a butterfly.", "answer": "What is the Very Hungry Caterpillar? (caterpillar)", "es": { "clue": "Este bichito muy hambriento come y come, y luego se convierte en mariposa.", "answer": "¿Qué es la oruga muy hambrienta? (oruga)" } },
+        { "clue": "His name is Greg, and he writes a diary. He's this kind of kid.", "answer": "What is a Wimpy Kid? (wimpy)", "es": { "clue": "Se llama Greg y escribe un diario. En inglés le dicen así.", "answer": "¿Qué es un «Wimpy Kid»?" } }
+      ]
+    },
+    {
+      "name": "The U.S.A.",
+      "nameEs": "Estados Unidos",
+      "clues": [
+        { "clue": "It's how many stars are on the American flag.", "answer": "What is 50? (fifty)", "es": { "clue": "Es el número de estrellas de la bandera de Estados Unidos.", "answer": "¿Qué es 50? (cincuenta)" } },
+        { "clue": "The president lives in this big house.", "answer": "What is the White House?", "es": { "clue": "El presidente vive en esta casa grande.", "answer": "¿Qué es la Casa Blanca?" } },
+        { "clue": "She stands in New York, she's green, and she holds up a torch.", "answer": "Who is the Statue of Liberty? (Lady Liberty)", "es": { "clue": "Está en Nueva York, es verde y levanta una antorcha.", "answer": "¿Quién es la Estatua de la Libertad?" } },
+        { "clue": "He was our first president, and he's on the dollar bill.", "answer": "Who is George Washington?", "es": { "clue": "Fue el primer presidente, y está en el billete de un dólar.", "answer": "¿Quién es George Washington?" } },
+        { "clue": "This bird with a white head stands for our country.", "answer": "What is the bald eagle? (eagle)", "es": { "clue": "Esta ave de cabeza blanca es el símbolo del país.", "answer": "¿Qué es el águila calva? (águila)" } }
+      ]
+    },
+    {
+      "name": "The Calendar",
+      "nameEs": "El calendario",
+      "clues": [
+        { "clue": "It's the day after Friday.", "answer": "What is Saturday?", "es": { "clue": "Es el día después del viernes.", "answer": "¿Qué es el sábado?" } },
+        { "clue": "It's the first month of the year.", "answer": "What is January?", "es": { "clue": "Es el primer mes del año.", "answer": "¿Qué es enero?" } },
+        { "clue": "Halloween is in this month.", "answer": "What is October?", "es": { "clue": "Halloween es en este mes.", "answer": "¿Qué es octubre?" } },
+        { "clue": "It's the season when the leaves turn orange and red.", "answer": "What is fall? (autumn)", "es": { "clue": "Es la época en que las hojas se ponen anaranjadas y rojas.", "answer": "¿Qué es el otoño?" } },
+        { "clue": "It's the shortest month of the year.", "answer": "What is February?", "es": { "clue": "Es el mes más corto del año.", "answer": "¿Qué es febrero?" } }
+      ]
+    },
+    {
+      "name": "Sweet Treats",
+      "nameEs": "Cosas dulces",
+      "clues": [
+        { "clue": "It comes in a cone, and it melts fast.", "answer": "What is ice cream?", "es": { "clue": "Viene en un cono y se derrite rápido.", "answer": "¿Qué es el helado? (nieve)" } },
+        { "clue": "It's round with a hole in the middle, and it can have sprinkles.", "answer": "What is a donut? (doughnut)", "es": { "clue": "Es redonda, con un hoyo en medio, y puede llevar chispas de colores.", "answer": "¿Qué es una dona? (rosquilla)" } },
+        { "clue": "It's pink and fluffy, and you eat it at the fair.", "answer": "What is cotton candy?", "es": { "clue": "Es rosado y esponjoso, y se come en la feria.", "answer": "¿Qué es el algodón de azúcar?" } },
+        { "clue": "You chew it, but you don't swallow it.", "answer": "What is gum? (bubble gum or chewing gum)", "es": { "clue": "Lo masticas, pero no te lo tragas.", "answer": "¿Qué es el chicle?" } },
+        { "clue": "It's made from cocoa beans.", "answer": "What is chocolate?", "es": { "clue": "Se hace con granos de cacao.", "answer": "¿Qué es el chocolate?" } }
+      ]
+    },
+    {
+      "name": "Get Dressed!",
+      "nameEs": "¡A vestirse!",
+      "clues": [
+        { "clue": "You put these on before your shoes.", "answer": "What are socks?", "es": { "clue": "Te los pones antes de los zapatos.", "answer": "¿Qué son los calcetines?" } },
+        { "clue": "You wear these to bed.", "answer": "What are pajamas? (PJs)", "es": { "clue": "Te la pones para dormir.", "answer": "¿Qué es la pijama?" } },
+        { "clue": "They keep your fingers warm in the snow.", "answer": "What are gloves? (mittens)", "es": { "clue": "Te calientan los dedos en la nieve.", "answer": "¿Qué son los guantes?" } },
+        { "clue": "It goes around your neck when it's cold.", "answer": "What is a scarf?", "es": { "clue": "Te la pones en el cuello cuando hace frío.", "answer": "¿Qué es una bufanda?" } },
+        { "clue": "It holds up your pants.", "answer": "What is a belt? (suspenders)", "es": { "clue": "Te sujeta los pantalones.", "answer": "¿Qué es un cinturón? (tirantes)" } }
+      ]
+    },
+    {
+      "name": "Make-Believe",
+      "nameEs": "De fantasía",
+      "clues": [
+        { "clue": "She takes your tooth and leaves money under your pillow.", "answer": "Who is the Tooth Fairy?", "es": { "clue": "Se lleva tu diente y deja dinero debajo de la almohada.", "answer": "¿Quién es el Hada de los Dientes? (el Ratón Pérez)" } },
+        { "clue": "It's a horse with a horn on its head.", "answer": "What is a unicorn?", "es": { "clue": "Es un caballo con un cuerno en la cabeza.", "answer": "¿Qué es un unicornio?" } },
+        { "clue": "She lives in the sea, and she has the tail of a fish.", "answer": "What is a mermaid?", "es": { "clue": "Vive en el mar y tiene cola de pez.", "answer": "¿Qué es una sirena?" } },
+        { "clue": "It has wings, and it breathes fire.", "answer": "What is a dragon?", "es": { "clue": "Tiene alas y echa fuego por la boca.", "answer": "¿Qué es un dragón?" } },
+        { "clue": "He lives in a magic lamp and gives you three wishes.", "answer": "Who is a genie?", "es": { "clue": "Vive en una lámpara mágica y te concede tres deseos.", "answer": "¿Quién es el genio?" } }
+      ]
+    },
+    {
+      "name": "Stripes and Spots",
+      "nameEs": "Rayas y manchas",
+      "clues": [
+        { "clue": "It looks like a horse with black and white stripes.", "answer": "What is a zebra?", "es": { "clue": "Parece un caballo con rayas blancas y negras.", "answer": "¿Qué es una cebra?" } },
+        { "clue": "It's a little red bug with black spots.", "answer": "What is a ladybug?", "es": { "clue": "Es un bichito rojo con puntos negros.", "answer": "¿Qué es una mariquita? (catarina)" } },
+        { "clue": "It's a big orange cat with black stripes.", "answer": "What is a tiger?", "es": { "clue": "Es un gato grande y anaranjado con rayas negras.", "answer": "¿Qué es un tigre?" } },
+        { "clue": "It's a white dog with black spots. One movie has 101 of them.", "answer": "What is a Dalmatian?", "es": { "clue": "Es un perro blanco con manchas negras. En una película hay 101.", "answer": "¿Qué es un dálmata?" } },
+        { "clue": "It has a black mask and a striped tail, and it gets into your trash.", "answer": "What is a raccoon?", "es": { "clue": "Tiene un antifaz negro y la cola con rayas, y se mete en tu basura.", "answer": "¿Qué es un mapache?" } }
+      ]
+    },
+    {
+      "name": "Party Time!",
+      "nameEs": "¡Fiesta!",
+      "clues": [
+        { "clue": "You blow out the candles on this.", "answer": "What is a cake? (birthday cake)", "es": { "clue": "Le soplas a las velitas que lleva encima.", "answer": "¿Qué es el pastel? (torta)" } },
+        { "clue": "You hit it with a stick until the candy falls out.", "answer": "What is a piñata?", "es": { "clue": "Le pegas con un palo hasta que caen los dulces.", "answer": "¿Qué es la piñata?" } },
+        { "clue": "You unwrap these to see what's inside.", "answer": "What are presents? (gifts)", "es": { "clue": "Los abres para ver qué tienen adentro.", "answer": "¿Qué son los regalos?" } },
+        { "clue": "When the music stops, everybody runs to sit down.", "answer": "What is musical chairs?", "es": { "clue": "Cuando para la música, todos corren a sentarse.", "answer": "¿Qué es el juego de las sillas? (las sillas musicales)" } },
+        { "clue": "You throw these tiny pieces of colored paper up in the air.", "answer": "What is confetti?", "es": { "clue": "Lanzas estos pedacitos de papel de colores al aire.", "answer": "¿Qué es el confeti?" } }
+      ]
+    },
+    {
+      "name": "Finish It!",
+      "nameEs": "¡Termínala!",
+      "clues": [
+        { "clue": "Finish it: \"Ready, set, …\"", "answer": "What is \"go\"?", "es": { "clue": "Termina la frase en inglés: «Ready, set…»", "answer": "¿Qué es «go»? (¡ya!)" } },
+        { "clue": "Finish it: \"See you later, …\"", "answer": "What is \"alligator\"?", "es": { "clue": "Termina la frase en inglés: «See you later…»", "answer": "¿Qué es «alligator»? (caimán)" } },
+        { "clue": "Finish it: \"Liar, liar, pants on …\"", "answer": "What is \"fire\"?", "es": { "clue": "Termina la frase en inglés: «Liar, liar, pants on…»", "answer": "¿Qué es «fire»? (fuego)" } },
+        { "clue": "Finish it: \"Easy peasy, lemon …\"", "answer": "What is \"squeezy\"?", "es": { "clue": "Termina la frase en inglés: «Easy peasy, lemon…»", "answer": "¿Qué es «squeezy»?" } },
+        { "clue": "Finish it: \"An apple a day keeps the … away.\"", "answer": "What is \"doctor\"?", "es": { "clue": "Termina la frase en inglés: «An apple a day keeps the … away».", "answer": "¿Qué es «doctor»?" } }
+      ]
+    }
+  ],
+  "finals": [
+    { "category": "Oceans", "clue": "It's the biggest ocean in the world.", "answer": "What is the Pacific Ocean? (Pacific)", "es": { "category": "Océanos", "clue": "Es el océano más grande del mundo.", "answer": "¿Qué es el océano Pacífico? (Pacífico)" } },
+    { "category": "The Alphabet", "clue": "It's how many letters there are in the alphabet.", "answer": "What is 26? (twenty-six)", "es": { "category": "El abecedario", "clue": "Es el número de letras que tiene el abecedario en inglés.", "answer": "¿Qué es 26? (veintiséis)" } },
+    { "category": "Planets", "clue": "It's the planet closest to the Sun.", "answer": "What is Mercury?", "es": { "category": "Planetas", "clue": "Es el planeta más cercano al Sol.", "answer": "¿Qué es Mercurio?" } },
+    { "category": "Ancient Egypt", "clue": "The kings of Egypt were buried in these giant, pointy buildings.", "answer": "What are the pyramids?", "es": { "category": "El antiguo Egipto", "clue": "A los reyes de Egipto los enterraban en estos edificios gigantes con punta.", "answer": "¿Qué son las pirámides?" } },
+    { "category": "Countries", "clue": "On a map this country looks like a boot, and it's famous for pizza.", "answer": "What is Italy?", "es": { "category": "Países", "clue": "En el mapa, este país parece una bota, y es famoso por la pizza.", "answer": "¿Qué es Italia?" } },
+    { "category": "Icy Places", "clue": "It's the land at the bottom of the world. It's covered in ice, and penguins live there.", "answer": "What is Antarctica? (South Pole)", "es": { "category": "Lugares helados", "clue": "Es la tierra que está hasta abajo del mundo. Está cubierta de hielo, y ahí viven pingüinos.", "answer": "¿Qué es la Antártida? (Polo Sur)" } },
+    { "category": "Big Cats", "clue": "A family of these big cats is called a pride, and the dad has a big mane.", "answer": "What are lions?", "es": { "category": "Grandes felinos", "clue": "Una familia de estos grandes felinos se llama manada, y el papá tiene melena.", "answer": "¿Qué son los leones?" } },
+    { "category": "Winter", "clue": "It's the word for what bears do when they sleep all winter.", "answer": "What is hibernating? (hibernate or hibernation)", "es": { "category": "El invierno", "clue": "Es la palabra para lo que hacen los osos cuando duermen todo el invierno.", "answer": "¿Qué es hibernar? (hibernación)" } },
+    { "category": "Numbers", "clue": "Add this number to any other number, and nothing changes.", "answer": "What is 0? (zero)", "es": { "category": "Números", "clue": "Si le sumas este número a cualquier otro, nada cambia.", "answer": "¿Qué es 0? (cero)" } },
+    { "category": "Famous Ships", "clue": "This giant ship hit an iceberg in 1912.", "answer": "What is the Titanic?", "es": { "category": "Barcos famosos", "clue": "Este barco gigante chocó con un iceberg en 1912.", "answer": "¿Qué es el Titanic?" } },
+    { "category": "Toys", "clue": "Ouch! It really hurts to step on one of these little plastic bricks.", "answer": "What is a LEGO? (LEGOs)", "es": { "category": "Juguetes", "clue": "¡Ay! Duele mucho pisar uno de estos ladrillitos de plástico.", "answer": "¿Qué es un LEGO? (LEGOs)" } },
+    { "category": "Explorers", "clue": "In 1492, he sailed the ocean blue.", "answer": "Who is Christopher Columbus?", "es": { "category": "Exploradores", "clue": "En 1492 cruzó el océano con tres barcos.", "answer": "¿Quién es Cristóbal Colón?" } },
+    { "category": "Desert Animals", "clue": "It can go a long time without water, and it has a hump on its back.", "answer": "What is a camel?", "es": { "category": "Animales del desierto", "clue": "Aguanta mucho tiempo sin agua y tiene una joroba en la espalda.", "answer": "¿Qué es un camello?" } },
+    { "category": "Time", "clue": "It comes every four years, and it has one extra day.", "answer": "What is a leap year?", "es": { "category": "El tiempo", "clue": "Viene cada cuatro años y tiene un día más.", "answer": "¿Qué es un año bisiesto?" } },
+    { "category": "In the Beehive", "clue": "She lays all the eggs, and the other bees take care of her.", "answer": "Who is the queen? (queen bee)", "es": { "category": "En la colmena", "clue": "Ella pone todos los huevos, y las demás abejas la cuidan.", "answer": "¿Quién es la reina? (abeja reina)" } },
+    { "category": "Your Body", "clue": "It's the biggest organ of your body, and it covers you from head to toe.", "answer": "What is your skin?", "es": { "category": "Tu cuerpo", "clue": "Es el órgano más grande del cuerpo y te cubre de la cabeza a los pies.", "answer": "¿Qué es la piel?" } }
+  ]
+}

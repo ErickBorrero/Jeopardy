@@ -43,6 +43,15 @@ Mistakes are fine: ↩ Undo steps back one action at a time, and the −10 / +10
 **Host remote:** in the 📱 Phones panel, open "Host remote" and scan it with the host's phone. It shows who's up, and every answer with its
 points, and has buttons for everything, so you can run the whole game from the couch. Only the host should scan that one.
 
+## The kids' version
+
+The **🧒 Kids** button at the top of the setup screen. Everything works the same, for the host too, but the questions are ones kids can answer
+(recess, pets, birthday parties), and there's more time for Fast Money: 40 and 45 seconds (`kids` in `config.json`). 200 points still wins it.
+
+- 50 rounds and 30 Fast Money questions are built in (`kids.json`). None of them are in the regular version, and the two don't mix.
+- It's on a phone without a TV as well (**Questions: Kids**), with 90 seconds for Fast Money and best scores of its own.
+- The browser remembers which version was played last.
+
 ## Fast Money
 
 Nobody has to type while the clock runs. The host reads the question, and presses **NEXT** on their phone (or Enter on the TV's computer) as soon as the player
@@ -65,13 +74,14 @@ anymore (that's in `fastScore` in `game.js`).
 The next two players in line play, unless you pick others before the clock starts.
 
 **Questions:** 45 rounds and 25 Fast Money questions are built in (`questions.json`). The point values are made-up estimates, not real survey results.
-Played questions are remembered on that computer, so the next game picks new ones first.
+Played questions are remembered on that computer, so the next game picks new ones first. Once they've all been played, the ones from longest ago come back.
 To use your own, add a tab named **Feud** to the Google Sheet. Import `sheet-starter.csv` into it to start with the built-in questions. Columns:
 
-| Question | Round | Answer 1 | Points 1 | Answer 2 | Points 2 | … | Answer 8 | Points 8 |
-|---|---|---|---|---|---|---|---|---|
+| Question | Round | Set | Answer 1 | Points 1 | Answer 2 | Points 2 | … | Answer 8 | Points 8 |
+|---|---|---|---|---|---|---|---|---|---|
 
 Leave **Round** blank for a normal round, or write `Fast Money` for a Fast Money question. When the sheet has a Feud tab, it's used instead of the built-in questions.
+**Set** is `Kids` for the kids' version, and blank for the regular one. With no rows for kids in the sheet, their version uses the built-in ones.
 
 For players whose phone is in Spanish (🌐), add **Question (Spanish)** and **Answer 1 (Spanish)** to **Answer 8 (Spanish)**. The TV doesn't use them; an empty cell shows the English.
 The phone shows the question once it's on the TV, and only the answers that are up. In Fast Money it isn't on the phone of the player who's waiting in the other room.
@@ -101,6 +111,7 @@ The players' phone screens are in `shared/phones/PhoneEntry.jsx` (the same buzze
 | `feud.css` | styles |
 | `config.json` | settings and sounds |
 | `questions.json` | the built-in rounds and Fast Money questions |
+| `kids.json` | the same for the kids' version |
 | `sheet-starter.csv` | the built-in content, ready to import into the Google Sheet |
 
 Sound files go in `public/sounds/feud/` and are listed in `config.json` under `"sounds"`. An empty name (`""`) uses the built-in sound.

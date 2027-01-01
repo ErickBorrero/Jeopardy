@@ -8,6 +8,7 @@ import FeudApp from '../games/feud/FeudApp.jsx';
 import FeudRemote from '../games/feud/Remote.jsx';
 import { loadFeud } from '../games/feud/content.js';
 import questions from '../games/feud/questions.json';
+import kids from '../games/feud/kids.json';
 import { fastTotal, fastWon, reduce, startGame } from '../games/feud/game.js';
 import { revealAt, surveyMatch } from '../games/feud/fast.js';
 import { CLOCK, allSpanish, closeAll, hostPhone, key, nobodyHeard, pass, phone, phonesOn, show, until } from './play.jsx';
@@ -119,7 +120,7 @@ describe('Fast Money rules', () => {
 });
 
 it('every built-in answer finds its own place on the survey, in English and in Spanish', () => {
-  for (const q of [...questions.rounds, ...questions.fastMoney])
+  for (const q of [questions, kids].flatMap((f) => [...f.rounds, ...f.fastMoney]))
     q.answers.forEach((a, i) => {
       for (const said of [a.text, a.es, ` ${a.text.toLowerCase()}!`]) expect(surveyMatch(said, q.answers), `${q.question} “${said}”`).toBe(i);
     });

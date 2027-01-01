@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import LangToggle from '../../shared/components/LangToggle.jsx';
-import { config, categories, source, boards, currentBoard, loadBoard } from './content.js';
+import SetSwitch from '../../shared/components/SetSwitch.jsx';
+import { boardsFor, categories, config, currentBoard, currentSet, isMix, loadBoard, loadSet, newMix, poolSize, source } from './content.js';
 import { playIntro } from './sounds.js';
 import { removePhone, startHost, useBuzzHost } from '../../shared/phones/host.js';
 import TeamPicker, { ModeSwitch, RemovedPhones, membersOf, phoneNames } from '../../shared/components/TeamPicker.jsx';
@@ -17,16 +18,17 @@ export default function Setup({ onStart, onPhones }) {
     (config.defaultTeams?.length ? config.defaultTeams : ['Team 1', 'Team 2']).slice(0, max)
   );
 
-  const [board, setBoard] = useState(currentBoard);
+  // What's on the board is in content.js. This screen only has to look again when it changes.
+  const [, look] = useReducer((n) => n + 1, 0);
   const [loading, setLoading] = useState(false);
-
-  const pickBoard = async (name) => {
-    setBoard(name);
+  const load = async (what) => {
     setLoading(true);
-    await loadBoard(name);
+    await what;
     setLoading(false);
   };
-  const boardInfo = boards.find((b) => b.name === board);
+  const kids = currentSet === 'kids';
+  const boards = boardsFor(currentSet);
+  const boardInfo = boards.find((b) => b.name === currentBoard);
 
   // Everyone who joins from a phone (with their name) becomes their own team.
   const host = useBuzzHost();
@@ -82,10 +84,13 @@ export default function Setup({ onStart, onPhones }) {
   return (
     <form className="setup" onSubmit={start}>
       <h1 className="logo">{config.title}</h1>
-      {boards.length > 1 && (
+      <SetSwitch set={currentSet} onChange={(set) => load(loadSet(set))} disabled={loading} />
+      {kids && <p className="muted">Easier questions, and more time to answer.</p>}
+      {boards.length > (kids ? 0 : 1) && (
         <label className="board-picker">
           <span>Choose a game</span>
-          <select value={board ?? ''} disabled={loading} onChange={(e) => pickBoard(e.target.value)}>
+          <select value={currentBoard ?? ''} disabled={loading} onChange={(e) => load(loadBoard(e.target.value))}>
+            {kids && <option value="">A new mix every game</option>}
             {boards.map((b) => (
               <option key={b.name} value={b.name}>
                 {b.name}
@@ -95,16 +100,35 @@ export default function Setup({ onStart, onPhones }) {
           {boardInfo?.description && <span className="muted">{boardInfo.description}</span>}
         </label>
       )}
-      <p className="muted">
-        {loading ? (
-          'Loading game…'
-        ) : (
-          <>
-            {categories.length} categories loaded from{' '}
-            {source.kind === 'sheet' ? 'the Google Sheet' : <code>games/jeopardy/categories</code>}
-          </>
-        )}
-      </p>
+      {loading ? (
+        <p className="muted">Loading game…</p>
+      ) : isMix() ? (
+        <div className="mix">
+          <ul>
+            {categories.map((c) => (
+              <li key={c.id}>{c.name}</li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => {
+              newMix();
+              look();
+            }}
+          >
+            🔀 Different categories
+          </button>
+          <p className="muted">
+            {categories.length} of {poolSize()} categories. Every game gets new ones.
+          </p>
+        </div>
+      ) : (
+        <p className="muted">
+          {categories.length} categories loaded from{' '}
+          {source.kind === 'sheet' ? 'the Google Sheet' : <code>games/jeopardy/categories</code>}
+        </p>
+      )}
       {source.error && (
         <p className="notice">
           Couldn't load the Google Sheet ({source.error}). Using the built-in questions instead.

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { config, finalClue } from './content.js';
+import { finalClue, setting } from './content.js';
 import { playSound, playThink, speakText, stopSpeaking } from './sounds.js';
 import { fmt } from '../../shared/format.js';
 import { endFinal, setFinalStage, startFinal, useBuzzHost } from '../../shared/phones/host.js';
 
 export default function FinalJeopardy({ teams, onFinish }) {
-  const seconds = config.finalSeconds ?? 30;
+  const seconds = setting('finalSeconds') ?? 30;
   const [stage, setStage] = useState('intro'); // intro -> clue -> reveal
   const [wagers, setWagers] = useState(teams.map(() => 0));
   const [wagersShown, setWagersShown] = useState(false);

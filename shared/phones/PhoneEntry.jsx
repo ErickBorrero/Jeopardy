@@ -4,6 +4,7 @@ import { Peer, keepAlive, loadRelay, peerIdFor } from './peer.js';
 import { fmt } from '../format.js';
 import { FeudEs, JeopardyEs, LangButton, PHONE_TEXT, SPANISH_KINDS } from './spanish.jsx';
 import { useAwake } from '../awake.js';
+import { samePlayer } from '../match.js';
 import { feudPhone, mayRead } from '../../games/feud/phone.js';
 import { GAMES, picture } from '../home/games.js';
 import { wide } from '../home/letters.js';
@@ -751,7 +752,7 @@ function BuzzerPhone({ code, Line }) {
     look = 'lost';
     label = t.tooSlow;
     const team = game.teams[b.winner]?.name;
-    sub = t.buzzedIn(b.winnerName ? `${b.winnerName} (${team})` : team);
+    sub = t.buzzedIn(b.winnerName && !samePlayer(b.winnerName, team) ? `${b.winnerName} (${team})` : team);
   } else if (b.lockedOut.includes(game.you)) {
     look = 'out';
     label = t.lockedOut;

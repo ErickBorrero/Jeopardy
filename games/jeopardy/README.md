@@ -22,6 +22,17 @@ The game state is saved in the browser, so a refresh resumes where you left off.
 `maxTeams` (12) in `config.json`. **👥 Teams**: name the teams and put each phone on one (tap → Team, or 🔀 Shuffle);
 phones left off a team pick one on their phone. Anyone on a team's phones can buzz in, wager and answer for it.
 
+**The kids' version:** the **🧒 Kids** button at the top of the setup screen. Everything works the same, for the host too, but the questions are easy
+ones about animals, superheroes, school and so on, and there's more time: 30 seconds for a clue and 60 for the Final (`kids` in `config.json`).
+
+- There are 48 categories, and every game gets six of them. Once they've all been played, the ones from longest ago come back first.
+  **🔀 Different categories** swaps them for six others before the game starts.
+- One phone for each team: type the team's name on it instead of your own, and it's that team's buzzer. Kids who'd rather read along on phones of
+  their own can use 👥 Teams.
+- For kids who can't read yet, **🤐 Not reading clues** at the top makes the TV read the clues out loud.
+- It's on a phone without a TV as well (**Questions: Kids**), with a best score of its own.
+- The browser remembers which version was played last.
+
 **Host remote:** in the 📱 Buzzers panel, open "Host remote" and scan it with the host's phone. It shows the answer to the clue
 on the TV (without revealing it), the Final Jeopardy answer, and the board. From it you can pick clues, open buzzing, mark ✓ / ✗,
 enter a Daily Double wager, show the answer on the TV and go back to the board. Only the host should scan that one.
@@ -34,18 +45,25 @@ Jeopardy reads the sheet set in `shared/config.json`. `sheet-starter.csv` has th
 
 Put each board on its own tab. Then add a tab named exactly **Boards** that lists the boards:
 
-| Board | Description |
-| --- | --- |
-| Disney Plus Kids | Zootopia, Toy Story, Moana… |
-| Classic Trivia 1 | Capitals, presidents, science… |
+| Board | Description | Set |
+| --- | --- | --- |
+| Disney Plus Kids | Zootopia, Toy Story, Moana… | Kids |
+| Classic Trivia 1 | Capitals, presidents, science… | |
 
 - **Board** must match the tab's name exactly. **Description** is optional and appears under the picker.
+- **Set** is optional too: with `Kids`, the board can also be picked in the kids' version. The regular version has all of them.
 - The setup screen shows a **Choose a game** dropdown with these boards, in this order. The first one is the default.
 - The browser remembers the last board you picked. A game in progress keeps its board after a refresh.
 - To add a board: make a new tab with the usual columns, then add its name to Boards. No commit needed.
 - To hide a board, remove its row from Boards. The tab itself can stay.
 
 The picker needs the normal share link ("Anyone with the link can view") in `sheetUrl` (`shared/config.json`), not a "Publish to web" link. Without a Boards tab, the game loads the tab in the link (the `gid=` part picks the tab, or the first tab if there's none).
+
+### The kids' categories
+
+They're all in one tab, named exactly **Kids Mix**, and the game makes a new mix of six every time. `sheet-starter-kids.csv` has the built-in ones in the
+right format. Add as many categories as you like, each with five clues, and as many rows with `Final` in the Round column: a game takes one of them.
+Without this tab (or with six categories or fewer in it) the built-in ones are used.
 
 ### Sheet columns
 
@@ -75,6 +93,7 @@ Used when there's no sheet, or it can't be loaded.
 ```
 config.json          title, tier values, timers, Daily Doubles, sound overrides
 final.json           the Final Jeopardy category / clue / answer
+kids.json            all the categories and Finals of the kids' version
 categories/
   01-science.json    one file = one category (column on the board)
   02-geography.json
@@ -111,6 +130,7 @@ Categories appear on the board in filename order (so prefix with `01-`, `02-`, .
 | `maxTeams`, `defaultTeams` | Most players/teams in a game (12) and the default team names |
 | `clueSeconds` | Countdown per clue (0 disables it) |
 | `finalJeopardy`, `finalSeconds` | Enable Final Jeopardy and set its think time |
+| `kids` | Settings that are different in the kids' version: its own `clueSeconds` and `finalSeconds` |
 | `readCluesAloud` | Default for the text-to-speech toggle |
 | `sounds` | Files for Jeopardy's sounds |
 
@@ -135,7 +155,8 @@ If the browser blocks autoplay, the intro starts on your first click or keypress
 | `jeopardy.css` | styles only Jeopardy uses |
 | `config.json` | settings and sounds |
 | `categories/`, `final.json` | the built-in questions |
-| `sheet-starter.csv` | the built-in content, ready to import into the Google Sheet |
+| `kids.json` | the built-in questions of the kids' version |
+| `sheet-starter.csv`, `sheet-starter-kids.csv` | the built-in content, ready to import into the Google Sheet (the kids' go in the **Kids Mix** tab) |
 
 Sound files go in `public/sounds/jeopardy/` and are listed in `config.json` under `"sounds"`. An empty name (`""`) uses the built-in sound.
 

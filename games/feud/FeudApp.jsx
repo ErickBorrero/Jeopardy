@@ -4,7 +4,7 @@
 //            ← / → choose which team plays · S skip the player who's up · Enter next round · U undo
 //            In Fast Money: Space starts the clock, and reveals the answers step by step · Enter next question
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { config, fastQuestions, markUsed, pickQuestions, rounds, source } from './content.js';
+import { config, markUsed, pickQuestions, questions, source } from './content.js';
 import { FAST_COUNT, faceoffNow, fastSeconds, fastTarget, fastTotal, fastWon, isOut, lineup, multiplier, playerAfter, reduce, revealNext, startGame, winner } from './game.js';
 import { revealAt } from './fast.js';
 import { samePlayer } from '../../shared/match.js';
@@ -26,12 +26,15 @@ import {
   useBuzzHost,
 } from '../../shared/phones/host.js';
 import PhonesPanel from '../../shared/components/PhonesPanel.jsx';
+import SetSwitch from '../../shared/components/SetSwitch.jsx';
 import TeamPicker, { membersOf, phoneNames, phoneTeamsOf } from '../../shared/components/TeamPicker.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
 import FastMoney, { playerName } from './FastMoney.jsx';
 import './feud.css';
 
 const SAVE_KEY = 'feud-save-v1';
+const SET_KEY = 'feud-set'; // the version they played last, regular or kids
+const ENOUGH = 20; // rounds for one game: nobody gets this far
 const later = (fn, ms) => setTimeout(fn, ms);
 
 // Who's playing, and what was said, isn't something to undo: it stays when the host takes a step back.
@@ -202,10 +205,11 @@ export default function FeudApp() {
   }, []);
 
   const start = (opts) => {
+    const { rounds, fastMoney } = questions[opts.set];
     const g = startGame({
       ...opts,
-      rounds: pickQuestions(rounds),
-      fast: pickQuestions(fastQuestions, FAST_COUNT),
+      rounds: pickQuestions(rounds, ENOUGH),
+      fast: pickQuestions(fastMoney, FAST_COUNT),
     });
     gameRef.current = g;
     setHistory([]);
@@ -433,7 +437,7 @@ function hostInfo(g, facing) {
       players: f.players ?? [null, null],
       names: [0, 1].map((p) => playerName(f.players, p)),
       options: lineup(g.teams[f.team]),
-      seconds: fastSeconds(f.player),
+      seconds: fastSeconds(f.player, g.set),
       idx: f.idx,
       endsAt: f.endsAt,
       total: fastTotal(f),
@@ -452,6 +456,8 @@ function hostInfo(g, facing) {
 
 function FeudSetup({ onStart, onPhones }) {
   const defaults = config.defaultTeams?.length >= 2 ? config.defaultTeams : ['Team 1', 'Team 2'];
+  const [set, setSet] = useState(() => (localStorage.getItem(SET_KEY) === 'kids' ? 'kids' : 'standard'));
+  const { rounds, fastMoney: fastQuestions } = questions[set];
   const [names, setNames] = useState(defaults.slice(0, 2));
   const [target, setTarget] = useState(config.targetScore ?? 300);
   const [fastMoney, setFastMoney] = useState(config.fastMoney !== false);
@@ -466,6 +472,7 @@ function FeudSetup({ onStart, onPhones }) {
   const submit = (e) => {
     e.preventDefault();
     onStart({
+      set,
       names: names.map((n, i) => n.trim() || `Team ${i + 1}`),
       members: membersOf(assign, players, 2),
       target: Number(target) || 300,
@@ -476,6 +483,14 @@ function FeudSetup({ onStart, onPhones }) {
   return (
     <form className="setup feud-setup" onSubmit={submit}>
       <h1 className="logo feud-logo">{config.title}</h1>
+      <SetSwitch
+        set={set}
+        onChange={(next) => {
+          localStorage.setItem(SET_KEY, next);
+          setSet(next);
+        }}
+      />
+      {set === 'kids' && <p className="muted">Easier questions, and more time for Fast Money.</p>}
       <p className="muted">
         {source.kind === 'sheet'
           ? `${rounds.length} rounds and ${fastQuestions.length} Fast Money questions from your Google Sheet`

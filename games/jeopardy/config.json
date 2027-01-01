@@ -7,6 +7,7 @@
 	"clueSeconds": 20,
 	"finalJeopardy": true,
 	"finalSeconds": 30,
+	"kids": { "clueSeconds": 30, "finalSeconds": 60 },
 	"readCluesAloud": false,
 	"sounds": {
 		"intro": "/sounds/jeopardy/jeopardy-intro.mp3",

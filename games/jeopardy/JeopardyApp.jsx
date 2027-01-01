@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { categories, config, finalClue, hasFinal, pickDailyDoubles } from './content.js';
+import { categories, config, finalClue, hasFinal, isMix, markPlayed, newMix, pickDailyDoubles } from './content.js';
 import { isMuted, isSpeaking, playSound, setMuted, setSpeaking } from './sounds.js';
 import Splash from './Splash.jsx';
 import Setup from './Setup.jsx';
@@ -82,6 +82,8 @@ export default function JeopardyApp() {
 
   const newGame = () => {
     if (!game || game.phase === 'over' || window.confirm('Abandon the current game and start over?')) {
+      // The kids' next game has other categories, unless they only went back to fix a team.
+      if (isMix() && (game?.phase !== 'board' || Object.keys(game.used).length)) newMix();
       setSelected(null);
       setGame(null);
     }
@@ -93,6 +95,7 @@ export default function JeopardyApp() {
   const pickClue = (c, r) => {
     const isDouble = game.doubles.includes(`${c}-${r}`);
     playSound(isDouble ? 'dailyDouble' : 'select');
+    if (isMix()) markPlayed({ categories, final: finalClue });
     setSelected({ c, r });
   };
 

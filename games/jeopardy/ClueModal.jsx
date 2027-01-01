@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { config } from './content.js';
+import { setting } from './content.js';
 import { playSound, playThink, speakText, stopSpeaking } from './sounds.js';
 import { fmt } from '../../shared/format.js';
 import {
@@ -14,7 +14,7 @@ import {
 } from '../../shared/phones/host.js';
 
 export default function ClueModal({ category, clue, isDouble, teams, active, maxBoardValue, onScore, onClose, onRemoteState }) {
-  const seconds = config.clueSeconds ?? 0;
+  const seconds = setting('clueSeconds') ?? 0;
   const [stage, setStage] = useState(isDouble ? 'wager' : 'clue');
   const [wager, setWager] = useState(Math.min(clue.value, Math.max(5, teams[active].score)));
   const [revealed, setRevealed] = useState(false);

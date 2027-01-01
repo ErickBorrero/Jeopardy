@@ -1,7 +1,7 @@
 // Jeopardy on your own phone (?game=jeopardy&play=phone). The whole board, typed answers, a Daily Double
 // and Final Jeopardy. The game checks the answers; "I was right" is there for when it's too strict.
 import { useEffect, useState } from 'react';
-import { boards, categories, currentBoard, finalClue, hasFinal, loadBoard, pickDailyDoubles } from './content.js';
+import { boards, boardsFor, categories, config, currentBoard, currentSet, finalClue, markPlayed, pickDailyDoubles, readBoard } from './content.js';
 import { playIntro, playSound, playThink } from './sounds.js';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -26,13 +26,19 @@ export default function JeopardySolo() {
   const patch = (p) => setGame((g) => ({ ...g, ...p }));
 
   const start = async (c) => {
-    if (boards.length && c.board !== currentBoard) {
+    const kids = c.set === 'kids';
+    const name = (kids ? c.kidsBoard : c.board) || null;
+    const mix = kids && !name;
+    let board = { categories, final: finalClue }; // the one that's loaded
+    if (mix || c.set !== currentSet || name !== currentBoard) {
       setLoading(true);
-      await loadBoard(c.board);
+      board = await readBoard(c.set, name);
       setLoading(false);
     }
+    if (mix) markPlayed(board);
     // The clues are kept with the game, so it stays the same if the sheet changes.
-    setGame({ v: 1, phase: 'board', categories, final: hasFinal ? finalClue : null, doubles: pickDailyDoubles(), used: {}, score: 0, right: 0, tried: 0, open: null });
+    const final = config.finalJeopardy && board.final?.clue ? board.final : null;
+    setGame({ v: 1, set: c.set, phase: 'board', categories: board.categories, final, doubles: pickDailyDoubles(board.categories), used: {}, score: 0, right: 0, tried: 0, open: null });
   };
 
   const total = game?.categories.reduce((n, c) => n + c.clues.length, 0) ?? 0;
@@ -59,8 +65,13 @@ export default function JeopardySolo() {
         ) : (
           <PhoneStart
             game="jeopardy" title="JEOPARDY!" blurb="The whole board to yourself. Type your answers and see how much you can win."
-            defaults={{ board: currentBoard }}
-            options={() => (boards.length > 1 ? [{ key: 'board', label: 'Board', choices: boards.map((b) => [b.name, b.name]) }] : [])}
+            defaults={{ set: 'standard', board: currentBoard ?? boards[0]?.name }}
+            options={(c) => {
+              const names = boardsFor(c.set).map((b) => [b.name, b.name]);
+              const set = { key: 'set', label: 'Questions', choices: [['standard', 'Regular'], ['kids', 'Kids']] };
+              if (c.set === 'kids') return [set, ...(names.length ? [{ key: 'kidsBoard', label: 'Board', choices: [['', 'A new mix every game'], ...names] }] : [])];
+              return [set, ...(names.length > 1 ? [{ key: 'board', label: 'Board', choices: names }] : [])];
+            }}
             onStart={start}
           />
         )
@@ -229,7 +240,7 @@ function Final({ game, patch }) {
 }
 
 function Over({ game, onNew }) {
-  const { best, isNew } = useBest('jeopardy-solo-best', game.score);
+  const { best, isNew } = useBest(game.set === 'kids' ? 'jeopardy-solo-best-kids' : 'jeopardy-solo-best', game.score);
   useEffect(() => {
     if (game.score > 0) playSound('fanfare');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

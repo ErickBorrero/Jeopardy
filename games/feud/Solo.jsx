@@ -2,7 +2,7 @@
 // then Fast Money against the clock. The game matches guesses to the survey ("phone" takes "Check phone");
 // after a round you can still claim an answer it didn't recognize.
 import { useEffect, useRef, useState } from 'react';
-import { config, fastQuestions, markUsed, pickQuestions, rounds } from './content.js';
+import { markUsed, pickQuestions, questions } from './content.js';
 import { feudMusic, playFeud } from './sounds.js';
 import PhoneStart from '../../shared/components/PhoneStart.jsx';
 import Celebration from '../../shared/components/Celebration.jsx';
@@ -12,17 +12,17 @@ import { secs, useNow } from '../../shared/time.js';
 import './feud.css';
 
 const FAST = 5;
-const FAST_SECONDS = 60;
+const secondsFor = (set) => (set === 'kids' ? 90 : 60); // for all of Fast Money
 const STRIKES = 3;
-const RULES = {
+const rulesFor = (set) => ({
   steps: [
     { icon: '📋', title: 'We asked 100 people', text: 'Type what you think they said. The most popular answers are worth the most.' },
     { icon: '❌', title: 'Three strikes', text: 'A guess that isn’t on the board is a strike. After three, the round is over.' },
-    { icon: '⚡', title: 'Fast Money', text: `At the end: ${FAST} questions in ${FAST_SECONDS} seconds, one answer each.` },
+    { icon: '⚡', title: 'Fast Money', text: `At the end: ${FAST} questions in ${secondsFor(set)} seconds, one answer each.` },
     { icon: '🏆', title: 'Beat your best', text: 'In a longer game the last round counts double. Your best score is saved on this phone.' },
   ],
   tips: ['Short answers work best: “phone” is enough for “Check phone”.', 'If the board had your answer in other words, you can claim it after the round.'],
-};
+});
 const multiplier = (i, count) => (i === count - 1 && count > 2 ? 2 : 1);
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
@@ -30,14 +30,15 @@ export default function FeudSolo() {
   const [game, setGame] = useSaved('feud-solo-v1');
   const patch = (p) => setGame((g) => ({ ...g, ...p }));
   const start = (c) => {
+    const { rounds, fastMoney } = questions[c.set];
     const qs = pickQuestions(rounds, c.rounds);
-    const fast = pickQuestions(fastQuestions, FAST);
+    const fast = pickQuestions(fastMoney, FAST);
     markUsed([...qs, ...fast].map((q) => q.id));
-    setGame({ v: 1, phase: 'round', qs, fast, at: 0, found: [], misses: [], done: false, score: 0, answers: [], endsAt: null });
+    setGame({ v: 1, set: c.set, phase: 'round', qs, fast, at: 0, found: [], misses: [], done: false, score: 0, answers: [], endsAt: null });
   };
   return (
     <SoloPage
-      name="feud" title="Family Feud" className="feud-app fs-app" game={game} onNew={() => setGame(null)} over={game?.phase === 'over'} rules={RULES}
+      name="feud" title="Family Feud" className="feud-app fs-app" game={game} onNew={() => setGame(null)} over={game?.phase === 'over'} rules={rulesFor(game?.set)}
       musicKey={game ? 'off' : 'intro'}
       music={() => {
         feudMusic(game ? null : 'intro');
@@ -45,8 +46,12 @@ export default function FeudSolo() {
       }}
       start={
         <PhoneStart
-          game="feud" title="FAMILY FEUD" blurb="Survey says! Guess the most popular answers, then play Fast Money." defaults={{ rounds: 3 }}
-          options={() => [{ key: 'rounds', label: 'Rounds before Fast Money', choices: [1, 3, 5].map((n) => [n, n]) }]} onStart={start}
+          game="feud" title="FAMILY FEUD" blurb="Survey says! Guess the most popular answers, then play Fast Money." defaults={{ set: 'standard', rounds: 3 }}
+          options={() => [
+            { key: 'set', label: 'Questions', choices: [['standard', 'Regular'], ['kids', 'Kids']] },
+            { key: 'rounds', label: 'Rounds before Fast Money', choices: [1, 3, 5].map((n) => [n, n]) },
+          ]}
+          onStart={start}
         />
       }
     >
@@ -187,7 +192,8 @@ function Fast({ game, patch }) {
   const [text, setText] = useState('');
   const input = useRef(null);
   const now = useNow(200, game.endsAt != null);
-  const left = game.endsAt == null ? FAST_SECONDS * 1000 : game.endsAt - now;
+  const seconds = secondsFor(game.set);
+  const left = game.endsAt == null ? seconds * 1000 : game.endsAt - now;
   const at = game.answers.length;
   const finish = (answers) => {
     playFeud(answers.length < FAST ? 'timeUp' : 'youSaid');
@@ -208,9 +214,9 @@ function Fast({ game, patch }) {
       <main className="solo-stage">
         <h1 className="feud-logo fs-title">FAST MONEY</h1>
         <p className="solo-sub">
-          {FAST} questions, {FAST_SECONDS} seconds. Say the first thing that comes to mind!
+          {FAST} questions, {seconds} seconds. Say the first thing that comes to mind!
         </p>
-        <button className="btn primary solo-big" onClick={() => patch({ endsAt: Date.now() + FAST_SECONDS * 1000 })}>
+        <button className="btn primary solo-big" onClick={() => patch({ endsAt: Date.now() + seconds * 1000 })}>
           Start the clock
         </button>
       </main>
@@ -287,8 +293,8 @@ function FastBoard({ game, patch }) {
 }
 
 function Over({ game, onNew }) {
-  // Longer games score more, so each length has its own best.
-  const { best, isNew } = useBest(`feud-solo-best-${game.qs.length}`, game.score);
+  // Longer games score more, so each length has its own best. So does the kids' version.
+  const { best, isNew } = useBest(`feud-solo-best-${game.set === 'kids' ? 'kids-' : ''}${game.qs.length}`, game.score);
   useEffect(() => {
     if (game.score > 0) playFeud('fanfare');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
