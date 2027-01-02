@@ -9,7 +9,7 @@ import { edgesOf } from '../games/night/edge.js';
 import { DEPTH_H, DEPTH_W, depthOf } from '../games/night/glow.js';
 import { lightAt } from '../games/night/light.js';
 import { Match, pack } from '../games/night/match.js';
-import { BIG, ME, POND, SIZE, barred, inPond, landing, lit, mapFor, roomFor, sneak, toBoard, toWorld, treeAt, UNITS } from '../games/night/place.js';
+import { BIG, ME, POND, SIZE, barred, inPond, leap, lit, mapFor, roomFor, sneak, toBoard, toWorld, treeAt, UNITS } from '../games/night/place.js';
 import { SheetChild } from '../games/night/sheet-child.js';
 import { PictureFigure } from '../games/night/picture-figure.js';
 import { RING as GRIP } from '../games/night/lantern.js';
@@ -120,6 +120,20 @@ describe('what every child can do', () => {
       expect(m.g.flies.filter((f) => f.gone != null)).toHaveLength(want);
     }
   });
+  it('whoever is woken gets half their steps and walks in that same round', () => {
+    const m = sneaking('wood', 'bat', 'fox');
+    const spot = darkSpots(m)[0];
+    [1, 2, 3].forEach((i) => put(m, i, spot));
+    m.g = { ...m.g, frozen: { 2: 1, 3: 1 }, budget: { ...m.g.budget, 2: 0, 3: 0 }, done: { 2: true, 3: true } };
+    m.touch(1, NOW);
+    expect(m.g.frozen).toEqual({});
+    expect([1, 2, 3].map((i) => m.g.budget[i])).toEqual([8, 5, 8]);
+    m.tick(NOW + 50);
+    expect(m.g.phase).toBe('sneak');
+    expect([m.g.done[2], m.g.done[3]]).toEqual([false, false]);
+    expect(m.place(2, { x: spot.x + 0.1, z: spot.z }, NOW + 500)).toBe(true);
+    expect(m.kids[2].walked).toBeCloseTo(0.1);
+  });
   it('nobody wakes in the light, and a friend has to be close', () => {
     const m = sneaking('stone', 'bat');
     const spots = darkSpots(m);
@@ -133,7 +147,7 @@ describe('what every child can do', () => {
       expect(m.g.frozen[2]).toBe(still);
     }
   });
-  it('the stone child melts free after three rounds, if it’s dark there, and walks right away', () => {
+  it('the stone child melts free after one round, if it’s dark there, and walks right away', () => {
     const m = sneaking('stone', 'bat');
     const dark = darkSpots(m)[0];
     put(m, 1, dark);
@@ -143,15 +157,15 @@ describe('what every child can do', () => {
       return [m.g.frozen[1], m.g.budget[1]];
     };
     m.g = { ...m.g, frozen: { 1: 1, 2: 1 } };
-    for (const turn of [1, 2, 3]) expect(round(turn)).toEqual([1, 0]);
+    expect(round(1)).toEqual([1, 0]);
     put(m, 1, stoneSpot(m));
-    expect(round(4)).toEqual([1, 0]);
+    expect(round(2)).toEqual([1, 0]); // still in the light
     put(m, 1, dark);
-    expect(round(5)).toEqual([undefined, config.steps]);
+    expect(round(3)).toEqual([undefined, config.steps]);
     expect(m.g.news.text).toContain('melted free');
     expect(m.g.frozen[2]).toBe(1); // only the stone child
   });
-  it('every few rounds the Seeker hears which areas the children are in, and the raven can add a fake one', () => {
+  it('every few rounds the Seeker hears which areas the children are in, and the raven can add two fake ones', () => {
     const { every, cols, rows } = config.ping;
     const m = sneaking('raven', 'bat', 'fox');
     const spots = darkSpots(m);
@@ -162,7 +176,7 @@ describe('what every child can do', () => {
       put(m, 1, spots[0]);
       put(m, 2, spots[0]);
       put(m, 3, other); // frozen, so it doesn't make a sound
-      m.g = { ...m.g, phase: 'sneak', turn, frozen, decoy: null, done: {} };
+      m.g = { ...m.g, phase: 'sneak', turn, frozen, decoy: [], done: {} };
       before();
       m.seek(NOW);
       return G.publicView(m.g);
@@ -173,44 +187,126 @@ describe('what every child can do', () => {
     // The raven only, only right before, and it can still change
     expect(G.heard(listen(last, () => call(2, free[0])))).toEqual([area(spots[0])]);
     listen(last - 1, () => call(1, free[0]));
-    expect(m.g.decoy).toBeNull();
+    expect(m.g.decoy).toEqual([]);
     for (const bad of [-1, cols * rows, 1.5, '1', undefined]) {
       listen(last, () => call(1, bad));
       expect(G.heard(m.g)).toEqual([area(spots[0])]);
     }
     expect(G.heard(listen(last, () => call(1, free[0]), { 1: 1, 3: 1 }))).toEqual([area(spots[0])]); // frozen itself
     for (const fake of free) {
+      const also = free.find((a) => a !== fake);
       const seen = listen(last, () => {
-        call(1, free[0]);
-        if (fake !== free[0]) call(1, fake);
-        expect(G.secretsFor(m.g)[1].decoy).toBe(fake);
+        // One too many takes the place of the first
+        const rest = free.filter((a) => a !== fake && a !== also);
+        [rest[0], also, fake].forEach((a) => call(1, a));
+        expect(G.secretsFor(m.g)[1].decoy).toEqual([also, fake]);
         expect(G.secretsFor(m.g)[2]?.decoy).toBeUndefined();
         expect(JSON.stringify([G.publicView(m.g), G.secretsFor(m.g)[0]])).not.toContain('decoy');
       });
       // Nothing says which one is fake: they're in order
-      expect(seen.ping).toEqual({ turn: every, areas: [area(spots[0]), fake].sort((a, b) => a - b) });
+      expect(seen.ping).toEqual({ turn: every, areas: [area(spots[0]), fake, also].sort((a, b) => a - b) });
       expect(JSON.stringify(seen)).not.toContain('decoy');
-      expect(m.g.decoy).toBeNull(); // a new one next time
+      expect(m.g.decoy).toEqual([]); // a new one next time
     }
     // Tapping it again takes it back
     expect(G.heard(listen(last, () => (call(1, free[0]), call(1, free[0]))))).toEqual([area(spots[0])]);
   });
-  it('the bat flies over the light and lands in the dark, once every round, and nobody else does', () => {
+  it('the bat flies where it likes, for three quarters of the steps, lands in the dark, and rests for a round', () => {
     const m = sneaking('bat', 'wood');
-    let from;
-    for (const p of darkSpots(m)) for (let yaw = 0; yaw < 6.2 && !from; yaw += 0.4) if (landing(mapFor('bat'), m.grid, p, yaw, 8)) from = { ...p, yaw };
+    const from = darkSpots(m).find((p) => lit(m.grid, { x: p.x + 1, z: p.z }) && lit(m.grid, { x: p.x + 2, z: p.z }));
     put(m, 1, from);
     put(m, 2, from);
-    m.ask(2, 'fly', { r: m.g.rid, yaw: from.yaw }, NOW);
+    const go = (i, x, now) => m.ask(i, 'at', { r: m.g.rid, t: m.g.turn, p: pack({ ...m.kids[i], x, z: from.z }) }, now);
+    m.ask(2, 'fly', { r: m.g.rid }, NOW);
     expect(m.heard).not.toContain('fly');
-    m.ask(1, 'fly', { r: m.g.rid, yaw: from.yaw }, NOW);
+    go(1, from.x + 1, NOW + 1000);
+    expect(m.kids[1].x).toBe(from.x); // on foot the light is a wall
+    m.ask(1, 'fly', { r: m.g.rid }, NOW + 1000);
     expect(m.heard).toContain('fly');
-    m.tick(NOW + 100);
-    m.tick(NOW + 6000);
+    const walked = m.kids[1].walked;
+    const flies = m.g.flies;
+    m.g = { ...m.g, flies: [{ id: 99, x: from.x + 1, z: from.z }, ...flies] };
+    go(1, from.x + 1, NOW + 2000);
+    go(1, from.x + 2, NOW + 3000);
+    expect(m.kids[1].x).toBeCloseTo(from.x + 2);
+    expect(m.kids[1].walked - walked).toBeCloseTo(2 * config.bat.cost);
+    expect(config.bat.cost).toBe(0.75);
+    expect(m.g.flies[0].gone).toBeUndefined(); // not from the air
+    // It says that it lands in the light: it comes down in the dark next to it
+    m.ask(1, 'land', { r: m.g.rid, p: pack(m.kids[1]) }, NOW + 3100);
+    expect(m.kids[1].air).toBeNull();
     expect(lit(m.grid, m.kids[1])).toBe(false);
-    expect(Math.hypot(m.kids[1].x - from.x, m.kids[1].z - from.z)).toBeGreaterThan(0.5);
-    expect(G.rest(m.g, 1)).toBe(1);
-    expect(G.rest({ ...m.g, turn: m.g.turn + 1 }, 1)).toBe(0);
+    expect(roomFor(mapFor('bat'), m.kids[1])).toBe(true);
+    // Not again in this round or the next one
+    expect([0, 1, 2].map((n) => G.rest({ ...m.g, turn: m.g.turn + n }, 1))).toEqual([2, 1, 0]);
+    expect(m.fly(1)).toBe(false);
+  });
+  it('a bat that’s still in the air when the turn is over comes down in the dark', () => {
+    const m = sneaking('bat', 'wood');
+    const from = darkSpots(m).find((p) => lit(m.grid, { x: p.x + 1, z: p.z }));
+    put(m, 1, from);
+    m.fly(1);
+    m.place(1, { x: from.x + 1, z: from.z }, NOW + 1000);
+    m.land(NOW + 2000);
+    expect(m.g.phase).toBe('seek');
+    expect(m.kids[1].air).toBeNull();
+    expect(lit(m.grid, m.kids[1])).toBe(false);
+  });
+  it('the frog leaps out of the pond without using up steps, over light too, once every round', () => {
+    const m = sneaking('frog', 'wood');
+    const pond = { x: POND.x, z: POND.z };
+    put(m, 1, pond);
+    put(m, 2, pond);
+    const spots = Array.from({ length: 24 }, (_, k) => ({ yaw: k / 4, to: leap(m.grid, pond, k / 4, config.frog) })).filter((o) => o.to);
+    expect(spots.length).toBeGreaterThan(3);
+    for (const { to } of spots) {
+      expect(lit(m.grid, to) || inPond(to)).toBe(false);
+      expect(to.far).toBeLessThanOrEqual(POND.r + config.frog.leap + 0.2);
+    }
+    const { yaw, to } = spots[0];
+    m.kids[1].walked = m.g.budget[1]; // not a step left, and still not tired
+    m.ask(2, 'leap', { r: m.g.rid, yaw }, NOW);
+    expect(m.kids[2].air).toBeFalsy();
+    m.tick(NOW + 10);
+    expect(m.g.done[1]).toBeFalsy();
+    m.ask(1, 'leap', { r: m.g.rid, yaw }, NOW + 20);
+    expect(m.heard).not.toContain('leap'); // the TV would give it away
+    expect(JSON.stringify(G.publicView(m.g))).not.toContain('leap');
+    m.ask(1, 'at', { r: m.g.rid, t: m.g.turn, p: pack({ ...m.kids[1], x: to.x, z: to.z }) }, NOW + 900);
+    expect(m.kids[1]).toMatchObject({ air: null, walked: m.g.budget[1] });
+    expect(Math.hypot(m.kids[1].x - to.x, m.kids[1].z - to.z)).toBeLessThan(0.01);
+    put(m, 1, pond);
+    expect(m.leap(1, yaw, NOW + 1000)).toBeNull();
+    m.g = { ...m.g, turn: m.g.turn + 1 };
+    expect(m.leap(1, yaw, NOW + 1000)).toBeTruthy();
+    m.tick(NOW + 9000); // its phone went quiet: it lands anyway
+    expect(Math.hypot(m.kids[1].x - to.x, m.kids[1].z - to.z)).toBeLessThan(0.1);
+  });
+  it('a firefly flies over to Bramble on its own phone, and just goes out for everybody else', () => {
+    const on = { id: 4, x: 5, z: 5 };
+    for (const to of [{ x: 9, z: 5 }, null]) {
+      const f = Object.assign(Object.create(Forest.prototype), { flies: new Map(), pulled: [], scene: new THREE.Scene(), glow: new THREE.Texture(), phone: true });
+      f.setFlies([on], 2, to);
+      f.setFlies([{ ...on, gone: 2 }], 2, to);
+      expect(f.pulled).toHaveLength(to ? 1 : 0);
+      if (!to) continue;
+      const { g } = f.pulled[0];
+      const go = (dt) => (f.pulled = f.pulled.filter((o) => f.pull(o, dt)));
+      go(0.6);
+      expect(g.position.x).toBeGreaterThan(5.5);
+      go(1);
+      expect([g.position.x, g.parent, f.pulled.length]).toEqual([9, null, 0]);
+    }
+  });
+  it('fireflies come to the antlered child from 6 meters away', () => {
+    const m = sneaking('wood', 'bat');
+    const p = { x: 10, z: 8 };
+    for (const [i, far, got] of [[1, 5.9, true], [1, 6.1, false], [2, 1, false]]) {
+      put(m, i, p);
+      m.g = { ...m.g, phase: 'sneak', flies: [{ id: 0, x: p.x + far, z: p.z }, { id: 1, x: 0.5, z: 0.5 }] };
+      m.touch(i, NOW);
+      expect(m.g.flies[0].gone != null).toBe(got);
+    }
   });
   it('the bat gets 20% more meters than the others, rounded up, and the fox twice as many', () => {
     expect(config.stepOptions.map((n) => G.stepsOf('bat', n))).toEqual([8, 9, 10, 11, 12, 15]); // of 6, 7, 8, 9, 10 and 12
@@ -278,7 +374,7 @@ describe('who knows what', () => {
     expect(m.seenBy(1).map(Boolean)).toEqual([false, true, true, true]);
     const secrets = G.secretsFor(m.g);
     expect(secrets[0]).toBeUndefined();
-    expect(JSON.stringify(G.publicView(m.g))).not.toMatch(/meet|budget|dive/);
+    expect(JSON.stringify(G.publicView(m.g))).not.toMatch(/meet|budget|dive|leap/);
     m.finish('children', '', NOW);
     expect(m.seenBy(0).map(Boolean)).toEqual([false, true, true, true]);
   });

@@ -527,6 +527,8 @@ export class Forest {
       return [o.matrix.clone(), new THREE.Vector3(0, 1, 0), new THREE.Color('#4d5a2c')];
     });
     scene.add(this.water, rocks, lily, F.many(stalk, F.leafy(null, { sway: 0.07 }), spots), F.many(heads, new THREE.MeshStandardMaterial({ roughness: 0.95 }), spots.map(([m]) => [m, null, new THREE.Color('#4a2c18')]), false));
+    this.splashes = [];
+    this.pulled = []; // fireflies on their way to Bramble
     this.ringShape = new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2);
   }
 
@@ -700,8 +702,8 @@ export class Forest {
     return mist;
   }
 
-  // ---- fireflies. gone: a ring where one just went out.
-  setFlies(flies, turn) {
+  // ---- fireflies. gone: a ring where one just went out. to: Bramble, on its own phone only. They fly to it from far away.
+  setFlies(flies, turn, to) {
     const seen = new Set();
     flies.forEach((f) => {
       const out = f.gone != null;
@@ -722,17 +724,32 @@ export class Forest {
         bug.scale.setScalar(this.phone ? 0.2 : 0.45);
         g.add(halo, bug);
       }
-      g.userData = { out, seed: f.id * 1.9 };
+      g.userData = { out, id: f.id, seed: f.id * 1.9 };
       this.flies.set(key, g);
       this.scene.add(g);
     });
     this.flies.forEach((g, key) => {
       if (seen.has(key)) return;
+      if (to && !g.userData.out && Math.hypot(g.position.x - to.x, g.position.z - to.z) < config.wood.catch + 0.5 && flies.some((f) => f.id === g.userData.id && f.gone != null)) {
+        this.flies.delete(key);
+        this.pulled.push({ g, to, t: 0, from: g.position.clone() });
+        return;
+      }
       // They share the glow, so only what's their own goes.
       g.removeFromParent();
       g.children.forEach((c) => c.material.dispose());
       this.flies.delete(key);
     });
+  }
+  pull(f, dt) {
+    f.t += dt / 0.9;
+    const k = Math.min(1, f.t) ** 2;
+    f.g.position.set(f.from.x + (f.to.x - f.from.x) * k, Math.sin(k * Math.PI) * 0.5, f.from.z + (f.to.z - f.from.z) * k);
+    f.g.scale.setScalar(1 - 0.6 * k);
+    if (k < 1) return true;
+    f.g.removeFromParent();
+    f.g.children.forEach((c) => c.material.dispose());
+    return false;
   }
   // The hiding place where everybody meets, or null
   setMeet(id) {
@@ -805,7 +822,9 @@ export class Forest {
       const big = this.phone ? 0.33 : 0.62;
       c.setFrozen(Boolean(k.frozen));
       // In the water only its mask and its shoulders look out.
-      c.up += ((k.air ? 1 : k.wet ? (k.moving ? -0.62 : -0.78) * big : 0) - c.up) * (1 - Math.exp(-7 * dt));
+      if (c.wet && k.air && !k.hide) this.splash(c.group.position.x, c.group.position.z);
+      c.wet = k.wet && !k.air;
+      c.up += ((k.air ? Number(k.air) : k.wet ? (k.moving ? -0.62 : -0.78) * big : 0) - c.up) * (1 - Math.exp((k.air && k.air !== true ? -20 : -7) * dt));
       c.group.position.set(k.x, Math.max(k.wet ? -1 : 0, c.up), k.z);
       c.group.rotation.y = k.yaw + Math.PI;
       c.group.scale.setScalar(big);
@@ -859,6 +878,42 @@ export class Forest {
     });
   }
 
+  // Drops and a ring, where the frog leaps out of the water
+  splash(x, z) {
+    const g = new THREE.Group();
+    const skin = new THREE.MeshBasicMaterial({ color: '#bfe6ea', transparent: true, depthWrite: false });
+    const shape = new THREE.SphereGeometry(0.035, 6, 5);
+    const drops = Array.from({ length: 16 }, (_, i) => {
+      const m = new THREE.Mesh(shape, skin);
+      const a = i * 2.4;
+      const out = 0.35 + (i % 4) * 0.22;
+      m.userData = { vx: Math.cos(a) * out, vz: Math.sin(a) * out, vy: 1.5 + (i % 5) * 0.32 };
+      g.add(m);
+      return m;
+    });
+    const ring = new THREE.Mesh(this.ringShape, skin);
+    ring.position.y = 0.06;
+    g.add(ring);
+    g.position.set(x, 0, z);
+    this.scene.add(g);
+    this.splashes.push({ g, skin, shape, drops, ring, t: 0 });
+  }
+  drip(dt) {
+    this.splashes = this.splashes.filter((s) => {
+      s.t += dt;
+      s.drops.forEach((m) => {
+        const { vx, vy, vz } = m.userData;
+        m.position.set(vx * s.t, Math.max(0.03, vy * s.t - 2.6 * s.t * s.t), vz * s.t);
+      });
+      s.ring.scale.setScalar(0.25 + s.t * 1.1);
+      s.skin.opacity = 0.85 * (1 - s.t / 0.9);
+      if (s.t < 0.9) return true;
+      s.g.removeFromParent();
+      s.skin.dispose();
+      s.shape.dispose();
+      return false;
+    });
+  }
   // Rings on the water around somebody who's in it
   ripple(c, k, big) {
     c.rings ??= k.wet && [0, 0.5].map((at) => {
@@ -915,6 +970,8 @@ export class Forest {
       }
     }
     this.ripples.value = t;
+    this.drip(dt);
+    this.pulled = this.pulled.filter((f) => this.pull(f, dt));
     F.wind(t);
     if (this.goal) {
       // From stone to stone in one long, heavy stride. It's slowest when a foot comes down, which is when its sound plays.

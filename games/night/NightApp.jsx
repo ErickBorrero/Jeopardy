@@ -338,7 +338,7 @@ function howToSteps({ settings: s, players }) {
     steps: [
       { icon: '🌑', title: 'Hide', text: `The children have ${config.hideSeconds} seconds to find a dark spot behind a tree, a rock or a stump.` },
       { icon: '🏮', title: 'The Seeker moves', text: 'The Seeker rolls two dice and picks the way at every crossing. Whoever the light touches is frozen.' },
-      { icon: '👂', title: 'The Seeker listens', text: `Every ${config.ping.every} rounds, before rolling, the Seeker hears the children. The parts of the forest they’re in glow red, but not where exactly. And one of them may be ${G.CREATURES.raven.name}’s decoy…` },
+      { icon: '👂', title: 'The Seeker listens', text: `Every ${config.ping.every} rounds, before rolling, the Seeker hears the children. The parts of the forest they’re in glow red, but not where exactly. And some of them may be ${G.CREATURES.raven.name}’s decoys…` },
       { icon: '👣', title: 'The children sneak', text: `Then every child walks up to ${s.steps} meters, all at the same time. (${G.CREATURES.fox.name} gets ${G.stepsOf('fox', s.steps)}, ${G.CREATURES.bat.name} ${G.stepsOf('bat', s.steps)}.) Light is a wall: you can’t walk into it.` },
       { icon: '✨', title: 'Catch the fireflies', text: `There are ${s.flies * kids}. Walk into one to put it out. But a ring shows everybody, the Seeker too, where that was!` },
       { icon: '❄️', title: 'Wake your friends', text: 'Get to a frozen child while it’s dark there, and they’re back in the game.' },

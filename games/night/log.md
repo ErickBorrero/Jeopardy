@@ -9,7 +9,7 @@ The repo is public, so keep anything personal about the family out of this file.
 - **Children of the Night, moved in and rebuilt:** live since 2026-12-31. Still to hear: how it plays on the TV with real phones, and whether the ice and the wind chime are heard on an iPhone. Erick plans to delete the old project entirely (2026-12-31), and does that personally, so no redirect and no archiving. Checked that day: the new game loads nothing from the old address, and its songs, sounds and the six creature pictures are all kept here. The whole old repo with all three branches is saved as `children-of-the-night-plan/old-repo/children-of-the-night-everything.bundle` (bring it back with `git clone <file>`). Not saved, because it can't be read from here: the old game's own log and roadmap, `children-of-the-night-log.md`, in its own Claude project. Erick was asked to save that first. All the work on it runs at medium effort (Erick, 2026-12-30).
   - Erick to try it on the TV and real phones: how smoothly the 3D runs, whether walking and the light as a wall feel right, whether 8 meters, 40 seconds to hide and 60 seconds a turn are right, and how the sounds are.
   - All six children and the Seeker are built from Erick's Flow pictures (the antlered one since 192fb8e, the rest since 5e179ed). The older versions are gone since the smoother look (7f535b0); they're in git before that. The lantern is the six-sided one from its own picture (Erick, 2026-12-30). The forest, the pond and the title screen are built from them too (9420862). So are the endings, the phone title and the faces behind the masks (0a1ae62). All 40 pictures from the prompts page (https://claude.ai/artifact/CSkD6AKd4usncxibiU2fSK) are done.
-  - Nine sounds are still the built-in ones: childrenTurn, catch, allCaught, fly, dive, gift, meet, pick, hurry.
+  - Eight sounds are still the built-in ones: childrenTurn, catch, allCaught, fly, dive, meet, pick, hurry.
   - Sounds chosen (Erick, 2026-12-31): "Magic Forest" for the Seeker's win and "Enchanted Journey" for the children's win. The Seeker's win opens with the short "Frost creeping in" ice sound; the long one was too long and messy. Erick hasn't said anything about the sound when a child freezes (the same short one). Other options, sources and licenses: `children-of-the-night-plan/music/` in the project files.
   - The Seeker's footsteps are chosen (Erick and Nuraika, 2026-12-31): "Muffled thud", with one "Wood breaking underfoot" now and then, 2 to 5 thuds in between at random. The wood sound needs a credit in the game (DylanTheFish, CC BY 4.0). Files in `children-of-the-night-plan/music/sounds/new/`, credits in the README there.
   - The twinkle that opens the children's win is chosen (Erick, 2026-12-31): "Faint wind chime", `soft-chime.mp3` in `children-of-the-night-plan/music/sounds/new/` (CC0, credits in the README there). It replaces the stand-in "Fairy wand".
@@ -20,6 +20,18 @@ The repo is public, so keep anything personal about the family out of this file.
 Nothing that is only about this game.
 
 ## Work log
+
+### 2027-01-01: stronger children (on `pending-changes`, not live)
+
+- Erick, on a voice call, 7:25 to 7:31 PM ET, one child at a time. Each number is a setting in `config.json`.
+  - **Mire** leaps out of the water, once every round, up to 4 meters past the edge, without using up steps. Erick agreed to the leap; that it goes over light too came from the voice assistant, and Erick hasn't said yes or no to that. `frog.overLight: false` turns it off. Its splash only plays on Mire's phone, so the TV doesn't tell the Seeker.
+  - **Cinder** sits out one round instead of three, then melts as soon as a round starts with it in the dark.
+  - **Bramble** draws fireflies from 6 meters away instead of 3. On Bramble's phone they're seen flying over.
+  - **Marrow** picks two fake areas instead of one. The forest has six areas.
+  - **Vesper** has a flight mode: Fly, steer anywhere, Land. A meter in the air takes three quarters of a step (Erick first said half). "One turn cooldown" is read as: after a flight, the next round without one (`bat.wait` 2). Before, it was one short hop over light every round, at full steps.
+  - **Everybody** gets half their steps in the round a friend wakes them. Before, they waited for the next round.
+- Computer players, 120 games with light 6, the same ones before and after: the children win 85 instead of 71 (71% instead of 59%).
+- Played in a browser with a TV and four phones, not on real ones. `npm test` passed (1,425). The Google Sheet can't be checked from the cloud.
 
 ### 2026-12-31: a softer lantern light for Children of the Night (3e855f7, live)
 

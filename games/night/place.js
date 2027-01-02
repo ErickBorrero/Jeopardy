@@ -55,20 +55,43 @@ export function sneak(map, grid, p, vx, vz, dt) {
   return touched;
 }
 
-// The bat's flight: straight ahead (yaw), over the first wall of light, to the first dark spot behind it with room to land.
-// far: how many meters it may take. Returns { x, z, far } or null.
-export function landing(map, grid, p, yaw, far) {
-  const [dx, dz] = [-Math.sin(yaw), -Math.cos(yaw)];
-  let over = false;
-  for (let d = 0.1; d <= far; d += 0.1) {
-    const q = { x: p.x + dx * d, z: p.z + dz * d };
-    if (q.x < ME.r || q.z < ME.r || q.x > SIZE[0] - ME.r || q.z > SIZE[1] - ME.r) return null;
-    if (lit(grid, q)) over = true;
-    else if (over && roomFor(map, q)) return { ...q, far: d };
-    else if (!over && d > 1.6) return null; // no light close by
+// Where somebody in the air can come down: right here, or else the closest spot that's dark and has room. Returns { x, z } or null.
+export function settle(map, grid, p) {
+  const ok = (q) => q.x >= ME.r && q.z >= ME.r && q.x <= SIZE[0] - ME.r && q.z <= SIZE[1] - ME.r && roomFor(map, q) && ![[0, 0], [0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].some(([a, b]) => lit(grid, { x: q.x + a, z: q.z + b }));
+  for (let r = 0; r < 12; r += 0.1) {
+    const n = Math.max(1, Math.ceil(r * 40));
+    for (let i = 0; i < n; i++) {
+      const q = { x: p.x + Math.cos((i / n) * 2 * Math.PI) * r, z: p.z + Math.sin((i / n) * 2 * Math.PI) * r };
+      if (ok(q)) return q;
+    }
   }
   return null;
 }
+// In the air: nothing's in the way, but the forest ends somewhere.
+export function soar(p, vx, vz, dt) {
+  p.x = Math.min(SIZE[0] - ME.r, Math.max(ME.r, p.x + vx * dt));
+  p.z = Math.min(SIZE[1] - ME.r, Math.max(ME.r, p.z + vz * dt));
+}
+
+// The frog's leap out of the pond: straight ahead (yaw), as far past the water's edge as it gets, at most `far` meters. Trees and
+// rocks stop it, and it always lands in the dark. overLight: a wall of light on the way doesn't stop it. Returns { x, z, far } or null.
+export function leap(grid, p, yaw, { leap: most, overLight }) {
+  if (!inPond(p)) return null;
+  const [dx, dz] = [-Math.sin(yaw), -Math.cos(yaw)];
+  let shore = null;
+  let best = null;
+  for (let d = 0.1; d <= (shore ?? POND.r * 2) + most; d += 0.1) {
+    const q = { x: p.x + dx * d, z: p.z + dz * d };
+    const wet = inPond(q);
+    if (!wet) shore ??= d;
+    if (!roomFor(WET, q)) break;
+    if (wet) continue;
+    if (!lit(grid, q)) best = { ...q, far: d };
+    else if (!overLight) break;
+  }
+  return best;
+}
+export const leapTime = (far) => 0.35 + far * 0.12; // seconds
 
 // "Under the same tree": this close to it. Trees are solid, so it's a ring around them.
 export const RING = 30; // board units

@@ -22,8 +22,8 @@ const dot = (g, x, y, r, fill, line, wide = 5) => {
   g.stroke();
 };
 // what: { at (the lantern's stone), grid, flies, turn, meet, kids: [{ x, z, yaw, color, frozen, me }], ways, pick,
-// heard: the areas where the Seeker hears somebody, areas: how many to tap on, for the raven, decoy: the one it tapped }
-export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids = [], ways = [], pick, heard, areas = 0, decoy }) {
+// heard: the areas where the Seeker hears somebody, areas: how many to tap on, for the raven, decoy: the ones it tapped }
+export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids = [], ways = [], pick, heard, areas = 0, decoy = [] }) {
   g.setTransform(w / W, 0, 0, h / H, 0, 0);
   g.fillStyle = '#12251d';
   g.fillRect(0, 0, W, H);
@@ -56,8 +56,9 @@ export function drawForest(g, w, h, { at, grid, flies = [], turn = 0, meet, kids
   };
   heard?.forEach((a) => area(a, 'rgba(255,92,120,.32)', '#ff7f96'));
   for (let a = 0; a < areas; a++) {
-    area(a, a === decoy ? 'rgba(170,120,255,.45)' : 'rgba(255,255,255,.05)', a === decoy ? '#d3b8ff' : 'rgba(255,255,255,.55)', a === decoy ? 12 : 5);
-    if (a !== decoy) continue;
+    const on = decoy.includes(a);
+    area(a, on ? 'rgba(170,120,255,.45)' : 'rgba(255,255,255,.05)', on ? '#d3b8ff' : 'rgba(255,255,255,.55)', on ? 12 : 5);
+    if (!on) continue;
     const o = areaBox(a);
     g.font = '90px system-ui, sans-serif';
     g.textAlign = 'center';

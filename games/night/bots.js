@@ -5,7 +5,7 @@ import * as G from './game.js';
 import { hides } from './board.js';
 import { CELL, GH, GW } from './grid.js';
 import { shineAt } from './light.js';
-import { POND, RING, UNITS, inPond, lit, mapFor, roomFor } from './place.js';
+import { POND, RING, UNITS, inPond, leap, lit, mapFor, roomFor } from './place.js';
 
 const N = GW * GH;
 const X = Float32Array.from({ length: N }, (_, k) => ((k % GW) + 0.5) * CELL);
@@ -19,7 +19,7 @@ const wet = Uint8Array.from({ length: N }, (_, k) => (inPond(spotOf(k), -0.15) ?
 const walls = {};
 const wallsFor = (who) => (walls[who === 'frog'] ??= Uint8Array.from({ length: N }, (_, k) => (roomFor(mapFor(who), spotOf(k)) ? 0 : 1)));
 
-// How far it is to everywhere from here, in cells, without going through light. fly: over one wall of it.
+// How far it is to everywhere from here, in cells, without going through light. fly: one flight on the way, over anything, which takes fewer steps.
 // { dist, way(k): the spots to walk past }
 const STEPS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
 export function reach(shine, wall, k0, { max = Infinity, fly = false } = {}) {
@@ -39,23 +39,21 @@ export function reach(shine, wall, k0, { max = Infinity, fly = false } = {}) {
         const [ni, nj] = [i + di, j + dj];
         if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue;
         const m = nj * GW + ni;
-        let to = layer;
-        if (shine[m]) {
-          if (!fly || layer === 2) continue;
-          to = 1;
-        } else if (layer === 1) {
-          if (wall[m]) continue;
-          to = 2;
-        } else {
-          const [a, b] = [j * GW + ni, nj * GW + i];
-          if (wall[m] || (di && dj && (shine[a] || shine[b] || wall[a] || wall[b]))) continue;
+        const go = (to, nd) => {
+          const t = to * N + m;
+          if (nd > max || nd >= d[t] - 1e-4) return;
+          d[t] = nd;
+          back[t] = s;
+          (buckets[Math.floor(nd)] ??= []).push(t);
+        };
+        const free = !shine[m] && !wall[m];
+        if (fly && layer < 2) go(1, d[s] + c * config.bat.cost);
+        if (layer === 1) {
+          if (free) go(2, d[s] + c * config.bat.cost);
+          continue;
         }
-        const nd = d[s] + c;
-        const t = to * N + m;
-        if (nd > max || nd >= d[t] - 1e-4) continue;
-        d[t] = nd;
-        back[t] = s;
-        (buckets[Math.floor(nd)] ??= []).push(t);
+        const [a, b] = [j * GW + ni, nj * GW + i];
+        if (free && !(di && dj && (shine[a] || shine[b] || wall[a] || wall[b]))) go(layer, d[s] + c);
       }
     }
   const best = (k) => (fly && d[2 * N + k] < d[k] ? 2 * N + k : k);
@@ -197,6 +195,19 @@ function near(k0, cells) {
   return out;
 }
 
+// The frog starts its turn in the pond: out with a leap, when that brings it a good bit closer to a firefly or the meeting place.
+function hop(m, i) {
+  const { g } = m;
+  const me = m.kids[i];
+  if (!G.canLeap(g, i) || !inPond(me)) return null;
+  const tree = hides[g.meet?.tree];
+  const goals = G.fliesLeft(g).length ? G.fliesLeft(g) : tree ? [{ x: tree.x / UNITS, z: tree.y / UNITS }] : [];
+  const off = (p) => Math.min(...goals.map((o) => Math.hypot(o.x - p.x, o.z - p.z)));
+  const all = goals.length ? Array.from({ length: 24 }, (_, k) => leap(m.grid, me, (k * Math.PI) / 12, config.frog)).filter(Boolean) : [];
+  const best = all.sort((a, b) => off(a) - off(b))[0];
+  return best && off(best) < off(me) - 1 ? best : null;
+}
+
 // A moment of a computer child's turn
 export function walkOn(m, i, now, dt) {
   const { g } = m;
@@ -207,10 +218,17 @@ export function walkOn(m, i, now, dt) {
     // One after the other, so that they see what the others are up to. The ones who may wake somebody start first.
     mind.at ??= now + 500 + G.kidsOf(g).filter((j) => g.players[j].bot && j < i).length * 700;
     if (now < mind.at) return;
+    const to = hop(m, i);
+    if (to) {
+      m.set({ leap: { ...g.leap, [i]: g.turn } });
+      mind.way = [{ x: to.x, z: to.z }];
+      me.free = true;
+      return;
+    }
     mind.way = plan(m, i);
     if (m.g !== g && m.g.phase !== 'sneak') return;
   }
-  let go = config.speed * dt;
+  let go = config.speed * dt * (me.free ? 4 : me.over ? config.bat.speed : 1);
   while (go > 0 && mind.way.length && m.g.phase === 'sneak') {
     const to = mind.way[0];
     const d = Math.hypot(to.x - me.x, to.z - me.z);
@@ -222,19 +240,26 @@ export function walkOn(m, i, now, dt) {
     }
     go -= d;
     if (part === 1) mind.way.shift();
-    me.over = Boolean(to.air || (me.over && part < 1)); // the light, until it has landed
+    me.over = Boolean(to.air || me.free || (me.over && part < 1)); // the light, until it has landed
     m.place(i, { x: me.x + (to.x - me.x) * part, z: me.z + (to.z - me.z) * part, yaw: d > 0.01 ? Math.atan2(me.x - to.x, me.z - to.z) : me.yaw, mv: 1 }, now, true);
   }
   if (mind.way.length || m.g.phase !== 'sneak') return;
   Object.assign(me, { mv: 0, over: false });
-  // The raven's decoy call: where nobody is, as far away from everybody as it gets
-  if (g.is[i] === 'raven' && !G.pingIn(m.g) && m.g.decoy == null) {
+  if (me.free) {
+    me.free = false;
+    m.touch(i, now);
+    Object.assign(mind, { way: null, at: now + 200 }); // and now it walks
+    return;
+  }
+  // The raven's decoy calls: where nobody is, as far away from everybody as it gets
+  if (g.is[i] === 'raven' && !G.pingIn(m.g) && ![m.g.decoy ?? []].flat().length) {
     const all = G.freeKids(m.g).map((j) => [m.kids[j].x * UNITS, m.kids[j].z * UNITS]);
     const areas = Array.from({ length: config.ping.cols * config.ping.rows }, (_, a) => {
       const { x, y, w, h } = G.areaBox(a);
       return all.some((p) => G.areaAt(...p) === a) ? -1 : Math.min(...all.map((p) => Math.hypot(p[0] - x - w / 2, p[1] - y - h / 2)));
     });
-    m.decoy(i, areas.indexOf(Math.max(...areas)));
+    const far = areas.map((d, a) => [d, a]).filter(([d]) => d >= 0).sort((p, q) => q[0] - p[0]);
+    far.slice(0, config.raven.decoys).forEach(([, a]) => m.decoy(i, a));
   }
   // Something may have changed in the meantime: a friend who froze can be woken, or that was the last firefly.
   const story = `${Object.keys(m.g.frozen)}|${G.fliesLeft(m.g).length > 0}|${m.g.meet?.tree}`;

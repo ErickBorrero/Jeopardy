@@ -5,7 +5,7 @@ import config from './config.json';
 import * as G from './game.js';
 import { H, W, hides, stones, ways } from './board.js';
 import { unpackGrid } from './grid.js';
-import { SIZE, inPond, landing, mapFor, nameOf, nearestTree, sneak, toWorld } from './place.js';
+import { SIZE, inPond, leap, leapTime, mapFor, nameOf, nearestTree, settle, sneak, soar, toWorld } from './place.js';
 import { pack, unpack } from './match.js';
 import { AWAY, Forest } from './world.js';
 import FlatMap from './FlatMap.jsx';
@@ -100,7 +100,7 @@ function Play({ game, x, me, send, live }) {
   const clock = useMemo(() => () => Date.now() - skew, [skew]);
   const now = useNow(150, true, clock);
   const grid = useMemo(() => (x.light ? unpackGrid(x.light) : null), [x.light]);
-  const [calling, setCalling] = useState(false); // the raven, picking an area for its decoy call
+  const [calling, setCalling] = useState(false); // the raven, picking areas for its decoy call
   const latest = useRef({});
   latest.current = { x, grid, secret: mySecret, send, seeker, who, flat: no3d != null };
   const ctl = useRef(null);
@@ -160,25 +160,49 @@ function Play({ game, x, me, send, live }) {
         if (!c.p) c.yaw = a.yaw;
         c.p = { ...a, yaw: placed ? a.yaw : c.p.yaw, air: null };
         c.air = null;
+        c.flying = a.air && latest.current.who === 'bat' && g.phase === 'sneak';
+        c.p.air = c.flying;
         if (placed && msg.w != null && msg.t === g.turn) c.walked = msg.w;
       });
     };
     live.hear = hear;
 
-    // The bat: over the wall of light I'm facing
+    // The bat takes off, and then I steer it over anything until it lands.
     c.fly = () => {
-      const { x: g, grid: light, secret } = latest.current;
-      if (!c.p || !mayWalk() || c.air || secret.rest || g.phase !== 'sneak') return;
+      const { x: g, secret } = latest.current;
+      if (c.flying) return void c.land();
+      if (!c.p || !mayWalk() || c.air || secret.rest || g.phase !== 'sneak' || !(c.left() > 0.1)) return;
       c.at();
-      const to = landing(mapFor('bat'), light, c.p, c.yaw, c.left());
+      tellTV('fly', { r: c.rid });
+      c.flying = true;
+      c.p.air = true;
+    };
+    // It comes down right here, or on the closest spot that's dark and has room.
+    c.land = (then) => {
+      const { p } = c;
+      if (!c.flying || c.air) return;
+      const to = settle(mapFor('bat'), latest.current.grid, p) ?? p;
+      c.at();
+      c.air = { from: { x: p.x, z: p.z }, to, t: 0, long: 0.2 + Math.hypot(to.x - p.x, to.z - p.z) * 0.2, landed: then ?? (() => {}) };
+    };
+
+    // The frog: out of the water, to where I'm looking. It takes no steps.
+    c.canLeap = () => Boolean(latest.current.secret.canLeap && latest.current.x.phase === 'sneak' && c.p && !c.air && inPond(c.p));
+    c.leap = () => {
+      const { x: g, grid: light, secret, flat } = latest.current;
+      if (!c.canLeap() || g.frozen[me] || !(secret.budget > 0)) return;
+      c.at();
+      const yaw = flat ? c.p.yaw : c.yaw; // on the flat map: the way I last walked
+      const to = leap(light, c.p, yaw, config.frog);
       if (!to) {
-        say('Look at a wall of light close by. You need room and enough steps to land behind it.');
+        say('No dark spot to land on over there. Look another way!');
         return;
       }
-      tellTV('fly', { r: c.rid, yaw: c.yaw });
-      c.walked += to.far;
-      c.air = { from: { x: c.p.x, z: c.p.z }, to, t: 0, long: 0.25 + to.far * 0.24 };
-      c.p.yaw = c.yaw;
+      if (g.done[me]) tellTV('done', { r: c.rid, on: false });
+      tellTV('leap', { r: c.rid, yaw });
+      play('leap');
+      c.air = { from: { x: c.p.x, z: c.p.z }, to, t: 0, long: leapTime(to.far), arc: true };
+      c.p.yaw = yaw;
     };
 
     let raf = 0;
@@ -190,14 +214,15 @@ function Play({ game, x, me, send, live }) {
       last = t;
       const { x: g, grid: light, who: is, secret, seeker: s, flat } = latest.current;
       if (c.rid !== g.rid) {
-        Object.assign(c, { rid: g.rid, p: null, far: [], drawn: [], air: null, walked: 0, turn: null, phase: null });
+        Object.assign(c, { rid: g.rid, p: null, far: [], drawn: [], air: null, flying: false, walked: 0, turn: null, phase: null });
       }
       if (c.phase !== g.phase || c.turn !== g.turn) {
         if (g.phase === 'sneak') {
           c.walked = 0;
           spent = null;
         }
-        Object.assign(c, { phase: g.phase, turn: g.turn, air: null });
+        Object.assign(c, { phase: g.phase, turn: g.turn, air: null, flying: false });
+        if (c.p) c.p.air = null;
         tellTV('sync', { r: c.rid });
       }
       const { p, joy } = c;
@@ -209,35 +234,44 @@ function Play({ game, x, me, send, live }) {
           const a = c.air;
           a.t += dt;
           const k = Math.min(1, a.t / a.long);
-          Object.assign(p, { x: a.from.x + (a.to.x - a.from.x) * k, z: a.from.z + (a.to.z - a.from.z) * k, air: k < 1, mv: 1 });
+          Object.assign(p, { x: a.from.x + (a.to.x - a.from.x) * k, z: a.from.z + (a.to.z - a.from.z) * k, air: k < 1 && (a.arc ? 0.1 + Math.sin(Math.PI * k) * 0.9 : 1), mv: 1 });
           if (k === 1) {
             c.air = null;
-            c.at();
+            if (a.landed) {
+              c.flying = false;
+              p.air = null;
+              tellTV('land', { r: c.rid, p: pack(p) });
+              a.landed();
+            } else c.at();
           }
         } else if (push > 0.12) {
           if (!flat) c.yaw -= joy.x * dt * 1.1; // one thumb is enough: pushing sideways turns you too
           const [fx, fz] = ahead(c.yaw);
-          const [vx, vz] = [(fx * -joy.y - fz * joy.x) * config.speed, (fz * -joy.y + fx * joy.x) * config.speed];
+          const pace = config.speed * (c.flying ? config.bat.speed : 1);
+          const [vx, vz] = [(fx * -joy.y - fz * joy.x) * pace, (fz * -joy.y + fx * joy.x) * pace];
           p.yaw = turnTo(p.yaw, Math.atan2(-vx, -vz), 1 - Math.exp(-dt * 12));
           if (mayWalk() && light && (g.phase === 'hide' || c.left() > 0.02)) {
             const was = { x: p.x, z: p.z };
             // No further than the steps that are left
             const long = Math.hypot(vx, vz) * dt;
-            const k = g.phase === 'hide' ? 1 : Math.min(1, c.left() / long);
-            if (sneak(mapFor(is), light, p, vx, vz, dt * k)) c.blocked = t;
+            const cost = c.flying ? config.bat.cost : 1;
+            const k = g.phase === 'hide' ? 1 : Math.min(1, c.left() / (long * cost));
+            if (c.flying) soar(p, vx, vz, dt * k);
+            else if (sneak(mapFor(is), light, p, vx, vz, dt * k)) c.blocked = t;
             const d = Math.hypot(p.x - was.x, p.z - was.z);
-            if (g.phase === 'sneak') c.walked += d;
+            if (g.phase === 'sneak') c.walked += d * cost;
             p.mv = d > 0.001 ? 1 : 0;
             // Leaves rustle under my own feet. Only here: the TV would give away that somebody's walking.
-            c.rustled += d;
+            if (!c.flying) c.rustled += d;
             if (c.rustled > RUSTLE) {
               c.rustled = 0;
               play('rustle');
             }
           }
         }
+        if (c.flying && !c.air && c.left() <= 0.03) c.land();
         // Out of steps: that's it for this turn.
-        if (g.phase === 'sneak' && !c.air && mayWalk() && c.left() <= 0.03 && spent !== secret.budget) {
+        if (g.phase === 'sneak' && !c.air && !c.flying && mayWalk() && c.left() <= 0.03 && !c.canLeap() && spent !== secret.budget) {
           spent = secret.budget;
           c.at();
           tellTV('done', { r: c.rid, on: true });
@@ -295,7 +329,7 @@ function Play({ game, x, me, send, live }) {
     c.show = (dt, t) => {
       const { x: g, grid: light, secret, seeker: s } = latest.current;
       if (light) stage.setLantern(g.at, g.level, light);
-      stage.setFlies(g.flies, g.turn);
+      stage.setFlies(g.flies, g.turn, g.is[me] === 'wood' ? c.p : null);
       stage.setMeet(secret.meet?.tree ?? null);
       const open = s && G.choices(g);
       stage.setHeard(G.heard(g));
@@ -323,7 +357,10 @@ function Play({ game, x, me, send, live }) {
           if (!a) c.yaw = heading.yaw;
         }
         if (g.phase === 'seek' && t - c.looked > 2500) c.yaw = turnTo(c.yaw, heading.yaw, 1 - Math.exp(-dt * 1.8));
-      } else if (c.p) from = [c.p.x, 0.62 + (c.air ? 0.6 : 0), c.p.z];
+      } else if (c.p) {
+        c.high = (c.high ?? 0) + ((c.flying ? 1.05 : c.air ? 0.6 : 0) - (c.high ?? 0)) * (1 - Math.exp(-7 * dt));
+        from = [c.p.x, 0.62 + c.high, c.p.z];
+      }
       else {
         const [lx, lz] = toWorld(stones[g.at].x, stones[g.at].y);
         from = [lx, 0.62, lz];
@@ -399,12 +436,17 @@ function Play({ game, x, me, send, live }) {
   else if (x.phase === 'seek') status = mySecret.under ? 'You’re under water. The light can’t get you!' : 'Hold still! The Seeker is moving…';
   else status = done ? 'Done! Waiting for the others…' : flies ? 'Catch the fireflies. Stay out of the light!' : 'Now meet at one hiding place, all of you!';
 
+  const flying = Boolean(c?.flying) && x.phase === 'sneak';
+  if (flying) status = 'You’re flying! It takes fewer steps. Land in the dark.';
+
   const act = () => {
     if (who === 'bat') c?.fly();
+    if (who === 'frog') c?.leap();
     if (who === 'raven') setCalling(!calling);
   };
   const ability = G.CREATURES[who]?.button;
-  const cant = who === 'bat' ? mySecret.rest > 0 : who === 'raven' ? G.pingIn(x) > 0 : true;
+  const decoys = mySecret.decoy ?? [];
+  const cant = who === 'bat' ? !flying && mySecret.rest > 0 : who === 'raven' ? G.pingIn(x) > 0 : !c?.canLeap();
   return (
     <div className={`nt-play ${frozen ? 'frozen' : ''} ${no3d != null ? 'flat' : ''}`} style={{ '--me': x.players[me].color }}>
       {no3d == null ? (
@@ -444,9 +486,9 @@ function Play({ game, x, me, send, live }) {
           {walking && !done && <Stick ctl={ctl} className="nt-stick" onTouch={wakeSound} />}
           <div className="nt-right">
             {ability && walking && x.phase === 'sneak' && (
-              <button type="button" className={`nt-round ${calls || (who === 'raven' && mySecret.decoy != null) ? 'on' : ''}`} disabled={cant || (done && who !== 'raven')} onClick={act} aria-label={G.CREATURES[who].can}>
+              <button type="button" className={`nt-round ${calls || flying || decoys.length ? 'on' : ''}`} disabled={cant || (done && who === 'bat')} onClick={act} aria-label={G.CREATURES[who].can}>
                 {G.CREATURES[who].icon}
-                <em>{who === 'bat' && mySecret.rest > 0 ? `in ${mySecret.rest}` : who === 'raven' && G.pingIn(x) ? `in ${G.pingIn(x)}` : ability}</em>
+                <em>{flying ? 'Land' : who === 'bat' && mySecret.rest > 0 ? `in ${mySecret.rest}` : who === 'raven' && G.pingIn(x) ? `in ${G.pingIn(x)}` : ability}</em>
               </button>
             )}
             {walking && c?.p && (
@@ -455,7 +497,7 @@ function Play({ game, x, me, send, live }) {
               </button>
             )}
             {walking && (
-              <button type="button" className={`nt-round big ${done ? 'on' : ''}`} onClick={() => tell('done', { r: x.rid, on: !done })} disabled={done && x.phase === 'sneak' && !(left > 0.05)} aria-label={done ? 'I’m not done yet' : 'I’m done'}>
+              <button type="button" className={`nt-round big ${done ? 'on' : ''}`} onClick={() => (flying ? c.land(() => tell('done', { r: x.rid, on: true })) : tell('done', { r: x.rid, on: !done }))} disabled={done && x.phase === 'sneak' && !(left > 0.05)} aria-label={done ? 'I’m not done yet' : 'I’m done'}>
                 {done ? '✓' : '👍'}
                 <em>{done ? 'Done' : x.phase === 'hide' ? 'Hidden' : 'I’m done'}</em>
               </button>
@@ -463,9 +505,9 @@ function Play({ game, x, me, send, live }) {
           </div>
           {calls && (
             <div className="nt-call">
-              <b>{mySecret.decoy == null ? 'Tap the part where the Seeker should hear somebody' : 'The Seeker will hear somebody there. Tap another part to change it.'}</b>
+              <b>{decoys.length < config.raven.decoys ? `Tap ${decoys.length ? 'one more part' : `${config.raven.decoys} parts`} where the Seeker should hear somebody` : 'The Seeker will hear somebody there. Tap one again to take it back.'}</b>
               <button type="button" className="btn small" onClick={() => setCalling(false)}>
-                {mySecret.decoy == null ? 'Not now' : 'OK'}
+                {decoys.length ? 'OK' : 'Not now'}
               </button>
             </div>
           )}

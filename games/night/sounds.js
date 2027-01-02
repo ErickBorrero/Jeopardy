@@ -22,6 +22,7 @@ const synth = {
   allCaught: () => run([72, 76, 79, 84, 88, 91], 0.11, { gain: 0.14 }),
   fly: () => tone({ freq: 260, dur: 0.6, type: 'triangle', gain: 0.12, slideTo: 720 }),
   dive: () => tone({ freq: 620, dur: 0.35, type: 'sine', gain: 0.16, slideTo: 130 }),
+  leap: () => [0, 0.07, 0.16].forEach((start, i) => tone({ freq: 300 + i * 160, start, dur: 0.3, type: 'sine', gain: 0.13, slideTo: 900 - i * 200 })),
   meet: () => run([79, 79], 0.15, { gain: 0.09 }),
   pick: () => tone({ midi: 84, dur: 0.08, type: 'sine', gain: 0.1 }),
   hurry: () => tone({ freq: 900, dur: 0.06, type: 'triangle', gain: 0.12 }),

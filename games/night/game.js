@@ -14,12 +14,12 @@ export const COLORS = { green: '#4fe06a', red: '#ff4a3d', purple: '#a873ff', sky
 
 // Their names are Erick's (2026-12-31).
 export const CREATURES = {
-  wood: { name: 'Bramble', icon: '🦌', can: 'Fireflies come to you from 3 meters away, even across a ray of light.' },
-  bat: { name: 'Vesper', kind: 'bat', icon: '🦇', can: `Flies over a wall of light and lands behind it, ${config.bat.wait > 1 ? `once every ${config.bat.wait} rounds` : 'every round'}. Goes a little farther than the others, too.`, button: 'Fly' },
-  frog: { name: 'Mire', kind: 'frog', icon: '🐸', can: 'Dives in the pond, where the light can’t freeze you. Never two rounds in a row.' },
-  raven: { name: 'Marrow', kind: 'raven', icon: '🐦‍⬛', can: 'Whenever the Seeker listens for the children, your decoy call makes it hear somebody in one more place.', button: 'Decoy' },
+  wood: { name: 'Bramble', icon: '🦌', can: `Fireflies come to you from ${config.wood.catch} meters away, even across a ray of light.` },
+  bat: { name: 'Vesper', kind: 'bat', icon: '🦇', can: `Flies anywhere, over light and trees, and uses up fewer steps there than on foot. ${config.bat.wait > 1 ? `After a flight the wings rest for ${config.bat.wait === 2 ? 'one round' : `${config.bat.wait - 1} rounds`}.` : 'Every round.'} Goes a little farther than the others, too.`, button: 'Fly' },
+  frog: { name: 'Mire', kind: 'frog', icon: '🐸', can: 'Dives in the pond, where the light can’t freeze you, but never two rounds in a row. Leaps out of the water without using up steps.', button: 'Leap' },
+  raven: { name: 'Marrow', kind: 'raven', icon: '🐦‍⬛', can: `Whenever the Seeker listens for the children, your decoy call makes it hear somebody in ${config.raven.decoys} more places.`, button: 'Decoy' },
   fox: { name: 'Pip', kind: 'fox', icon: '🦊', can: `Quick on its feet: walks ${config.fox.steps === 2 ? 'twice' : `${config.fox.steps} times`} as far as the others every round.` },
-  stone: { name: 'Cinder', kind: 'stone child', icon: '🪨', can: `The fire inside melts the ice: after ${config.stone.thaw} rounds you wake up all by yourself, if it’s dark where you are.` },
+  stone: { name: 'Cinder', kind: 'stone child', icon: '🪨', can: `The fire inside melts the ice: after ${config.stone.thaw === 1 ? 'one round' : `${config.stone.thaw} rounds`} you wake up all by yourself, if it’s dark where you are.` },
 };
 export const IDS = Object.keys(CREATURES);
 export const fullName = (who) => (who === 'wood' ? `${CREATURES[who].name} with the antlers` : `${CREATURES[who].name} the ${CREATURES[who].kind}`);
@@ -87,6 +87,8 @@ export function choices(g) {
 // The frog is under water: the light can't freeze it.
 export const under = (g, i) => g.dive?.[i] === g.turn && g.phase === 'seek';
 export const canDive = (g, i) => g.is[i] === 'frog' && g.dive?.[i] !== g.turn;
+// Its leap out of the pond, once every round
+export const canLeap = (g, i) => g.is[i] === 'frog' && g.leap?.[i] !== g.turn;
 // How many meters a child gets every turn. The fox and the bat get more than the setting says, in whole meters.
 export const stepsOf = (who, steps) => Math.ceil(Number((steps * (config[who]?.steps ?? 1)).toFixed(6)));
 // Rounds until the bat can fly again. 0: now.
@@ -129,8 +131,8 @@ export function secretsFor(g) {
         meet: g.meet ?? null,
         budget: g.budget?.[i] ?? 0,
         ...(g.is[i] === 'bat' ? { rest: rest(g, i) } : {}),
-        ...(g.is[i] === 'frog' ? { under: under(g, i), canDive: canDive(g, i) } : {}),
-        ...(g.is[i] === 'raven' ? { decoy: g.decoy ?? null } : {}),
+        ...(g.is[i] === 'frog' ? { under: under(g, i), canDive: canDive(g, i), canLeap: canLeap(g, i) } : {}),
+        ...(g.is[i] === 'raven' ? { decoy: [g.decoy ?? []].flat() } : {}),
       },
     ])
   );

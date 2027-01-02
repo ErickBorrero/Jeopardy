@@ -22,7 +22,7 @@ Needs one phone per player: 3 to 7 players, a Seeker and two to six children. Co
    3 × 2 parts), on the TV and on every phone. Not how many or where exactly, and frozen children don't make a sound.
 3. **The children sneak**, all at the same time, up to 8 meters each. Light is a wall: nobody can walk into it.
    - Walk into a **firefly** to put it out. A ring shows everybody where that was, the Seeker too.
-   - Get close to a **frozen friend** to wake them. That doesn't work while they're in the light. They can walk again next round.
+   - Get close to a **frozen friend** to wake them. That doesn't work while they're in the light. They get half their steps and can walk right away.
 4. Then the lantern's turn comes again, until somebody wins.
 
 **The children win** when all fireflies are out, nobody is frozen, and everybody is at the same hiding place. 📍 puts up a sign that only
@@ -39,12 +39,12 @@ Everybody picks one on their phone before the game. No two can be the same.
 
 | Child | What it can do |
 | --- | --- |
-| 🦌 Bramble, with the antlers (`wood`) | puts out fireflies from 3 meters away, even across a ray of light |
-| 🦇 Vesper the bat | flies over a wall of light and lands behind it, every round, and gets 20% more meters than the others, rounded up (`bat.wait` and `bat.steps`) |
-| 🐸 Mire the frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Nobody else can get into the pond |
-| 🐦‍⬛ Marrow the raven | decoy call: adds one part of the forest to those the Seeker hears, a different one every time if it likes. Only the raven's phone knows which one is fake |
+| 🦌 Bramble, with the antlers (`wood`) | puts out fireflies from 6 meters away (`wood.catch`), even across a ray of light |
+| 🦇 Vesper the bat | flies: Fly takes off, then the stick steers it over light, trees and the pond, until Land or the last step. A meter in the air takes `bat.cost` of a step. It lands in the dark, on the closest free spot. Fireflies and friends only count on the ground. After a flight the wings rest for one round (`bat.wait` 2; 1 is every round). It gets 20% more meters than the others, rounded up (`bat.steps`) |
+| 🐸 Mire the frog | dives in the pond, where the light can't freeze it, but never two rounds in a row. Once every round it leaps out of the water, `frog.leap` meters past the edge at most, without using up steps. With `frog.overLight` the leap goes over light too (it always lands in the dark). Nobody else can get into the pond |
+| 🐦‍⬛ Marrow the raven | decoy call: adds up to two parts of the forest (`raven.decoys`) to those the Seeker hears, different ones every time if it likes. Only the raven's phone knows which ones are fake |
 | 🦊 Pip the fox | walks twice as far as the others, every round (`fox.steps` in `config.json`) |
-| 🪨 Cinder the stone child | melts free by itself after 3 rounds, if it's dark there |
+| 🪨 Cinder the stone child | melts free by itself after one round (`stone.thaw`), if it's dark there |
 
 ## On the phone
 
@@ -72,10 +72,11 @@ Everybody picks one on their phone before the game. No two can be the same.
 | `lantern` | milliseconds the `dice` are up, for every `step`, and to `rest` at the end. `branch`: after how many steps a branch breaks, at least and at most |
 | `dawn` | the round after which the Seeker wins |
 | `speed`, `catch`, `wake` | meters a second, and from how many meters a child gets a firefly or wakes a friend |
+| `wakeSteps` | how much of their steps a child gets in the round a friend wakes them |
 | `ping` | the Seeker hears the children `every` so many rounds, in a forest cut into `cols` × `rows` parts |
-| `wood`, `bat`, `stone` | the children's abilities |
+| `wood`, `bat`, `stone`, `frog`, `raven`, `fox` | the children's abilities |
 
-Between computer players the children win about 8 games in 10 with light 4, 7 with light 5 and 5 with light 6. Hearing the children hardly
+Between computer players the children win about 8 games in 10 with light 4, 7 with light 5 and 7 with light 6 (the first two are from before the children's abilities got stronger on 2027-01-01; light 6 was 6 in 10 then). Hearing the children hardly
 changes that: even a computer Seeker that knows where everybody is loses 7 in 10 with light 4, because its light is so small. That's why 6 is the usual.
 
 ## Your own sounds
@@ -105,6 +106,7 @@ are silent without a file. `"file.mp3#t=START,END"` plays part of a file, and a 
 | `allCaught` | the last firefly goes out | built-in |
 | `fly` | the bat takes off | built-in |
 | `dive` | the frog goes under water | built-in |
+| `leap` | the frog leaps out of the water, only on its own phone: the TV would tell the Seeker | `frog-leap-splash.mp3`, from “Water Splash, Big, Dive Into Water” by Nicholas A. Judy (The Designer's Choice), CC0 |
 | `meet` | somebody puts up the sign where to meet | built-in |
 | `pick` | the Seeker picks a way | built-in |
 | `hurry` | the last 10 seconds of a turn | built-in |
@@ -146,7 +148,7 @@ a grid of 120 × 80 cells, and sent to the phones, so nobody can disagree about 
 | `match.js` | a game as it happens: turns, walking, freezing, waking, winning |
 | `board.js` | the trails, stones and hiding places |
 | `light.js`, `grid.js`, `edge.js` | where the light falls, packing that for sending, and its glowing edge |
-| `place.js` | walking: what's in the way, the pond, where the bat can land |
+| `place.js` | walking: what's in the way, the pond, where the bat can land and how far the frog leaps |
 | `bots.js` | computer children and a computer Seeker |
 | `Face.jsx` | a child without its mask. The masks come off when the children win |
 | `world.js` | the 3D forest: puts everything in its place, the lantern, the fireflies and the children. It goes for 60 pictures a second: a phone or computer that can't keep up gets a softer picture (`shared/sharpness.js`), then thinner fur, and at last no small plants |

@@ -9,7 +9,7 @@ import config from './config.json';
 import * as G from './game.js';
 import { START_STONES, hides, stones } from './board.js';
 import { lightAt } from './light.js';
-import { ME, POND, RING, SIZE, UNITS, barred, inPond, landing, lit, mapFor, nameOf, nearestTree, roomFor, toBoard, toWorld, treeAt } from './place.js';
+import { ME, POND, RING, SIZE, UNITS, barred, inPond, leap, leapTime, lit, mapFor, nameOf, nearestTree, roomFor, toBoard, toWorld, treeAt, settle } from './place.js';
 import * as Bots from './bots.js';
 import { r3 } from '../../shared/hideseek/moves.js';
 
@@ -93,8 +93,9 @@ export class Match {
       budget: {},
       fly: {},
       dive: {},
+      leap: {},
       ping: null, // what the Seeker heard last: { turn, areas }
-      decoy: null, // the raven's fake one for the next time
+      decoy: [], // the raven's fake ones for the next time
       meet: null,
       startAt: now,
       endsAt: now + config.hideSeconds * 1000,
@@ -122,16 +123,16 @@ export class Match {
     const dive = { ...g.dive };
     // A frog that ends its turn in the pond goes under, but not twice in a row.
     this.kids.forEach((k, i) => {
-      if (k) Object.assign(k, { mv: 0, air: null, over: false });
+      if (k) Object.assign(k, { mv: 0, air: null, over: false, free: false });
       if (k && !g.frozen[i] && G.canDive(g, i) && inPond(k)) dive[i] = g.turn + 1;
     });
     const hints = g.hints ?? [];
-    // Which areas, and nothing about who or how many. In the same order every time, so the raven's one doesn't stand out.
+    // Which areas, and nothing about who or how many. In the same order every time, so the raven's don't stand out.
     const listens = !G.pingIn(g);
     const areas = G.freeKids(g).map((i) => G.areaAt(...toBoard(this.kids[i].x, this.kids[i].z)));
-    if (g.decoy != null) areas.push(g.decoy);
+    areas.push(...[g.decoy ?? []].flat()); // a game that was saved before there were two has just one
     const ping = listens ? { turn: g.turn + 1, areas: [...new Set(areas)].sort((a, b) => a - b) } : g.ping;
-    this.set({ phase: 'seek', turn: g.turn + 1, dive, ping, decoy: null, roll: null, fork: null, pick: null, hints: [], clues: hints, done: {}, startAt: now, endsAt: now + config.rollSeconds * 1000, nextAt: null, ...this.news(listens ? `${this.name(g.seeker)} hears the children!` : `${this.name(g.seeker)}, pick a way and roll!`, listens ? { kind: 'ping' } : undefined) });
+    this.set({ phase: 'seek', turn: g.turn + 1, dive, ping, decoy: [], roll: null, fork: null, pick: null, hints: [], clues: hints, done: {}, startAt: now, endsAt: now + config.rollSeconds * 1000, nextAt: null, ...this.news(listens ? `${this.name(g.seeker)} hears the children!` : `${this.name(g.seeker)}, pick a way and roll!`, listens ? { kind: 'ping' } : undefined) });
     this.think = now + 1800;
     this.event('seekerTurn');
     if (listens) this.event('ping');
@@ -210,23 +211,26 @@ export class Match {
     const g = this.g;
     const k = this.kids[i];
     const d = Math.hypot(to.x - k.x, to.z - k.z);
-    const flying = k.air && now < k.air.until;
+    const leaping = k.air?.x != null;
+    // A leap is free, and in the air the bat's meters count for less.
+    const cost = leaping || k.free ? 0 : k.air || k.over ? d * config.bat.cost : d;
     if (!trusted) {
       const out = !(to.x >= 0 && to.z >= 0 && to.x <= SIZE[0] && to.z <= SIZE[1]);
-      const fast = d > (3.2 * (now - k.at)) / 1000 + 1.2;
-      const spent = g.phase === 'sneak' && k.walked + d > g.budget[i] + SLACK;
+      const fast = d > (3.2 * (k.air ? config.bat.speed : 1) * (now - k.at)) / 1000 + 1.2;
+      const spent = g.phase === 'sneak' && k.walked + cost > g.budget[i] + SLACK;
       const map = mapFor(g.is[i]);
-      const inLight = [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]].every(([a, b]) => barred(map, this.grid, { x: to.x + a, z: to.z + b }));
-      if (out || (!flying && (fast || spent || inLight))) {
+      const inLight = !k.air && [[0, 0], [0.02, 0], [-0.02, 0], [0, 0.02], [0, -0.02]].every(([a, b]) => barred(map, this.grid, { x: to.x + a, z: to.z + b }));
+      if (out || (!leaping && (fast || spent || inLight))) {
         k.fix += 1;
         this.moved = true;
         return false;
       }
     }
-    if (g.phase === 'sneak' && !flying) k.walked += d;
+    if (g.phase === 'sneak') k.walked += cost;
     Object.assign(k, { x: to.x, z: to.z, yaw: to.yaw ?? k.yaw, mv: to.mv ?? 0, at: now });
     this.moved = true;
-    if (g.phase === 'sneak') this.touch(i, now);
+    if (leaping && Math.hypot(k.air.x - k.x, k.air.z - k.z) < 0.3) k.air = null; // landed
+    if (g.phase === 'sneak' && !k.air && !k.over) this.touch(i, now);
     return true;
   }
   // What's close to this child: fireflies, frozen friends, and the tree where everybody meets.
@@ -245,8 +249,16 @@ export class Match {
     const woke = G.kidsOf(g).filter((j) => g.frozen[j] && near(this.kids[j], config.wake) && !lit(this.grid, this.kids[j]));
     if (woke.length) {
       const frozen = { ...g.frozen };
-      woke.forEach((j) => delete frozen[j]);
-      this.set({ frozen, ...this.news(`${woke.map((j) => this.name(j)).join(' and ')} woke up!`, { kind: 'wake' }) });
+      const [budget, done] = [{ ...g.budget }, { ...g.done }];
+      // They can walk right away, but not as far as the others
+      woke.forEach((j) => {
+        delete frozen[j];
+        budget[j] = G.stepsOf(g.is[j], g.settings.steps) * config.wakeSteps;
+        done[j] = false;
+        this.kids[j].walked = 0;
+        this.minds[j] = {};
+      });
+      this.set({ frozen, budget, done, ...this.news(`${woke.map((j) => this.name(j)).join(' and ')} woke up!`, { kind: 'wake' }) });
       this.event('wake', { who: woke });
     }
     this.meeting(now);
@@ -261,7 +273,7 @@ export class Match {
   finish(winner, why, now) {
     const g = this.g;
     const won = winner === 'seeker' ? [g.seeker] : G.kidsOf(g);
-    this.kids.forEach((k) => k && Object.assign(k, { mv: 0, air: null, over: false }));
+    this.kids.forEach((k) => k && Object.assign(k, { mv: 0, air: null, over: false, free: false }));
     this.set({ phase: 'over', winner, why, roll: null, fork: null, startAt: now, wins: g.wins.map((n, i) => n + (won.includes(i) ? 1 : 0)) });
     this.event(winner === 'seeker' ? 'seekerWins' : 'childrenWin');
   }
@@ -272,23 +284,47 @@ export class Match {
   }
 
   // ---- what they can do
-  fly(i, yaw, now) {
+  // The bat takes off. In the air it goes where it likes, until it lands or the turn is over.
+  fly(i) {
     const g = this.g;
     const k = this.kids[i];
-    if (g.phase !== 'sneak' || g.is[i] !== 'bat' || g.frozen[i] || G.rest(g, i)) return null;
-    const to = landing(mapFor('bat'), this.grid, k, yaw, g.budget[i] - k.walked + 0.05);
-    if (!to) return null;
-    k.walked += to.far;
-    k.air = { x: to.x, z: to.z, until: now + to.far * 260 + 900 };
+    if (g.phase !== 'sneak' || g.is[i] !== 'bat' || g.frozen[i] || g.done[i] || k.air || G.rest(g, i)) return false;
+    k.air = { until: Infinity };
     this.set({ fly: { ...g.fly, [i]: g.turn } });
     this.event('fly');
+    return true;
+  }
+  // Back on the ground: where its phone came down, if that's a good spot, or else the closest one.
+  comeDown(i, to, now) {
+    const k = this.kids[i];
+    if (!k.air) return;
+    const map = mapFor(this.g.is[i]);
+    const at = k.air.x != null ? k.air : to && Math.hypot(to.x - k.x, to.z - k.z) < 6 && settle(map, this.grid, to);
+    const good = at && (!to || Math.hypot(at.x - to.x, at.z - to.z) < 0.06);
+    const { x, z } = (good && at) || settle(map, this.grid, k) || k;
+    Object.assign(k, { x, z, air: null, mv: 0, at: now, fix: k.fix + (to && good ? 0 : 1) });
+    this.moved = true;
+    if (this.g.phase === 'sneak') this.touch(i, now);
+  }
+  // The frog, out of the water. It's free: no steps.
+  leap(i, yaw, now) {
+    const g = this.g;
+    const k = this.kids[i];
+    if (g.phase !== 'sneak' || g.frozen[i] || k.air || !G.canLeap(g, i)) return null;
+    const to = leap(this.grid, k, yaw, config.frog);
+    if (!to) return null;
+    k.air = { x: to.x, z: to.z, until: now + leapTime(to.far) * 1000 + 900 };
+    k.yaw = yaw;
+    this.set({ leap: { ...g.leap, [i]: g.turn } });
     return to;
   }
-  // The raven's decoy call: one more area for the Seeker to hear, the next time it listens. Until then it can still change.
+  // The raven's decoy call: more areas for the Seeker to hear, the next time it listens. Until then they can still change:
+  // tapping one again takes it back, and one too many takes the place of the first.
   decoy(i, area) {
     const g = this.g;
     if (g.phase !== 'sneak' || g.is[i] !== 'raven' || g.frozen[i] || G.pingIn(g) || !(Number.isInteger(area) && area >= 0 && area < config.ping.cols * config.ping.rows)) return;
-    this.set({ decoy: g.decoy === area ? null : area });
+    const now = [g.decoy ?? []].flat();
+    this.set({ decoy: now.includes(area) ? now.filter((a) => a !== area) : [...now, area].slice(-config.raven.decoys) });
   }
   meet(i) {
     const id = nearestTree(this.kids[i]);
@@ -324,8 +360,11 @@ export class Match {
       // t: the turn it was sent in. A late one would be somebody walking in the light.
       if (to && to.fix === k.fix && arg.t === g.turn) this.place(i, to, now);
     } else if (action === 'decoy') this.decoy(i, arg.area);
-    else if (action === 'fly' && Number.isFinite(arg.yaw)) {
-      if (!this.fly(i, arg.yaw, now)) {
+    else if (action === 'land') {
+      const to = unpack(arg.p);
+      if (to?.fix === k.fix) this.comeDown(i, to, now);
+    } else if (action === 'fly' || (action === 'leap' && Number.isFinite(arg.yaw))) {
+      if (!this[action](i, arg.yaw, now)) {
         k.fix += 1;
         this.moved = true;
       }
@@ -342,9 +381,9 @@ export class Match {
     else if (g.fork) this.pickWay(g.fork[Math.floor(this.random() * g.fork.length)]);
     else this.rollDice(now);
   }
-  // The children's turn is over. A bat that's still in the air comes down where it was going.
+  // The children's turn is over. Who's still in the air comes down where they were going.
   land(now) {
-    this.kids.forEach((k, i) => k?.air && this.place(i, { ...k.air, yaw: k.yaw }, now, true));
+    this.kids.forEach((k, i) => k?.air && this.comeDown(i, null, now));
     if (this.g.phase === 'sneak') this.seek(now);
   }
 
@@ -369,12 +408,7 @@ export class Match {
     }
     // Hiding, or sneaking
     this.kids.forEach((k, i) => {
-      if (k?.air && now >= k.air.until) {
-        const { x, z } = k.air;
-        k.air = null;
-        // Their phone may be there already, and further.
-        if (Math.hypot(k.x - x, k.z - z) > 1.5) this.place(i, { x, z, yaw: k.yaw }, now, true);
-      }
+      if (k?.air && now >= k.air.until) this.comeDown(i, null, now); // its phone never said that it landed
     });
     g.players.forEach((p, i) => {
       if (p.bot && i !== g.seeker && this.g.phase === g.phase && !this.g.frozen[i] && !this.g.done[i]) Bots.walkOn(this, i, now, dt);
@@ -383,7 +417,7 @@ export class Match {
     if (!['hide', 'sneak'].includes(g.phase)) return;
     if (g.phase === 'sneak') {
       // No steps left: that's it for them.
-      const tired = G.freeKids(g).filter((i) => !g.done[i] && !this.kids[i].air && this.kids[i].walked >= g.budget[i] - 0.06);
+      const tired = G.freeKids(g).filter((i) => !g.done[i] && !this.kids[i].air && this.kids[i].walked >= g.budget[i] - 0.06 && !this.kids[i].air && !(G.canLeap(g, i) && inPond(this.kids[i])));
       if (tired.length) {
         this.set({ done: { ...g.done, ...Object.fromEntries(tired.map((i) => [i, true])) } });
         g = this.g;
