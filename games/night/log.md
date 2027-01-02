@@ -31,6 +31,7 @@ Nothing that is only about this game.
   - **Vesper** has a flight mode: Fly, steer anywhere, Land. A meter in the air takes three quarters of a step (Erick first said half). "One turn cooldown" is read as: after a flight, the next round without one (`bat.wait` 2). Before, it was one short hop over light every round, at full steps.
   - **Everybody** gets half their steps in the round a friend wakes them. Before, they waited for the next round.
 - Computer players, 120 games with light 6, the same ones before and after: the children win 85 instead of 71 (71% instead of 59%).
+- Erick, 10:22 PM ET: Vesper's feet walked in the air, which looked weird. Now the legs hang still, only the wings flap, and Vesper bobs up and down a little while flying somewhere. Mire's legs are still in a leap, too.
 - Erick asked for 8 and 10 too (8:08 PM ET). 240 games each, normal skill, with 2, 3, 4 or 6 children: the children win 70% with light 6, 47% with light 8 and 34% with light 10, give or take 6 points. Claude suggested 8 for the next game. The usual is still 6.
 - Played in a browser with a TV and four phones, not on real ones. `npm test` passed (1,425). The Google Sheet can't be checked from the cloud.
 

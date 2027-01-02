@@ -543,6 +543,22 @@ describe('the figures', () => {
     const wings = (air) => { bat.tick(0.05, 0, air); return bat.flaps.every((f) => f.visible); };
     expect([wings(false), wings(true), wings(false)]).toEqual([false, true, false]);
   });
+  it('the bat’s legs hang still while it flies, and it bobs up and down', () => {
+    const bat = new PictureFigure('bat', '#fff', null);
+    const look = (moving, air) => {
+      const seen = [];
+      for (let n = 0; n < 120; n++) {
+        bat.tick(0.05, moving, air);
+        if (n > 40) seen.push([...bat.limbs.flatMap((b) => [b.leg.rotation.x, b.shin.rotation.x, b.foot.rotation.x]), bat.hip.position.y]);
+      }
+      return seen[0].map((_, i) => Math.max(...seen.map((r) => r[i])) - Math.min(...seen.map((r) => r[i])));
+    };
+    expect(Math.min(...look(1, false).slice(0, 6))).toBeGreaterThan(0.1); // on foot they walk
+    const flying = look(1, true);
+    expect(Math.max(...flying.slice(0, 6))).toBeLessThan(0.02);
+    expect(flying[6]).toBeGreaterThan(0.15);
+    expect(look(0, true)[6]).toBeLessThan(0.02); // in one place it doesn't bob
+  });
   it('of children nobody may see are made ahead of time, one in every picture, and never shown', () => {
     const forest = { phone: false, kids: [], signsOf: [], scene: new THREE.Scene(), figure: (who) => new PictureFigure(who, '#fff', null), ripple() {}, near() {} };
     const list = ['bat', 'fox', 'stone'].map((who) => ({ ...AWAY, who, color: '#fff', name: who, tag: true }));
